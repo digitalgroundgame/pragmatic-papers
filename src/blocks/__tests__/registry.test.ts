@@ -127,7 +127,12 @@ const RICH_TEXT_EDITORS = [
   ["pages", "layout"],
   // Asides: Panel blocks, shared through `blockReferences`.
   ["topics", "aside"],
+  ["pages", "aside"],
+  ["pages", "template"],
 ] as const
+
+/** Editors that hold only Panel blocks, which `RenderPanels` draws. */
+const ASIDES = new Set(["topics.aside", "pages.aside", "pages.template"])
 
 const slugs = (blocks: ResolvedBlock[]) => [...new Set(blocks.map(({ slug }) => slug))].sort()
 
@@ -152,7 +157,10 @@ describe("the block registry", () => {
     expect(editor("articles", "content").inline.length).toBeGreaterThan(0)
     expect(editor("pages", "layout").blocks.length).toBeGreaterThan(5)
     // Shared blocks are found through `blockReferences`.
-    expect(slugs(editor("topics", "aside").blocks)).toEqual(["panel"])
+    for (const name of ASIDES) {
+      const [collection, path] = name.split(".") as [string, string]
+      expect(slugs(editor(collection, path).blocks), name).toEqual(["panel"])
+    }
   })
 
   it("has a descriptor for every block an editor offers", () => {
@@ -219,7 +227,7 @@ describe("the renderers", () => {
 
   it("RichText renders every block a rich-text editor offers", () => {
     const missing = [...editors.values()].flatMap((e) =>
-      e.name === "pages.layout" || e.name.endsWith(".aside")
+      e.name === "pages.layout" || ASIDES.has(e.name)
         ? [] // a layout's own blocks go through RenderBlocks, an aside's RenderPanels; rich text below
         : [
             ...slugs(e.blocks).filter((slug) => !richText.blocks[slug]),

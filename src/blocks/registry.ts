@@ -17,6 +17,7 @@ import { panelBlock } from "@/blocks/Panel"
 import { legacyEmbedBlocks, socialEmbedBlock } from "@/blocks/SocialEmbed"
 import { squiggleRuleBlock } from "@/blocks/SquiggleRule"
 import { timelineBlock } from "@/blocks/Timeline"
+import { topicsListBlock } from "@/blocks/TopicsList"
 import { volumeViewBlock } from "@/blocks/VolumeViewBlock"
 import { fromBlock, type FeedContext } from "@/utilities/feedHTML"
 
@@ -50,6 +51,7 @@ export const BLOCKS: readonly AnyBlockDescriptor[] = [
   ...legacyEmbedBlocks,
   squiggleRuleBlock,
   timelineBlock,
+  topicsListBlock,
   volumeViewBlock,
 ]
 

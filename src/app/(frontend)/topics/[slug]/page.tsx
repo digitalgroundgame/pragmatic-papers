@@ -4,7 +4,7 @@ import { Pagination } from "@/components/Pagination"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
 import type { Topic, User } from "@/payload-types"
 import { generateMeta, paginatedPath } from "@/utilities/generateMeta"
-import { queryTopicBySlug } from "@/data/queries"
+import { querySitePage, queryTopicBySlug } from "@/data/queries"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
 import { notFound } from "next/navigation"
@@ -84,8 +84,13 @@ export default async function TopicPage({
   } = await queryArticlesByTopic(topic.id, page)
   // A page past the last one would be an empty listing that names itself as canonical.
   if (page > 1 && page > totalPages) notFound()
-  // The topic's own panels, else the usual ones.
-  const aside = hasPanels(topic.aside) ? topic.aside : DEFAULT_ASIDES.topic
+  // The topic's own panels, else the Topics page's template, else the usual ones.
+  const template = (await querySitePage("topics"))?.template?.aside
+  const aside = hasPanels(topic.aside)
+    ? topic.aside
+    : hasPanels(template)
+      ? template
+      : DEFAULT_ASIDES.topic
   return (
     <>
       <Breadcrumbs

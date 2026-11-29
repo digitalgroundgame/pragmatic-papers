@@ -10,6 +10,7 @@ const { queries, find, jsonLd } = vi.hoisted(() => ({
     queryTopicBySlug: vi.fn(),
     queryVolumeBySlug: vi.fn(),
     queryVolumesForArticles: vi.fn(async () => []),
+    querySitePage: vi.fn(async () => null),
   },
   find: vi.fn(),
   jsonLd: vi.fn(),

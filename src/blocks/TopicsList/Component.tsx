@@ -46,6 +46,7 @@ export async function TopicsListBlock({
               return (
                 <Tile
                   key={topic.id}
+                  as="h2"
                   titleSize="lg"
                   href={`/topics/${topic.slug}`}
                   title={topic.name}

@@ -213,6 +213,7 @@ export default async function SearchPage({ searchParams }: Args): Promise<React.
                   return (
                     <Tile
                       key={result.id}
+                      as="h2"
                       href={docPath(relationTo, result.slug ?? "")}
                       title={result.title}
                       summary={result.excerpt}

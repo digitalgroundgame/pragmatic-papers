@@ -45,17 +45,7 @@ export function Breadcrumbs({
 
   return (
     <Breadcrumb
-      className={cn(
-        "mb-4",
-        shell
-          ? process.env.NEXT_PUBLIC_SHELL_ALIGN === "center"
-            ? "container max-w-[calc(42rem+2rem)]"
-            : "container"
-          : fullWidth
-            ? "container"
-            : "container max-w-3xl",
-        className,
-      )}
+      className={cn("mb-4", shell || fullWidth ? "container" : "container max-w-3xl", className)}
     >
       <BreadcrumbList className="flex-nowrap">
         <BreadcrumbItem>

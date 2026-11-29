@@ -63,6 +63,25 @@ export const Row: Story = {
   },
 }
 
+/** A ranked list, as Most read shows it: the pictures line up whatever the digit. */
+export const RankedList: Story = {
+  args: { density: "compact", ratio: "square", image: squareImage },
+  render: (args) => (
+    <TileList className="w-72">
+      {[1, 2, 3, 4, 5].map((rank) => (
+        <Tile key={rank} {...args} href={`/articles/${rank}`} rank={rank} />
+      ))}
+    </TileList>
+  ),
+  play: async ({ canvasElement }) => {
+    const lefts = [...canvasElement.querySelectorAll("img")].map(
+      (img) => img.getBoundingClientRect().left,
+    )
+    await expect(lefts).toHaveLength(5)
+    await expect(new Set(lefts).size).toBe(1)
+  },
+}
+
 /** A narrow row: the byline takes the width, so the badges drop to a line of their own. */
 export const NarrowRow: Story = {
   decorators: [

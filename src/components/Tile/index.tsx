@@ -193,30 +193,38 @@ export function Tile({
             {summary}
           </p>
         )}
-        {!compact && byline && (
-          <div className="relative z-10 overflow-hidden text-sm whitespace-nowrap">{byline}</div>
-        )}
+        {!compact && (byline || badges?.length) ? (
+          // The byline, then the badges beside it; they drop to a line of their own once the
+          // byline leaves them no room.
+          <div className="relative z-10 flex flex-wrap items-center gap-x-3 gap-y-1">
+            {byline && (
+              <div className="max-w-full min-w-0 overflow-hidden text-sm whitespace-nowrap">
+                {byline}
+              </div>
+            )}
+            {badges && badges.length > 0 && (
+              // One row of badges: any that don't fit wrap onto a second line that's cut off.
+              // Each item is a flex box, so it's the badge's height (h-5) rather than a line
+              // box's.
+              <ul className="flex max-h-5 min-w-0 flex-wrap gap-1.5 overflow-hidden">
+                {badges.map((b) => (
+                  <li key={b.href} className="flex">
+                    <Badge
+                      variant="brand"
+                      render={
+                        <HoverPrefetchLink href={b.href} className="hover:underline">
+                          {b.label}
+                        </HoverPrefetchLink>
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
         {!compact && meta && <p className="text-muted-foreground text-xs">{meta}</p>}
         {!compact && date}
-        {!compact && badges && badges.length > 0 && (
-          // One row of badges: any that don't fit wrap onto a second line that's cut off. Each
-          // item is a flex box, so it's the badge's height (h-5) rather than a line box's, and
-          // the row's top gap is margin, outside the clip.
-          <ul className="relative z-10 mt-1 flex max-h-5 flex-wrap gap-1.5 overflow-hidden">
-            {badges.map((b) => (
-              <li key={b.href} className="flex">
-                <Badge
-                  variant="brand"
-                  render={
-                    <HoverPrefetchLink href={b.href} className="hover:underline">
-                      {b.label}
-                    </HoverPrefetchLink>
-                  }
-                />
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
     </div>
   )

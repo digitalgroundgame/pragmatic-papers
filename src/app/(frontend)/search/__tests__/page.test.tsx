@@ -90,7 +90,7 @@ describe("SearchPage", () => {
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({ collection: "search", sort: "-priority", page: 1 }),
     )
-    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Result 1",
       "Result 2",
     ])
@@ -103,7 +103,7 @@ describe("SearchPage", () => {
     payloadHas({ search: [row(1), row(3)] })
     await renderPage({ q: "courts" })
 
-    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Result 3",
       "Result 1",
     ])

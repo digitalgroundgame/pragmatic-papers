@@ -34,6 +34,10 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+const bylineBox = (root: HTMLElement) =>
+  root.querySelector("ul")!.previousElementSibling!.getBoundingClientRect()
+const badgesBox = (root: HTMLElement) => root.querySelector("ul")!.getBoundingClientRect()
+
 /** A list row: 4:3 thumbnail, every line clamped to one. */
 export const Row: Story = {
   play: async ({ canvasElement }) => {
@@ -51,6 +55,28 @@ export const Row: Story = {
       const row = canvas.getByRole("link", { name }).closest("ul")!.getBoundingClientRect()
       await expect(badge.bottom).toBeLessThanOrEqual(row.bottom)
     }
+    // With room to spare, the badges sit beside the byline.
+    const byline = bylineBox(canvasElement)
+    const badges = badgesBox(canvasElement)
+    await expect(badges.left).toBeGreaterThanOrEqual(byline.right)
+    await expect(badges.top).toBeLessThan(byline.bottom)
+  },
+}
+
+/** A narrow row: the byline takes the width, so the badges drop to a line of their own. */
+export const NarrowRow: Story = {
+  decorators: [
+    (Story) => (
+      <div className="w-80">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const byline = bylineBox(canvasElement)
+    const badges = badgesBox(canvasElement)
+    await expect(badges.top).toBeGreaterThanOrEqual(byline.bottom)
+    await expect(within(canvasElement).getByRole("link", { name: "Politics" })).toBeVisible()
   },
 }
 

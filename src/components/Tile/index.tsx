@@ -137,7 +137,7 @@ export function Tile({
       {rank != null && (
         <span
           data-rank
-          className="text-brand-text font-display -mr-1 flex h-16 w-8 shrink-0 items-center justify-end overflow-hidden text-[5.25rem] leading-none"
+          className="text-brand-text card-hover:text-brand-text/80 font-display -mr-1 flex h-16 w-7 shrink-0 items-center justify-end overflow-hidden text-[4.25rem] leading-none transition-colors duration-300"
         >
           {rank}
         </span>

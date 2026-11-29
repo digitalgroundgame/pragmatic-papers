@@ -15,7 +15,6 @@ import {
   topicCovers,
   LatestVolumePanel,
   MostReadPanel,
-  NewsletterPanel,
   WithAside,
 } from "@/components/Aside"
 import { getPayloadClient } from "@/data/payload"
@@ -81,7 +80,6 @@ export default async function TopicsPage({ searchParams }: Args): Promise<React.
             <>
               <MostReadPanel />
               <LatestVolumePanel />
-              <NewsletterPanel />
             </>
           }
         >

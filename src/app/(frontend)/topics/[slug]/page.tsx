@@ -11,13 +11,7 @@ import { notFound } from "next/navigation"
 import React, { cache } from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { PageHeader, PageShell } from "@/components/PageShell"
-import {
-  ContributorsPanel,
-  MostReadPanel,
-  NewsletterPanel,
-  RelatedTopicsPanel,
-  WithAside,
-} from "@/components/Aside"
+import { ContributorsPanel, MostReadPanel, RelatedTopicsPanel, WithAside } from "@/components/Aside"
 import { isResolved } from "@/utilities/relationships"
 import { Byline } from "@/components/Authors/Byline"
 import { toBylineAuthor } from "@/components/Authors/BylineAuthor"
@@ -110,7 +104,6 @@ export default async function TopicPage({
               <MostReadPanel topicId={topic.id} />
               <ContributorsPanel topicId={topic.id} />
               <RelatedTopicsPanel topicId={topic.id} />
-              <NewsletterPanel />
             </>
           }
         >

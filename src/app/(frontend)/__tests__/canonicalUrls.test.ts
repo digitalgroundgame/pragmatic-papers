@@ -26,7 +26,6 @@ vi.mock("@/components/Aside", () => ({
   WithAside: () => null,
   MostReadPanel: () => null,
   LatestVolumePanel: () => null,
-  NewsletterPanel: () => null,
   ContributorsPanel: () => null,
   RelatedTopicsPanel: () => null,
 }))

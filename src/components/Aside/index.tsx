@@ -3,7 +3,6 @@ import React, { cache } from "react"
 
 import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
 import { Tile, TileList } from "@/components/Tile"
-import { NewsletterSignupForm } from "@/blocks/NewsletterSignup/Component.client"
 import { getPayloadClient } from "@/data/payload"
 import type { Media as MediaType, User } from "@/payload-types"
 import { Byline } from "@/components/Authors/Byline"
@@ -38,15 +37,14 @@ export function AsidePanel({
   children,
   className,
 }: {
-  /** Left out when what's inside brings its own heading (the newsletter form). */
-  title?: string
+  title: string
   children: React.ReactNode
   className?: string
 }): React.ReactNode {
   return (
     <section className={cn("space-y-3 border-t pt-3", className)}>
       {/* At the h3 token: FKScreamer's floor, and a step under the page's own h2s. */}
-      {title && <h2 className="mt-0! text-2xl md:text-3xl">{title}</h2>}
+      <h2 className="mt-0! text-2xl md:text-3xl">{title}</h2>
       {children}
     </section>
   )
@@ -300,20 +298,6 @@ export function SearchTipsPanel(): React.ReactNode {
           <code className="text-foreground">courts or judges</code> matches either
         </li>
       </ul>
-    </AsidePanel>
-  )
-}
-
-export function NewsletterPanel(): React.ReactNode {
-  return (
-    <AsidePanel>
-      <NewsletterSignupForm
-        id="aside-newsletter"
-        blockType="newsletterSignup"
-        heading="Get Daily Pragmatic Papers"
-        description="One email a day with the newest articles."
-        buttonLabel="Sign up"
-      />
     </AsidePanel>
   )
 }

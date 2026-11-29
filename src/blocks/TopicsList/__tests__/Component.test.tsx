@@ -12,10 +12,7 @@ const { find, articleCountsByTopic, topicCovers, notFound } = vi.hoisted(() => (
 }))
 
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }) }))
-vi.mock("next/navigation", async (importActual) => ({
-  ...(await importActual<typeof import("next/navigation")>()),
-  notFound,
-}))
+vi.mock("next/navigation", () => ({ notFound }))
 vi.mock("@/data/payload", () => ({ getPayloadClient: async () => ({ find }) }))
 vi.mock("@/data/topics", () => ({ articleCountsByTopic, topicCovers }))
 

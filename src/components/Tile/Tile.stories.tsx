@@ -107,6 +107,10 @@ export const CompactRanked: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvasElement).toHaveTextContent("1")
+    // The rank sits in the gutter, left of the picture, not on it.
+    const rank = canvasElement.querySelector("[data-rank]")!.getBoundingClientRect()
+    const picture = canvasElement.querySelector("img")!.getBoundingClientRect()
+    await expect(rank.right).toBeLessThanOrEqual(picture.left)
     // Compact tiles leave out the summary, byline and badges.
     await expect(canvas.queryByRole("link", { name: "Politics" })).not.toBeInTheDocument()
   },

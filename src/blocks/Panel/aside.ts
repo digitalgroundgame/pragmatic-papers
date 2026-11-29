@@ -10,7 +10,6 @@ export const DEFAULT_ASIDES = {
     { blockType: "panel", source: "mostRead" },
     { blockType: "panel", source: "contributors" },
     { blockType: "panel", source: "relatedTopics" },
-    { blockType: "panel", source: "newsletter" },
   ],
 } as const satisfies Record<string, readonly PanelDefault[]>
 

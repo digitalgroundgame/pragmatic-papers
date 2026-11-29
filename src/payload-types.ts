@@ -302,7 +302,7 @@ export interface PanelBlock {
   /**
    * What the panel lists. The site keeps it current. A panel with nothing to show (no views this week, a topic with no other topics) is left out.
    */
-  source: 'mostRead' | 'latestVolume' | 'topics' | 'relatedTopics' | 'contributors' | 'searchTips' | 'newsletter';
+  source: 'mostRead' | 'latestVolume' | 'topics' | 'relatedTopics' | 'contributors' | 'searchTips';
   /**
    * Leave empty for the panel's usual heading.
    */
@@ -1255,7 +1255,7 @@ export interface Topic {
    */
   description?: string | null;
   /**
-   * Panels beside this topic's articles. Leave empty for the usual ones: most read in the topic, who writes on it, topics often paired with it, and the newsletter.
+   * Panels beside this topic's articles. Leave empty for the usual ones: most read in the topic, who writes on it, and topics often paired with it.
    */
   aside?: PanelBlock[] | null;
   meta?: {

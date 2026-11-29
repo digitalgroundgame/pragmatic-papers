@@ -2,7 +2,7 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from "@payloadcms/db-postgres"
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-   CREATE TYPE "public"."enum_topics_blocks_panel_source" AS ENUM('mostRead', 'latestVolume', 'topics', 'relatedTopics', 'contributors', 'searchTips', 'newsletter');
+   CREATE TYPE "public"."enum_topics_blocks_panel_source" AS ENUM('mostRead', 'latestVolume', 'topics', 'relatedTopics', 'contributors', 'searchTips');
   CREATE TABLE "topics_blocks_panel" (
   	"_order" integer NOT NULL,
   	"_parent_id" integer NOT NULL,

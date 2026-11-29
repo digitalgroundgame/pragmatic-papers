@@ -4,7 +4,6 @@ import {
   ContributorsPanel,
   LatestVolumePanel,
   MostReadPanel,
-  NewsletterPanel,
   RelatedTopicsPanel,
   SearchTipsPanel,
   TopicsPanel,
@@ -37,7 +36,6 @@ const PANEL_RENDERERS: {
   contributors: (title, { topicId }) =>
     topicId ? <ContributorsPanel title={title} topicId={topicId} /> : null,
   searchTips: (title) => <SearchTipsPanel title={title} />,
-  newsletter: (title) => <NewsletterPanel title={title} />,
 }
 
 export function PanelBlock({

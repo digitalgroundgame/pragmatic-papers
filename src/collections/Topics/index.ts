@@ -56,7 +56,7 @@ export const Topics: CollectionConfig = {
           fields: [
             asideField({
               description:
-                "Panels beside this topic's articles. Leave empty for the usual ones: most read in the topic, who writes on it, topics often paired with it, and the newsletter.",
+                "Panels beside this topic's articles. Leave empty for the usual ones: most read in the topic, who writes on it, and topics often paired with it.",
             }),
           ],
         },

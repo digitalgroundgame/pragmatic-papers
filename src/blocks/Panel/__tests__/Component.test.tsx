@@ -17,7 +17,6 @@ vi.mock("@/components/Aside", () => {
     RelatedTopicsPanel: marker("relatedTopics"),
     ContributorsPanel: marker("contributors"),
     SearchTipsPanel: marker("searchTips"),
-    NewsletterPanel: marker("newsletter"),
   }
 })
 
@@ -43,7 +42,6 @@ describe("an aside's panels", () => {
       "relatedTopics||7",
       "contributors||7",
       "searchTips||",
-      "newsletter||",
     ])
   })
 

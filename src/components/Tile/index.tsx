@@ -137,7 +137,7 @@ export function Tile({
       {rank != null && (
         <span
           data-rank
-          className="text-muted-foreground font-display min-w-6 shrink-0 text-right text-2xl leading-none tabular-nums"
+          className="text-muted-foreground font-display -mr-1 shrink-0 text-2xl leading-none tabular-nums"
         >
           {rank}
         </span>

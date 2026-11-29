@@ -13,6 +13,7 @@ import { mediaBlock } from "@/blocks/MediaBlock"
 import { mediaCollageBlock } from "@/blocks/MediaCollageBlock"
 import { merchBlock } from "@/blocks/Merch"
 import { newsletterSignupBlock } from "@/blocks/NewsletterSignup"
+import { panelBlock } from "@/blocks/Panel"
 import { legacyEmbedBlocks, socialEmbedBlock } from "@/blocks/SocialEmbed"
 import { squiggleRuleBlock } from "@/blocks/SquiggleRule"
 import { timelineBlock } from "@/blocks/Timeline"
@@ -44,6 +45,7 @@ export const BLOCKS: readonly AnyBlockDescriptor[] = [
   mediaCollageBlock,
   merchBlock,
   newsletterSignupBlock,
+  panelBlock,
   socialEmbedBlock,
   ...legacyEmbedBlocks,
   squiggleRuleBlock,

@@ -165,7 +165,9 @@ export interface Config {
   auth: {
     users: UserAuthOperations;
   };
-  blocks: {};
+  blocks: {
+    panel: PanelBlock;
+  };
   collections: {
     articles: Article;
     volumes: Volume;
@@ -291,6 +293,23 @@ export interface UserAuthOperations {
     email: string;
     password: string;
   };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PanelBlock".
+ */
+export interface PanelBlock {
+  /**
+   * What the panel lists. The site keeps it current. A panel with nothing to show (no views this week, a topic with no other topics) is left out.
+   */
+  source: 'mostRead' | 'latestVolume' | 'topics' | 'relatedTopics' | 'contributors' | 'searchTips' | 'newsletter';
+  /**
+   * Leave empty for the panel's usual heading.
+   */
+  title?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'panel';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1235,6 +1254,10 @@ export interface Topic {
    * Optional description for this topic
    */
   description?: string | null;
+  /**
+   * Panels beside this topic's articles. Leave empty for the usual ones: most read in the topic, who writes on it, topics often paired with it, and the newsletter.
+   */
+  aside?: PanelBlock[] | null;
   meta?: {
     title?: string | null;
     /**
@@ -2007,6 +2030,7 @@ export interface VolumesSelect<T extends boolean = true> {
 export interface TopicsSelect<T extends boolean = true> {
   name?: T;
   description?: T;
+  aside?: T | {};
   meta?:
     | T
     | {

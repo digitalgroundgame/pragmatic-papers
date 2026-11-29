@@ -8,7 +8,7 @@ import type React from "react"
  */
 export function PageShell({
   as: Tag = "article",
-  align = (process.env.NEXT_PUBLIC_SHELL_ALIGN as "start" | "center" | undefined) ?? "start",
+  align = "start",
   className,
   children,
   ...props

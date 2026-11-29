@@ -1,16 +1,12 @@
 import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it } from "vitest"
 
 import { PageHeader, PageShell, ReadingColumn } from "../index"
 
-afterEach(() => {
-  cleanup()
-  vi.unstubAllEnvs()
-})
+afterEach(cleanup)
 
 describe("PageShell", () => {
   it("is an article in the container, aligned to the start, by default", () => {
-    vi.stubEnv("NEXT_PUBLIC_SHELL_ALIGN", undefined)
     render(<PageShell data-testid="shell">body</PageShell>)
     const shell = screen.getByTestId("shell")
     expect(shell.tagName).toBe("ARTICLE")
@@ -18,12 +14,9 @@ describe("PageShell", () => {
     expect(shell).toHaveAttribute("data-align", "start")
   })
 
-  it("takes its alignment from the environment, unless given one", () => {
-    vi.stubEnv("NEXT_PUBLIC_SHELL_ALIGN", "center")
-    const { rerender } = render(<PageShell data-testid="shell" />)
+  it("centers when asked to", () => {
+    render(<PageShell data-testid="shell" align="center" />)
     expect(screen.getByTestId("shell")).toHaveAttribute("data-align", "center")
-    rerender(<PageShell data-testid="shell" align="start" />)
-    expect(screen.getByTestId("shell")).toHaveAttribute("data-align", "start")
   })
 
   it("renders the element it's asked for, with extra classes", () => {

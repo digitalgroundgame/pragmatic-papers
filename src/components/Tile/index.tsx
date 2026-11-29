@@ -133,11 +133,11 @@ export function Tile({
       id={id}
       className={cn(tileVariants({ layout, density, imagePosition }), "@container", className)}
     >
-      {/* The rank sits in a gutter of its own, left of the picture: a fixed width, since the display face's digits differ in width, so the pictures line up. */}
+      {/* The rank fills a fixed column the picture's height, in brand orange: the column clips it, so every rank is as wide and the pictures line up. */}
       {rank != null && (
         <span
           data-rank
-          className="text-muted-foreground font-display -mr-1 w-4 shrink-0 text-2xl leading-none tabular-nums"
+          className="text-brand-text font-display -mr-1 flex h-16 w-8 shrink-0 items-center justify-end overflow-hidden text-[5.25rem] leading-none"
         >
           {rank}
         </span>

@@ -94,6 +94,7 @@ export default async function TopicsPage({ searchParams }: Args): Promise<React.
                     return (
                       <Tile
                         key={topic.id}
+                        as="h2"
                         titleSize="lg"
                         href={`/topics/${topic.slug}`}
                         title={topic.name}

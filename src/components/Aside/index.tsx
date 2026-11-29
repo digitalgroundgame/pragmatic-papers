@@ -10,8 +10,8 @@ import { toBylineAuthor, type BylineAuthor } from "@/components/Authors/BylineAu
 import { cn } from "@/utilities/utils"
 
 /**
- * PROTOTYPE: the aside panels for listing pages, for screenshots. Each panel is meant to
- * become a block editors pick and order in an "Asides" global.
+ * The aside beside a listing page's main column, and the panels it holds: each reads
+ * published content only, so it's the same for every reader.
  */
 
 /** Main column plus a sticky aside, side by side from lg up; the aside drops below on mobile. */

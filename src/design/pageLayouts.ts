@@ -47,7 +47,7 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
     h1: "36 / 48px",
-    bottomGap: 92,
+    bottomGap: 104,
     deviations: [],
   },
   {
@@ -59,7 +59,7 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
     h1: "36 / 48px",
-    bottomGap: 55,
+    bottomGap: 119,
     deviations: [],
   },
   {
@@ -102,11 +102,8 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
     h1: "36 / 48px",
-    bottomGap: 43,
-    deviations: [
-      "The column is a second <main> inside the layout's <main>, so the page has two main landmarks.",
-      "A search with no results says “Search produced no results.” twice.",
-    ],
+    bottomGap: 107,
+    deviations: ["A search with no results says “Search produced no results.” twice."],
   },
   {
     route: "/volumes/[slug]",

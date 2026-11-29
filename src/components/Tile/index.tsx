@@ -10,7 +10,7 @@ import type { Media as MediaType } from "@/payload-types"
 import { cn } from "@/utilities/utils"
 
 /**
- * PROTOTYPE: the site's one card. No border and no padding box: a thumbnail in a fixed
+ * The site's one card. No border and no padding box: a thumbnail in a fixed
  * frame, the title, and whichever of summary, byline, meta and badges it's given.
  *
  * - `layout`: `row` puts the thumbnail beside the text (lists); `stacked` puts it on top (grids);

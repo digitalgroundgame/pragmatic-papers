@@ -60,7 +60,6 @@ describe("/topics", () => {
     expect(renderPanels.mock.calls[0]![0].map((p: { source: string }) => p.source)).toEqual([
       "mostRead",
       "latestVolume",
-      "newsletter",
     ])
   })
 

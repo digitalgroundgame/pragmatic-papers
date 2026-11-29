@@ -2,9 +2,9 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from "@payloadcms/db-postgres"
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-   CREATE TYPE "public"."enum_pages_blocks_panel_source" AS ENUM('mostRead', 'latestVolume', 'topics', 'relatedTopics', 'contributors', 'searchTips', 'newsletter');
+   CREATE TYPE "public"."enum_pages_blocks_panel_source" AS ENUM('mostRead', 'latestVolume', 'topics', 'relatedTopics', 'contributors', 'searchTips');
   CREATE TYPE "public"."enum_pages_key" AS ENUM('topics', 'articles');
-  CREATE TYPE "public"."enum__pages_v_blocks_panel_source" AS ENUM('mostRead', 'latestVolume', 'topics', 'relatedTopics', 'contributors', 'searchTips', 'newsletter');
+  CREATE TYPE "public"."enum__pages_v_blocks_panel_source" AS ENUM('mostRead', 'latestVolume', 'topics', 'relatedTopics', 'contributors', 'searchTips');
   CREATE TYPE "public"."enum__pages_v_version_key" AS ENUM('topics', 'articles');
   CREATE TABLE "topics_list" (
   	"_order" integer NOT NULL,

@@ -75,17 +75,12 @@ describe("createMissingStarterPages", () => {
     expect(topics).toMatchObject({ key: "topics", generateSlug: false })
     expect(topics?._status).toBeUndefined()
     expect(topics?.layout.map((block) => block.blockType)).toEqual(["topicsList"])
-    expect(topics?.aside?.map((panel) => panel.source)).toEqual([
-      "mostRead",
-      "latestVolume",
-      "newsletter",
-    ])
+    expect(topics?.aside?.map((panel) => panel.source)).toEqual(["mostRead", "latestVolume"])
     // Its template: what each topic page shows, unless the topic has its own.
     expect(topics?.template?.aside?.map((panel) => panel.source)).toEqual([
       "mostRead",
       "contributors",
       "relatedTopics",
-      "newsletter",
     ])
   })
 })

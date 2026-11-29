@@ -10,7 +10,6 @@ export const TOPICS_DESCRIPTION = "Browse all topics"
 export const TOPICS_ASIDE = [
   { blockType: "panel", source: "mostRead" },
   { blockType: "panel", source: "latestVolume" },
-  { blockType: "panel", source: "newsletter" },
 ] as const
 
 /**

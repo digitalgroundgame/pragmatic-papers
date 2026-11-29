@@ -27,7 +27,6 @@ vi.mock("@/components/Aside", () => ({
   MostReadPanel: () => null,
   ContributorsPanel: () => null,
   RelatedTopicsPanel: () => null,
-  NewsletterPanel: () => null,
 }))
 vi.mock("@/components/PayloadRedirects", () => ({ PayloadRedirects: () => null }))
 vi.mock("@/components/LivePreviewListener", () => ({ LivePreviewListener: () => null }))

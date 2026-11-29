@@ -20173,8 +20173,7 @@
         "topics",
         "relatedTopics",
         "contributors",
-        "searchTips",
-        "newsletter"
+        "searchTips"
       ]
     },
     "public.enum_pages_hero_links_link_type": {
@@ -20272,8 +20271,7 @@
         "topics",
         "relatedTopics",
         "contributors",
-        "searchTips",
-        "newsletter"
+        "searchTips"
       ]
     },
     "public.enum_pages_hero_type": {
@@ -20386,8 +20384,7 @@
         "topics",
         "relatedTopics",
         "contributors",
-        "searchTips",
-        "newsletter"
+        "searchTips"
       ]
     },
     "public.enum__pages_v_version_hero_type": {

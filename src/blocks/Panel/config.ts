@@ -14,7 +14,6 @@ export const PANEL_SOURCES = [
   { label: "Often paired with (topic pages)", value: "relatedTopics" },
   { label: "Who writes on this (topic pages)", value: "contributors" },
   { label: "Search tips", value: "searchTips" },
-  { label: "Newsletter signup", value: "newsletter" },
 ] as const
 
 export type PanelSource = (typeof PANEL_SOURCES)[number]["value"]

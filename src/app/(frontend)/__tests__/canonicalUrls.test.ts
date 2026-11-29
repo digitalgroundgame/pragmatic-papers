@@ -19,6 +19,17 @@ vi.mock("@payload-config", () => ({ default: {} }))
 vi.mock("payload", () => ({ getPayload: async () => ({ find }) }))
 vi.mock("@payloadcms/db-postgres", () => ({ sql: vi.fn() }))
 vi.mock("@/data/queries", () => queries)
+// The topics index's article counts and covers query Postgres; these tests are about URLs.
+vi.mock("@/components/Aside", () => ({
+  articleCountsByTopic: async () => new Map(),
+  topicCovers: async () => new Map(),
+  WithAside: () => null,
+  MostReadPanel: () => null,
+  LatestVolumePanel: () => null,
+  NewsletterPanel: () => null,
+  ContributorsPanel: () => null,
+  RelatedTopicsPanel: () => null,
+}))
 vi.mock("@/data/globals", () => ({ getGlobal: async () => ({ socials: [] }) }))
 vi.mock("@/endpoints/seed/home-static", () => ({ homeStatic: null }))
 

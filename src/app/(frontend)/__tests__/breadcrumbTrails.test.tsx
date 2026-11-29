@@ -20,6 +20,14 @@ vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }) }
 vi.mock("@payload-config", () => ({ default: {} }))
 vi.mock("payload", () => ({ getPayload: async () => ({ find }) }))
 vi.mock("@/data/queries", () => queries)
+// The aside's panels query Postgres and have their own tests; these are about the trail.
+vi.mock("@/components/Aside", () => ({
+  WithAside: ({ children }: { children: React.ReactNode }) => children,
+  MostReadPanel: () => null,
+  ContributorsPanel: () => null,
+  RelatedTopicsPanel: () => null,
+  NewsletterPanel: () => null,
+}))
 vi.mock("@/components/PayloadRedirects", () => ({ PayloadRedirects: () => null }))
 vi.mock("@/components/LivePreviewListener", () => ({ LivePreviewListener: () => null }))
 vi.mock("@/components/JsonLd", () => ({

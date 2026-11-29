@@ -199,10 +199,12 @@ export function Tile({
         {!compact && meta && <p className="text-muted-foreground text-xs">{meta}</p>}
         {!compact && date}
         {!compact && badges && badges.length > 0 && (
-          // One row of badges: any that don't fit wrap onto a second line that's cut off.
-          <ul className="relative z-10 flex max-h-6 flex-wrap gap-1.5 overflow-hidden pt-1">
+          // One row of badges: any that don't fit wrap onto a second line that's cut off. Each
+          // item is a flex box, so it's the badge's height (h-5) rather than a line box's, and
+          // the row's top gap is margin, outside the clip.
+          <ul className="relative z-10 mt-1 flex max-h-5 flex-wrap gap-1.5 overflow-hidden">
             {badges.map((b) => (
-              <li key={b.href}>
+              <li key={b.href} className="flex">
                 <Badge
                   variant="brand"
                   render={

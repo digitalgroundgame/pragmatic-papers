@@ -45,6 +45,12 @@ export const Row: Story = {
       "href",
       "/topics/politics",
     )
+    // The badge row cuts off badges that wrap, never the first line's.
+    for (const name of ["Politics", "Ethics"]) {
+      const badge = canvas.getByRole("link", { name }).getBoundingClientRect()
+      const row = canvas.getByRole("link", { name }).closest("ul")!.getBoundingClientRect()
+      await expect(badge.bottom).toBeLessThanOrEqual(row.bottom)
+    }
   },
 }
 

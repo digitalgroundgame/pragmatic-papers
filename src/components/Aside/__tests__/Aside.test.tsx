@@ -35,8 +35,6 @@ import {
   SearchTipsPanel,
   TopicsPanel,
   WithAside,
-  articleCountsByTopic,
-  topicCovers,
 } from "../index"
 
 const media = (id: number): Media =>
@@ -79,6 +77,49 @@ describe("WithAside", () => {
     expect(screen.getByText("main").compareDocumentPosition(aside)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     )
+  })
+})
+
+describe("WithAside without panels", () => {
+  it("gives the main column the page's width", () => {
+    render(
+      <WithAside aside={null}>
+        <p>main</p>
+      </WithAside>,
+    )
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
+    expect(screen.getByText("main").parentElement).not.toHaveClass("grid")
+  })
+})
+
+describe("panel titles", () => {
+  it("use the editor's heading over each panel's own", async () => {
+    answer(
+      ["article_views", [{ slug: "a", title: "A", media: null, views: 1 }]],
+      ["FROM volumes", [{ slug: "v", title: "V", volume_number: 1, articles: 1 }]],
+      ["LIMIT 8", [{ slug: "t", name: "T", count: 1 }]],
+      ["other.topics_id <>", [{ slug: "r", name: "R", count: 1 }]],
+      ["au.users_id", [{ id: 1, count: 1 }]],
+    )
+    find.mockResolvedValue({ docs: [{ id: 1, name: "Ada", slug: "ada", profileImage: null }] })
+    await renderNode(
+      Promise.all([
+        MostReadPanel({ title: "Popular" }),
+        LatestVolumePanel({ title: "New issue" }),
+        TopicsPanel({ title: "Sections" }),
+        RelatedTopicsPanel({ topicId: 1, title: "See also" }),
+        ContributorsPanel({ topicId: 1, title: "Writers" }),
+        SearchTipsPanel({ title: "How to search" }),
+      ]),
+    )
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Popular",
+      "New issue",
+      "Sections",
+      "See also",
+      "Writers",
+      "How to search",
+    ])
   })
 })
 
@@ -165,46 +206,6 @@ describe("LatestVolumePanel", () => {
     expect(link).toHaveAttribute("href", "/volumes/v-3")
     expect(link).toHaveTextContent("Volume 3")
     expect(link).toHaveTextContent(label)
-  })
-})
-
-describe("articleCountsByTopic", () => {
-  it("maps topic ids to their published article counts", async () => {
-    answer([
-      "GROUP BY r.topics_id",
-      [
-        { id: 1, count: 4 },
-        { id: 2, count: 1 },
-      ],
-    ])
-    expect(await articleCountsByTopic()).toEqual(
-      new Map([
-        [1, 4],
-        [2, 1],
-      ]),
-    )
-  })
-})
-
-describe("topicCovers", () => {
-  it("is empty without pictures, and asks Payload nothing", async () => {
-    answer()
-    expect(await topicCovers()).toEqual(new Map())
-    expect(find).not.toHaveBeenCalled()
-  })
-
-  it("maps each topic to its newest article's picture, skipping missing media", async () => {
-    answer([
-      "DISTINCT ON",
-      [
-        { topic: 1, media: 7 },
-        { topic: 2, media: 8 },
-      ],
-    ])
-    find.mockResolvedValue({ docs: [media(7)] })
-    const covers = await topicCovers()
-    expect([...covers.keys()]).toEqual([1])
-    expect(covers.get(1)?.id).toBe(7)
   })
 })
 

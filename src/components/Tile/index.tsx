@@ -80,7 +80,7 @@ export interface TileProps
   meta?: React.ReactNode
   /** Topic badges, each a link of its own. */
   badges?: { label: string; href: string }[]
-  /** A place in a ranking, drawn to the left of the thumbnail. */
+  /** A place in a ranking, in a gutter to the left of the thumbnail. */
   rank?: number
   /** A short label above the title, in the serif eyebrow style. */
   kicker?: React.ReactNode
@@ -133,6 +133,15 @@ export function Tile({
       id={id}
       className={cn(tileVariants({ layout, density, imagePosition }), "@container", className)}
     >
+      {/* The rank sits in a gutter of its own, left of the picture, its top on the title's. */}
+      {rank != null && (
+        <span
+          data-rank
+          className="text-muted-foreground font-display min-w-6 shrink-0 text-right text-2xl leading-none tabular-nums"
+        >
+          {rank}
+        </span>
+      )}
       {imagePosition !== "none" && (
         <div className={cn(frameVariants({ layout, density, ratio }))}>
           {isMedia(image) ? (
@@ -161,12 +170,6 @@ export function Tile({
                 compact ? "size-5" : "size-8",
               )}
             />
-          )}
-          {/* The rank sits on the picture's corner, so it costs the title no width. */}
-          {rank != null && (
-            <span className="bg-background text-foreground font-display absolute top-0 left-0 flex size-7 items-center justify-center rounded-br-sm text-2xl leading-none tabular-nums">
-              {rank}
-            </span>
           )}
         </div>
       )}

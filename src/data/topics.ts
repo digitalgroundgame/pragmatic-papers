@@ -7,8 +7,7 @@ import type { Media as MediaType } from "@/payload-types"
 /**
  * Reads for the topics list, through the adapter's Drizzle instance. `sql` comes from
  * `@payloadcms/db-postgres/drizzle`, which re-exports `drizzle-orm` alone: the package's
- * root entry would bring Payload into Storybook's browser bundle, since the Topics list
- * block is reached from `RenderBlocks`.
+ * root entry can't go in Storybook's browser bundle, and blocks may import these reads.
  */
 const rows = async <T extends Record<string, unknown>>(query: SQL): Promise<T[]> => {
   const payload = await getPayloadClient()

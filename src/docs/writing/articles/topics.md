@@ -30,7 +30,7 @@ Topics live in the admin under **Collections → Topics**. A topic has:
 - **Description**: optional, shown on the topic's page.
 - **Slug**: the end of its address. It fills in from the name when you leave it blank.
 - An **SEO** tab, like an article's, for how its page appears in search and link previews. See [Fill in the SEO tab](/docs/writing/articles/seo-tab).
-- An **Aside** tab: the panels beside the topic's articles, such as Most read or Who writes on this. Add a Panel for each, drag them into order, and give one a heading of your own if you like. Leave the tab empty and the page shows the panels of the Topics page's **Template** tab, or none if that's empty too. Until the Topics page is published, an empty tab shows Most read, Who writes on this and Often paired with.
+- An **Aside** tab: the panels beside the topic's articles. A topic shows the Topics page's **Template** panels, listed at the top of the tab. Press **Customize this topic's panels** to start from those, then add, reorder or retitle them; with an empty list the topic shows none. **Use the Topics page's panels** goes back, and drops the topic's own panels when you save. Until the Topics page is published, topics show Most read, Who writes on this and Often paired with.
 
 Topics have no drafts: saving publishes the change straight away.
 

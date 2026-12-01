@@ -468,7 +468,7 @@ export interface Page {
   };
   publishedAt?: string | null;
   /**
-   * A page of the site's own: its route lists what the site keeps (here, every topic) under this page's hero, and beside it this page's aside. Its address is fixed, and it can't be deleted.
+   * A page of the site's own: a route finds it by this key, so its address is fixed and it can't be deleted.
    */
   key?: ('topics' | 'articles') | null;
   /**

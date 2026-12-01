@@ -5,8 +5,9 @@ import { isAdmin } from "@/access/roles"
 /**
  * Pages a route of the site's own reads: the route lists something only code can (every topic,
  * search results) and takes its title, introduction and aside from this page, the way `/`
- * reads the `home` page. Each is a starter page (`STARTER_PAGES`) a deploy creates once as a
- * draft, carrying its key, and can't be deleted.
+ * reads the `home` page. None can be deleted. Topics is a starter page (`STARTER_PAGES`) a
+ * deploy creates once as a draft, carrying its key; Articles gets its key from the migration that
+ * added keys (or the seed), on the page already at `/articles`.
  *
  * The route finds the page by its key, and the page's address is the route's `path` here, not
  * one worked out from the page: today a page's path is its slug, but nested pages (Payload 4's
@@ -79,7 +80,7 @@ export const sitePageKeyField: Field = {
     readOnly: true,
     condition: (data) => Boolean(data?.key),
     description:
-      "A page of the site's own: its route lists what the site keeps (here, every topic) under this page's hero, and beside it this page's aside. Its address is fixed, and it can't be deleted.",
+      "A page of the site's own: a route finds it by this key, so its address is fixed and it can't be deleted.",
   },
 }
 

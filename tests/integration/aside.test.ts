@@ -10,9 +10,8 @@ import {
   MostReadPanel,
   RelatedTopicsPanel,
   TopicsPanel,
-  articleCountsByTopic,
-  topicCovers,
 } from "@/components/Aside"
+import { articleCountsByTopic, topicCovers } from "@/data/topics"
 import type { Article, Topic, User } from "@/payload-types"
 
 import { createArticle, createVolume } from "./helpers/content"

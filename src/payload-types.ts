@@ -1283,7 +1283,7 @@ export interface Topic {
    */
   description?: string | null;
   /**
-   * Panels beside this topic's articles. Leave empty for the usual ones: most read in the topic, who writes on it, and topics often paired with it.
+   * Panels beside this topic's articles. Leave empty to show the ones on the Topics page's Template tab.
    */
   aside?: PanelBlock[] | null;
   meta?: {

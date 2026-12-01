@@ -11,6 +11,7 @@ import {
   RelatedTopicsPanel,
   TopicsPanel,
 } from "@/components/Aside"
+import { articleCountsByTopic, topicCovers } from "@/data/topics"
 import type { Article, Topic, User } from "@/payload-types"
 
 import { createArticle, createVolume } from "./helpers/content"
@@ -95,5 +96,13 @@ describe("aside panels against Postgres", () => {
   it("links the newest published volume with its article count", async () => {
     const volume = await html(LatestVolumePanel())
     expect(volume).toContain("2 articles")
+  })
+
+  it("counts each topic's published articles, and finds covers", async () => {
+    const counts = await articleCountsByTopic()
+    expect(counts.get(courts.id)).toBe(2)
+    expect(counts.get(judges.id)).toBe(1)
+    // The articles have no meta image, so no topic has a cover: the query running is the point.
+    expect(await topicCovers()).toEqual(new Map())
   })
 })

@@ -3,7 +3,8 @@ import type { UIFieldServerProps } from "payload"
 import { DEFAULT_ASIDES } from "@/blocks/Panel/aside"
 import { PANEL_SOURCES } from "@/blocks/Panel/config"
 
-import { AsideSourceToggle, type InheritedPanel } from "./AsideSourceToggle"
+import type { InheritedPanel } from "./AsideSourceNote"
+import { AsideSourceToggle } from "./AsideSourceToggle"
 
 /** A panel's name in the admin: the heading an editor gave it, else its source's. */
 const panelName = (panel: { source: string; title?: string | null }): string =>

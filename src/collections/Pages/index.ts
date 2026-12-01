@@ -154,7 +154,7 @@ export const Pages: CollectionConfig<"pages"> = {
           fields: [
             asideField({
               description:
-                "The section's pages show these. On the Topics page: beside each topic's articles, unless the topic has its own. Leave it empty for no panels. On the Articles page: at the end of each article, beside the recommended articles.",
+                "The section's pages show these. On the Topics page: beside each topic's articles, unless the topic has its own. Leave it empty for no panels. On the Articles page: at the end of each article, beside the recommended articles (until it's published, the usual panels).",
             }),
           ],
         },

@@ -19,6 +19,14 @@ describe("an aside", () => {
       expect(sources).toContain(panel.source)
     }
   })
+
+  it("ends an article with panels that need no topic", () => {
+    // An article page passes no topic, so a topic's panels would leave themselves out.
+    const sources = DEFAULT_ASIDES.article.map(({ source }) => source)
+    expect(sources.length).toBeGreaterThan(0)
+    expect(sources).not.toContain("relatedTopics")
+    expect(sources).not.toContain("contributors")
+  })
 })
 
 describe("the panels a page under a section shows", () => {

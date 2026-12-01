@@ -26,6 +26,7 @@ import { ArticleHero } from "@/heros/ArticleHero"
 import { MathJaxProvider } from "@/providers/MathJaxProvider"
 import { generateMeta } from "@/utilities/generateMeta"
 import { getPayloadClient } from "@/data/payload"
+import { DEFAULT_ASIDES, inheritedAside } from "@/blocks/Panel/aside"
 import { RenderPanels } from "@/blocks/Panel/Component"
 import { WithAside } from "@/components/Aside"
 import { PRERENDER_LIMIT } from "@/utilities/prerender"
@@ -98,8 +99,9 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
       draft ? isArticlePublished(article.id) : true,
       querySitePage("articles"),
     ])
-  // The Articles page's template: the panels at the end of every article, if it has any.
-  const endAside = articlesPage?.template?.aside
+  // The panels at the end of every article: the Articles page's template once one is published,
+  // the usual ones until then.
+  const endAside = inheritedAside(null, articlesPage?.template, DEFAULT_ASIDES.article)
   // Editors switch an article's comments off in its sidebar; locked ones still show, closed.
   const commentsEnabled = commentsSwitch && ssoSwitch && commentingOf(article) !== "off"
   const showTableOfContents = tableOfContentsEnabled && article.showTableOfContents === true
@@ -161,7 +163,7 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
           </TableOfContentsProvider>
         </article>
       </div>
-      {endAside?.length ? (
+      {endAside.length ? (
         // The article's end: what to read next, with the Article layout's panels beside it.
         <div className="container mt-12 max-w-6xl border-t pt-8">
           <WithAside aside={<RenderPanels panels={endAside} />}>

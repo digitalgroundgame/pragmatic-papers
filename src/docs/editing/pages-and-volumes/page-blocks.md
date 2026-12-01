@@ -29,7 +29,7 @@ A page under **Pages** has a **Hero** tab for the top of the page and a **Conten
 The **Topics** and **Articles** pages belong to routes of the site, which find them by the **Site page** in the sidebar. Their address is fixed and they can't be deleted, but you edit them like any other page, plus a tab or two:
 
 - **Aside** (Topics page): the panels beside the list of topics, like Most read or Latest volume. Add a Panel for each, drag them into order, and give one a heading of your own if you like. Leave it empty for none.
-- **Template** (both): what every page in the section shows. On the Topics page, the panels beside each topic's articles, unless a topic has its own ([more](/docs/writing/articles/topics)); leave it empty for none. On the Articles page, the panels at the end of every article, beside the recommended articles.
+- **Template** (both): what every page in the section shows. On the Topics page, the panels beside each topic's articles, unless a topic has its own ([more](/docs/writing/articles/topics)); leave it empty for none. On the Articles page, the panels at the end of every article, beside the recommended articles; until an Articles page is published, articles end with Most read this week, Latest volume and Browse topics.
 
 ## Before publishing
 

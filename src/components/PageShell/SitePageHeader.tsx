@@ -8,7 +8,9 @@ import { PageHeader } from "."
 
 /**
  * A site page's header, in the shell's header frame: the page's hero text when it has some,
- * else its title (and the route's own line under it, for a page that isn't there yet).
+ * else its title (and the route's own line under it, for a page that isn't there yet). Only the
+ * text: a listing page opens on its heading like the rest of the shell, so the hero's media and
+ * links aren't drawn.
  */
 export function SitePageHeader({
   hero,

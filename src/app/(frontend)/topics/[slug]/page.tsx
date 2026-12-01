@@ -13,6 +13,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { PageHeader, PageShell } from "@/components/PageShell"
 import { WithPanels } from "@/blocks/Panel/Component"
 import { DEFAULT_ASIDES, inheritedAside } from "@/blocks/Panel/aside"
+import { TOPICS_TITLE } from "@/collections/Pages/starterPages/topics"
 import { isResolved } from "@/utilities/relationships"
 import { Byline } from "@/components/Authors/Byline"
 import { toBylineAuthor } from "@/components/Authors/BylineAuthor"
@@ -83,9 +84,10 @@ export default async function TopicPage({
   } = await queryArticlesByTopic(topic.id, page)
   // A page past the last one would be an empty listing that names itself as canonical.
   if (page > 1 && page > totalPages) notFound()
+  const topicsPage = await querySitePage("topics")
   const aside = inheritedAside(
     topic.customAside ? (topic.aside ?? []) : null,
-    (await querySitePage("topics"))?.template,
+    topicsPage?.template,
     DEFAULT_ASIDES.topic,
   )
   return (
@@ -93,7 +95,7 @@ export default async function TopicPage({
       <Breadcrumbs
         shell
         items={[
-          { name: "Topics", path: "/topics" },
+          { name: topicsPage?.title ?? TOPICS_TITLE, path: "/topics" },
           { name: topic.name, path: url },
         ]}
       />

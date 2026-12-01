@@ -35,3 +35,20 @@ export function asideField({
     admin: { initCollapsed: true, ...field.admin, description },
   }
 }
+
+type Panels<T> = readonly T[] | null | undefined
+
+/**
+ * Which panels a page under a section shows: its own, else its section page's template, else
+ * the code's defaults. Once the section page is published its template decides, even empty
+ * (no aside); the defaults stand in only until then.
+ */
+export function inheritedAside<T>(
+  own: Panels<T>,
+  template: { aside?: Panels<T> } | null | undefined,
+  defaults: readonly T[],
+): readonly T[] {
+  if (own?.length) return own
+  if (template) return template.aside ?? []
+  return defaults
+}

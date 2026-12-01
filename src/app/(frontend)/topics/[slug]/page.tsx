@@ -12,7 +12,7 @@ import React, { cache } from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { PageHeader, PageShell } from "@/components/PageShell"
 import { WithPanels } from "@/blocks/Panel/Component"
-import { DEFAULT_ASIDES } from "@/blocks/Panel/aside"
+import { DEFAULT_ASIDES, inheritedAside } from "@/blocks/Panel/aside"
 import { isResolved } from "@/utilities/relationships"
 import { Byline } from "@/components/Authors/Byline"
 import { toBylineAuthor } from "@/components/Authors/BylineAuthor"
@@ -83,13 +83,11 @@ export default async function TopicPage({
   } = await queryArticlesByTopic(topic.id, page)
   // A page past the last one would be an empty listing that names itself as canonical.
   if (page > 1 && page > totalPages) notFound()
-  // The topic's own panels, else the Topics page's template, else the usual ones.
-  const template = (await querySitePage("topics"))?.template?.aside
-  const aside = topic.aside?.length
-    ? topic.aside
-    : template?.length
-      ? template
-      : DEFAULT_ASIDES.topic
+  const aside = inheritedAside(
+    topic.aside,
+    (await querySitePage("topics"))?.template,
+    DEFAULT_ASIDES.topic,
+  )
   return (
     <>
       <Breadcrumbs

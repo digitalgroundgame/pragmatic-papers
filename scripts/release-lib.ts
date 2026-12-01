@@ -104,8 +104,8 @@ export function hasStagedChanges(): boolean {
 /**
  * Check out the release/hotfix branch, resuming one left behind by a half-finished
  * run instead of dying on `git checkout -b`. A run can fail after the branch exists
- * (rejected signing passphrase, pre-commit hook, network) and every retry used to
- * hit `fatal: a branch named ... already exists`.
+ * (rejected signing passphrase, pre-commit hook, network), and a retry that ran
+ * `git checkout -b` again would hit `fatal: a branch named ... already exists`.
  *
  * Reuse is only safe when the branch carries nothing but the version bump, so a
  * branch with unexpected commits stops the run and names the recovery options

@@ -77,8 +77,8 @@ function Glyph({ children }: { children: React.ReactNode }): React.ReactElement 
  * folds to a column of symbols is only navigable if the symbol is the one the reader was
  * looking at a moment ago.
  *
- * The rail used to fold to nothing, because the alternative was thirteen identical scales with
- * no way to tell the Third from the Seventh. A numbered region can say which one it is: the
+ * A rail of one shared icon would be thirteen identical scales with no way to tell the Third
+ * from the Seventh. A numbered region can say which one it is: the
  * profile names the fact carrying its short form, a leading number in it is the ordinal, and
  * the numeral is what a circuit is called in every other setting anyway.
  *

@@ -1282,8 +1282,9 @@ export interface Topic {
    * Optional description for this topic
    */
   description?: string | null;
+  customAside?: boolean | null;
   /**
-   * Panels beside this topic's articles. Leave empty to show the ones on the Topics page's Template tab.
+   * Panels beside this topic's articles. Leave empty for none.
    */
   aside?: PanelBlock[] | null;
   meta?: {
@@ -2058,6 +2059,7 @@ export interface VolumesSelect<T extends boolean = true> {
 export interface TopicsSelect<T extends boolean = true> {
   name?: T;
   description?: T;
+  customAside?: T;
   aside?: T | {};
   meta?:
     | T

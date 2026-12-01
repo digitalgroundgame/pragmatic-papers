@@ -84,7 +84,7 @@ export default async function TopicPage({
   // A page past the last one would be an empty listing that names itself as canonical.
   if (page > 1 && page > totalPages) notFound()
   const aside = inheritedAside(
-    topic.aside,
+    topic.customAside ? (topic.aside ?? []) : null,
     (await querySitePage("topics"))?.template,
     DEFAULT_ASIDES.topic,
   )

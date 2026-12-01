@@ -1,5 +1,5 @@
 /*
- * Tailwind for the admin's shadcn components (the bell, and the article Stats tab), which
+ * Tailwind for the admin's shadcn components (the bell, the article Stats tab, and the note atop a topic's Aside tab), which
  * render inside Payload's admin. Payload 3
  * ships no Tailwind, so this brings in only the theme and the utilities these files use.
  * No preflight: it would restyle the rest of the admin. Payload's own styles sit in the
@@ -13,6 +13,7 @@
 @source "./NotificationsMenu.tsx";
 @source "../../components/ui/{alert,badge,button,card,checkbox,empty,field,label,link-button,popover,separator,table}.tsx";
 @source "../../collections/Articles/components/ArticleStats/*.tsx";
+@source "../../collections/Topics/components/*.tsx";
 
 /*
  * What preflight would have given these buttons: without it a <button> keeps the browser's

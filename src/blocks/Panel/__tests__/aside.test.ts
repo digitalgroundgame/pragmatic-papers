@@ -26,22 +26,25 @@ describe("the panels a page under a section shows", () => {
   const section = [{ source: "topics" }]
   const defaults = [{ source: "searchTips" }]
 
-  it("are its own when it has any", () => {
+  it("are its own once it has customized them", () => {
     expect(inheritedAside(own, { aside: section }, defaults)).toBe(own)
   })
 
-  it("are its section page's template when it has none", () => {
-    expect(inheritedAside([], { aside: section }, defaults)).toBe(section)
+  it("are none when it has customized them away", () => {
+    expect(inheritedAside([], { aside: section }, defaults)).toEqual([])
+  })
+
+  it("are its section page's template while it inherits", () => {
     expect(inheritedAside(null, { aside: section }, defaults)).toBe(section)
   })
 
   it("are none when the published section page's template is empty", () => {
-    expect(inheritedAside([], { aside: [] }, defaults)).toEqual([])
-    expect(inheritedAside([], {}, defaults)).toEqual([])
+    expect(inheritedAside(null, { aside: [] }, defaults)).toEqual([])
+    expect(inheritedAside(null, {}, defaults)).toEqual([])
   })
 
   it("are the defaults until the section page is published", () => {
-    expect(inheritedAside([], null, defaults)).toBe(defaults)
-    expect(inheritedAside(undefined, undefined, defaults)).toBe(defaults)
+    expect(inheritedAside(null, null, defaults)).toBe(defaults)
+    expect(inheritedAside(null, undefined, defaults)).toBe(defaults)
   })
 })

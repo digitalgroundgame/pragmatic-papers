@@ -454,7 +454,7 @@ export interface Page {
    */
   template?: {
     /**
-     * The section's pages show these. On the Topics page: beside each topic's articles, unless the topic has its own; leave empty for the usual panels. On the Articles page: at the end of each article, beside the recommended articles.
+     * The section's pages show these. On the Topics page: beside each topic's articles, unless the topic has its own. Leave it empty for no panels. On the Articles page: at the end of each article, beside the recommended articles.
      */
     aside?: PanelBlock[] | null;
   };

@@ -10,13 +10,8 @@ import { notFound } from "next/navigation"
 import React, { cache } from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { PageHeader, PageShell } from "@/components/PageShell"
-import {
-  articleCountsByTopic,
-  topicCovers,
-  LatestVolumePanel,
-  MostReadPanel,
-  WithAside,
-} from "@/components/Aside"
+import { articleCountsByTopic, topicCovers } from "@/data/topics"
+import { LatestVolumePanel, MostReadPanel, WithAside } from "@/components/Aside"
 import { getPayloadClient } from "@/data/payload"
 
 export async function generateMetadata({ searchParams }: Args): Promise<Metadata> {

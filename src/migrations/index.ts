@@ -79,6 +79,7 @@ import * as migration_20261114_171352_reading_history from "./20261114_171352_re
 import * as migration_20261114_172255_add_article_views from "./20261114_172255_add_article_views"
 import * as migration_20261122_225750_shorten_long_constraint_names from "./20261122_225750_shorten_long_constraint_names"
 import * as migration_20261122_235342_untick_generate_slug from "./20261122_235342_untick_generate_slug"
+import * as migration_20261129_040231_topic_asides from "./20261129_040231_topic_asides"
 
 export const migrations = [
   {
@@ -485,5 +486,10 @@ export const migrations = [
     up: migration_20261122_235342_untick_generate_slug.up,
     down: migration_20261122_235342_untick_generate_slug.down,
     name: "20261122_235342_untick_generate_slug",
+  },
+  {
+    up: migration_20261129_040231_topic_asides.up,
+    down: migration_20261129_040231_topic_asides.down,
+    name: "20261129_040231_topic_asides",
   },
 ]

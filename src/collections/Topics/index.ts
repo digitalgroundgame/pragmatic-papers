@@ -9,6 +9,7 @@ import {
 import type { CollectionConfig } from "payload"
 import { slugField } from "payload"
 import { revalidateNavLinks, revalidateNavLinksDelete } from "@/hooks/revalidateNavLinks"
+import { asideField } from "@/blocks/Panel/aside"
 import {
   rememberTopicArticles,
   revalidateTopicChange,
@@ -48,6 +49,15 @@ export const Topics: CollectionConfig = {
                 description: "Optional description for this topic",
               },
             },
+          ],
+        },
+        {
+          label: "Aside",
+          fields: [
+            asideField({
+              description:
+                "Panels beside this topic's articles. Leave empty for the usual ones: most read in the topic, who writes on it, and topics often paired with it.",
+            }),
           ],
         },
         {

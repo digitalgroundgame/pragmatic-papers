@@ -1,24 +1,24 @@
+import { sql, type SQL } from "@payloadcms/db-postgres/drizzle"
 import { cache } from "react"
 
 import { getPayloadClient } from "@/data/payload"
 import type { Media as MediaType } from "@/payload-types"
 
 /**
- * Reads for the topics list. Plain SQL through the adapter's pool rather than
- * `@payloadcms/db-postgres`'s `sql`: the Topics list block is in `RenderBlocks`, which
- * Storybook bundles for the browser, and that package can't be.
+ * Reads for the topics list, through the adapter's Drizzle instance. `sql` comes from
+ * `@payloadcms/db-postgres/drizzle`, which re-exports `drizzle-orm` alone: the package's
+ * root entry would bring Payload into Storybook's browser bundle, since the Topics list
+ * block is reached from `RenderBlocks`.
  */
-const rows = async <T>(text: string): Promise<T[]> => {
+const rows = async <T extends Record<string, unknown>>(query: SQL): Promise<T[]> => {
   const payload = await getPayloadClient()
-  const { pool } = payload.db as unknown as {
-    pool: { query: (text: string) => Promise<{ rows: T[] }> }
-  }
-  return (await pool.query(text)).rows
+  const result = await payload.db.drizzle.execute<T>(query)
+  return result.rows as T[]
 }
 
 /** Published articles per topic, by topic id. */
 export const articleCountsByTopic = cache(async (): Promise<Map<number, number>> => {
-  const counts = await rows<{ id: number; count: number }>(`
+  const counts = await rows<{ id: number; count: number }>(sql`
     SELECT r.topics_id AS id, COUNT(*)::int AS count
       FROM articles_rels r JOIN articles a ON a.id = r.parent_id AND a._status = 'published'
      WHERE r.path = 'topics' GROUP BY r.topics_id
@@ -28,7 +28,7 @@ export const articleCountsByTopic = cache(async (): Promise<Map<number, number>>
 
 /** Each topic's cover until it has its own: the picture of its newest published article. */
 export const topicCovers = cache(async (): Promise<Map<number, MediaType>> => {
-  const picks = await rows<{ topic: number; media: number }>(`
+  const picks = await rows<{ topic: number; media: number }>(sql`
     SELECT DISTINCT ON (r.topics_id) r.topics_id AS topic, a.meta_image_id AS media
       FROM articles_rels r JOIN articles a ON a.id = r.parent_id AND a._status = 'published'
      WHERE r.path = 'topics' AND a.meta_image_id IS NOT NULL

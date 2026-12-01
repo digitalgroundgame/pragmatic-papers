@@ -19,7 +19,7 @@ vi.mock("server-only", () => ({}))
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }) }))
 vi.mock("@payload-config", () => ({ default: {} }))
 vi.mock("payload", () => ({ getPayload: async () => ({ find }) }))
-vi.mock("@payloadcms/db-postgres", () => ({ sql: vi.fn() }))
+vi.mock("@payloadcms/db-postgres/drizzle", () => ({ sql: vi.fn() }))
 vi.mock("@/data/queries", () => queries)
 vi.mock("@/data/topics", () => ({
   articleCountsByTopic: async () => new Map(),

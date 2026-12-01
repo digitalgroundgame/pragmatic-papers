@@ -13,7 +13,7 @@ interface Query {
 
 // Each query keeps its text and values, with nested fragments spelled out, so a test can
 // answer it by what it asks and check what it was given.
-vi.mock("@payloadcms/db-postgres", () => ({
+vi.mock("@payloadcms/db-postgres/drizzle", () => ({
   sql: (strings: TemplateStringsArray, ...values: unknown[]): Query => ({
     text: strings.reduce((out, s, i) => {
       const v = values[i - 1] as Query | undefined

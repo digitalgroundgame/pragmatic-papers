@@ -1,4 +1,4 @@
-import { sql } from "@payloadcms/db-postgres"
+import { sql } from "@payloadcms/db-postgres/drizzle"
 import React, { cache } from "react"
 
 import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"

@@ -17,7 +17,7 @@ vi.mock("server-only", () => ({}))
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }) }))
 vi.mock("@payload-config", () => ({ default: {} }))
 vi.mock("payload", () => ({ getPayload: async () => ({ find }) }))
-vi.mock("@payloadcms/db-postgres", () => ({ sql: vi.fn() }))
+vi.mock("@payloadcms/db-postgres/drizzle", () => ({ sql: vi.fn() }))
 vi.mock("@/data/queries", () => queries)
 // The topics index's article counts and covers query Postgres; these tests are about URLs.
 vi.mock("@/data/topics", () => ({

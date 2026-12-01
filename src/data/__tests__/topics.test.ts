@@ -4,8 +4,14 @@ import type { Media } from "@/payload-types"
 
 const { query, find } = vi.hoisted(() => ({ query: vi.fn(), find: vi.fn() }))
 
+/** The query's SQL text, as Drizzle builds it. */
+const textOf = (call: number): string =>
+  (query.mock.calls[call]![0] as { queryChunks: { value?: string[] }[] }).queryChunks
+    .flatMap((chunk) => chunk.value ?? [])
+    .join("")
+
 vi.mock("@/data/payload", () => ({
-  getPayloadClient: async () => ({ db: { pool: { query } }, find }),
+  getPayloadClient: async () => ({ db: { drizzle: { execute: query } }, find }),
 }))
 
 import { articleCountsByTopic, topicCovers } from "../topics"
@@ -31,7 +37,7 @@ describe("articleCountsByTopic", () => {
         [2, 1],
       ]),
     )
-    expect(query.mock.calls[0]![0]).toContain("_status = 'published'")
+    expect(textOf(0)).toContain("_status = 'published'")
   })
 })
 

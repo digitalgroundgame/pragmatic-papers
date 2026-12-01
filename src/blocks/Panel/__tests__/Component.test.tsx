@@ -17,11 +17,17 @@ vi.mock("@/components/Aside", () => {
     RelatedTopicsPanel: marker("relatedTopics"),
     ContributorsPanel: marker("contributors"),
     SearchTipsPanel: marker("searchTips"),
+    WithAside: ({ aside, children }: { aside: React.ReactNode; children: React.ReactNode }) => (
+      <div>
+        {children}
+        {aside != null && <aside>{aside}</aside>}
+      </div>
+    ),
   }
 })
 
 import { PANEL_SOURCES } from "../config"
-import { hasPanels, RenderPanels } from "../Component"
+import { RenderPanels, WithPanels } from "../Component"
 
 afterEach(cleanup)
 
@@ -52,9 +58,23 @@ describe("an aside's panels", () => {
     expect(screen.getByText("mostRead||")).toBeInTheDocument()
   })
 
-  it("knows an empty aside from one with panels", () => {
-    expect(hasPanels([])).toBe(false)
-    expect(hasPanels(null)).toBe(false)
-    expect(hasPanels(panels)).toBe(true)
+  it("puts the panels in an aside beside the main column", () => {
+    render(
+      <WithPanels panels={panels.slice(0, 1)} context={{ topicId: 7 }}>
+        <p>Main</p>
+      </WithPanels>,
+    )
+    expect(screen.getByRole("complementary")).toHaveTextContent("mostRead||7")
+    expect(screen.getByText("Main")).toBeInTheDocument()
+  })
+
+  it.each([[[]], [null]])("leaves the aside out when there are no panels (%j)", (none) => {
+    render(
+      <WithPanels panels={none}>
+        <p>Main</p>
+      </WithPanels>,
+    )
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
+    expect(screen.getByText("Main")).toBeInTheDocument()
   })
 })

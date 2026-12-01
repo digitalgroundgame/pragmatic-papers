@@ -21,19 +21,15 @@ vi.mock("@/blocks/RenderBlocks", () => ({
   },
 }))
 vi.mock("@/blocks/Panel/Component", () => ({
-  hasPanels: (panels: unknown[] | null | undefined) => Boolean(panels?.length),
-  RenderPanels: ({ panels }: { panels: unknown }) => {
+  WithPanels: ({ panels, children }: { panels: unknown[] | null; children: React.ReactNode }) => {
     renderPanels(panels)
-    return <p>panels</p>
+    return (
+      <>
+        {children}
+        {panels?.length ? <aside>panels</aside> : null}
+      </>
+    )
   },
-}))
-vi.mock("@/components/Aside", () => ({
-  WithAside: ({ aside, children }: { aside: React.ReactNode; children: React.ReactNode }) => (
-    <>
-      {children}
-      {aside && <aside>{aside}</aside>}
-    </>
-  ),
 }))
 
 import TopicsPage from "../page"

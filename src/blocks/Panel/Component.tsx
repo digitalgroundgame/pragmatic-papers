@@ -7,6 +7,7 @@ import {
   RelatedTopicsPanel,
   SearchTipsPanel,
   TopicsPanel,
+  WithAside,
 } from "@/components/Aside"
 import type { PanelBlock as PanelBlockProps } from "@/payload-types"
 
@@ -59,6 +60,22 @@ export function RenderPanels({
   ))
 }
 
-/** Whether an aside has any panels to render. */
-export const hasPanels = (panels: readonly unknown[] | null | undefined): boolean =>
-  Boolean(panels?.length)
+/**
+ * The main column beside an aside of these panels. With none, the aside is left out and the
+ * main column takes the page's width.
+ */
+export function WithPanels({
+  panels,
+  context,
+  children,
+}: {
+  panels: readonly Pick<PanelBlockProps, "source" | "title" | "id">[] | null | undefined
+  context?: PanelContext
+  children: React.ReactNode
+}): React.ReactNode {
+  return (
+    <WithAside aside={panels?.length ? <RenderPanels panels={panels} context={context} /> : null}>
+      {children}
+    </WithAside>
+  )
+}

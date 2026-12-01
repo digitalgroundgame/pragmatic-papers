@@ -2,9 +2,8 @@ import type { Metadata } from "next"
 import { draftMode } from "next/headers"
 import React from "react"
 
-import { hasPanels, RenderPanels } from "@/blocks/Panel/Component"
+import { WithPanels } from "@/blocks/Panel/Component"
 import { RenderBlocks } from "@/blocks/RenderBlocks"
-import { WithAside } from "@/components/Aside"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { PageShell } from "@/components/PageShell"
@@ -57,9 +56,9 @@ export default async function TopicsPage({ searchParams }: Args): Promise<React.
           description={TOPICS_DESCRIPTION}
         />
 
-        <WithAside aside={hasPanels(aside) ? <RenderPanels panels={aside} /> : null}>
+        <WithPanels panels={aside}>
           <RenderBlocks blocks={layout} pageNumber={pageNumber} paginated />
-        </WithAside>
+        </WithPanels>
       </PageShell>
     </>
   )

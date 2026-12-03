@@ -2,6 +2,7 @@ import type { Payload, RequiredDataFromCollectionSlug } from "payload"
 
 import { markSeeded, wasSeeded } from "@/utilities/seedOnce"
 
+import { articlesPage } from "./articles"
 import { feedsPage } from "./feeds"
 import { topicsPage } from "./topics"
 
@@ -13,6 +14,7 @@ import { topicsPage } from "./topics"
 export const STARTER_PAGES: readonly RequiredDataFromCollectionSlug<"pages">[] = [
   feedsPage,
   topicsPage,
+  articlesPage,
 ]
 
 /**

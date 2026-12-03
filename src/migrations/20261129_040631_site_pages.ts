@@ -69,8 +69,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
   // A page editors already made at /articles becomes the Articles site page, whose Template
   // tab holds the aside at the end of every article. Its versions carry the key too, so a draft
-  // saved from them keeps it. A site without one (production and staging today) ends articles
-  // with the usual panels (`DEFAULT_ASIDES.article`).
+  // saved from them keeps it. A site without one (production and staging today) gets the starter
+  // Articles page as a draft on its next deploy.
   await db.execute(sql`
   UPDATE "pages" SET "key" = 'articles', "generate_slug" = false WHERE "slug" = 'articles';
   UPDATE "_pages_v" SET "version_key" = 'articles', "version_generate_slug" = false

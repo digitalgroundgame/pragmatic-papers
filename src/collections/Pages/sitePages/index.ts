@@ -5,9 +5,9 @@ import { isAdmin } from "@/access/roles"
 /**
  * Pages a route of the site's own reads: the route lists something only code can (every topic,
  * search results) and takes its title, introduction and aside from this page, the way `/`
- * reads the `home` page. None can be deleted. Topics is a starter page (`STARTER_PAGES`) a
- * deploy creates once as a draft, carrying its key; Articles gets its key from the migration that
- * added keys (or the seed), on the page already at `/articles`.
+ * reads the `home` page. None can be deleted. Each is a starter page (`STARTER_PAGES`) a deploy
+ * creates once as a draft, carrying its key; a site that already had a page at `/articles` keeps
+ * it, keyed by the migration that added keys.
  *
  * The route finds the page by its key, and the page's address is the route's `path` here, not
  * one worked out from the page: today a page's path is its slug, but nested pages (Payload 4's

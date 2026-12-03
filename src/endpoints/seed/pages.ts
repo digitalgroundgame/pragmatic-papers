@@ -1,6 +1,7 @@
 import type { Page } from "@/payload-types"
 import type { Payload, RequiredDataFromCollectionSlug } from "payload"
 
+import { DEFAULT_ASIDES } from "@/blocks/Panel/aside"
 import { seedPage } from "@/collections/Pages/starterPages"
 import { feedsPage as starterFeedsPage } from "@/collections/Pages/starterPages/feeds"
 import { topicsPage as starterTopicsPage } from "@/collections/Pages/starterPages/topics"
@@ -258,6 +259,8 @@ export const createPages = async (
           selectedDocs: [],
         },
       ],
+      // The panels at the end of every article: the ones a site without this page shows.
+      template: { aside: [...DEFAULT_ASIDES.article] },
       meta: {
         title: articles.title,
         description: articles.description,

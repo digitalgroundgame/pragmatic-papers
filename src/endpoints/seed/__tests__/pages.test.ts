@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { DEFAULT_ASIDES } from "@/blocks/Panel/aside"
+
 import { createPages, seedLocalPage } from "../pages"
 
 vi.mock("../forms", () => ({ createContactForm: async () => ({ id: 9 }) }))
@@ -68,5 +70,15 @@ describe("createPages", () => {
       "feeds",
       "sitemaps",
     ])
+  })
+
+  it("seeds the Articles page with the panels articles end with on a site without one", async () => {
+    mockFind.mockResolvedValue({ docs: [] })
+    mockCreate.mockImplementation(async ({ data }) => ({ id: 1, ...data }))
+
+    const { articlesPage } = await createPages(mockPayload, undefined, undefined, context)
+
+    expect(articlesPage.key).toBe("articles")
+    expect(articlesPage.template?.aside).toEqual(DEFAULT_ASIDES.article)
   })
 })

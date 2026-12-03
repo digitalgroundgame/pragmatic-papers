@@ -45,9 +45,9 @@ export function trackPageErrors(page: Page): () => string[] {
 
 /**
  * Settle the page before measuring layout: wait for web fonts to finish
- * loading (late font swaps shift every glyph), for all <img>s in the DOM to
+ * loading (late font swaps shift every glyph), for the <img>s in the DOM to
  * finish decoding (a still-loading hero image changes the height of what sits
- * below it), for every finite CSS animation/transition currently running to
+ * below it; lazy ones below the fold are skipped, since they never start), for every finite CSS animation/transition currently running to
  * finish, and for two animation frames so any remaining layout/paint work has
  * flushed.
  *
@@ -57,15 +57,21 @@ export function trackPageErrors(page: Page): () => string[] {
 export async function waitForStableRender(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready
+    // A lazy image below the fold never starts loading, so waiting on it would hang. It
+    // can't move what's on screen either: it sits below it, in a box sized before it loads.
+    const belowTheFold = (img: HTMLImageElement) =>
+      img.loading === "lazy" && !img.complete && img.getBoundingClientRect().top > innerHeight
     await Promise.all(
-      Array.from(document.images).map((img) =>
-        img.complete
-          ? img.decode().catch(() => undefined)
-          : new Promise((resolve) => {
-              img.addEventListener("load", resolve, { once: true })
-              img.addEventListener("error", resolve, { once: true })
-            }),
-      ),
+      Array.from(document.images)
+        .filter((img) => !belowTheFold(img))
+        .map((img) =>
+          img.complete
+            ? img.decode().catch(() => undefined)
+            : new Promise((resolve) => {
+                img.addEventListener("load", resolve, { once: true })
+                img.addEventListener("error", resolve, { once: true })
+              }),
+        ),
     )
     await Promise.all(
       document

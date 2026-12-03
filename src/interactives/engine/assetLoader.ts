@@ -4,8 +4,8 @@ import type { DrilldownAsset } from "./types"
 /**
  * Fetches and parses child assets exactly once each, even under concurrent requests.
  *
- * Dedupe on the in-flight promise, not the finished value: a double-click on "View …" used to
- * race through the gap between the cache check and the cache write and inject one layer per
+ * Dedupe on the in-flight promise, not the finished value: otherwise a double-click on "View …"
+ * races through the gap between the cache check and the cache write and injects one layer per
  * click. Failures are not cached, so a transient network error can be retried.
  *
  * A region arrives in two halves — its shapes from a URL that never changes for a given map,

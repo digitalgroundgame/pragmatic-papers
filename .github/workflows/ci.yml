@@ -319,6 +319,23 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_COVERAGE_SUMMARY_PATH: ${{ steps.base-coverage.outputs.path }}
 
+      # Informational, like coverage: the share of lines that are comments, compared with
+      # the PR's base commit read from git, so there's no baseline to store.
+      - name: Fetch the base commit
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+      - name: Post comment report
+        continue-on-error: true
+        run: pnpm comments ${BASE_SHA:+--base "$BASE_SHA"}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
   integration-tests:
     name: Integration tests
     needs: changes

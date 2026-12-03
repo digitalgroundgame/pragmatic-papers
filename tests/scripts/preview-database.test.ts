@@ -491,7 +491,7 @@ describe("start.sh", () => {
     })
   })
 
-  // A deployed image without SERVER_URL would publish localhost links (#1090).
+  // A deployed image without SERVER_URL would publish localhost links.
   it("refuses to start a deployed image without a runtime SERVER_URL", () => {
     const { status, output } = start("", { DATABASE_URI: URI, BUILD_ENV: "production" })
 
@@ -559,7 +559,7 @@ describe("start.sh", () => {
     )
   })
 
-  // Media URLs point at SUPABASE_URL, and next/image only loads *.supabase.co (#1090).
+  // Media URLs point at SUPABASE_URL, and next/image only loads *.supabase.co.
   describe("a deployed image on S3 storage", () => {
     const production = {
       DATABASE_URI: URI,
@@ -587,7 +587,7 @@ describe("start.sh", () => {
       expect(output).not.toContain("node started")
     })
 
-    // #791: media URLs fell back to /media/<file>, which doesn't exist with S3 storage.
+    // Without it media URLs fall back to /media/<file>, which doesn't exist with S3 storage.
     it("refuses to start without S3_BUCKET", () => {
       const { status, output } = start("", {
         ...production,

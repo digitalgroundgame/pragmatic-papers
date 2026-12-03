@@ -9,18 +9,20 @@
  * @typedef {{ kind: HistoryKind, index: number, text: string }} HistoryFinding
  */
 
-// `used to` telling what the code did before, not what something is used for: lowercase
-// (a sentence opening `Used to …` says what a thing is for), and not after a word that
-// makes it passive (`is used to`, `the helper used to build`) or after a code span.
+// `used to` telling what the code did before. Most nouns before it read as passive (`the
+// secret used to sign the cookie`), so it's flagged only after a word that can't be the
+// thing something is used for: a pronoun, or a quantifier like `every`. "The rail used to
+// fold" passes; a lint rule that cries wolf costs more than one that misses some.
 const USED_TO =
-  /(?<!(?:[—–:;(]|\u0000|\b(?:is|are|be|been|being|was|were|get|gets|got|it's|that's|they're|function|helper|method|hook|query|key|value|regex|pattern|computation|field|option|flag|token|name)\b)\s*)\bused to\b/g
+  /\b(?:it|this|that|which|we|they|there|everything|nothing|every \w+|each \w+)\s+used to\b/gi
 const FORMERLY = /\b(?:formerly|previously)\b/gi
-// An issue or PR number, not one in a URL, an `owner/repo#123` upstream reference, an
-// HTML entity or a color.
+// An issue or PR number, not one in a URL, an `owner/repo#123` upstream reference or an
+// HTML entity. A color holding a letter or six digits is left alone; an all-digit short one
+// (`#333`) reads as an issue number, so write it in a code span.
 const ISSUE_NUMBER = /(?<![\w/&#-])#\d{2,5}\b/g
 // The pointer AGENTS.md allows: an open issue tracking a known gap, which says what to
 // remove when it closes (`Delete this when #1307 closes`, `Tracked in #934`).
-const ALLOWED_ISSUE_BEFORE = /\b(?:issue|tracked (?:in|by))\s+$/i
+const ALLOWED_ISSUE_BEFORE = /\btracked (?:in|by)\s+$/i
 const ALLOWED_ISSUE_AFTER = /^\s+(?:closes|is closed|is fixed|lands|ships)\b/i
 
 /**

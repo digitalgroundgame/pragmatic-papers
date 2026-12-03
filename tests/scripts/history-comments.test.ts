@@ -7,7 +7,8 @@ const kinds = (text: string) => historyFindings(text).map((finding) => finding.k
 
 describe("historyFindings", () => {
   it("flags what the code used to do", () => {
-    expect(kinds("// The rail used to fold to nothing.")).toEqual(["used-to"])
+    expect(kinds("// It used to fold to nothing.")).toEqual(["used-to"])
+    expect(kinds("// Which used to race on a double-click.")).toEqual(["used-to"])
     expect(kinds("/** Every retry used to\n * hit the same error. */")).toEqual(["used-to"])
   })
 
@@ -17,6 +18,8 @@ describe("historyFindings", () => {
     expect(kinds("// The key is used to find the row.")).toEqual([])
     expect(kinds("// the same computation the helper used to build that URL")).toEqual([])
     expect(kinds("// the same computation `childKeys` used to build that URL")).toEqual([])
+    expect(kinds("// the secret used to sign the cookie")).toEqual([])
+    expect(kinds("// the date used to sort articles")).toEqual([])
   })
 
   it("flags formerly and previously", () => {
@@ -33,7 +36,11 @@ describe("historyFindings", () => {
   it("allows an open issue that says what to remove when it closes", () => {
     expect(kinds("/** Delete these fields when #1307 closes. */")).toEqual([])
     expect(kinds("// Tracked in #934.")).toEqual([])
-    expect(kinds("// The field never needs to be there (issue #905).")).toEqual([])
+    expect(kinds("// The field never needs to be there (tracked in #905).")).toEqual([])
+  })
+
+  it("doesn't let a history pointer through as an issue pointer", () => {
+    expect(kinds("// Fixed in issue #970.")).toEqual(["issue-number"])
   })
 
   it("leaves upstream references, URLs, code spans and colors", () => {
@@ -64,7 +71,7 @@ describe("local/no-history-comments", () => {
         {
           code: "const a = 1\n// This used to run twice (#123).\nconst b = 2",
           errors: [
-            { messageId: "used-to", line: 2, column: 9, endColumn: 16 },
+            { messageId: "used-to", line: 2, column: 4, endColumn: 16 },
             { messageId: "issue-number", line: 2, column: 28, endColumn: 32 },
           ],
         },

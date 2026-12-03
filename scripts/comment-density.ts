@@ -240,7 +240,12 @@ export function renderReport(head: Summary, base: Summary | null): string {
 }
 
 function git(cwd: string, args: string[], input?: string): Buffer {
-  return execFileSync("git", args, { cwd, input, maxBuffer: 1024 * 1024 * 1024 })
+  return execFileSync("git", args, {
+    cwd,
+    input,
+    maxBuffer: 1024 * 1024 * 1024,
+    stdio: ["pipe", "pipe", "pipe"],
+  })
 }
 
 /** The tracked files this report counts, from the working tree. */

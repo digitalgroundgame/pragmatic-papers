@@ -1,6 +1,7 @@
 import type { Page } from "@/payload-types"
 import type { Payload, RequiredDataFromCollectionSlug } from "payload"
 
+import { seedPage } from "@/collections/Pages/starterPages"
 import { feedsPage as starterFeedsPage } from "@/collections/Pages/starterPages/feeds"
 import { topicsPage as starterTopicsPage } from "@/collections/Pages/starterPages/topics"
 
@@ -16,42 +17,15 @@ import {
 type PageData = RequiredDataFromCollectionSlug<"pages">
 
 /**
- * Creates a page, or updates the existing one if a slug conflict is detected.
- * Needed because Payload's internal version cleanup can fail during bulk deletes,
- * leaving orphaned records that cause unique slug violations on re-seed.
+ * Creates a page for the local seed, published, through the same `seedPage` a deploy's starter
+ * pages go through. The seed has just emptied the database, so a page still at the slug (a
+ * leftover of a failed cleanup) is replaced.
  */
-export async function createOrUpdatePage(
+export const seedLocalPage = (
   payload: Payload,
   data: PageData,
   context?: Record<string, unknown>,
-): Promise<Page> {
-  try {
-    return await payload.create({ collection: "pages", context, data })
-  } catch (err) {
-    const isSlugConflict = err instanceof Error && err.message.toLowerCase().includes("slug")
-    if (!isSlugConflict) throw err
-
-    const existing = await payload.find({
-      collection: "pages",
-      where: { slug: { equals: data.slug } },
-      limit: 1,
-    })
-
-    const existingPage = existing.docs[0]
-    if (!existingPage) throw err
-
-    payload.logger.warn(
-      `Page slug "${data.slug}" already exists (id: ${existingPage.id}), updating instead of creating.`,
-    )
-
-    return await payload.update({
-      collection: "pages",
-      id: existingPage.id,
-      context,
-      data,
-    })
-  }
-}
+): Promise<Page> => seedPage(payload, data, { status: "published", existing: "replace", context })
 
 interface PageConfig {
   title: string
@@ -239,7 +213,7 @@ export const createPages = async (
     })
   }
 
-  const aboutPage = await createOrUpdatePage(
+  const aboutPage = await seedLocalPage(
     payload,
     {
       title: about.title,
@@ -256,13 +230,11 @@ export const createPages = async (
         description: about.description,
         image: null,
       },
-      _status: "published",
-      publishedAt: new Date().toISOString(),
     },
     context,
   )
 
-  const articlesPage = await createOrUpdatePage(
+  const articlesPage = await seedLocalPage(
     payload,
     {
       title: articles.title,
@@ -291,15 +263,13 @@ export const createPages = async (
         description: articles.description,
         image: null,
       },
-      _status: "published",
-      publishedAt: new Date().toISOString(),
     },
     context,
   )
 
   const contactForm = await createContactForm(payload)
 
-  const contactPage = await createOrUpdatePage(
+  const contactPage = await seedLocalPage(
     payload,
     {
       title: contact.title,
@@ -331,13 +301,11 @@ export const createPages = async (
         description: contact.description,
         image: null,
       },
-      _status: "published",
-      publishedAt: new Date().toISOString(),
     },
     context,
   )
 
-  const privacyPolicyPage = await createOrUpdatePage(
+  const privacyPolicyPage = await seedLocalPage(
     payload,
     {
       title: privacyPolicy.title,
@@ -364,13 +332,11 @@ export const createPages = async (
         description: privacyPolicy.description,
         image: null,
       },
-      _status: "published",
-      publishedAt: new Date().toISOString(),
     },
     context,
   )
 
-  const termsOfUsePage = await createOrUpdatePage(
+  const termsOfUsePage = await seedLocalPage(
     payload,
     {
       title: termsOfUse.title,
@@ -397,13 +363,11 @@ export const createPages = async (
         description: termsOfUse.description,
         image: null,
       },
-      _status: "published",
-      publishedAt: new Date().toISOString(),
     },
     context,
   )
 
-  const volumesPage = await createOrUpdatePage(
+  const volumesPage = await seedLocalPage(
     payload,
     {
       title: volumes.title,
@@ -429,24 +393,14 @@ export const createPages = async (
         description: volumes.description,
         image: null,
       },
-      _status: "published",
-      publishedAt: new Date().toISOString(),
     },
     context,
   )
 
   // Deployed sites get these pages as drafts on deploy (createMissingStarterPages); a local
   // database gets them published.
-  const feedsPage = await createOrUpdatePage(
-    payload,
-    { ...starterFeedsPage, _status: "published", publishedAt: new Date().toISOString() },
-    context,
-  )
-  const topicsPage = await createOrUpdatePage(
-    payload,
-    { ...starterTopicsPage, _status: "published", publishedAt: new Date().toISOString() },
-    context,
-  )
+  const feedsPage = await seedLocalPage(payload, starterFeedsPage, context)
+  const topicsPage = await seedLocalPage(payload, starterTopicsPage, context)
 
   return {
     aboutPage,

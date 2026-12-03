@@ -1,7 +1,7 @@
 import type { Page } from "@/payload-types"
 import type { Payload } from "payload"
 import { devMerchCatalogue, seedMerchProducts } from "../merch"
-import { createOrUpdatePage } from "../pages"
+import { seedLocalPage } from "../pages"
 
 /**
  * Creates the home page with CollectionGrid blocks and saves it to the `pages` collection.
@@ -39,14 +39,12 @@ export async function createCollectionGridHomePage(
   // resolves against.
   await seedMerchProducts(payload, devMerchCatalogue(mediaIds), context)
 
-  return await createOrUpdatePage(
+  return await seedLocalPage(
     payload,
     {
       title: "Home",
       slug: "home",
       generateSlug: false,
-      _status: "published",
-      publishedAt: new Date().toISOString(),
       hero: {
         type: "none",
       },

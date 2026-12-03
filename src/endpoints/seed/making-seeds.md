@@ -209,7 +209,7 @@ export const createMyFeatureArticle = async (
 
 ### Always pass `context` through
 
-`seed()` takes a `context` and hands it to every helper. `pnpm dev:db-seed` runs the seed outside Next.js with `{ disableRevalidate: true }`, and there `revalidatePath` / `revalidateTag` throw, so any write that reaches a revalidating hook without that context crashes the CLI seed. That covers articles, volumes, pages, users, merch, and the header and footer globals. Accept `context` as the last parameter and pass it to `createArticle`, `createOrUpdatePage`, and any `payload.create` / `update` / `delete` / `updateGlobal` on those collections. `tests/integration/seed.test.ts` runs the real seed without Next.js and fails if one slips through.
+`seed()` takes a `context` and hands it to every helper. `pnpm dev:db-seed` runs the seed outside Next.js with `{ disableRevalidate: true }`, and there `revalidatePath` / `revalidateTag` throw, so any write that reaches a revalidating hook without that context crashes the CLI seed. That covers articles, volumes, pages, users, merch, and the header and footer globals. Accept `context` as the last parameter and pass it to `createArticle`, `seedLocalPage`, and any `payload.create` / `update` / `delete` / `updateGlobal` on those collections. `tests/integration/seed.test.ts` runs the real seed without Next.js and fails if one slips through.
 
 ## Example: Converting JSON to Seed
 
@@ -418,33 +418,15 @@ See: `articles.ts` → `createArticle`, `users.ts` → `createUser`
 
 Versioned collections (Pages, Volumes) have `drafts.autosave: true`. When a document is deleted, Payload tries to clean up its versions. If that version cleanup fails internally (a known Drizzle bug), the page/volume row IS deleted but version records linger. On the next seed run, creating the same slug succeeds at the DB level but Payload's unique validation rejects it.
 
-Use a create-or-update pattern: try `payload.create`, and if the error mentions "slug", find the existing document by slug and `payload.update` it instead.
+Use a create-or-update pattern: find the document by slug first, and `payload.update` it if it's there, else `payload.create` it.
+
+Pages go through `seedLocalPage`, which calls `seedPage` (`src/collections/Pages/starterPages/`) with `existing: "replace"`: the same function a deploy uses for its starter pages (with `existing: "keep"`, as drafts), so every page made outside the admin is made one way. Give it the page's definition without `_status`; it publishes the page and dates it.
 
 ```typescript
-async function createOrUpdatePage(payload: Payload, data: PageData): Promise<Page> {
-  try {
-    return await payload.create({ collection: "pages", data })
-  } catch (err) {
-    const isSlugConflict = err instanceof Error && err.message.toLowerCase().includes("slug")
-    if (!isSlugConflict) throw err
-
-    const existing = await payload.find({
-      collection: "pages",
-      where: { slug: { equals: data.slug } },
-      limit: 1,
-    })
-    const existingPage = existing.docs[0]
-    if (!existingPage) throw err
-
-    payload.logger.warn(
-      `Page slug "${data.slug}" already exists (id: ${existingPage.id}), updating instead of creating.`,
-    )
-    return await payload.update({ collection: "pages", id: existingPage.id, data })
-  }
-}
+const page = await seedLocalPage(payload, { title: "About", slug: "about", layout }, context)
 ```
 
-See: `pages.ts` → `createOrUpdatePage`, `volumes.ts` → `createOrUpdateVolume`
+See: `pages.ts` → `seedLocalPage`, `volumes.ts` → `createOrUpdateVolume`
 
 Volumes combine both patterns — retry loop for Drizzle errors, slug-conflict upsert handled inline, and a minimal-fields strip on the final attempt. Stripping is safe here because `editorsNote` (richText) and `articles` (relationship) are optional, unlike articles where `content` and `authors` are core:
 

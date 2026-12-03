@@ -67,9 +67,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE UNIQUE INDEX "pages_key_idx" ON "pages" USING btree ("key");
   CREATE INDEX "_pages_v_version_version_key_idx" ON "_pages_v" USING btree ("version_key");`)
 
-  // /articles is a page editors already made: it becomes the Articles site page, whose
-  // Template tab holds the aside at the end of every article. Its versions carry the key too,
-  // so a draft saved from them keeps it. A site without one gets none (no panels show).
+  // A page editors already made at /articles becomes the Articles site page, whose Template
+  // tab holds the aside at the end of every article. Its versions carry the key too, so a draft
+  // saved from them keeps it. A site without one (production and staging today) ends articles
+  // with the usual panels (`DEFAULT_ASIDES.article`).
   await db.execute(sql`
   UPDATE "pages" SET "key" = 'articles', "generate_slug" = false WHERE "slug" = 'articles';
   UPDATE "_pages_v" SET "version_key" = 'articles', "version_generate_slug" = false

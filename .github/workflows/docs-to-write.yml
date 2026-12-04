@@ -42,7 +42,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: scripts/docs-to-write.ts
+          sparse-checkout: |
+            scripts/docs-to-write.ts
+            src/plugins/docs/docsToWriteList.ts
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -165,7 +167,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: scripts/docs-to-write.ts
+          sparse-checkout: |
+            scripts/docs-to-write.ts
+            src/plugins/docs/docsToWriteList.ts
           sparse-checkout-cone-mode: false
           persist-credentials: false
 

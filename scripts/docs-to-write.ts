@@ -25,11 +25,20 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 
-export const LABELS = { list: "docs to write", skip: "no docs" }
+import {
+  afterMarker,
+  DOCS_TO_WRITE_LABELS as LABELS,
+  itemPattern,
+  ITEMS_END,
+  ITEMS_START,
+  listTitle,
+  releaseTitle,
+} from "../src/plugins/docs/docsToWriteList.ts"
+
+export { afterMarker, LABELS, listTitle, releaseTitle }
+
 const TYPE_RE = /^(\w+)(?:\([^)]*\))?!?:/
 const BUMP_RE = /^Bump package\.json to v(\d+\.\d+\.\d+)\b/
-const ITEMS_START = "<!-- docs-to-write:items -->"
-const ITEMS_END = "<!-- /docs-to-write:items -->"
 /** Per-file and whole-diff limits on what Claude is handed; it can read the files themselves. */
 const PATCH_MAX = 6_000
 const DIFF_MAX = 120_000
@@ -85,11 +94,7 @@ export function bumpedVersion(subject: string): string | null {
   return BUMP_RE.exec(subject)?.[1] ?? null
 }
 
-export const afterMarker = (version: string): string => `<!-- docs-to-write:after=${version} -->`
 const briefMarker = (pr: number): string => `<!-- docs-to-write:pr=${pr} -->`
-
-export const listTitle = (after: string): string => `Docs to write: features merged after v${after}`
-export const releaseTitle = (version: string): string => `Docs to write for v${version}`
 
 export function listBody(after: string): string {
   return [
@@ -137,7 +142,7 @@ export function withItem(body: string, pr: number, line: string): string {
     .slice(start + ITEMS_START.length, end)
     .split("\n")
     .filter((item) => item.trim() !== "")
-  const at = items.findIndex((item) => new RegExp(`^- \\[[ xX]\\] #${pr}(?!\\d)`).test(item))
+  const at = items.findIndex((item) => itemPattern(pr).test(item))
   const box = at >= 0 ? items[at]!.slice(0, 5) : "- [ ]"
   const item = `${box} ${line}`
   if (at >= 0) items[at] = item

@@ -3,6 +3,8 @@ import type { Payload } from "payload"
 import { hasRoleOrAdmin, type Role } from "@/access/roles"
 import type { NotificationSource } from "@/plugins/notifications"
 
+import { unwritten } from "./docsToWriteList"
+
 /**
  * One "Docs to write" list: a GitHub issue that `.github/workflows/docs-to-write.yml` keeps,
  * holding the features merged since a release candidate that need a help doc, each with a
@@ -22,17 +24,6 @@ export interface DocsToWriteOptions {
   /** Who's told. Admins always are. */
   roles?: Role[]
   enabled?: (payload: Payload) => boolean | Promise<boolean>
-}
-
-const ITEMS_START = "<!-- docs-to-write:items -->"
-const ITEMS_END = "<!-- /docs-to-write:items -->"
-
-/** The PR numbers on a list nobody has ticked off yet. */
-export function unwritten(body: string): number[] {
-  const start = body.indexOf(ITEMS_START)
-  const end = body.indexOf(ITEMS_END)
-  if (start < 0 || end < start) return []
-  return [...body.slice(start, end).matchAll(/^- \[ \] #(\d+)/gm)].map(([, pr]) => Number(pr))
 }
 
 /**

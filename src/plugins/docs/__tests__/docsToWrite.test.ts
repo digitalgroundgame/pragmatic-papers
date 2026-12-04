@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from "vitest"
 import type { User } from "@/payload-types"
 
 import { listBody, withItem } from "../../../../scripts/docs-to-write"
-import { type DocsToWriteList, docsToWriteNotifications, unwritten } from "../docsToWrite"
+import { type DocsToWriteList, docsToWriteNotifications } from "../docsToWrite"
+import { unwritten } from "../docsToWriteList"
 
 const warn = vi.fn()
 const payload = { logger: { warn } } as unknown as Payload

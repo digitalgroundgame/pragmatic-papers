@@ -2,11 +2,7 @@ import { unstable_cache } from "next/cache"
 
 import { siteRepo } from "@/integrations"
 import type { DocsToWriteList } from "@/plugins/docs/docsToWrite"
-
-/** The label `.github/workflows/docs-to-write.yml` gives its lists. */
-const LABEL = "docs to write"
-/** Each list carries this in its body; anything else with the label isn't one. */
-const LIST_MARKER = "<!-- docs-to-write:after="
+import { DOCS_TO_WRITE_LABELS, isDocsToWriteList } from "@/plugins/docs/docsToWriteList"
 
 /**
  * The open "Docs to write" lists in this site's repository, for the bell. Cached for 15
@@ -15,7 +11,9 @@ const LIST_MARKER = "<!-- docs-to-write:after="
  */
 export const readDocsToWriteLists = unstable_cache(
   async (): Promise<DocsToWriteList[]> =>
-    (await siteRepo.openIssues(LABEL)).filter((issue) => issue.body.includes(LIST_MARKER)),
+    (await siteRepo.openIssues(DOCS_TO_WRITE_LABELS.list)).filter((issue) =>
+      isDocsToWriteList(issue.body),
+    ),
   ["docs-to-write-lists"],
   { revalidate: 900 },
 )

@@ -31,6 +31,13 @@ describe("readDocsToWriteLists", () => {
     expect(openIssues).toHaveBeenCalledWith("docs to write")
   })
 
+  it("throws what GitHub said, from a result the cache keeps", async () => {
+    openIssues.mockRejectedValue(new Error("GET … → 403: rate limit"))
+    await expect(readDocsToWriteLists()).rejects.toThrow("GET … → 403: rate limit")
+    openIssues.mockRejectedValue("offline")
+    await expect(readDocsToWriteLists()).rejects.toThrow("offline")
+  })
+
   it("is cached across requests for 15 minutes", () => {
     expect(cached).toEqual([[["docs-to-write-lists"], { revalidate: 900 }]])
   })

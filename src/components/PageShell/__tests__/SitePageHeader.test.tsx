@@ -85,6 +85,18 @@ describe("a site page's header", () => {
     expect(screen.getByRole("img", { name: "Mountains at sunset" })).toBeInTheDocument()
   })
 
+  it("puts the media above the title, as an article does", () => {
+    render(
+      <SitePageHeader
+        hero={{ type: "mediumImpact", richText: text, media: landscapeImage }}
+        title="T"
+      />,
+    )
+    const image = screen.getByRole("img", { name: "Mountains at sunset" })
+    const heading = screen.getByRole("heading", { level: 1 })
+    expect(image.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it("leaves out media a hero type doesn't offer, or that isn't loaded", () => {
     const { rerender } = render(
       <SitePageHeader

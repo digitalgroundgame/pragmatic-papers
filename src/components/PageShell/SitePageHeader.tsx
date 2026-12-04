@@ -14,10 +14,10 @@ const MEDIA_HEROES = new Set<Page["hero"]["type"]>(["highImpact", "mediumImpact"
 
 /**
  * A site page's header, in the shell's header frame: the page's hero text when it has some,
- * else its title (and the route's own line under it, for a page that isn't there yet), then the
- * hero's links as buttons and its media under them, at the shell's width. Every hero type draws
- * the same way here: a listing page opens on its heading like the rest of the shell, so a High
- * impact hero's picture sits under the text rather than behind it.
+ * else its title (and the route's own line under it, for a page that isn't there yet), with the
+ * hero's links as buttons under it. The hero's media comes first, at the shell's width, as an
+ * article's image sits above its title. Every hero type draws the same way here, so a High impact
+ * hero's picture sits above the heading rather than behind it.
  */
 export function SitePageHeader({
   hero,
@@ -47,15 +47,6 @@ export function SitePageHeader({
 
   return (
     <>
-      {hero.richText ? (
-        <header className="[&_p]:text-muted-foreground max-w-2xl space-y-3 group-data-[align=center]/page:mx-auto">
-          {!hasH1(hero.richText) && <h1 className="sr-only">{title}</h1>}
-          <RichText data={hero.richText} enableGutter={false} enableProse={false} />
-          {buttons}
-        </header>
-      ) : (
-        <PageHeader title={title}>{buttons}</PageHeader>
-      )}
       {media && (
         <figure className="space-y-3">
           <Media media={media} sizes="(max-width: 1280px) 100vw, 1248px" variant="large" preload />
@@ -65,6 +56,15 @@ export function SitePageHeader({
             </figcaption>
           )}
         </figure>
+      )}
+      {hero.richText ? (
+        <header className="[&_p]:text-muted-foreground max-w-2xl space-y-3 group-data-[align=center]/page:mx-auto">
+          {!hasH1(hero.richText) && <h1 className="sr-only">{title}</h1>}
+          <RichText data={hero.richText} enableGutter={false} enableProse={false} />
+          {buttons}
+        </header>
+      ) : (
+        <PageHeader title={title}>{buttons}</PageHeader>
       )}
     </>
   )

@@ -81,8 +81,8 @@ export const WithLinks: Story = {
 }
 
 /**
- * A hero with media, under the text at the shell's width. A High impact hero draws the same way
- * here: its picture sits under the heading rather than behind it.
+ * A hero with media, above the text at the shell's width, as an article's image sits above its
+ * title. A High impact hero draws the same way here: its picture sits above the heading.
  */
 export const WithImage: Story = {
   args: { hero: { type: "mediumImpact", richText: heroText, links, media: landscapeImage } },

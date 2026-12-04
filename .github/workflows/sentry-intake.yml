@@ -43,6 +43,7 @@ jobs:
           sparse-checkout: |
             scripts/sentry-fix.ts
             .github/sentry-filter.json
+            scripts/github-api.ts
           sparse-checkout-cone-mode: false
           persist-credentials: false
 

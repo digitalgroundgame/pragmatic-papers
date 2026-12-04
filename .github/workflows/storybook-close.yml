@@ -30,6 +30,7 @@ jobs:
           sparse-checkout: |
             scripts/storybook-pr.ts
             scripts/pr-description.ts
+            scripts/github-api.ts
           sparse-checkout-cone-mode: false
 
       # Node 24 runs the TypeScript script directly; no install needed.

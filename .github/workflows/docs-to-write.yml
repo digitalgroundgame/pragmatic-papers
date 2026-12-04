@@ -45,6 +45,7 @@ jobs:
           sparse-checkout: |
             scripts/docs-to-write.ts
             src/plugins/docs/docsToWriteList.ts
+            scripts/github-api.ts
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -182,6 +183,7 @@ jobs:
           sparse-checkout: |
             scripts/docs-to-write.ts
             src/plugins/docs/docsToWriteList.ts
+            scripts/github-api.ts
           sparse-checkout-cone-mode: false
           persist-credentials: false
 

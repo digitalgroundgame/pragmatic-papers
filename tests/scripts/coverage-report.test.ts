@@ -600,7 +600,7 @@ describe("fetchChangedFiles", () => {
     vi.mocked(fetch).mockResolvedValueOnce(mockRes("Not Found", false, 404) as Response)
     await expect(
       fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: "tok" }),
-    ).rejects.toThrow("GitHub API 404")
+    ).rejects.toThrow("→ 404")
   })
 })
 

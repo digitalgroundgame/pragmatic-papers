@@ -292,7 +292,7 @@ describe("postPrReportSection", () => {
       text: async () => "Bad credentials",
     } as Response)
     await expect(postPrReportSection(target, "coverage", "x", { sleep: noWait })).rejects.toThrow(
-      "GitHub API 401: Bad credentials",
+      "→ 401: Bad credentials",
     )
   })
 })

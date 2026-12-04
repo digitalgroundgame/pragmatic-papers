@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, within } from "storybook/test"
 
+import { landscapeImage } from "@/stories/fixtures/media"
 import { createHeadingNode, createParagraph, createRichText } from "@/utilities/lexical"
 
 import { PageShell } from "."
@@ -46,5 +47,48 @@ export const FromThePage: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1)
     await expect(canvas.queryByText("Browse all topics")).not.toBeInTheDocument()
+  },
+}
+
+const heroText = createRichText([
+  createHeadingNode("Topics", "h1"),
+  createParagraph("Everything we write about, with how much we've written on each."),
+])
+
+const links = [
+  { link: { type: "custom" as const, url: "/volumes", label: "Read the volumes" } },
+  {
+    link: {
+      type: "custom" as const,
+      url: "/about",
+      label: "About us",
+      variant: "outline" as const,
+    },
+  },
+]
+
+/** The hero's links, as buttons under its text. */
+export const WithLinks: Story = {
+  args: { hero: { type: "pageHero", richText: heroText, links } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole("link", { name: "Read the volumes" })).toHaveAttribute(
+      "href",
+      "/volumes",
+    )
+    await expect(canvas.getByRole("link", { name: "About us" })).toBeInTheDocument()
+  },
+}
+
+/**
+ * A hero with media, under the text at the shell's width. A High impact hero draws the same way
+ * here: its picture sits under the heading rather than behind it.
+ */
+export const WithImage: Story = {
+  args: { hero: { type: "mediumImpact", richText: heroText, links, media: landscapeImage } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole("img", { name: "Mountains at sunset" })).toBeInTheDocument()
+    await expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1)
   },
 }

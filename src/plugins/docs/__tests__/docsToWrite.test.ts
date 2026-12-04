@@ -5,7 +5,7 @@ import type { User } from "@/payload-types"
 
 import { listBody, withItem } from "../../../../scripts/docs-to-write"
 import { type DocsToWriteList, docsToWriteNotifications } from "../docsToWrite"
-import { unwritten } from "../docsToWriteList"
+import { afterVersion, isReleaseTitle, listed, unwritten } from "../docsToWriteList"
 
 const warn = vi.fn()
 const payload = { logger: { warn } } as unknown as Payload
@@ -42,6 +42,22 @@ describe("unwritten", () => {
   })
 })
 
+describe("listed", () => {
+  it("counts every feature on the list, ticked off or not", () => {
+    expect(listed(list().body)).toBe(3)
+    expect(listed(`- [ ] #12 above\n${listBody("2.11.0")}`)).toBe(0)
+  })
+})
+
+describe("afterVersion and isReleaseTitle", () => {
+  it("read the candidate a list came after, and whether its release is named", () => {
+    expect(afterVersion(body)).toBe("2.11.0")
+    expect(afterVersion("no marker")).toBeNull()
+    expect(isReleaseTitle("Docs to write for v2.12.0")).toBe(true)
+    expect(isReleaseTitle("Docs to write: features merged after v2.11.0")).toBe(false)
+  })
+})
+
 describe("docsToWriteNotifications", () => {
   const source = (lists: DocsToWriteList[] | Error) =>
     docsToWriteNotifications({
@@ -52,7 +68,7 @@ describe("docsToWriteNotifications", () => {
     const items = await source([list()]).itemsFor({ payload, user: user(["editor"]) })
     expect(items).toEqual([
       {
-        id: "1601:1560",
+        id: "1601:3",
         title: "2 features need a help doc",
         summary: "Docs to write for v2.12.0. Each has research notes to write it from.",
         href: "https://github.com/o/r/issues/1601",
@@ -71,10 +87,16 @@ describe("docsToWriteNotifications", () => {
   it("comes back unread when a feature is added, not when one is ticked off", async () => {
     const id = async (l: DocsToWriteList) =>
       (await source([l]).itemsFor({ payload, user: user(["editor"]) }))[0]?.id
-    const added = list({ body: withItem(list().body, 1570, "#1570 feat: more") })
-    const ticked = list({ body: list().body.replace("- [ ] #1552", "- [x] #1552") })
-    expect(await id(added)).not.toBe(await id(list()))
-    expect(await id(ticked)).toBe(await id(list()))
+    // PRs merge out of number order, and a rerun by hand adds an older one.
+    const higher = list({ body: withItem(list().body, 1570, "#1570 feat: more") })
+    const lower = list({ body: withItem(list().body, 1525, "#1525 feat: older") })
+    expect(await id(higher)).not.toBe(await id(list()))
+    expect(await id(lower)).not.toBe(await id(list()))
+    // Ticking off the highest-numbered feature, or any other, keeps it read.
+    const highest = list({ body: list().body.replace("- [ ] #1560", "- [x] #1560") })
+    const other = list({ body: list().body.replace("- [ ] #1552", "- [x] #1552") })
+    expect(await id(highest)).toBe(await id(list()))
+    expect(await id(other)).toBe(await id(list()))
   })
 
   it("tells nobody else: writers, narrators and members", async () => {

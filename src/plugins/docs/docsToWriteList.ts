@@ -20,20 +20,36 @@ export const afterMarker = (version: string): string => `${AFTER_PREFIX}${versio
 /** Whether an issue's body is a list's, rather than another issue someone gave the label. */
 export const isDocsToWriteList = (body: string): boolean => body.includes(AFTER_PREFIX)
 
+/** The candidate a list's features came after, from its marker, or null. */
+export function afterVersion(body: string): string | null {
+  const at = body.indexOf(AFTER_PREFIX)
+  if (at < 0) return null
+  return /^(\d+\.\d+\.\d+) -->/.exec(body.slice(at + AFTER_PREFIX.length))?.[1] ?? null
+}
+
 /** A list's title while features are still being merged into it. */
 export const listTitle = (after: string): string => `Docs to write: features merged after v${after}`
 
 /** A list's title once the candidate that holds its features is cut. */
 export const releaseTitle = (version: string): string => `Docs to write for v${version}`
 
+/** Whether a list's title already names the release its features ship in. */
+export const isReleaseTitle = (title: string): boolean => title.startsWith(releaseTitle(""))
+
 /** Matches PR `pr`'s item, ticked or not. */
 export const itemPattern = (pr: number, flags = ""): RegExp =>
   new RegExp(`^- \\[[ xX]\\] #${pr}(?!\\d)`, flags)
 
-/** The PR numbers on a list nobody has ticked off yet. */
-export function unwritten(body: string): number[] {
+function items(body: string): string {
   const start = body.indexOf(ITEMS_START)
   const end = body.indexOf(ITEMS_END)
-  if (start < 0 || end < start) return []
-  return [...body.slice(start, end).matchAll(/^- \[ \] #(\d+)/gm)].map(([, pr]) => Number(pr))
+  return start < 0 || end < start ? "" : body.slice(start, end)
 }
+
+/** The PR numbers on a list nobody has ticked off yet. */
+export const unwritten = (body: string): number[] =>
+  [...items(body).matchAll(/^- \[ \] #(\d+)/gm)].map(([, pr]) => Number(pr))
+
+/** How many features a list holds, ticked off or not: it only grows. */
+export const listed = (body: string): number =>
+  [...items(body).matchAll(/^- \[[ xX]\] #\d+/gm)].length

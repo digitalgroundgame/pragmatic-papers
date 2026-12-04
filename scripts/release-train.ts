@@ -55,6 +55,7 @@ import { appendFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 
 import { DOCS_TO_WRITE_LABELS, releaseTitle } from "../src/plugins/docs/docsToWriteList.ts"
+import { githubClient } from "./github-api.ts"
 
 /** Subject of a candidate's bump commit, as `pnpm release` writes it too. */
 export const bumpMessage = (version: string): string => `Bump package.json to v${version}`
@@ -423,32 +424,7 @@ export interface Review {
 const MAINTAINERS = ["OWNER", "MEMBER", "COLLABORATOR"]
 
 function github(deps: Deps, repo: string, token: string) {
-  const call = async (
-    path: string,
-    init: { method?: string; body?: unknown; raw?: boolean } = {},
-  ) => {
-    const url = `https://api.github.com/repos/${repo}${path}`
-    const res = await deps.fetch(url, {
-      method: init.method,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      headers: {
-        Accept: init.raw ? "application/vnd.github.raw" : "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(init.body !== undefined && { "Content-Type": "application/json" }),
-      },
-    })
-    if (!res.ok) {
-      const error = new Error(
-        `${init.method ?? "GET"} ${url} → ${res.status}: ${(await res.text()).slice(0, 500)}`,
-      ) as Error & { status: number }
-      error.status = res.status
-      throw error
-    }
-    return res
-  }
-  const json = async <T>(path: string, init?: { method?: string; body?: unknown }) =>
-    (await (await call(path, init)).json()) as T
+  const { request: call, json } = githubClient({ repo, token, fetch: deps.fetch })
 
   return {
     openPulls: (base: string) => json<Pull[]>(`/pulls?state=open&base=${base}&per_page=100`),
@@ -480,7 +456,7 @@ function github(deps: Deps, repo: string, token: string) {
         if ((err as { status?: number }).status !== 422) throw err
       }),
     file: async (path: string, ref: string) =>
-      (await call(`/contents/${path}?ref=${encodeURIComponent(ref)}`, { raw: true })).text(),
+      (await call(`/contents/${path}?ref=${encodeURIComponent(ref)}`, { accept: "raw" })).text(),
     commit: (sha: string) =>
       json<{ sha: string; tree: { sha: string }; parents: { sha: string }[] }>(
         `/git/commits/${sha}`,

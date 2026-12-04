@@ -683,7 +683,10 @@ left out while showcase links point at the same site. Each block sits between
 reads the description back after writing and writes again when another job's
 edit replaced it (GitHub has no conditional write). A script run under plain
 Node imports it as `./pr-description.ts`, and its workflow's sparse checkout
-lists it. `.github/pull_request_template.md` lists the blocks above Context,
+lists it. Scripts call GitHub's REST API through `githubClient`
+(`scripts/github-api.ts`): one repository, one token, JSON in and out, paging and a
+`GithubApiError` with the status. `tests/scripts/github-api.test.ts` fails when a workflow runs a
+script from a sparse checkout that leaves out a file the script imports. `.github/pull_request_template.md` lists the blocks above Context,
 Screenshots and Test Plan.
 
 ### Page speed

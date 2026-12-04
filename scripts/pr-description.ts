@@ -21,6 +21,8 @@
  * (and their workflows' sparse checkouts) name it with its `.ts` extension.
  */
 
+import { githubClient } from "./github-api.ts"
+
 /** CI's blocks, top to bottom. */
 export const BLOCKS = ["showcase-links", "pr-links", "storybook-links"] as const
 export type BlockName = (typeof BLOCKS)[number]
@@ -148,22 +150,14 @@ export async function editPrBody(
   what: string,
   deps: EditDeps = defaultDeps,
 ): Promise<string | null> {
-  const url = `https://api.github.com/repos/${repo}/pulls/${prNumber}`
-  const call = async (method: string, body?: string): Promise<string> => {
-    const res = await deps.fetch(url, {
-      method,
-      body,
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(body && { "Content-Type": "application/json" }),
-      },
-    })
-    if (!res.ok)
-      throw new Error(`${method} ${url} → ${res.status}: ${(await res.text()).slice(0, 500)}`)
-    return ((await res.json()) as { body: string | null }).body ?? ""
-  }
+  const gh = githubClient({ repo, token, fetch: deps.fetch })
+  const call = async (method: string, body?: string): Promise<string> =>
+    (
+      await gh.json<{ body: string | null }>(`/pulls/${prNumber}`, {
+        method,
+        body: body === undefined ? undefined : { body },
+      })
+    ).body ?? ""
   try {
     let body = await call("GET")
     for (let attempt = 1; edit(body) !== body; attempt++) {
@@ -171,7 +165,7 @@ export async function editPrBody(
         deps.log(`::warning::Other jobs kept rewriting the PR's description; ${what} not updated.`)
         return null
       }
-      await call("PATCH", JSON.stringify({ body: edit(body) }))
+      await call("PATCH", edit(body))
       // Long enough for another job's read-then-write to land, staggered so two
       // jobs that collided don't collide again.
       await deps.sleep(2000 + Math.random() * 3000)

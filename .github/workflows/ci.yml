@@ -463,6 +463,7 @@ jobs:
             .storybook/
             scripts/storybook-pr.ts
             scripts/pr-description.ts
+            scripts/github-api.ts
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v8

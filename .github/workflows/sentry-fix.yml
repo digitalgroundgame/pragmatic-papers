@@ -61,7 +61,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: scripts/sentry-fix.ts
+          sparse-checkout: |
+            scripts/sentry-fix.ts
+            scripts/github-api.ts
           sparse-checkout-cone-mode: false
           persist-credentials: false
 

@@ -31,6 +31,7 @@
 import { appendFileSync, readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 
+import { githubClient } from "./github-api.ts"
 import { blockEnd, blockStart, editPrBody, renderBlock, withBlock } from "./pr-description.ts"
 
 export const LINKS_START = blockStart("storybook-links")
@@ -141,39 +142,14 @@ function required(env: Env, name: string): string {
 }
 
 function github(deps: Deps, repo: string, token: string) {
-  const json = async <T>(path: string, init: { method?: string; body?: unknown } = {}) => {
-    const url = `https://api.github.com/repos/${repo}${path}`
-    const res = await deps.fetch(url, {
-      method: init.method,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(init.body !== undefined && { "Content-Type": "application/json" }),
-      },
-    })
-    if (!res.ok) {
-      throw new Error(
-        `${init.method ?? "GET"} ${url} → ${res.status}: ${(await res.text()).slice(0, 500)}`,
-      )
-    }
-    return (await res.json()) as T
-  }
+  const { json, pages } = githubClient({ repo, token, fetch: deps.fetch })
   return {
     pull: (pr: number) => json<{ head: { ref: string } }>(`/pulls/${pr}`),
     /** The files the PR adds or changes (GitHub lists at most 3,000). */
-    files: async (pr: number) => {
-      const files: string[] = []
-      for (let page = 1; page <= 30; page++) {
-        const batch = await json<{ filename: string; status: string }[]>(
-          `/pulls/${pr}/files?per_page=100&page=${page}`,
-        )
-        for (const file of batch) if (file.status !== "removed") files.push(file.filename)
-        if (batch.length < 100) break
-      }
-      return files
-    },
+    files: async (pr: number) =>
+      (await pages<{ filename: string; status: string }>(`/pulls/${pr}/files`, { maxPages: 30 }))
+        .filter((file) => file.status !== "removed")
+        .map((file) => file.filename),
     createDeployment: (ref: string, pr: number) =>
       json<{ id: number }>("/deployments", {
         method: "POST",

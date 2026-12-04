@@ -34,6 +34,7 @@ import {
   listTitle,
   releaseTitle,
 } from "../src/plugins/docs/docsToWriteList.ts"
+import { githubClient, type GithubClient } from "./github-api.ts"
 
 export { afterMarker, LABELS, listTitle, releaseTitle }
 
@@ -234,81 +235,52 @@ export interface Deps {
   writeFile: (path: string, text: string) => void
 }
 
-function github(deps: Deps) {
-  const repo = deps.env.GITHUB_REPOSITORY!
-  const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-    const url = `https://api.github.com${path.replace("{repo}", repo)}`
-    const response = await deps.fetch(url, {
-      method,
-      headers: {
-        Authorization: `Bearer ${deps.env.GH_TOKEN}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
-    if (!response.ok) {
-      const text = await response.text().catch(() => "")
-      throw new Error(`${method} ${url.split("?")[0]} → ${response.status} ${text.slice(0, 300)}`)
-    }
-    return (response.status === 204 ? null : await response.json()) as T
-  }
-  return { repo, call }
+function github(deps: Deps): GithubClient {
+  return githubClient({
+    repo: deps.env.GITHUB_REPOSITORY!,
+    token: deps.env.GH_TOKEN,
+    fetch: deps.fetch,
+  })
 }
 
-type GitHub = ReturnType<typeof github>
-
-async function versionAt(gh: GitHub, ref: string): Promise<string> {
-  const file = await gh.call<{ content: string }>(
-    "GET",
-    `/repos/{repo}/contents/package.json?ref=${ref}`,
-  )
+async function versionAt(gh: GithubClient, ref: string): Promise<string> {
+  const file = await gh.json<{ content: string }>(`/contents/package.json?ref=${ref}`)
   return (JSON.parse(Buffer.from(file.content, "base64").toString("utf8")) as { version: string })
     .version
 }
 
 /** The list for features merged after `after`, open or closed, or null. */
-async function findList(gh: GitHub, after: string): Promise<Issue | null> {
+async function findList(gh: GithubClient, after: string): Promise<Issue | null> {
   const label = encodeURIComponent(LABELS.list)
-  for (let page = 1; page <= ISSUE_PAGES; page++) {
-    const batch = await gh.call<Issue[]>(
-      "GET",
-      `/repos/{repo}/issues?labels=${label}&state=all&per_page=100&page=${page}`,
-    )
-    const found = batch.find(
+  const issues = await gh.pages<Issue>(`/issues?labels=${label}&state=all`, {
+    maxPages: ISSUE_PAGES,
+  })
+  return (
+    issues.find(
       (issue) => !issue.pull_request && (issue.body ?? "").includes(afterMarker(after)),
-    )
-    if (found) return found
-    if (batch.length < 100) break
-  }
-  return null
-}
-
-async function pullFiles(gh: GitHub, pr: number): Promise<PullFile[]> {
-  const files: PullFile[] = []
-  for (let page = 1; page <= FILE_PAGES; page++) {
-    const batch = await gh.call<PullFile[]>(
-      "GET",
-      `/repos/{repo}/pulls/${pr}/files?per_page=100&page=${page}`,
-    )
-    files.push(...batch)
-    if (batch.length < 100) break
-  }
-  return files
+    ) ?? null
+  )
 }
 
 // --- Commands -------------------------------------------------------------------------
 
 /** A candidate's bump merged: the list of features after the previous one is its list now. */
-async function closeList(gh: GitHub, deps: Deps, version: string, parent: string): Promise<number> {
+async function closeList(
+  gh: GithubClient,
+  deps: Deps,
+  version: string,
+  parent: string,
+): Promise<number> {
   const after = await versionAt(gh, parent)
   const list = await findList(gh, after)
   if (!list) {
     deps.log(`v${version} is cut, and no features after v${after} needed docs.`)
     return 0
   }
-  await gh.call("PATCH", `/repos/{repo}/issues/${list.number}`, { title: releaseTitle(version) })
+  await gh.json(`/issues/${list.number}`, {
+    method: "PATCH",
+    body: { title: releaseTitle(version) },
+  })
   deps.log(`#${list.number} is now the docs to write for v${version}.`)
   return 0
 }
@@ -324,7 +296,7 @@ async function plan(deps: Deps): Promise<number> {
   let pull: Pull
   let sha: string
   if (env.PR) {
-    pull = await gh.call<Pull>("GET", `/repos/{repo}/pulls/${env.PR}`)
+    pull = await gh.json<Pull>(`/pulls/${env.PR}`)
     sha = (pull as Pull & { merge_commit_sha?: string }).merge_commit_sha ?? ""
     if (!pull.merged_at || !sha) {
       deps.log(`#${pull.number} hasn't merged, so there's nothing to write a doc for yet.`)
@@ -332,13 +304,12 @@ async function plan(deps: Deps): Promise<number> {
     }
   } else {
     sha = env.SHA!
-    const commit = await gh.call<{ commit: { message: string }; parents: { sha: string }[] }>(
-      "GET",
-      `/repos/{repo}/commits/${sha}`,
+    const commit = await gh.json<{ commit: { message: string }; parents: { sha: string }[] }>(
+      `/commits/${sha}`,
     )
     const bumped = bumpedVersion(commit.commit.message)
     if (bumped) return closeList(gh, deps, bumped, commit.parents[0]!.sha)
-    const pulls = await gh.call<Pull[]>("GET", `/repos/{repo}/commits/${sha}/pulls`)
+    const pulls = await gh.json<Pull[]>(`/commits/${sha}/pulls`)
     const merged = pulls.find((candidate) => candidate.merged_at && candidate.base.ref === "dev")
     if (!merged) {
       deps.log(`No merged PR into dev for ${sha.slice(0, 7)}.`)
@@ -353,7 +324,10 @@ async function plan(deps: Deps): Promise<number> {
     return 0
   }
   const after = await versionAt(gh, sha)
-  deps.writeFile(env.PR_FILE!, prFile(pull, await pullFiles(gh, pull.number)))
+  deps.writeFile(
+    env.PR_FILE!,
+    prFile(pull, await gh.pages<PullFile>(`/pulls/${pull.number}/files`, { maxPages: FILE_PAGES })),
+  )
   deps.log(`#${pull.number} gets a brief, on the list of features after v${after}.`)
   deps.output("brief", "true")
   deps.output("pr", String(pull.number))
@@ -367,15 +341,18 @@ async function publish(deps: Deps): Promise<number> {
   const gh = github(deps)
   const { env } = deps
   const after = env.AFTER!
-  const pull = await gh.call<Pull>("GET", `/repos/{repo}/pulls/${env.PR}`)
+  const pull = await gh.json<Pull>(`/pulls/${env.PR}`)
   const brief = parseBrief(env.BRIEF_FILE ? deps.readFile(env.BRIEF_FILE) : "")
 
   let list = await findList(gh, after)
   if (!list) {
-    list = await gh.call<Issue>("POST", "/repos/{repo}/issues", {
-      title: listTitle(after),
-      body: listBody(after),
-      labels: [LABELS.list, "documentation"],
+    list = await gh.json<Issue>("/issues", {
+      method: "POST",
+      body: {
+        title: listTitle(after),
+        body: listBody(after),
+        labels: [LABELS.list, "documentation"],
+      },
     })
     deps.log(`Started #${list.number}, the docs to write after v${after}.`)
   }
@@ -384,26 +361,20 @@ async function publish(deps: Deps): Promise<number> {
   if (brief) {
     const marker = briefMarker(pull.number)
     const body = briefComment(pull, brief)
-    let existing: { id: number; html_url: string } | undefined
-    for (let page = 1; page <= ISSUE_PAGES && !existing; page++) {
-      const batch = await gh.call<{ id: number; body?: string; html_url: string }[]>(
-        "GET",
-        `/repos/{repo}/issues/${list.number}/comments?per_page=100&page=${page}`,
-      )
-      existing = batch.find((comment) => (comment.body ?? "").includes(marker))
-      if (batch.length < 100) break
-    }
+    const comments = await gh.pages<{ id: number; body?: string }>(
+      `/issues/${list.number}/comments`,
+      { maxPages: ISSUE_PAGES },
+    )
+    const existing = comments.find((comment) => (comment.body ?? "").includes(marker))
     const comment = existing
-      ? await gh.call<{ html_url: string }>(
-          "PATCH",
-          `/repos/{repo}/issues/comments/${existing.id}`,
-          { body },
-        )
-      : await gh.call<{ html_url: string }>(
-          "POST",
-          `/repos/{repo}/issues/${list.number}/comments`,
-          { body },
-        )
+      ? await gh.json<{ html_url: string }>(`/issues/comments/${existing.id}`, {
+          method: "PATCH",
+          body: { body },
+        })
+      : await gh.json<{ html_url: string }>(`/issues/${list.number}/comments`, {
+          method: "POST",
+          body: { body },
+        })
     briefUrl = comment.html_url
   } else {
     deps.log(`Claude left no brief for #${pull.number}; listing it with a link to the run.`)
@@ -413,11 +384,12 @@ async function publish(deps: Deps): Promise<number> {
   // so read it back and write again until the item is there.
   const line = itemLine(pull, brief, briefUrl)
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const current = await gh.call<Issue>("GET", `/repos/{repo}/issues/${list.number}`)
-    await gh.call("PATCH", `/repos/{repo}/issues/${list.number}`, {
-      body: withItem(current.body ?? "", pull.number, line),
+    const current = await gh.json<Issue>(`/issues/${list.number}`)
+    await gh.json(`/issues/${list.number}`, {
+      method: "PATCH",
+      body: { body: withItem(current.body ?? "", pull.number, line) },
     })
-    const written = await gh.call<Issue>("GET", `/repos/{repo}/issues/${list.number}`)
+    const written = await gh.json<Issue>(`/issues/${list.number}`)
     if ((written.body ?? "").includes(line)) {
       deps.log(`#${pull.number} is on ${list.html_url}.`)
       deps.output("list", list.html_url)

@@ -15,6 +15,8 @@
  */
 import { pathToFileURL } from "node:url"
 
+import { githubClient } from "./github-api.ts"
+
 export const LABEL = "ci"
 
 export interface Config {
@@ -68,21 +70,9 @@ export async function main(config: Config, deps: Deps): Promise<void> {
     deps.log(`The deploy was ${config.result}; nothing to report.`)
     return
   }
-  const api = async (path: string, init: { method?: string; body?: unknown } = {}) => {
-    const res = await deps.fetch(`https://api.github.com/repos/${config.repo}${path}`, {
-      method: init.method ?? "GET",
-      headers: {
-        Authorization: `Bearer ${config.token}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
-      },
-      body: init.body ? JSON.stringify(init.body) : undefined,
-    })
-    if (!res.ok)
-      throw new Error(`${init.method ?? "GET"} ${path}: ${res.status} ${await res.text()}`)
-    return res.json() as Promise<unknown>
-  }
+  const gh = githubClient({ repo: config.repo, token: config.token, fetch: deps.fetch })
+  const api = (path: string, init: { method?: string; body?: unknown } = {}) =>
+    gh.json<unknown>(path, init)
 
   const title = issueTitle(config.target)
   const open = (await api(`/issues?state=open&labels=${LABEL}&per_page=100`)) as Issue[]

@@ -288,7 +288,13 @@ const short = (sha: string) => sha.slice(0, 7)
 const days = (age: number) => `${Math.floor(age)} day${Math.floor(age) === 1 ? "" : "s"}`
 const MARKER = "<!-- release-train -->"
 
-export function releaseBody(promote: NonNullable<Plan["promote"]>): string {
+/** Where the docs to write for `version` are listed: docs-to-write.yml retitles its list when the bump merges. */
+export function docsListUrl(repo: string, version: string): string {
+  const q = `is:issue label:"docs to write" in:title "Docs to write for v${version}"`
+  return `https://github.com/${repo}/issues?q=${encodeURIComponent(q)}`
+}
+
+export function releaseBody(promote: NonNullable<Plan["promote"]>, repo?: string): string {
   const { version, commit, age, notes, reverts } = promote
   const lines = [
     `Promotes the release candidate v${version} (${commit.sha}), which has been on dev and staging for ${days(age)}.`,
@@ -299,6 +305,12 @@ export function releaseBody(promote: NonNullable<Plan["promote"]>): string {
     "",
     "If GitHub reports conflicts, a hotfix has reached main since this was opened. Don't resolve them here: back-merge the hotfix into dev, and the next run closes this PR and cuts a fresh candidate.",
   ]
+  if (repo) {
+    lines.push(
+      "",
+      `Help docs: the features in this release that need one are on [Docs to write for v${version}](${docsListUrl(repo, version)}), each with a research brief.`,
+    )
+  }
   if (reverts.length > 0) {
     lines.push(
       "",
@@ -665,7 +677,7 @@ export async function main(env: Env, deps: Deps): Promise<number> {
           prefix: RELEASE_PREFIX,
           branch: releaseBranch(promote.version),
           title: `Release ${promote.version}`,
-          body: releaseBody(promote),
+          body: releaseBody(promote, required(env, "GITHUB_REPOSITORY")),
         },
         async () => {
           await gh.setBranch(releaseBranch(promote.version), promote.commit.sha)

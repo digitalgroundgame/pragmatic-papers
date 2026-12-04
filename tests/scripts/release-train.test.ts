@@ -1,3 +1,4 @@
+import { LABELS, releaseTitle } from "../../scripts/docs-to-write"
 import { describe, expect, it } from "vitest"
 
 import { bumpMessage as releaseBumpMessage } from "../../scripts/release-lib"
@@ -14,6 +15,7 @@ import {
   parseLog,
   parseStep,
   planTrain,
+  docsListUrl,
   releaseBody,
   releaseLevel,
   releaseNotes,
@@ -181,6 +183,16 @@ describe("planTrain", () => {
     ])
     expect(result.promote?.reverts.map((c) => c.subject)).toEqual(['Revert "feat: a" (#970)'])
     expect(releaseBody(result.promote!)).toContain("[!WARNING]")
+  })
+
+  it("links the release's docs to write, by the title docs-to-write.ts gives its list", () => {
+    const result = plan([commit("Bump package.json to v2.7.0", 5), commit("feat: a (#969)", 6)])
+    const body = releaseBody(result.promote!, "owner/repo")
+    const url = docsListUrl("owner/repo", "2.7.0")
+    expect(body).toContain(`[Docs to write for v2.7.0](${url})`)
+    expect(decodeURIComponent(url)).toContain(`"${releaseTitle("2.7.0")}"`)
+    expect(decodeURIComponent(url)).toContain(`label:"${LABELS.list}"`)
+    expect(releaseBody(result.promote!)).not.toContain("Docs to write")
   })
 
   it("has nothing to do when dev holds only the released candidate", () => {

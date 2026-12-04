@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { DEFAULT_ASIDES } from "@/blocks/Panel/aside"
+
 import { createMissingStarterPages, STARTER_PAGES } from ".."
 
 const FEEDS_KEY = "seeded:pages:feeds"
@@ -68,5 +70,26 @@ describe("createMissingStarterPages", () => {
       "feeds",
       "sitemaps",
     ])
+  })
+
+  it("ships /topics as the Topics site page: its key, a fixed slug, the list and the panels", () => {
+    const topics = STARTER_PAGES.find((p) => p.slug === "topics")
+    expect(topics).toMatchObject({ key: "topics", generateSlug: false })
+    expect(topics?._status).toBeUndefined()
+    expect(topics?.layout.map((block) => block.blockType)).toEqual(["topicsList"])
+    expect(topics?.aside?.map((panel) => panel.source)).toEqual(["mostRead", "latestVolume"])
+    // Its template: what each topic page shows, unless the topic has its own.
+    expect(topics?.template?.aside?.map((panel) => panel.source)).toEqual([
+      "mostRead",
+      "contributors",
+      "relatedTopics",
+    ])
+  })
+
+  it("ships /articles as the Articles site page, its template the panels articles end with", () => {
+    const articles = STARTER_PAGES.find((p) => p.slug === "articles")
+    expect(articles).toMatchObject({ key: "articles", generateSlug: false })
+    expect(articles?._status).toBeUndefined()
+    expect(articles?.template?.aside).toEqual(DEFAULT_ASIDES.article)
   })
 })

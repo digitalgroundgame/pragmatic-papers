@@ -1,7 +1,9 @@
 import type { Page } from "@/payload-types"
 import type { Payload, RequiredDataFromCollectionSlug } from "payload"
 
+import { articlesPage as starterArticlesPage } from "@/collections/Pages/starterPages/articles"
 import { feedsPage as starterFeedsPage } from "@/collections/Pages/starterPages/feeds"
+import { topicsPage as starterTopicsPage } from "@/collections/Pages/starterPages/topics"
 
 import { createContactForm } from "./forms"
 import { devMerchCatalogue, seedMerchProducts } from "./merch"
@@ -66,6 +68,7 @@ interface CreatePagesResult {
   feedsPage: Page
   privacyPolicyPage: Page
   termsOfUsePage: Page
+  topicsPage: Page
   volumesPage: Page
 }
 
@@ -114,7 +117,7 @@ export const createPages = async (
   context?: Record<string, unknown>,
 ): Promise<CreatePagesResult> => {
   const pageConfigs: Record<
-    "about" | "articles" | "contact" | "privacyPolicy" | "termsOfUse" | "volumes",
+    "about" | "contact" | "privacyPolicy" | "termsOfUse" | "volumes",
     PageConfig
   > = {
     about: {
@@ -123,13 +126,6 @@ export const createPages = async (
       content:
         "Welcome to Pragmatic Papers. We are dedicated to publishing high-quality research and scholarly articles across various disciplines.",
       description: "Learn more about Pragmatic Papers and our mission.",
-    },
-    articles: {
-      title: "Articles",
-      slug: "articles",
-      content:
-        "Browse our collection of peer-reviewed articles and research papers. Each volume brings together curated works from leading scholars.",
-      description: "Browse all articles published by Pragmatic Papers.",
     },
     contact: {
       title: "Contact",
@@ -161,7 +157,7 @@ export const createPages = async (
     },
   }
 
-  const { about, articles, contact, privacyPolicy, termsOfUse, volumes } = pageConfigs
+  const { about, contact, privacyPolicy, termsOfUse, volumes } = pageConfigs
 
   const aboutBody = [
     about.content,
@@ -260,35 +256,10 @@ export const createPages = async (
     context,
   )
 
+  // Deployed sites get it as a draft on deploy (createMissingStarterPages).
   const articlesPage = await createOrUpdatePage(
     payload,
-    {
-      title: articles.title,
-      slug: articles.slug,
-      hero: {
-        type: "pageHero",
-        richText: createHeroRichTextHeading(articles.title),
-        links: [],
-        media: null,
-      },
-      layout: [
-        {
-          blockType: "volumeView",
-          introContent: null,
-          populateBy: "collection",
-          relationTo: "volumes",
-          limit: 6,
-          selectedDocs: [],
-        },
-      ],
-      meta: {
-        title: articles.title,
-        description: articles.description,
-        image: null,
-      },
-      _status: "published",
-      publishedAt: new Date().toISOString(),
-    },
+    { ...starterArticlesPage, _status: "published", publishedAt: new Date().toISOString() },
     context,
   )
 
@@ -430,11 +401,16 @@ export const createPages = async (
     context,
   )
 
-  // Deployed sites get this page as a draft on deploy (createMissingStarterPages); a local
-  // database gets it published.
+  // Deployed sites get these pages as drafts on deploy (createMissingStarterPages); a local
+  // database gets them published.
   const feedsPage = await createOrUpdatePage(
     payload,
     { ...starterFeedsPage, _status: "published", publishedAt: new Date().toISOString() },
+    context,
+  )
+  const topicsPage = await createOrUpdatePage(
+    payload,
+    { ...starterTopicsPage, _status: "published", publishedAt: new Date().toISOString() },
     context,
   )
 
@@ -444,6 +420,7 @@ export const createPages = async (
     contactPage,
     feedsPage,
     privacyPolicyPage,
+    topicsPage,
     termsOfUsePage,
     volumesPage,
   }

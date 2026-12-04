@@ -60,6 +60,23 @@ describe("hooks that purge the edge", () => {
       },
     ],
     [
+      // A site page is served at its route, whatever its slug (or, nested, its title path).
+      "a published site page",
+      () =>
+        revalidatePage(
+          args({
+            doc: { ...published("all-topics"), key: "topics" },
+            previousDoc: { ...draft("all-topics"), key: "topics" },
+          }),
+        ),
+      "page all-topics",
+      {
+        paths: ["/topics", "/sitemap.xml"],
+        shared: false,
+        revalidated: { paths: ["/topics"], tags: ["pages-sitemap"] },
+      },
+    ],
+    [
       "a deleted page",
       () => revalidatePageDelete(args({ doc: published("about") })),
       "page about deleted",
@@ -150,5 +167,19 @@ describe("hooks that purge the edge", () => {
     revalidateMerchProductDelete(args({ doc: {} }, true))
     await revalidateUser(args({ doc: { id: 7, slug: "jane" } }, true))
     expect(purgeEdgeCache).not.toHaveBeenCalled()
+  })
+})
+
+describe("a section's page", () => {
+  it("revalidates the pages under it, which read its template", async () => {
+    const { revalidatePath } = await import("next/cache")
+    await revalidatePage(
+      args({
+        doc: { ...published("articles"), key: "articles" },
+        previousDoc: { ...draft("articles"), key: "articles" },
+      }),
+    )
+    expect(revalidatePath).toHaveBeenCalledWith("/articles/[slug]", "page")
+    expect(purgeEdgeCache).toHaveBeenCalledWith(payload.logger, "page articles template")
   })
 })

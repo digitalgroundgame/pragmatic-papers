@@ -11,6 +11,11 @@ export const DEFAULT_ASIDES = {
     { blockType: "panel", source: "contributors" },
     { blockType: "panel", source: "relatedTopics" },
   ],
+  article: [
+    { blockType: "panel", source: "mostRead" },
+    { blockType: "panel", source: "latestVolume" },
+    { blockType: "panel", source: "topics" },
+  ],
 } as const satisfies Record<string, readonly PanelDefault[]>
 
 /**
@@ -34,4 +39,22 @@ export function asideField({
     ...field,
     admin: { initCollapsed: true, ...field.admin, description },
   }
+}
+
+type Panels<T> = readonly T[] | null | undefined
+
+/**
+ * Which panels a page under a section shows: its own when it has customized them (`own` is
+ * then a list, even an empty one: no aside), else its section page's template, else the code's
+ * defaults. Once the section page is published its template decides, even empty; the defaults
+ * stand in only until then.
+ */
+export function inheritedAside<T>(
+  own: readonly T[] | null,
+  template: { aside?: Panels<T> } | null | undefined,
+  defaults: readonly T[],
+): readonly T[] {
+  if (own) return own
+  if (template) return template.aside ?? []
+  return defaults
 }

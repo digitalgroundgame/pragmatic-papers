@@ -15,6 +15,7 @@ import {
   revalidateTopicChange,
   revalidateTopicDelete,
 } from "./hooks/revalidateTopic"
+import { dropInheritedAside } from "./hooks/dropInheritedAside"
 
 export const Topics: CollectionConfig = {
   slug: "topics",
@@ -54,9 +55,26 @@ export const Topics: CollectionConfig = {
         {
           label: "Aside",
           fields: [
+            {
+              // Off: the topic shows the Topics page's template. On: its own panels below,
+              // even none. The buttons in `asideSource` set it.
+              name: "customAside",
+              type: "checkbox",
+              defaultValue: false,
+              admin: { hidden: true },
+            },
+            {
+              name: "asideSource",
+              type: "ui",
+              admin: {
+                components: {
+                  Field: "@/collections/Topics/components/AsideSource#AsideSource",
+                },
+              },
+            },
             asideField({
-              description:
-                "Panels beside this topic's articles. Leave empty for the usual ones: most read in the topic, who writes on it, and topics often paired with it.",
+              description: "Panels beside this topic's articles. Leave empty for none.",
+              admin: { condition: (data) => Boolean(data?.customAside) },
             }),
           ],
         },
@@ -90,6 +108,7 @@ export const Topics: CollectionConfig = {
     slugField({ useAsSlug: "name" }),
   ],
   hooks: {
+    beforeChange: [dropInheritedAside],
     // A nav link can point at a topic.
     afterChange: [revalidateTopicChange, revalidateNavLinks],
     beforeDelete: [rememberTopicArticles],

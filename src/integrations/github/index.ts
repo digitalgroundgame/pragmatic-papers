@@ -1,6 +1,7 @@
 import { env, type Integration } from "../types"
 import type { FileSource } from "../files"
 import { githubFileSource } from "./contents"
+import { type GithubIssue, openIssues } from "./issues"
 import {
   latestTaggedRelease,
   releaseTarballSource,
@@ -45,6 +46,8 @@ export interface GithubRepoIntegration extends Integration {
     assetName: string,
     opts?: { fetchImpl?: typeof fetch },
   ): Promise<FileSource | null>
+  /** Up to 100 open issues with `label`, most recently updated first. */
+  openIssues(label: string, opts?: { fetchImpl?: typeof fetch }): Promise<GithubIssue[]>
 }
 
 export interface GithubRepoOptions {
@@ -99,8 +102,17 @@ export function githubRepo({
         fetchImpl: opts?.fetchImpl,
       })
     },
+    openIssues(issueLabel, opts) {
+      return openIssues({
+        repo: repo(),
+        label: issueLabel,
+        token: token(),
+        fetchImpl: opts?.fetchImpl,
+      })
+    },
   }
 }
 
+export type { GithubIssue } from "./issues"
 export type { ReleaseAsset, ReleaseRef } from "./releases"
 export { RELEASE_REF } from "./releases"

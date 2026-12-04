@@ -893,6 +893,12 @@ off. A brief is notes, never doc text: AI does the research, people write the do
 nothing here touches a site's docs. Run it by hand with a merged PR's number to write or
 rewrite its brief.
 
+The admin bell tells editors and chief editors (and admins) how many features on each open
+list still need a doc, linking to the list (`docsToWriteNotifications`,
+`src/plugins/docs/docsToWrite.ts`). It reads the lists from GitHub through the `siteRepo`
+connection, cached for 15 minutes (`src/data/docsToWrite.ts`); the repo is public, so
+`SITE_GITHUB_TOKEN` is optional.
+
 ## Claude review gate
 
 PRs into `dev` need the **Review acknowledged** check (`review-ack.yml`) on

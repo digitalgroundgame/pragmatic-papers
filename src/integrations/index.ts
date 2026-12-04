@@ -31,6 +31,19 @@ export const courtTracker = githubRepo({
   tokenEnv: "COURT_TRACKER_GITHUB_TOKEN",
 })
 
+/**
+ * This site's own repository, read for its "Docs to write" lists (the bell's count of
+ * features that need help docs). Public, so it needs no token; one only raises the rate limit.
+ */
+export const siteRepo = githubRepo({
+  id: "github-site-repo",
+  label: "Docs to write lists",
+  defaultRepo: "digitalgroundgame/pragmatic-papers",
+  repoEnv: "SITE_GITHUB_REPO",
+  tokenEnv: "SITE_GITHUB_TOKEN",
+  tokenRequired: false,
+})
+
 export { listmonkServer, shopifyStore }
 
 /** Turnstile, which the newsletter signup form checks before subscribing anyone. */
@@ -182,6 +195,7 @@ export const googleAnalytics = googleAnalyticsProperty({
 /** Declaration order is display order. */
 export const INTEGRATIONS: readonly Integration[] = [
   courtTracker,
+  siteRepo,
   shopifyStore,
   cloudflareCache,
   cloudflareWorkerCache,

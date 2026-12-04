@@ -887,7 +887,7 @@ taking, and which doc in `src/docs/` it belongs in or should update (or that it 
 none). `scripts/docs-to-write.ts` posts the brief as a comment on a "Docs to write" issue
 (label `docs to write`) and adds the PR to its checklist. Each list holds the features
 merged after one release candidate (`after=X.Y.Z` in its body, the version at their merge
-commit); when the next candidate's bump merges, the list is retitled "Docs to write for
+commit); when the next candidate's bump merges, the list (two, if a hotfix moved dev's version meanwhile) is retitled "Docs to write for
 vX.Y.Z", and the release PR links to it. A person writes each doc in the admin and ticks it
 off. A brief is notes, never doc text: AI does the research, people write the docs, and
 nothing here touches a site's docs. Run it by hand with a merged PR's number to write or

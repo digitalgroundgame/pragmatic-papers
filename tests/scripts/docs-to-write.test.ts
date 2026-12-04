@@ -5,7 +5,9 @@ import {
   type Brief,
   briefComment,
   bumpedVersion,
+  compareVersions,
   type Deps,
+  firstParentLine,
   type Issue,
   itemLine,
   LABELS,
@@ -193,31 +195,77 @@ const packageAt = (version: string) => () => ({
 const r = `/repos/${REPO}`
 const listLabel = encodeURIComponent(LABELS.list)
 
+const commit = (sha: string, message: string, parents: string[] = []) => ({
+  sha,
+  commit: { message },
+  parents: parents.map((parent) => ({ sha: parent })),
+})
+
 describe("plan", () => {
   it("writes a merged feat PR down for Claude, with the version it came after", async () => {
     const { fetch } = fakeGitHub({
-      [`GET ${r}/commits/abc`]: () => ({ commit: { message: "feat: pins (#1550)" }, parents: [] }),
+      [`GET ${r}/commits/abc`]: () => commit("abc", "feat: pins (#1550)"),
       [`GET ${r}/commits/abc/pulls`]: () => [pull()],
       [`GET ${r}/contents/package.json?ref=abc`]: packageAt("2.11.0"),
       [`GET ${r}/pulls/1550/files?per_page=100&page=1`]: () => [],
     })
-    const { d, outputs, written } = deps({ SHA: "abc", PR_FILE: "/tmp/pr.md" }, fetch)
+    const { d, outputs, written } = deps({ SHA: "abc", PR_DIR: "/tmp/pr" }, fetch)
     expect(await main(["plan"], d)).toBe(0)
-    expect(outputs).toEqual({ brief: "true", pr: "1550", sha: "abc", after: "2.11.0" })
-    expect(written["/tmp/pr.md"]).toContain("# #1550: feat(comments)")
+    expect(outputs).toEqual({
+      brief: "true",
+      prs: JSON.stringify([{ pr: 1550, sha: "abc", after: "2.11.0" }]),
+    })
+    expect(written["/tmp/pr/1550.md"]).toContain("# #1550: feat(comments)")
+  })
+
+  it("plans every PR a merge queue push carries, and closes a list on a bump among them", async () => {
+    // b1 feat #1525, b2 fix, b3 bump to v2.12.0, b4 feat #1526: one push from a0 to b4.
+    const { fetch, calls } = fakeGitHub({
+      [`GET ${r}/compare/a0...b4`]: () => ({
+        commits: [
+          commit("b1", "feat: a (#1525)", ["a0"]),
+          commit("b2", "fix: b (#1527)", ["b1"]),
+          commit("b3", "Bump package.json to v2.12.0 (#1528)", ["b2"]),
+          commit("b4", "feat: c (#1526)", ["b3"]),
+        ],
+      }),
+      [`GET ${r}/commits/b1/pulls`]: () => [pull({ number: 1525, title: "feat: a" })],
+      [`GET ${r}/commits/b2/pulls`]: () => [pull({ number: 1527, title: "fix: b" })],
+      [`GET ${r}/commits/b4/pulls`]: () => [pull({ number: 1526, title: "feat: c" })],
+      [`GET ${r}/contents/package.json?ref=b1`]: packageAt("2.11.0"),
+      [`GET ${r}/contents/package.json?ref=b4`]: packageAt("2.12.0"),
+      [`GET ${r}/pulls/1525/files?per_page=100&page=1`]: () => [],
+      [`GET ${r}/pulls/1526/files?per_page=100&page=1`]: () => [],
+      [`GET ${r}/issues?labels=${listLabel}&state=all&per_page=100&page=1`]: () => [
+        { number: 1600, title: listTitle("2.11.0"), body: listBody("2.11.0"), html_url: "" },
+      ],
+      [`PATCH ${r}/issues/1600`]: () => ({}),
+    })
+    const { d, outputs, written } = deps({ SHA: "b4", BEFORE: "a0", PR_DIR: "/tmp/pr" }, fetch)
+    expect(await main(["plan"], d)).toBe(0)
+    expect(JSON.parse(outputs.prs!)).toEqual([
+      { pr: 1525, sha: "b1", after: "2.11.0" },
+      { pr: 1526, sha: "b4", after: "2.12.0" },
+    ])
+    expect(Object.keys(written)).toEqual(["/tmp/pr/1525.md", "/tmp/pr/1526.md"])
+    expect(calls).toContainEqual({
+      method: "PATCH",
+      path: `${r}/issues/1600`,
+      body: { title: releaseTitle("2.12.0") },
+    })
   })
 
   it("skips a fix, and a push with no PR", async () => {
     const { fetch } = fakeGitHub({
-      [`GET ${r}/commits/abc`]: () => ({ commit: { message: "fix: x" }, parents: [] }),
+      [`GET ${r}/commits/abc`]: () => commit("abc", "fix: x"),
       [`GET ${r}/commits/abc/pulls`]: () => [pull({ title: "fix: x" })],
-      [`GET ${r}/commits/def`]: () => ({ commit: { message: "direct push" }, parents: [] }),
+      [`GET ${r}/commits/def`]: () => commit("def", "direct push"),
       [`GET ${r}/commits/def/pulls`]: () => [],
     })
     for (const SHA of ["abc", "def"]) {
-      const { d, outputs } = deps({ SHA, PR_FILE: "/tmp/pr.md" }, fetch)
+      const { d, outputs } = deps({ SHA, BEFORE: "0".repeat(40), PR_DIR: "/tmp/pr" }, fetch)
       expect(await main(["plan"], d)).toBe(0)
-      expect(outputs).toEqual({ brief: "false" })
+      expect(outputs).toEqual({ brief: "false", prs: "[]" })
     }
   })
 
@@ -227,39 +275,85 @@ describe("plan", () => {
       [`GET ${r}/contents/package.json?ref=m1`]: packageAt("2.10.0"),
       [`GET ${r}/pulls/1550/files?per_page=100&page=1`]: () => [],
     })
-    const { d, outputs } = deps({ PR: "1550", PR_FILE: "/tmp/pr.md" }, fetch)
+    const { d, outputs } = deps({ PR: "1550", PR_DIR: "/tmp/pr" }, fetch)
     expect(await main(["plan"], d)).toBe(0)
-    expect(outputs).toMatchObject({ brief: "true", sha: "m1", after: "2.10.0" })
+    expect(JSON.parse(outputs.prs!)).toEqual([{ pr: 1550, sha: "m1", after: "2.10.0" }])
   })
 
-  it("retitles the list a candidate's bump closes", async () => {
-    const list: Issue = {
-      number: 1600,
-      title: listTitle("2.11.0"),
-      body: listBody("2.11.0"),
-      html_url: "",
-      state: "open",
-    }
-    const { fetch, calls } = fakeGitHub({
-      [`GET ${r}/commits/bump`]: () => ({
-        commit: { message: "Bump package.json to v2.12.0 (#1570)" },
-        parents: [{ sha: "before" }],
-      }),
-      [`GET ${r}/contents/package.json?ref=before`]: packageAt("2.11.0"),
-      [`GET ${r}/issues?labels=${listLabel}&state=all&per_page=100&page=1`]: () => [
-        { ...list, number: 1500, body: listBody("2.10.0") },
-        list,
-      ],
-      [`PATCH ${r}/issues/1600`]: () => ({}),
+  it("leaves out a PR given by hand that hasn't merged", async () => {
+    const { fetch } = fakeGitHub({
+      [`GET ${r}/pulls/1550`]: () => ({ ...pull(), merged_at: null, merge_commit_sha: null }),
     })
-    const { d, outputs } = deps({ SHA: "bump", PR_FILE: "/tmp/pr.md" }, fetch)
+    const { d, outputs } = deps({ PR: "1550", PR_DIR: "/tmp/pr" }, fetch)
     expect(await main(["plan"], d)).toBe(0)
-    expect(outputs).toEqual({ brief: "false" })
-    expect(calls.at(-1)).toEqual({
-      method: "PATCH",
-      path: `${r}/issues/1600`,
-      body: { title: releaseTitle("2.12.0") },
+    expect(outputs).toEqual({ brief: "false", prs: "[]" })
+  })
+
+  it("on a bump, retitles every list still open since an earlier version (a hotfix splits one)", async () => {
+    const lists: Issue[] = [
+      // Released already: left alone.
+      {
+        number: 1500,
+        title: releaseTitle("2.11.0"),
+        body: listBody("2.10.0"),
+        html_url: "",
+        state: "closed",
+      },
+      // Before and after a hotfix back-merge moved dev from 2.11.0 to 2.11.1.
+      {
+        number: 1600,
+        title: listTitle("2.11.0"),
+        body: listBody("2.11.0"),
+        html_url: "",
+        state: "open",
+      },
+      {
+        number: 1610,
+        title: listTitle("2.11.1"),
+        body: listBody("2.11.1"),
+        html_url: "",
+        state: "open",
+      },
+      // Not a list, though someone gave it the label.
+      { number: 1620, title: "Write the docs", body: "", html_url: "", state: "open" },
+    ]
+    const { fetch, calls } = fakeGitHub({
+      [`GET ${r}/commits/bump`]: () =>
+        commit("bump", "Bump package.json to v2.12.0 (#1570)", ["before"]),
+      [`GET ${r}/issues?labels=${listLabel}&state=all&per_page=100&page=1`]: () => lists,
+      [`PATCH ${r}/issues/1600`]: () => ({}),
+      [`PATCH ${r}/issues/1610`]: () => ({}),
     })
+    const { d, outputs } = deps({ SHA: "bump", PR_DIR: "/tmp/pr" }, fetch)
+    expect(await main(["plan"], d)).toBe(0)
+    expect(outputs).toEqual({ brief: "false", prs: "[]" })
+    expect(calls.filter((call) => call.method === "PATCH")).toEqual(
+      [1600, 1610].map((n) => ({
+        method: "PATCH",
+        path: `${r}/issues/${n}`,
+        body: { title: releaseTitle("2.12.0") },
+      })),
+    )
+  })
+})
+
+describe("firstParentLine", () => {
+  it("follows dev's own line, leaving out the commits a back-merge brings from main", () => {
+    const commits = [
+      commit("h1", "fix: hotfix (#1520)", ["m0"]),
+      commit("h2", "Bump package.json to v2.11.1", ["h1"]),
+      commit("d1", "feat: a (#1525)", ["a0"]),
+      commit("d2", "Back-merge v2.11.1 into dev (#1528)", ["d1", "h2"]),
+    ]
+    expect(firstParentLine(commits, "d2", "a0").map((c) => c.sha)).toEqual(["d1", "d2"])
+  })
+})
+
+describe("compareVersions", () => {
+  it("orders versions by number, not as text", () => {
+    expect(compareVersions("2.9.0", "2.10.0")).toBe(-1)
+    expect(compareVersions("2.11.1", "2.11.1")).toBe(0)
+    expect(compareVersions("3.0.0", "2.12.4")).toBe(1)
   })
 })
 

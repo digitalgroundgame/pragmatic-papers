@@ -3,7 +3,7 @@ import type { Payload } from "payload"
 import { hasRoleOrAdmin, type Role } from "@/access/roles"
 import type { NotificationSource } from "@/plugins/notifications"
 
-import { unwritten } from "./docsToWriteList"
+import { listed, unwritten } from "./docsToWriteList"
 
 /**
  * One "Docs to write" list: a GitHub issue that `.github/workflows/docs-to-write.yml` keeps,
@@ -28,8 +28,8 @@ export interface DocsToWriteOptions {
 
 /**
  * The bell's reminder of help docs still to write: one item per open list with features left
- * on it, linking to the list. Its id changes when a feature is added, so a new one shows as
- * unread again; ticking one off doesn't.
+ * on it, linking to the list. Its id is the number of features the list holds, ticked or not,
+ * so adding one shows it as unread again, whatever its PR number; ticking one off doesn't.
  */
 export const docsToWriteNotifications = ({
   lists,
@@ -53,7 +53,7 @@ export const docsToWriteNotifications = ({
       if (left.length === 0) return []
       return [
         {
-          id: `${list.number}:${Math.max(...left)}`,
+          id: `${list.number}:${listed(list.body)}`,
           title: `${left.length} ${left.length === 1 ? "feature needs" : "features need"} a help doc`,
           summary: `${list.title}. Each has research notes to write it from.`,
           href: list.url,

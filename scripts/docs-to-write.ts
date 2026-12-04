@@ -6,10 +6,11 @@
  *   node scripts/docs-to-write.ts plan      # before Claude
  *   node scripts/docs-to-write.ts publish   # after Claude
  *
- * - **plan** finds the PR a push to dev merged (or the PR given by hand). A `feat` PR
- *   without the `no docs` label gets a brief: plan writes what Claude reads (the PR, its
- *   files and diff) to PR_FILE. A release candidate's bump commit instead retitles the
- *   list it closes to "Docs to write for vX.Y.Z", which the release PR links to.
+ * - **plan** finds the PRs a push to dev merged (the merge queue can push several at once),
+ *   or the PR given by hand. Each `feat` PR without the `no docs` label gets a brief: plan
+ *   writes what Claude reads (the PR, its files and diff) to PR_DIR/<pr>.md. A release
+ *   candidate's bump commit instead retitles the lists it closes to "Docs to write for
+ *   vX.Y.Z", which the release PR links to.
  * - **publish** posts Claude's brief as a comment on the list and adds the PR to the
  *   list's checklist, with a link to the brief. Run again for the same PR, it edits both
  *   in place and keeps the box as a person left it.
@@ -27,7 +28,9 @@ import { pathToFileURL } from "node:url"
 
 import {
   afterMarker,
+  afterVersion,
   DOCS_TO_WRITE_LABELS as LABELS,
+  isReleaseTitle,
   itemPattern,
   ITEMS_END,
   ITEMS_START,
@@ -300,65 +303,143 @@ async function pullFiles(gh: GitHub, pr: number): Promise<PullFile[]> {
 
 // --- Commands -------------------------------------------------------------------------
 
-/** A candidate's bump merged: the list of features after the previous one is its list now. */
-async function closeList(gh: GitHub, deps: Deps, version: string, parent: string): Promise<number> {
-  const after = await versionAt(gh, parent)
-  const list = await findList(gh, after)
-  if (!list) {
-    deps.log(`v${version} is cut, and no features after v${after} needed docs.`)
-    return 0
-  }
-  await gh.call("PATCH", `/repos/{repo}/issues/${list.number}`, { title: releaseTitle(version) })
-  deps.log(`#${list.number} is now the docs to write for v${version}.`)
+/** -1, 0 or 1 as version `a` comes before, is, or comes after `b`. */
+export function compareVersions(a: string, b: string): number {
+  const [x, y] = [a, b].map((v) => v.split(".").map(Number))
+  for (let i = 0; i < 3; i++) if (x![i] !== y![i]) return Math.sign(x![i]! - y![i]!)
   return 0
 }
 
 /**
- * Decides whether the push (SHA) or the PR given by hand (PR) gets a brief, and writes
- * what Claude reads. Outputs `brief=true|false`, `pr` and `after`.
+ * A candidate's bump merged: every list of features since an earlier version is its list now.
+ * That's usually one, but a hotfix back-merged into dev moves dev's version partway through
+ * a cycle, which leaves the features merged before it on a list of their own.
+ */
+async function closeLists(gh: GitHub, deps: Deps, version: string): Promise<void> {
+  const label = encodeURIComponent(LABELS.list)
+  let closed = 0
+  for (let page = 1; page <= ISSUE_PAGES; page++) {
+    const batch = await gh.call<Issue[]>(
+      "GET",
+      `/repos/{repo}/issues?labels=${label}&state=all&per_page=100&page=${page}`,
+    )
+    for (const issue of batch) {
+      const after = afterVersion(issue.body ?? "")
+      if (issue.pull_request || !after || isReleaseTitle(issue.title)) continue
+      if (compareVersions(after, version) >= 0) continue
+      await gh.call("PATCH", `/repos/{repo}/issues/${issue.number}`, {
+        title: releaseTitle(version),
+      })
+      deps.log(
+        `#${issue.number} (features after v${after}) is now the docs to write for v${version}.`,
+      )
+      closed++
+    }
+    if (batch.length < 100) break
+  }
+  if (closed === 0) deps.log(`v${version} is cut, and no features since the last one needed docs.`)
+}
+
+/** A PR to brief: its number, its merge commit, and the candidate it came after. */
+export interface Planned {
+  pr: number
+  sha: string
+  after: string
+}
+
+export interface Commit {
+  sha: string
+  commit: { message: string }
+  parents: { sha: string }[]
+}
+
+/**
+ * The commits on dev's own line from `head` back to `before`, oldest first: each one's first
+ * parent, so a back-merge counts as one commit and main's own commits (a hotfix's bump among
+ * them) stay out.
+ */
+export function firstParentLine(commits: Commit[], head: string, before: string): Commit[] {
+  const bySha = new Map(commits.map((commit) => [commit.sha, commit]))
+  const line: Commit[] = []
+  for (
+    let at = bySha.get(head);
+    at && at.sha !== before;
+    at = bySha.get(at.parents[0]?.sha ?? "")
+  ) {
+    line.unshift(at)
+  }
+  return line
+}
+
+/** The commits a push to dev brought, oldest first (a merge queue push can carry several). */
+async function pushedCommits(gh: GitHub, env: Deps["env"]): Promise<Commit[]> {
+  const before = env.BEFORE ?? ""
+  if (before && !/^0+$/.test(before)) {
+    const compare = await gh.call<{ commits: Commit[] }>(
+      "GET",
+      `/repos/{repo}/compare/${before}...${env.SHA}`,
+    )
+    return firstParentLine(compare.commits, env.SHA!, before)
+  }
+  return [await gh.call<Commit>("GET", `/repos/{repo}/commits/${env.SHA}`)]
+}
+
+/** Writes `pull` down for Claude when it gets a brief. */
+async function planPull(gh: GitHub, deps: Deps, pull: Pull, sha: string): Promise<Planned | null> {
+  const skip = skipReason(pull)
+  if (skip) {
+    deps.log(`#${pull.number} gets no brief: ${skip}.`)
+    return null
+  }
+  const after = await versionAt(gh, sha)
+  deps.writeFile(
+    `${deps.env.PR_DIR}/${pull.number}.md`,
+    prFile(pull, await pullFiles(gh, pull.number)),
+  )
+  deps.log(`#${pull.number} gets a brief, on the list of features after v${after}.`)
+  return { pr: pull.number, sha, after }
+}
+
+/**
+ * Decides which PRs the push (BEFORE..SHA) or the hand run (PR) brief, and writes what
+ * Claude reads for each to PR_DIR/<pr>.md. A bump among the push's commits retitles the
+ * lists it closes. Outputs `brief=true|false` and `prs`, a JSON list of `Planned`.
  */
 async function plan(deps: Deps): Promise<number> {
   const gh = github(deps)
   const { env } = deps
-  deps.output("brief", "false")
-  let pull: Pull
-  let sha: string
+  const planned: Planned[] = []
   if (env.PR) {
-    pull = await gh.call<Pull>("GET", `/repos/{repo}/pulls/${env.PR}`)
-    sha = (pull as Pull & { merge_commit_sha?: string }).merge_commit_sha ?? ""
+    const pull = await gh.call<Pull & { merge_commit_sha?: string | null }>(
+      "GET",
+      `/repos/{repo}/pulls/${env.PR}`,
+    )
+    const sha = pull.merge_commit_sha ?? ""
     if (!pull.merged_at || !sha) {
       deps.log(`#${pull.number} hasn't merged, so there's nothing to write a doc for yet.`)
-      return 0
+    } else {
+      const one = await planPull(gh, deps, pull, sha)
+      if (one) planned.push(one)
     }
   } else {
-    sha = env.SHA!
-    const commit = await gh.call<{ commit: { message: string }; parents: { sha: string }[] }>(
-      "GET",
-      `/repos/{repo}/commits/${sha}`,
-    )
-    const bumped = bumpedVersion(commit.commit.message)
-    if (bumped) return closeList(gh, deps, bumped, commit.parents[0]!.sha)
-    const pulls = await gh.call<Pull[]>("GET", `/repos/{repo}/commits/${sha}/pulls`)
-    const merged = pulls.find((candidate) => candidate.merged_at && candidate.base.ref === "dev")
-    if (!merged) {
-      deps.log(`No merged PR into dev for ${sha.slice(0, 7)}.`)
-      return 0
+    for (const commit of await pushedCommits(gh, env)) {
+      const bumped = bumpedVersion(commit.commit.message)
+      if (bumped) {
+        await closeLists(gh, deps, bumped)
+        continue
+      }
+      const pulls = await gh.call<Pull[]>("GET", `/repos/{repo}/commits/${commit.sha}/pulls`)
+      const merged = pulls.find((candidate) => candidate.merged_at && candidate.base.ref === "dev")
+      if (!merged) {
+        deps.log(`No merged PR into dev for ${commit.sha.slice(0, 7)}.`)
+        continue
+      }
+      const one = await planPull(gh, deps, merged, commit.sha)
+      if (one) planned.push(one)
     }
-    pull = merged
   }
-
-  const skip = skipReason(pull)
-  if (skip) {
-    deps.log(`#${pull.number} gets no brief: ${skip}.`)
-    return 0
-  }
-  const after = await versionAt(gh, sha)
-  deps.writeFile(env.PR_FILE!, prFile(pull, await pullFiles(gh, pull.number)))
-  deps.log(`#${pull.number} gets a brief, on the list of features after v${after}.`)
-  deps.output("brief", "true")
-  deps.output("pr", String(pull.number))
-  deps.output("sha", sha)
-  deps.output("after", after)
+  deps.output("brief", String(planned.length > 0))
+  deps.output("prs", JSON.stringify(planned))
   return 0
 }
 

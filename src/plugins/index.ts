@@ -4,6 +4,7 @@ import { isAdmin, isStaff } from "@/access/roles"
 import { canChooseArticleCommenting } from "@/access/policies"
 import { revalidateRedirects, revalidateRedirectsDelete } from "@/hooks/revalidateRedirects"
 import { docsPlugin } from "@/plugins/docs"
+import { docsToWriteNotifications } from "@/plugins/docs/docsToWrite"
 import { docsNotifications } from "@/plugins/docs/notifications"
 import { notificationsPlugin } from "@/plugins/notifications"
 import { toursPlugin } from "@/plugins/tours"
@@ -410,7 +411,13 @@ export const plugins: Plugin[] = [
   ),
   docsPlugin({ enabled: pluginSwitch("docs") }),
   notificationsPlugin({
-    sources: [docsNotifications({ enabled: pluginSwitch("docs"), tours: pluginSwitch("tours") })],
+    sources: [
+      docsNotifications({ enabled: pluginSwitch("docs"), tours: pluginSwitch("tours") }),
+      // Imported when the bell asks: next/cache and the integrations stay out of the config.
+      docsToWriteNotifications({
+        lists: async () => (await import("@/data/docsToWrite")).readDocsToWriteLists(),
+      }),
+    ],
     enabled: pluginSwitch("notifications"),
   }),
   toursPlugin({ enabled: pluginSwitch("tours") }),

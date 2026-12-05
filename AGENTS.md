@@ -877,6 +877,28 @@ wontfix and the like), and no earlier Claude attempt. They share the daily budge
 safeguards above. Assigning someone keeps Claude off an issue; `ISSUE_FIX_AUTO=false`
 leaves only Sentry issues and labeled ones.
 
+## Docs to write
+
+`.github/workflows/docs-to-write.yml` keeps help docs up with features without writing
+them. When a `feat` PR merges into dev without the `no docs` label, Claude reads it (with
+only Read, Glob and Grep, and the job's read-only token) and writes a research brief: what
+changed, who it affects, where to find it, how to try it on staging, pictures worth
+taking, and which doc in `src/docs/` it belongs in or should update (or that it needs
+none). `scripts/docs-to-write.ts` posts the brief as a comment on a "Docs to write" issue
+(label `docs to write`) and adds the PR to its checklist. Each list holds the features
+merged after one release candidate (`after=X.Y.Z` in its body, the version at their merge
+commit); when the next candidate's bump merges, the list (two, if a hotfix moved dev's version meanwhile) is retitled "Docs to write for
+vX.Y.Z", and the release PR links to it. A person writes each doc in the admin and ticks it
+off. A brief is notes, never doc text: AI does the research, people write the docs, and
+nothing here touches a site's docs. Run it by hand with a merged PR's number to write or
+rewrite its brief.
+
+The admin bell tells editors and chief editors (and admins) how many features on each open
+list still need a doc, linking to the list (`docsToWriteNotifications`,
+`src/plugins/docs/docsToWrite.ts`). It reads the lists from GitHub through the `siteRepo`
+connection, cached for 15 minutes (`src/data/docsToWrite.ts`); the repo is public, so
+`SITE_GITHUB_TOKEN` is optional.
+
 ## Claude review gate
 
 PRs into `dev` need the **Review acknowledged** check (`review-ack.yml`) on

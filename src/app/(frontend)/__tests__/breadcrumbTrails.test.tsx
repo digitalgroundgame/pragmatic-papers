@@ -10,6 +10,7 @@ const { queries, find, jsonLd } = vi.hoisted(() => ({
     queryTopicBySlug: vi.fn(),
     queryVolumeBySlug: vi.fn(),
     queryVolumesForArticles: vi.fn(async () => []),
+    querySitePage: vi.fn(async () => null),
   },
   find: vi.fn(),
   jsonLd: vi.fn(),
@@ -92,6 +93,15 @@ describe("breadcrumb trails", () => {
 
     expect(screen.getByRole("link", { name: "Topics" })).toHaveAttribute("href", "/topics")
     expect(trails().visible).toEqual(["Topics", topic.name])
+  })
+
+  it("names the Topics step by the Topics page's title once it's published", async () => {
+    queries.querySitePage.mockResolvedValueOnce({ title: "Subjects" } as never)
+    const { default: TopicPage } = await import("../topics/[slug]/page")
+    render((await TopicPage(args(topic.slug!))) as React.ReactElement)
+
+    expect(screen.getByRole("link", { name: "Subjects" })).toHaveAttribute("href", "/topics")
+    expect(trails().visible).toEqual(["Subjects", topic.name])
   })
 
   it("numbers a volume in roman numerals, and tells search engines the same", async () => {

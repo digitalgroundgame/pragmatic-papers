@@ -1,14 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { createMissingStarterPages, STARTER_PAGES } from ".."
+import { DEFAULT_ASIDES } from "@/blocks/Panel/aside"
+
+import { createMissingStarterPages, seedPage, STARTER_PAGES } from ".."
 
 const FEEDS_KEY = "seeded:pages:feeds"
 
 const count = vi.fn()
 const create = vi.fn()
+const find = vi.fn()
+const update = vi.fn()
 const kv = { has: vi.fn(), set: vi.fn() }
-const logger = { info: vi.fn(), error: vi.fn() }
-const payload = { count, create, kv, logger } as never
+const logger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() }
+const payload = { count, create, find, update, kv, logger } as never
 
 const page = (slug: string) => ({ title: slug, slug, layout: [] }) as never
 
@@ -16,7 +20,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   kv.has.mockResolvedValue(false)
   count.mockResolvedValue({ totalDocs: 0 })
-  create.mockResolvedValue({})
+  create.mockImplementation(async ({ data }) => ({ id: 1, ...data }))
+  update.mockImplementation(async ({ id, data }) => ({ id, ...data }))
+  find.mockResolvedValue({ docs: [] })
 })
 
 describe("createMissingStarterPages", () => {
@@ -68,5 +74,63 @@ describe("createMissingStarterPages", () => {
       "feeds",
       "sitemaps",
     ])
+  })
+
+  it("ships /topics as the Topics site page: its key, a fixed slug, the list and the panels", () => {
+    const topics = STARTER_PAGES.find((p) => p.slug === "topics")
+    expect(topics).toMatchObject({ key: "topics", generateSlug: false })
+    expect(topics?._status).toBeUndefined()
+    expect(topics?.layout.map((block) => block.blockType)).toEqual(["topicsList"])
+    expect(topics?.aside?.map((panel) => panel.source)).toEqual(["mostRead", "latestVolume"])
+    // Its template: what each topic page shows, unless the topic has its own.
+    expect(topics?.template?.aside?.map((panel) => panel.source)).toEqual([
+      "mostRead",
+      "contributors",
+      "relatedTopics",
+    ])
+  })
+
+  it("ships /articles as the Articles site page, its template the panels articles end with", () => {
+    const articles = STARTER_PAGES.find((p) => p.slug === "articles")
+    expect(articles).toMatchObject({ key: "articles", generateSlug: false })
+    expect(articles?._status).toBeUndefined()
+    expect(articles?.template?.aside).toEqual(DEFAULT_ASIDES.article)
+  })
+})
+
+describe("seedPage, for the local seed", () => {
+  const options = { status: "published", existing: "replace", context: { x: 1 } } as const
+
+  it("creates the page published, with the caller's context, past any seeded record", async () => {
+    kv.has.mockResolvedValue(true)
+    const made = await seedPage(payload, page("about"), options)
+    expect(made).toMatchObject({ slug: "about", _status: "published" })
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        draft: false,
+        context: { x: 1 },
+        data: expect.objectContaining({ publishedAt: expect.any(String) }),
+      }),
+    )
+    expect(kv.set).not.toHaveBeenCalled()
+  })
+
+  it("replaces a page a failed cleanup left at the slug", async () => {
+    find.mockResolvedValue({ docs: [{ id: 4 }] })
+    await expect(seedPage(payload, page("about"), options)).resolves.toMatchObject({ id: 4 })
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: "pages", id: 4, context: { x: 1 } }),
+    )
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it("keeps a publish date the definition gives", async () => {
+    const dated = { ...(page("about") as object), publishedAt: "2026-01-01T00:00:00.000Z" }
+    await seedPage(payload, dated as never, options)
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ publishedAt: "2026-01-01T00:00:00.000Z" }),
+      }),
+    )
   })
 })

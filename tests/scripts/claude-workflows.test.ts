@@ -185,6 +185,17 @@ describe("the code-review skill", () => {
     }
   })
 
+  it("lists exactly the commands CI's review is allowed to run", () => {
+    const allowed = [...read("claude-review.yml").matchAll(/Bash\(([^:)]+):\*\)/g)].map(
+      (match) => match[1],
+    )
+    const tools = skill.match(/^## Tools\n([\s\S]+?)^## /m)?.[1]
+    expect(tools, "no Tools section in SKILL.md").toBeDefined()
+    const listed = [...tools!.matchAll(/`((?:gh|git) [a-z ]+)`/g)].map((match) => match[1])
+    expect(allowed.length).toBeGreaterThan(0)
+    expect(listed.sort()).toEqual(allowed.sort())
+  })
+
   it.each([
     [
       "the local summary's hidden marker",

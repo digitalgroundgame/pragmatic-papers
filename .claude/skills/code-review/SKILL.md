@@ -18,9 +18,12 @@ enforced or consumed at runtime_, in _this specific_ hosting setup
 (self-hosted via Coolify, Cloudflare as the proxy in front, Postgres via
 Drizzle, Payload CMS 3, Next.js 16, GitHub Actions for CI and releases).
 
-In CI only the checkout, `gh pr` and read-only `git` are available, and
-`node_modules` isn't installed, so a dependency's source can't be read
-there. Locally, use the **`upstream-docs`** skill for how Payload, Next.js,
+## Tools
+
+You can read the checkout (Read, Grep, Glob) and run `gh pr view`,
+`gh pr diff`, `git log`, `git show`, `git diff` and `git blame`. In CI,
+nothing else runs and `node_modules` isn't installed, so a dependency's
+source can't be read there. Locally, use the **`upstream-docs`** skill for how Payload, Next.js,
 GitHub Actions, Cloudflare or Sentry behave.
 
 ## Step 0 — Earlier reviews of this PR

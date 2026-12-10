@@ -12,8 +12,9 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs"
 import { relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+import { Octokit } from "@octokit/rest"
+
 import { blue, gray, green, yellow } from "./ansi.mjs"
-import { githubClient } from "./github-api"
 import { postPrReportSection } from "./pr-report"
 
 // ─── Istanbul types ───────────────────────────────────────────────────────────
@@ -255,11 +256,14 @@ export async function fetchChangedFiles({
   prNumber: number
   token: string | undefined
 }): Promise<Record<string, Set<number>>> {
-  const files = await githubClient({ repo: repo ?? "", token }).pages<{
-    status: string
-    patch?: string
-    filename: string
-  }>(`/pulls/${prNumber}/files`, { maxPages: 30 })
+  const [owner = "", name = ""] = (repo ?? "").split("/")
+  const github = new Octokit({ auth: token })
+  const files = await github.paginate(github.rest.pulls.listFiles, {
+    owner,
+    repo: name,
+    pull_number: prNumber,
+    per_page: 100,
+  })
   const byFile: Record<string, Set<number>> = {}
   for (const f of files) {
     if (f.status === "removed" || !f.patch) continue
@@ -602,7 +606,8 @@ export async function main(): Promise<void> {
   }
   if (token && repo) {
     try {
-      await postPrReportSection({ repo, prNumber, token }, "coverage", report)
+      const github = new Octokit({ auth: token })
+      await postPrReportSection({ github, repo, prNumber }, "coverage", report)
     } catch (err) {
       console.warn(`${yellow("⚠")} Could not post PR comment: ${(err as Error).message}`)
     }

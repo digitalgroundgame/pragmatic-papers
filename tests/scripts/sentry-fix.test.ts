@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs"
 
 import { describe, expect, it } from "vitest"
 
+import { fakeOctokit } from "./octokit"
+
 import {
   ATTEMPT_MARKER,
   attemptsSince,
@@ -409,25 +411,26 @@ function fakeDeps(
   const calls: Call[] = []
   const outputs: Record<string, string> = {}
   const logs: string[] = []
+  const serve = async (input: string, init: RequestInit = {}) => {
+    const call = {
+      method: init.method ?? "GET",
+      url: input,
+      body: init.body ? JSON.parse(String(init.body)) : undefined,
+    }
+    calls.push(call)
+    const result = routes(call)
+    if (result instanceof Response) return result
+    return new Response(JSON.stringify(result ?? {}), { status: 200 })
+  }
   const deps: Deps = {
     env: {
       GITHUB_REPOSITORY: REPO,
-      GH_TOKEN: "gh",
       RUN_URL: "https://run",
       SENTRY_FILTER_FILE: "filter.json",
       ...env,
     },
-    fetch: (async (input: string, init: RequestInit = {}) => {
-      const call = {
-        method: init.method ?? "GET",
-        url: input,
-        body: init.body ? JSON.parse(String(init.body)) : undefined,
-      }
-      calls.push(call)
-      const result = routes(call)
-      if (result instanceof Response) return result
-      return new Response(JSON.stringify(result ?? {}), { status: 200 })
-    }) as typeof fetch,
+    github: fakeOctokit(serve),
+    fetch: serve as typeof fetch,
     now: () => NOW,
     output: (name, value) => (outputs[name] = value),
     log: (message) => logs.push(message),

@@ -15,7 +15,8 @@
 // The comment is linked as "Coverage" on the links line at the top of the PR's
 // description (setPrLink in scripts/preview-deployment.ts).
 
-import { githubClient, type RequestOptions } from "./github-api"
+import { Octokit } from "@octokit/rest"
+
 import { commentLink, setPrLink } from "./pr-description"
 
 /**
@@ -34,9 +35,9 @@ export const PR_REPORT_SECTIONS = {
 export type PrReportSection = keyof typeof PR_REPORT_SECTIONS
 
 export interface PrCommentTarget {
+  github: Octokit
   repo: string
   prNumber: number
-  token: string
 }
 
 /** The marker that finds the shared comment. It was the coverage comment's alone. */
@@ -63,7 +64,7 @@ export function prCommentTarget(env: NodeJS.ProcessEnv = process.env): PrComment
   const token = env.GITHUB_TOKEN
   const prNumber = Number(env.PR_NUMBER)
   if (!repo || !token || !Number.isInteger(prNumber) || prNumber <= 0) return null
-  return { repo, prNumber, token }
+  return { github: new Octokit({ auth: token }), repo, prNumber }
 }
 
 /**
@@ -136,15 +137,21 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
  * has none, and deletes the separate comment the report used to post.
  */
 export async function postPrReportSection(
-  { repo, prNumber, token }: PrCommentTarget,
+  { github, repo, prNumber }: PrCommentTarget,
   name: PrReportSection,
   content: string,
   { sleep = defaultSleep }: { sleep?: (ms: number) => Promise<void> } = {},
 ): Promise<void> {
   const staleMarkers: readonly string[] = PR_REPORT_SECTIONS[name].replaces
-  const gh = githubClient({ repo, token })
-  const api = (path: string, init?: RequestOptions) => gh.request(path, init)
-  const listComments = () => gh.pages<Comment>(`/issues/${prNumber}/comments`, { maxPages: 50 })
+  const [owner = "", repoName = ""] = repo.split("/")
+  const at = { owner, repo: repoName }
+  const listComments = (): Promise<Comment[]> =>
+    github.paginate(github.rest.issues.listComments, {
+      ...at,
+      issue_number: prNumber,
+      per_page: 100,
+    })
+  const remove = (id: number) => github.rest.issues.deleteComment({ ...at, comment_id: id })
   /** The oldest comment carrying the marker: the one every job writes to. */
   const canonical = (comments: Comment[]) =>
     comments.filter((comment) => postedByCI(comment, REPORT_MARKER)).sort((a, z) => a.id - z.id)[0]
@@ -153,7 +160,7 @@ export async function postPrReportSection(
   for (const comment of comments) {
     if (!staleMarkers.some((marker) => postedByCI(comment, marker))) continue
     try {
-      await api(`/issues/comments/${comment.id}`, { method: "DELETE" })
+      await remove(comment.id)
     } catch (err) {
       console.warn(`Could not delete the old comment ${comment.id}: ${(err as Error).message}`)
     }
@@ -164,20 +171,22 @@ export async function postPrReportSection(
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     const existing = canonical(comments)
     if (existing) {
-      await api(`/issues/comments/${existing.id}`, {
-        method: "PATCH",
-        body: { body: withSection(existing.body, name, wanted) },
+      await github.rest.issues.updateComment({
+        ...at,
+        comment_id: existing.id,
+        body: withSection(existing.body, name, wanted),
       })
       if (created !== undefined && created !== existing.id) {
-        await api(`/issues/comments/${created}`, { method: "DELETE" })
+        await remove(created)
         created = undefined
       }
     } else {
-      const res = await api(`/issues/${prNumber}/comments`, {
-        method: "POST",
-        body: { body: withSection(undefined, name, wanted) },
+      const { data } = await github.rest.issues.createComment({
+        ...at,
+        issue_number: prNumber,
+        body: withSection(undefined, name, wanted),
       })
-      created = ((await res.json()) as Comment).id
+      created = data.id
     }
 
     // Long enough for another job's read-then-write to land, staggered so two jobs
@@ -187,8 +196,7 @@ export async function postPrReportSection(
     const current = canonical(comments)
     if (readSections(current?.body).get(name) === wanted) {
       const link = commentLink("Coverage", repo, prNumber, current!.id)
-      await setPrLink({ repo, prNumber, token }, "Coverage", link, {
-        fetch: (...args) => fetch(...args),
+      await setPrLink({ github, repo, prNumber }, "Coverage", link, {
         log: (message) => console.warn(message),
         sleep,
       })

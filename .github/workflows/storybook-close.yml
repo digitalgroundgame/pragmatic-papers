@@ -30,19 +30,18 @@ jobs:
           sparse-checkout: |
             scripts/storybook-pr.ts
             scripts/pr-description.ts
-            scripts/github-api.ts
           sparse-checkout-cone-mode: false
 
-      # Node 24 runs the TypeScript script directly; no install needed.
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24.x"
-
+      # github-script brings an authenticated Octokit and runs on Node 24, which imports
+      # the script's TypeScript as it is, so the job installs nothing.
       - name: Mark the PR's Storybook Deployments inactive
+        uses: actions/github-script@v9
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: node scripts/storybook-pr.ts close
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/storybook-pr.ts`)
+            process.exitCode = await run({ github, args: ["close"] })
 
       # The Cloudflare API rather than `wrangler preview delete`, so a PR that
       # never had a Preview (no Storybook change, or deployed before PRs used

@@ -1,3 +1,4 @@
+import { Octokit } from "@octokit/rest"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, it, vi } from "vitest"
@@ -12,7 +13,6 @@ import {
 
 const CONFIG: Config = {
   repo: "digitalgroundgame/pragmatic-papers",
-  token: "gh-token",
   sha: "abcdef1234567890",
   runUrl: "https://github.com/digitalgroundgame/pragmatic-papers/actions/runs/1",
   target: "staging",
@@ -37,9 +37,9 @@ function github(open: { number: number; title: string; pull_request?: unknown }[
       ...(init?.body ? { body: JSON.parse(String(init.body)) as Record<string, unknown> } : {}),
     })
     const body = method === "GET" ? open : { number: 99 }
-    return new Response(JSON.stringify(body), { status: 200 })
+    return Response.json(body)
   }) as unknown as typeof globalThis.fetch
-  const deps: Deps = { fetch, log: () => undefined }
+  const deps: Deps = { github: new Octokit({ request: { fetch } }), log: () => undefined }
   return { calls, deps }
 }
 
@@ -104,18 +104,15 @@ describe("worker-deploy-issue.ts", () => {
   })
 
   it("fails loudly when the API refuses", async () => {
-    const deps: Deps = {
-      fetch: (async () => new Response("nope", { status: 403 })) as unknown as typeof fetch,
-      log: () => undefined,
-    }
-    await expect(main(CONFIG, deps)).rejects.toThrow("→ 403: nope")
+    const fetch = async () => new Response("nope", { status: 403 })
+    const deps: Deps = { github: new Octokit({ request: { fetch } }), log: () => undefined }
+    await expect(main(CONFIG, deps)).rejects.toMatchObject({ status: 403 })
   })
 
   it("reads its settings from the environment", () => {
     expect(
       readConfig({
         GITHUB_REPOSITORY: CONFIG.repo,
-        GITHUB_TOKEN: CONFIG.token,
         GITHUB_SHA: CONFIG.sha,
         RUN_URL: CONFIG.runUrl,
         TARGET: "staging",
@@ -135,7 +132,8 @@ describe("worker.yml's report job", () => {
     expect(job).toContain("if: always() && needs.deploy.result != 'skipped'")
     expect(job).toContain("issues: write")
     expect(job).toContain("RESULT: ${{ needs.deploy.result }}")
-    expect(job).toContain("run: node scripts/worker-deploy-issue.ts")
+    expect(job).toContain("uses: actions/github-script@v9")
+    expect(job).toContain("scripts/worker-deploy-issue.ts`)")
   })
 
   // A job that times out is cancelled, which the report ignores; a step that times out

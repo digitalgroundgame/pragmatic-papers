@@ -1,10 +1,12 @@
 /**
- * The PR side of CI's "Deploy Storybook" job (.github/workflows/ci.yml), run
- * under plain Node 24 (no install needed):
+ * The PR side of CI's "Deploy Storybook" job (.github/workflows/ci.yml), run through
+ * actions/github-script, which hands it an authenticated Octokit (no install needed):
  *
- *   node scripts/storybook-pr.ts deploy   # after a preview upload: record it as a Deployment
- *   node scripts/storybook-pr.ts link     # then link the components it changes
- *   node scripts/storybook-pr.ts close    # PR closed or merged (.github/workflows/storybook-close.yml)
+ *   run({ github, args: ["deploy"] })   # after a preview upload: record it as a Deployment
+ *   run({ github, args: ["link"] })     # then link the components it changes
+ *   run({ github, args: ["close"] })    # PR closed or merged (.github/workflows/storybook-close.yml)
+ *
+ * `node scripts/storybook-pr.ts <command>` runs it locally, with GITHUB_TOKEN.
  *
  * `deploy` records the preview as a GitHub Deployment of the PR's branch in the
  * "Storybook" environment, so the PR's deployments list it next to the
@@ -31,7 +33,8 @@
 import { appendFileSync, readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 
-import { githubClient } from "./github-api.ts"
+import type { Octokit } from "@octokit/rest"
+
 import { blockEnd, blockStart, editPrBody, renderBlock, withBlock } from "./pr-description.ts"
 
 export const LINKS_START = blockStart("storybook-links")
@@ -127,7 +130,7 @@ export function withStorybookLinks(body: string, block: string | null): string {
 export type Env = Record<string, string | undefined>
 
 export interface Deps {
-  fetch: typeof fetch
+  github: Octokit
   log: (message: string) => void
   /** Adds to the job summary (GITHUB_STEP_SUMMARY). */
   summary: (markdown: string) => void
@@ -141,50 +144,62 @@ function required(env: Env, name: string): string {
   return value
 }
 
-function github(deps: Deps, repo: string, token: string) {
-  const { json, pages } = githubClient({ repo, token, fetch: deps.fetch })
+function githubApi({ github: octokit }: Deps, repo: string) {
+  const [owner = "", name = ""] = repo.split("/")
+  const at = { owner, repo: name }
   return {
-    pull: (pr: number) => json<{ head: { ref: string } }>(`/pulls/${pr}`),
+    pull: async (pr: number) => (await octokit.rest.pulls.get({ ...at, pull_number: pr })).data,
     /** The files the PR adds or changes (GitHub lists at most 3,000). */
     files: async (pr: number) =>
-      (await pages<{ filename: string; status: string }>(`/pulls/${pr}/files`, { maxPages: 30 }))
+      (
+        await octokit.paginate(octokit.rest.pulls.listFiles, {
+          ...at,
+          pull_number: pr,
+          per_page: 100,
+        })
+      )
         .filter((file) => file.status !== "removed")
         .map((file) => file.filename),
-    createDeployment: (ref: string, pr: number) =>
-      json<{ id: number }>("/deployments", {
-        method: "POST",
-        body: {
+    createDeployment: async (ref: string, pr: number) => {
+      const { data } = await octokit.rest.repos.createDeployment({
+        ...at,
+        ref,
+        environment: ENVIRONMENT,
+        description: `Storybook for PR #${pr}`,
+        auto_merge: false,
+        // CI is still running; the preview is already built from tested code.
+        required_contexts: [],
+        transient_environment: true,
+        production_environment: false,
+        payload: { pr },
+      })
+      if (!("id" in data)) throw new Error(`GitHub didn't create the deployment: ${data.message}`)
+      return data
+    },
+    deployments: async (ref: string) =>
+      (
+        await octokit.rest.repos.listDeployments({
+          ...at,
+          environment: ENVIRONMENT,
           ref,
-          environment: ENVIRONMENT,
-          description: `Storybook for PR #${pr}`,
-          auto_merge: false,
-          // CI is still running; the preview is already built from tested code.
-          required_contexts: [],
-          transient_environment: true,
-          production_environment: false,
-          payload: { pr },
-        },
-      }),
-    deployments: (ref: string) =>
-      json<{ id: number }[]>(
-        `/deployments?environment=${encodeURIComponent(ENVIRONMENT)}&ref=${encodeURIComponent(ref)}&per_page=100`,
-      ),
+          per_page: 100,
+        })
+      ).data,
     setStatus: (id: number, state: "success" | "inactive", environmentUrl?: string) =>
-      json(`/deployments/${id}/statuses`, {
-        method: "POST",
-        body: {
-          state,
-          environment: ENVIRONMENT,
-          ...(environmentUrl && { environment_url: environmentUrl }),
-          // Other PRs share the environment: only this PR's are marked inactive, below.
-          auto_inactive: false,
-        },
+      octokit.rest.repos.createDeploymentStatus({
+        ...at,
+        deployment_id: id,
+        state,
+        environment: ENVIRONMENT,
+        ...(environmentUrl && { environment_url: environmentUrl }),
+        // Other PRs share the environment: only this PR's are marked inactive, below.
+        auto_inactive: false,
       }),
   }
 }
 
 async function deploy(env: Env, deps: Deps): Promise<void> {
-  const gh = github(deps, required(env, "GITHUB_REPOSITORY"), required(env, "GITHUB_TOKEN"))
+  const gh = githubApi(deps, required(env, "GITHUB_REPOSITORY"))
   const pr = Number(required(env, "PR_NUMBER"))
   const url = required(env, "PREVIEW_URL")
   // The branch, not the commit, is what ties a Deployment to the PR.
@@ -197,7 +212,7 @@ async function deploy(env: Env, deps: Deps): Promise<void> {
 }
 
 async function close(env: Env, deps: Deps): Promise<void> {
-  const gh = github(deps, required(env, "GITHUB_REPOSITORY"), required(env, "GITHUB_TOKEN"))
+  const gh = githubApi(deps, required(env, "GITHUB_REPOSITORY"))
   const ref = (await gh.pull(Number(required(env, "PR_NUMBER")))).head.ref
   const deployments = await gh.deployments(ref)
   for (const { id } of deployments) await gh.setStatus(id, "inactive")
@@ -205,18 +220,14 @@ async function close(env: Env, deps: Deps): Promise<void> {
 }
 
 async function link(env: Env, deps: Deps): Promise<void> {
-  const gh = github(deps, required(env, "GITHUB_REPOSITORY"), required(env, "GITHUB_TOKEN"))
+  const gh = githubApi(deps, required(env, "GITHUB_REPOSITORY"))
   const pr = Number(required(env, "PR_NUMBER"))
   const index = JSON.parse(deps.readFile(required(env, "INDEX_FILE"))) as {
     entries: Record<string, IndexEntry>
   }
   const components = changedComponents(await gh.files(pr), Object.values(index.entries))
   const block = linksBlock(required(env, "PREVIEW_URL"), components)
-  const target = {
-    repo: required(env, "GITHUB_REPOSITORY"),
-    prNumber: pr,
-    token: required(env, "GITHUB_TOKEN"),
-  }
+  const target = { github: deps.github, repo: required(env, "GITHUB_REPOSITORY"), prNumber: pr }
   if (
     (await editPrBody(
       target,
@@ -235,7 +246,7 @@ const COMMANDS = { deploy, link, close }
 export async function main(argv: string[], env: Env, deps: Deps): Promise<number> {
   const command = COMMANDS[argv[0] as keyof typeof COMMANDS]
   if (!command) {
-    deps.log("Usage: node scripts/storybook-pr.ts deploy|link|close")
+    deps.log("Usage: storybook-pr.ts deploy|link|close")
     return 2
   }
   try {
@@ -247,9 +258,10 @@ export async function main(argv: string[], env: Env, deps: Deps): Promise<number
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = await main(process.argv.slice(2), process.env, {
-    fetch: (...args) => fetch(...args),
+/** The github-script entry point; returns the exit code. */
+export const run = ({ github, args }: { github: Octokit; args: string[] }): Promise<number> =>
+  main(args, process.env, {
+    github,
     log: (message) => process.stdout.write(`${message}\n`),
     summary: (markdown) => {
       if (process.env.GITHUB_STEP_SUMMARY)
@@ -258,4 +270,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     readFile: (path) => readFileSync(path, "utf8"),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   })
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { Octokit } = await import("@octokit/rest")
+  const github = new Octokit({ auth: process.env.GITHUB_TOKEN })
+  process.exitCode = await run({ github, args: process.argv.slice(2) })
 }

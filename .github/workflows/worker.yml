@@ -264,17 +264,17 @@ jobs:
         with:
           sparse-checkout: |
             scripts/worker-deploy-issue.ts
-            scripts/github-api.ts
           sparse-checkout-cone-mode: false
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24.x"
-
+      # github-script brings an authenticated Octokit and runs on Node 24, which imports
+      # the script's TypeScript as it is, so the job installs nothing.
       - name: Open, update or close the issue
+        uses: actions/github-script@v9
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TARGET: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
           RESULT: ${{ needs.deploy.result }}
-        run: node scripts/worker-deploy-issue.ts
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/worker-deploy-issue.ts`)
+            await run({ github, env: process.env, log: core.info })

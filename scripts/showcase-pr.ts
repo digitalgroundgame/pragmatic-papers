@@ -1,10 +1,12 @@
 /**
- * The PR side of .github/workflows/showcase.yml, run under plain Node 24 (no
- * install needed):
+ * The PR side of .github/workflows/showcase.yml and pr-events.yml, run through
+ * actions/github-script, which hands it an authenticated Octokit (no install needed):
  *
- *   node scripts/showcase-pr.ts sync      # label added/removed, PR opened or its description edited
- *   node scripts/showcase-pr.ts resolve   # before a push: which PR, and is it ready?
- *   node scripts/showcase-pr.ts link      # after a push: list the articles in the description
+ *   run({ github, args: ["sync"] })      # label added/removed, PR opened or its description edited
+ *   run({ github, args: ["resolve"] })   # before a push: which PR, and is it ready?
+ *   run({ github, args: ["link"] })      # after a push: list the articles in the description
+ *
+ * `node scripts/showcase-pr.ts <command>` runs it locally, with GITHUB_TOKEN.
  *
  * `sync` keeps the "showcase" label and the description's `Showcase:` line in
  * step. Adding the label inserts a line naming the articles the PR adds to
@@ -29,7 +31,8 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 
-import { githubClient } from "./github-api.ts"
+import type { Octokit } from "@octokit/rest"
+
 import { atTop, blockEnd, blockStart, editPrBody, withPrLink } from "./pr-description.ts"
 
 export const LABEL = "showcase"
@@ -244,7 +247,7 @@ export async function planSync(
 export type Env = Record<string, string | undefined>
 
 export interface Deps {
-  fetch: typeof fetch
+  github: Octokit
   log: (message: string) => void
   /** Sets a step output (GITHUB_OUTPUT). */
   output: (name: string, value: string) => void
@@ -272,39 +275,49 @@ export interface GithubApi {
   previewIsUp: (ref: string, sha: string) => Promise<boolean>
 }
 
-export function github(deps: Deps, repo: string, token: string): GithubApi {
-  const { request: call, json } = githubClient({ repo, token, fetch: deps.fetch })
+export function githubApi({ github: octokit }: Pick<Deps, "github">, repo: string): GithubApi {
+  const [owner = "", name = ""] = repo.split("/")
+  const at = { owner, repo: name }
 
   return {
-    pull: (pr: number) => json<Pull>(`/pulls/${pr}`),
+    pull: async (pr: number) => (await octokit.rest.pulls.get({ ...at, pull_number: pr })).data,
     setBody: (pr: number, body: string) =>
-      json(`/pulls/${pr}`, { method: "PATCH", body: { body } }),
+      octokit.rest.pulls.update({ ...at, pull_number: pr, body }),
     addLabel: (pr: number) =>
-      json(`/issues/${pr}/labels`, { method: "POST", body: { labels: [LABEL] } }),
+      octokit.rest.issues.addLabels({ ...at, issue_number: pr, labels: [LABEL] }),
     removeLabel: (pr: number) =>
-      call(`/issues/${pr}/labels/${LABEL}`, { method: "DELETE" }).catch((err) => {
+      octokit.rest.issues.removeLabel({ ...at, issue_number: pr, name: LABEL }).catch((err) => {
         // Already gone.
         if ((err as { status?: number }).status !== 404) throw err
       }),
     file: async (path: string, ref: string) => {
       try {
-        return await (
-          await call(`/contents/${path}?ref=${encodeURIComponent(ref)}`, { accept: "raw" })
-        ).text()
+        const { data } = await octokit.rest.repos.getContent({
+          ...at,
+          path,
+          ref,
+          mediaType: { format: "raw" },
+        })
+        return String(data)
       } catch (err) {
         if ((err as { status?: number }).status === 404) return ""
         throw err
       }
     },
     previewIsUp: async (ref: string, sha: string) => {
-      const deployments = await json<{ id: number; sha: string }[]>(
-        `/deployments?environment=${encodeURIComponent(ENVIRONMENT)}&ref=${encodeURIComponent(ref)}&per_page=100`,
-      )
+      const { data: deployments } = await octokit.rest.repos.listDeployments({
+        ...at,
+        environment: ENVIRONMENT,
+        ref,
+        per_page: 100,
+      })
       const latest = deployments.find((d) => d.sha === sha)
       if (!latest) return false
-      const statuses = await json<{ state: string }[]>(
-        `/deployments/${latest.id}/statuses?per_page=1`,
-      )
+      const { data: statuses } = await octokit.rest.repos.listDeploymentStatuses({
+        ...at,
+        deployment_id: latest.id,
+        per_page: 1,
+      })
       return statuses[0]?.state === "success"
     },
   }
@@ -323,7 +336,7 @@ function prNumber(value: string): number {
 }
 
 async function sync(env: Env, deps: Deps): Promise<void> {
-  const gh = github(deps, required(env, "GITHUB_REPOSITORY"), required(env, "GITHUB_TOKEN"))
+  const gh = githubApi(deps, required(env, "GITHUB_REPOSITORY"))
   const pr = prNumber(required(env, "PR_NUMBER"))
   const action = required(env, "ACTION") as SyncAction
   const pull = await gh.pull(pr)
@@ -359,7 +372,7 @@ async function sync(env: Env, deps: Deps): Promise<void> {
 
 async function resolve(env: Env, deps: Deps): Promise<void> {
   const repo = required(env, "GITHUB_REPOSITORY")
-  const gh = github(deps, repo, required(env, "GITHUB_TOKEN"))
+  const gh = githubApi(deps, repo)
   const pr = prNumber(required(env, "PR_NUMBER"))
   const pull = await gh.pull(pr)
   const headRepo = pull.head.repo?.full_name
@@ -387,17 +400,13 @@ async function resolve(env: Env, deps: Deps): Promise<void> {
 }
 
 async function link(env: Env, deps: Deps): Promise<void> {
-  const gh = github(deps, required(env, "GITHUB_REPOSITORY"), required(env, "GITHUB_TOKEN"))
+  const gh = githubApi(deps, required(env, "GITHUB_REPOSITORY"))
   const pr = prNumber(required(env, "PR_NUMBER"))
   const links = deps
     .readFile(required(env, "LINKS_FILE"))
     .split("\n")
     .filter((line) => line.trim())
-  const target = {
-    repo: required(env, "GITHUB_REPOSITORY"),
-    prNumber: pr,
-    token: required(env, "GITHUB_TOKEN"),
-  }
+  const target = { github: deps.github, repo: required(env, "GITHUB_REPOSITORY"), prNumber: pr }
   const edit = (body: string): string =>
     (isLegacyLinks(links) ? withLegacyLinks : withLinks)(body, links)
   const next = await editPrBody(target, edit, "showcase links", deps)
@@ -417,7 +426,7 @@ const COMMANDS = { sync, resolve, link }
 export async function main(argv: string[], env: Env, deps: Deps): Promise<number> {
   const command = COMMANDS[argv[0] as keyof typeof COMMANDS]
   if (!command) {
-    deps.log("Usage: node scripts/showcase-pr.ts <sync|resolve|link>")
+    deps.log("Usage: showcase-pr.ts sync|resolve|link")
     return 2
   }
   try {
@@ -429,12 +438,14 @@ export async function main(argv: string[], env: Env, deps: Deps): Promise<number
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const append = (file: string | undefined, text: string) => {
-    if (file) appendFileSync(file, text)
-  }
-  process.exitCode = await main(process.argv.slice(2), process.env, {
-    fetch: (...args) => fetch(...args),
+const append = (file: string | undefined, text: string) => {
+  if (file) appendFileSync(file, text)
+}
+
+/** The github-script entry point; returns the exit code. */
+export const run = ({ github, args }: { github: Octokit; args: string[] }): Promise<number> =>
+  main(args, process.env, {
+    github,
     log: (message) => process.stdout.write(`${message}\n`),
     output: (name, value) => append(process.env.GITHUB_OUTPUT, `${name}=${value}\n`),
     summary: (markdown) => append(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`),
@@ -442,4 +453,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     writeFile: (path, content) => writeFileSync(path, content),
     sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
   })
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { Octokit } = await import("@octokit/rest")
+  const github = new Octokit({ auth: process.env.GITHUB_TOKEN })
+  process.exitCode = await run({ github, args: process.argv.slice(2) })
 }

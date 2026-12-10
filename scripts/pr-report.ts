@@ -28,8 +28,6 @@ export const PR_REPORT_SECTIONS = {
   "bundle-size": { replaces: ["<!-- bundle-size -->"] },
   /** scripts/lighthouse.ts */
   lighthouse: { replaces: ["<!-- lighthouse -->"] },
-  /** scripts/comment-density.ts */
-  comments: { replaces: [] },
 } satisfies Record<string, { replaces: string[] }>
 
 export type PrReportSection = keyof typeof PR_REPORT_SECTIONS

@@ -4,7 +4,6 @@ import eslintConfigPrettier from "eslint-config-prettier"
 import pluginReact from "eslint-plugin-react"
 import storybook from "eslint-plugin-storybook"
 import globals from "globals"
-import { localRules } from "./lint-rules/history-comments.mjs"
 
 // The "@payloadcms/ui" root is pre-bundled with its own copy of the admin's React contexts. A
 // field imported from the unbundled deep path is a second module instance reading contexts no
@@ -36,10 +35,9 @@ const eslintConfig = [
   ...eslintConfigNextTypescript,
   ...storybook.configs["flat/recommended"],
   {
-    plugins: { react: pluginReact, local: localRules },
+    plugins: { react: pluginReact },
     settings: { react: { version: "detect" } },
     rules: {
-      "local/no-history-comments": "warn",
       // Allow console.warn and console.error until we set up something like sentry
       "no-console": ["warn", { allow: ["warn", "error"] }],
       "no-debugger": ["warn"],

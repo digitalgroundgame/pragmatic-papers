@@ -77,6 +77,7 @@ describe("pr-title.yml", () => {
     expect(workflow).toContain("PR_TITLE: ${{ github.event.pull_request.title }}")
     const run = workflow.split("\n").filter((line) => /^\s+(- )?run:/.test(line))
     expect(run.join("\n")).not.toContain("${{")
+    expect(workflow).toMatch(/^ +run: node scripts\/pr-title\.ts$/m)
   })
 
   it("checks out the whole scripts folder, so whatever the check imports is there", () => {

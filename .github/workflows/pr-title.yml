@@ -46,3 +46,4 @@ jobs:
         if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/pr-title.ts

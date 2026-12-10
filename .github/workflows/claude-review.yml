@@ -102,6 +102,18 @@ jobs:
             echo "dev has no scripts/review-effort.ts yet; reviewing at the default effort."
           fi
 
+      # The review follows dev's copy of the skill, never the PR's, so a PR
+      # can't rewrite the instructions it's reviewed by. A change to the skill
+      # takes effect once merged. The copy sits in the workspace, where the
+      # review can read it, and git ignores it.
+      - name: Use dev's review skill
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p .review-base
+          echo /.review-base/ >> .git/info/exclude
+          git show "$BASE_SHA:.claude/skills/code-review/SKILL.md" > .review-base/code-review.md
+
       # Under the job's limit: a job timeout cancels the run, which skips the
       # steps below and leaves the label on. A step timeout only stops this
       # step, so the verdict is still reported.
@@ -122,7 +134,7 @@ jobs:
           # review-ack.yml looks for. The verdict also comes back as structured
           # output (--json-schema).
           prompt: |
-            Review this pull request by following .claude/skills/code-review/SKILL.md for
+            Review this pull request by following .review-base/code-review.md for
             ${{ github.repository }}/pull/${{ env.PR_NUMBER }} at ${{ env.HEAD_SHA }}, in its progress-comment mode:
             the summary is the final body of your progress comment, ending with a blank line and then
             `[claude-review]: #sha=${{ env.HEAD_SHA }}&verdict=<pass|blocker>` as its last line, and you

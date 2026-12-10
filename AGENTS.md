@@ -899,6 +899,8 @@ or marks a draft ready, and whenever the "in review" label is added, then remove
 it again asks for another; or a comment mentioning `@claude` asking for a review,
 `claude.yml`) or one they posted with a local `/code-review --comment <pr>` (they
 need write access).
+CI's reviews follow dev's copy of the code-review skill, not the PR's, so a
+change to the skill takes effect once merged.
 Fixes pushed after a review need a new approval or reply, not a new
 review. A third way needs no person: when CI's review finds no blocker or
 should-fix and every file the PR changes is one `.claude/approvals.yml` lets

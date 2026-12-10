@@ -836,6 +836,10 @@ lands on `dev` first, so nothing is back-merged. The exception is `pnpm hotfix`:
 candidate cut before a hotfix would conflict with `main`, so the train skips it and
 cuts nothing until the hotfix is back-merged into `dev`. `pnpm release` remains for doing it by hand.
 
+The merge queue squashes a PR into `dev` under its title, and those subjects are the prefixes
+the train reads. The **PR title** check (`pr-title.yml`, `scripts/pr-title.ts`) fails a PR into
+`dev` whose title isn't a conventional commit (or the `Revert "…"` GitHub's Revert button writes).
+
 ## Third-party docs
 
 For how a tool we run on behaves (Payload and Lexical, Coolify, GitHub Actions and the

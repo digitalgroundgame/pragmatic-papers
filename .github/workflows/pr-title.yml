@@ -1,0 +1,48 @@
+name: PR title
+
+# The merge queue squashes a PR into dev under its title, and the release
+# train (scripts/release-train.ts) reads those subjects to pick the next
+# version and sort the release notes. This fails a PR into dev whose title it
+# can't read; scripts/pr-title.ts has the rules. `edited` covers a new title
+# and a change of base branch.
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+  # So the check can be made required: a required check must report in the
+  # merge queue too, where the title was already checked on the PR.
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Only PRs into dev are squashed under their title
+        if: ${{ github.event_name != 'pull_request' || github.base_ref != 'dev' }}
+        run: echo "Not a pull request into dev; nothing to check."
+
+      - uses: actions/checkout@v7
+        if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+        with:
+          sparse-checkout: |
+            scripts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+        with:
+          node-version: "24.x"
+
+      - name: Check the title
+        if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}

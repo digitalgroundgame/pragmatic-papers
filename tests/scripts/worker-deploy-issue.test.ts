@@ -108,7 +108,7 @@ describe("worker-deploy-issue.ts", () => {
       fetch: (async () => new Response("nope", { status: 403 })) as unknown as typeof fetch,
       log: () => undefined,
     }
-    await expect(main(CONFIG, deps)).rejects.toThrow("403 nope")
+    await expect(main(CONFIG, deps)).rejects.toThrow("→ 403: nope")
   })
 
   it("reads its settings from the environment", () => {

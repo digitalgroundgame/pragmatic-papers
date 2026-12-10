@@ -13,6 +13,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs"
 import { relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { blue, gray, green, yellow } from "./ansi.mjs"
+import { githubClient } from "./github-api"
 import { postPrReportSection } from "./pr-report"
 
 // ─── Istanbul types ───────────────────────────────────────────────────────────
@@ -254,24 +255,15 @@ export async function fetchChangedFiles({
   prNumber: number
   token: string | undefined
 }): Promise<Record<string, Set<number>>> {
-  const headers: Record<string, string> = {
-    Accept: "application/vnd.github+json",
-    "User-Agent": "coverage-report-script",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  }
+  const files = await githubClient({ repo: repo ?? "", token }).pages<{
+    status: string
+    patch?: string
+    filename: string
+  }>(`/pulls/${prNumber}/files`, { maxPages: 30 })
   const byFile: Record<string, Set<number>> = {}
-  for (let page = 1; ; page++) {
-    const res = await fetch(
-      `https://api.github.com/repos/${repo}/pulls/${prNumber}/files?per_page=100&page=${page}`,
-      { headers },
-    )
-    if (!res.ok) throw new Error(`GitHub API ${res.status}: ${await res.text()}`)
-    const files = (await res.json()) as { status: string; patch?: string; filename: string }[]
-    for (const f of files) {
-      if (f.status === "removed" || !f.patch) continue
-      byFile[f.filename] = parseAddedLines(f.patch)
-    }
-    if (files.length < 100) break
+  for (const f of files) {
+    if (f.status === "removed" || !f.patch) continue
+    byFile[f.filename] = parseAddedLines(f.patch)
   }
   return byFile
 }

@@ -29,6 +29,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 
+import { githubClient } from "./github-api.ts"
 import { atTop, blockEnd, blockStart, editPrBody, withPrLink } from "./pr-description.ts"
 
 export const LABEL = "showcase"
@@ -272,32 +273,7 @@ export interface GithubApi {
 }
 
 export function github(deps: Deps, repo: string, token: string): GithubApi {
-  const call = async (
-    path: string,
-    init: { method?: string; body?: unknown; raw?: boolean } = {},
-  ) => {
-    const url = `https://api.github.com/repos/${repo}${path}`
-    const res = await deps.fetch(url, {
-      method: init.method,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      headers: {
-        Accept: init.raw ? "application/vnd.github.raw" : "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(init.body !== undefined && { "Content-Type": "application/json" }),
-      },
-    })
-    if (!res.ok) {
-      const error = new Error(
-        `${init.method ?? "GET"} ${url} → ${res.status}: ${(await res.text()).slice(0, 500)}`,
-      ) as Error & { status: number }
-      error.status = res.status
-      throw error
-    }
-    return res
-  }
-  const json = async <T>(path: string, init?: { method?: string; body?: unknown }) =>
-    (await (await call(path, init)).json()) as T
+  const { request: call, json } = githubClient({ repo, token, fetch: deps.fetch })
 
   return {
     pull: (pr: number) => json<Pull>(`/pulls/${pr}`),
@@ -313,7 +289,7 @@ export function github(deps: Deps, repo: string, token: string): GithubApi {
     file: async (path: string, ref: string) => {
       try {
         return await (
-          await call(`/contents/${path}?ref=${encodeURIComponent(ref)}`, { raw: true })
+          await call(`/contents/${path}?ref=${encodeURIComponent(ref)}`, { accept: "raw" })
         ).text()
       } catch (err) {
         if ((err as { status?: number }).status === 404) return ""

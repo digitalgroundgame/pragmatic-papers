@@ -28,6 +28,8 @@
 import { appendFileSync, readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 
+import { API, githubClient } from "./github-api.ts"
+
 export const ATTEMPT_MARKER = "<!-- sentry-fix:attempt -->"
 export const LABELS = { sentry: "sentry", queued: "claude queued", force: "fix with claude" }
 export const DEFAULTS = {
@@ -494,17 +496,13 @@ class Http {
     return { headers: { Authorization: `Bearer ${this.deps.env.SENTRY_AUTH_TOKEN}` } }
   }
 
+  /** `path` from the API's root (`/repos/…`, `/search/…`). */
   github<T>(method: string, path: string, body?: unknown): Promise<T> {
-    return this.json<T>(`https://api.github.com${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${this.deps.env.GH_TOKEN}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
+    return githubClient({
+      repo: this.deps.env.GITHUB_REPOSITORY ?? "",
+      token: this.deps.env.GH_TOKEN,
+      fetch: this.deps.fetch,
+    }).json<T>(`${API}${path}`, { method, body })
   }
 }
 

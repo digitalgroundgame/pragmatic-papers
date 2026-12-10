@@ -15,6 +15,7 @@
 // The comment is linked as "Coverage" on the links line at the top of the PR's
 // description (setPrLink in scripts/preview-deployment.ts).
 
+import { githubClient, type RequestOptions } from "./github-api"
 import { commentLink, setPrLink } from "./pr-description"
 
 /**
@@ -141,28 +142,9 @@ export async function postPrReportSection(
   { sleep = defaultSleep }: { sleep?: (ms: number) => Promise<void> } = {},
 ): Promise<void> {
   const staleMarkers: readonly string[] = PR_REPORT_SECTIONS[name].replaces
-  const headers = {
-    Accept: "application/vnd.github+json",
-    Authorization: `Bearer ${token}`,
-    "User-Agent": "pragmatic-papers-ci",
-  }
-  const api = async (url: string, init: RequestInit = {}) => {
-    const res = await fetch(`https://api.github.com/repos/${repo}${url}`, {
-      ...init,
-      headers: { ...headers, ...(init.body ? { "Content-Type": "application/json" } : {}) },
-    })
-    if (!res.ok) throw new Error(`GitHub API ${res.status}: ${await res.text()}`)
-    return res
-  }
-  const listComments = async () => {
-    const all: Comment[] = []
-    for (let page = 1; ; page++) {
-      const res = await api(`/issues/${prNumber}/comments?per_page=100&page=${page}`)
-      const comments = (await res.json()) as Comment[]
-      all.push(...comments)
-      if (comments.length < 100) return all
-    }
-  }
+  const gh = githubClient({ repo, token })
+  const api = (path: string, init?: RequestOptions) => gh.request(path, init)
+  const listComments = () => gh.pages<Comment>(`/issues/${prNumber}/comments`, { maxPages: 50 })
   /** The oldest comment carrying the marker: the one every job writes to. */
   const canonical = (comments: Comment[]) =>
     comments.filter((comment) => postedByCI(comment, REPORT_MARKER)).sort((a, z) => a.id - z.id)[0]
@@ -184,7 +166,7 @@ export async function postPrReportSection(
     if (existing) {
       await api(`/issues/comments/${existing.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ body: withSection(existing.body, name, wanted) }),
+        body: { body: withSection(existing.body, name, wanted) },
       })
       if (created !== undefined && created !== existing.id) {
         await api(`/issues/comments/${created}`, { method: "DELETE" })
@@ -193,7 +175,7 @@ export async function postPrReportSection(
     } else {
       const res = await api(`/issues/${prNumber}/comments`, {
         method: "POST",
-        body: JSON.stringify({ body: withSection(undefined, name, wanted) }),
+        body: { body: withSection(undefined, name, wanted) },
       })
       created = ((await res.json()) as Comment).id
     }

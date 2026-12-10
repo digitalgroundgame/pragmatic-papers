@@ -45,6 +45,7 @@ describe("claude-review.yml", () => {
     draft?: boolean
     base?: string
     fork?: boolean
+    bot?: boolean
   }) => ({
     repository: "owner/repo",
     event: {
@@ -53,6 +54,7 @@ describe("claude-review.yml", () => {
       pull_request: {
         number: 7,
         draft: event.draft ?? false,
+        user: { type: event.bot ? "Bot" : "User" },
         base: { ref: event.base ?? "dev" },
         head: { repo: { full_name: event.fork ? "someone/repo" : "owner/repo" } },
       },
@@ -61,10 +63,21 @@ describe("claude-review.yml", () => {
 
   const reviews = (event: Parameters<typeof pr>[0]) => Boolean(evaluate(condition, pr(event)))
 
-  it("listens for ready_for_review and labeled pull_request events only", () => {
+  it("listens for opened, ready_for_review and labeled pull_request events only", () => {
     expect(read("claude-review.yml")).toMatch(
-      /\non:\n {2}pull_request:\n {4}types: \[ready_for_review, labeled\]\n\n/,
+      /\non:\n {2}pull_request:\n {4}types: \[opened, ready_for_review, labeled\]\n\n/,
     )
+  })
+
+  it("reviews a PR a person opens ready for review", () => {
+    expect(reviews({ action: "opened" })).toBe(true)
+  })
+
+  it("waits for a draft, a bot's PR or a fork to be asked", () => {
+    expect(reviews({ action: "opened", draft: true })).toBe(false)
+    expect(reviews({ action: "opened", bot: true })).toBe(false)
+    expect(reviews({ action: "opened", fork: true })).toBe(false)
+    expect(reviews({ action: "labeled", label: "in review", bot: true })).toBe(true)
   })
 
   it("reviews a PR into dev when it goes from draft to ready", () => {
@@ -89,6 +102,7 @@ describe("claude-review.yml", () => {
         String(evaluate(expression, { ...pr(event), run_id: "123" })),
       )
     expect(key({ action: "ready_for_review" })).toBe(key({ action: "labeled", label: "in review" }))
+    expect(key({ action: "opened" })).toBe(key({ action: "labeled", label: "in review" }))
     expect(key({ action: "labeled", label: "e2e" })).not.toBe(key({ action: "ready_for_review" }))
   })
 

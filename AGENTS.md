@@ -894,8 +894,8 @@ PRs into `dev` need the **Review acknowledged** check (`review-ack.yml`) on
 their final commit. A person gives it one of two ways: approving the PR with a
 GitHub review, or replying `/reviewed` or `LGTM` (any case) after a Claude
 review is on the PR:
-CI's (`claude-review.yml`, which runs when a draft is marked ready for review
-and whenever the "in review" label is added, then removes the label, so adding
+CI's (`claude-review.yml`, which runs when a person opens a PR ready for review
+or marks a draft ready, and whenever the "in review" label is added, then removes the label, so adding
 it again asks for another; or a comment mentioning `@claude` asking for a review,
 `claude.yml`) or one they posted with a local `/code-review --comment <pr>` (they
 need write access).

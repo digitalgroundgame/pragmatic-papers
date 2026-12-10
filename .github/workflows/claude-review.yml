@@ -1,7 +1,7 @@
 name: Claude Code Review
 
-# Reviews a PR into dev on its own when it goes from draft to ready for
-# review, and again whenever the "in review" label is added. Mentioning
+# Reviews a PR into dev on its own when it's opened ready for review or goes
+# from draft to ready, and again whenever the "in review" label is added. Mentioning
 # @claude asks for one too (claude.yml). The review is one comment: the
 # action's progress comment, which it updates in place while it works
 # (`track_progress`) and which ends up holding the review's summary. The run's
@@ -9,9 +9,10 @@ name: Claude Code Review
 #
 # The review takes the "in review" label off when it's done, so adding it
 # again asks for another, and Lighthouse stops running on the pushes that
-# follow (playwright.yml runs it on PRs with the label). Drafts never run it,
-# and a PR opened ready gets one only from the label or @claude. Adding any
-# other label leaves a skipped "Claude review" check.
+# follow (playwright.yml runs it on PRs with the label). Drafts never run it.
+# A PR a bot opens (Dependabot, the release train) isn't reviewed on open, only
+# from the label or @claude. Adding any other label leaves a skipped "Claude
+# review" check.
 #
 # Not a required check: what gates merging is "Review acknowledged"
 # (review-ack.yml), which a person gives either by approving the PR or, on
@@ -30,7 +31,7 @@ name: Claude Code Review
 # (scripts/approval-policy.ts), so no `/reviewed` is needed.
 on:
   pull_request:
-    types: [ready_for_review, labeled]
+    types: [opened, ready_for_review, labeled]
 
 # A run for any other label must not cancel a review in progress, so it gets a
 # group of its own.
@@ -49,6 +50,7 @@ jobs:
       github.event.pull_request.base.ref == 'dev' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       !github.event.pull_request.draft && (
+        github.event.action == 'opened' && github.event.pull_request.user.type != 'Bot' ||
         github.event.action == 'ready_for_review' ||
         github.event.action == 'labeled' && github.event.label.name == 'in review'
       )

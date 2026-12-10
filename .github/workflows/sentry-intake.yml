@@ -46,14 +46,12 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24.x"
-
+      # github-script brings an authenticated Octokit and runs on Node 24, which imports
+      # the script's TypeScript as it is, so the job installs nothing.
       - name: File new issues
         id: intake
+        uses: actions/github-script@v9
         env:
-          GH_TOKEN: ${{ github.token }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
@@ -65,7 +63,10 @@ jobs:
           ISSUE_FIX_AUTO: ${{ vars.ISSUE_FIX_AUTO }}
           ISSUE_FIX_TYPES: ${{ vars.ISSUE_FIX_TYPES }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
-        run: node scripts/sentry-fix.ts intake
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/sentry-fix.ts`)
+            process.exitCode = await run({ github, args: ["intake"] })
 
       - name: Start Claude on them
         if: ${{ steps.intake.outputs.dispatch != '' && steps.intake.outputs.dispatch != '[]' && !inputs.dry_run }}

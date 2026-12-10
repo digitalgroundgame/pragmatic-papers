@@ -1,10 +1,12 @@
 /**
- * The weekly release train, run by .github/workflows/release-train.yml under
- * plain Node 24 (no install needed):
+ * The weekly release train, run by .github/workflows/release-train.yml through
+ * actions/github-script, which hands it an authenticated Octokit (no install needed):
  *
- *   TRAIN_STEP=cut node scripts/release-train.ts       # Thursday, midnight Pacific
- *   TRAIN_STEP=promote node scripts/release-train.ts   # Saturday morning
- *   TRAIN_STEP=merge node scripts/release-train.ts     # Sunday, midnight Pacific
+ *   TRAIN_STEP=cut       # Thursday, midnight Pacific
+ *   TRAIN_STEP=promote   # Saturday morning
+ *   TRAIN_STEP=merge     # Sunday, midnight Pacific
+ *
+ * `TRAIN_STEP=cut node scripts/release-train.ts` runs it locally, with GITHUB_TOKEN.
  *
  * A release is cut in two steps, so what reaches production has spent a few
  * days on staging first. The candidate is cut at midnight after Wednesday's
@@ -53,6 +55,8 @@
 import { execFileSync } from "node:child_process"
 import { appendFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
+
+import type { Octokit } from "@octokit/rest"
 
 /** Subject of a candidate's bump commit, as `pnpm release` writes it too. */
 export const bumpMessage = (version: string): string => `Bump package.json to v${version}`
@@ -375,7 +379,7 @@ export function describePlan(
 export type Env = Record<string, string | undefined>
 
 export interface Deps {
-  fetch: typeof fetch
+  github: Octokit
   /** Runs git in the checkout, returning stdout. */
   git: (args: string[]) => string
   now: () => number
@@ -408,88 +412,66 @@ export interface Review {
 /** Who can sign off a release: anyone else can review a public repo's PRs. */
 const MAINTAINERS = ["OWNER", "MEMBER", "COLLABORATOR"]
 
-function github(deps: Deps, repo: string, token: string) {
-  const call = async (
-    path: string,
-    init: { method?: string; body?: unknown; raw?: boolean } = {},
-  ) => {
-    const url = `https://api.github.com/repos/${repo}${path}`
-    const res = await deps.fetch(url, {
-      method: init.method,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      headers: {
-        Accept: init.raw ? "application/vnd.github.raw" : "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(init.body !== undefined && { "Content-Type": "application/json" }),
-      },
-    })
-    if (!res.ok) {
-      const error = new Error(
-        `${init.method ?? "GET"} ${url} → ${res.status}: ${(await res.text()).slice(0, 500)}`,
-      ) as Error & { status: number }
-      error.status = res.status
-      throw error
-    }
-    return res
-  }
-  const json = async <T>(path: string, init?: { method?: string; body?: unknown }) =>
-    (await (await call(path, init)).json()) as T
+function githubApi({ github: octokit }: Pick<Deps, "github">, repo: string) {
+  const [owner = "", name = ""] = repo.split("/")
+  const at = { owner, repo: name }
+  const { git, issues, pulls, repos } = octokit.rest
 
   return {
-    openPulls: (base: string) => json<Pull[]>(`/pulls?state=open&base=${base}&per_page=100`),
-    createPull: (body: { title: string; head: string; base: string; body: string }) =>
-      json<Pull>("/pulls", { method: "POST", body }),
+    openPulls: async (base: string): Promise<Pull[]> =>
+      (await pulls.list({ ...at, state: "open", base, per_page: 100 })).data,
+    createPull: async (body: {
+      title: string
+      head: string
+      base: string
+      body: string
+    }): Promise<Pull> => (await pulls.create({ ...at, ...body })).data,
     updatePull: (pr: number, body: { title: string; body: string }) =>
-      json(`/pulls/${pr}`, { method: "PATCH", body }),
-    pull: (pr: number) => json<PullDetail>(`/pulls/${pr}`),
-    reviews: (pr: number) => json<Review[]>(`/pulls/${pr}/reviews?per_page=100`),
+      pulls.update({ ...at, pull_number: pr, ...body }),
+    pull: async (pr: number): Promise<PullDetail> =>
+      (await pulls.get({ ...at, pull_number: pr })).data,
+    reviews: async (pr: number): Promise<Review[]> =>
+      (await pulls.listReviews({ ...at, pull_number: pr, per_page: 100 })).data as Review[],
     mergePull: (pr: number, sha: string) =>
-      json(`/pulls/${pr}/merge`, { method: "PUT", body: { merge_method: "merge", sha } }),
+      pulls.merge({ ...at, pull_number: pr, merge_method: "merge", sha }),
     closePull: async (pr: number, comment: string) => {
-      await json(`/issues/${pr}/comments`, { method: "POST", body: { body: comment } })
-      await json(`/pulls/${pr}`, { method: "PATCH", body: { state: "closed" } })
+      await issues.createComment({ ...at, issue_number: pr, body: comment })
+      await pulls.update({ ...at, pull_number: pr, state: "closed" })
     },
     /** Point a branch at a commit, creating it or force-moving it. */
     setBranch: async (branch: string, sha: string) => {
       try {
-        await call(`/git/ref/heads/${branch}`)
+        await git.getRef({ ...at, ref: `heads/${branch}` })
       } catch (err) {
         if ((err as { status?: number }).status !== 404) throw err
-        return json("/git/refs", { method: "POST", body: { ref: `refs/heads/${branch}`, sha } })
+        return git.createRef({ ...at, ref: `refs/heads/${branch}`, sha })
       }
-      return json(`/git/refs/heads/${branch}`, { method: "PATCH", body: { sha, force: true } })
+      return git.updateRef({ ...at, ref: `heads/${branch}`, sha, force: true })
     },
     deleteBranch: (branch: string) =>
-      call(`/git/refs/heads/${branch}`, { method: "DELETE" }).catch((err) => {
+      git.deleteRef({ ...at, ref: `heads/${branch}` }).catch((err) => {
         // Already gone.
         if ((err as { status?: number }).status !== 422) throw err
       }),
     file: async (path: string, ref: string) =>
-      (await call(`/contents/${path}?ref=${encodeURIComponent(ref)}`, { raw: true })).text(),
-    commit: (sha: string) =>
-      json<{ sha: string; tree: { sha: string }; parents: { sha: string }[] }>(
-        `/git/commits/${sha}`,
-      ),
+      String((await repos.getContent({ ...at, path, ref, mediaType: { format: "raw" } })).data),
+    commit: async (sha: string) => (await git.getCommit({ ...at, commit_sha: sha })).data,
     /** Commit one changed file on top of `parent`. With no author given, GitHub signs it. */
     commitFile: async (parent: string, path: string, content: string, message: string) => {
-      const base = await json<{ tree: { sha: string } }>(`/git/commits/${parent}`)
-      const tree = await json<{ sha: string }>("/git/trees", {
-        method: "POST",
-        body: {
+      const base = (await git.getCommit({ ...at, commit_sha: parent })).data
+      const tree = (
+        await git.createTree({
+          ...at,
           base_tree: base.tree.sha,
           tree: [{ path, mode: "100644", type: "blob", content }],
-        },
-      })
-      return json<{ sha: string }>("/git/commits", {
-        method: "POST",
-        body: { message, tree: tree.sha, parents: [parent] },
-      })
+        })
+      ).data
+      return (await git.createCommit({ ...at, message, tree: tree.sha, parents: [parent] })).data
     },
   }
 }
 
-type Github = ReturnType<typeof github>
+type Github = ReturnType<typeof githubApi>
 
 /** Set `"version"` in package.json's text, leaving the rest as written. */
 export function withVersion(packageJson: string, version: string): string {
@@ -606,8 +588,8 @@ export async function main(env: Env, deps: Deps): Promise<number> {
       throw new Error(`SOAK_DAYS must be a number of days, not "${env.SOAK_DAYS}"`)
     const step = parseStep(env.TRAIN_STEP)
     if (step === "merge") {
-      // A dry run reads the PR too, so it needs the token; it just doesn't merge.
-      const gh = github(deps, required(env, "GITHUB_REPOSITORY"), required(env, "GITHUB_TOKEN"))
+      // A dry run reads the PR too; it just doesn't merge.
+      const gh = githubApi(deps, required(env, "GITHUB_REPOSITORY"))
       await mergeRelease(gh, deps, env.DRY_RUN === "true")
       return 0
     }
@@ -642,7 +624,7 @@ export async function main(env: Env, deps: Deps): Promise<number> {
       return 0
     }
 
-    const gh = github(deps, required(env, "GITHUB_REPOSITORY"), required(env, "GITHUB_TOKEN"))
+    const gh = githubApi(deps, required(env, "GITHUB_REPOSITORY"))
 
     const { promote, stale, cut } = plan
     if (stale && !promote) {
@@ -707,9 +689,10 @@ export async function main(env: Env, deps: Deps): Promise<number> {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = await main(process.env, {
-    fetch: (...args) => fetch(...args),
+/** The github-script entry point; returns the exit code. */
+export const run = ({ github }: { github: Octokit }): Promise<number> =>
+  main(process.env, {
+    github,
     git: (args) => execFileSync("git", args, { encoding: "utf8" }),
     now: () => Date.now(),
     log: (message) => process.stdout.write(`${message}\n`),
@@ -718,4 +701,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`)
     },
   })
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { Octokit } = await import("@octokit/rest")
+  process.exitCode = await run({ github: new Octokit({ auth: process.env.GITHUB_TOKEN }) })
 }

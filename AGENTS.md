@@ -681,9 +681,16 @@ left out while showcase links point at the same site. Each block sits between
 `<!-- name -->` markers, and every job edits the description through
 `scripts/pr-description.ts`: `withBlock` places a block, and `editPrBody`
 reads the description back after writing and writes again when another job's
-edit replaced it (GitHub has no conditional write). A script run under plain
-Node imports it as `./pr-description.ts`, and its workflow's sparse checkout
-lists it. `.github/pull_request_template.md` lists the blocks above Context,
+edit replaced it (GitHub has no conditional write). Scripts call GitHub through
+Octokit. A job that installs nothing runs its script with `actions/github-script`,
+which hands it a signed-in Octokit on Node 24: the step imports the script
+(``await import(`${process.env.GITHUB_WORKSPACE}/scripts/<name>.ts`)``) and calls its
+`run({ github, args })`, so the script imports Octokit's types only (`import type`), and
+other scripts as `./<name>.ts`, which the workflow's sparse checkout lists. Run under
+plain Node, the same script makes its own Octokit from `@octokit/rest` and `GITHUB_TOKEN`.
+`tests/scripts/workflow-scripts.test.ts` fails when a sparse checkout leaves out a file a
+script imports, or a script github-script runs imports a package at runtime.
+`.github/pull_request_template.md` lists the blocks above Context,
 Screenshots and Test Plan.
 
 ### Page speed

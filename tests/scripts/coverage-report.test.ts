@@ -541,8 +541,12 @@ describe("computePatchCoverage", () => {
 
 // ─── GitHub API helpers ────────────────────────────────────────────────────────
 
-function mockRes(body: unknown, ok = true, status = 200) {
-  return { ok, status, json: async () => body, text: async () => JSON.stringify(body) }
+/** GitHub's answer: JSON, with a Link header to the next page when `next` is given. */
+function mockRes(body: unknown, status = 200, next?: number) {
+  const headers: Record<string, string> = { "content-type": "application/json" }
+  if (next)
+    headers.link = `<https://api.github.com/repos/owner/repo/pulls/1/files?per_page=100&page=${next}>; rel="next"`
+  return new Response(JSON.stringify(body), { status, headers })
 }
 
 describe("fetchChangedFiles", () => {
@@ -555,7 +559,7 @@ describe("fetchChangedFiles", () => {
     const files = [
       { status: "modified", patch: "@@ -1,1 +1,2 @@\n+new line", filename: "src/a.ts" },
     ]
-    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files) as Response)
+    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files))
     const result = await fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: "tok" })
     expect(result["src/a.ts"]).toBeDefined()
     expect(result["src/a.ts"]!.has(1)).toBe(true)
@@ -563,23 +567,23 @@ describe("fetchChangedFiles", () => {
 
   it("skips removed files", async () => {
     const files = [{ status: "removed", patch: "@@ -1,1 +0,0 @@\n-gone", filename: "src/gone.ts" }]
-    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files) as Response)
+    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files))
     const result = await fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: undefined })
     expect(Object.keys(result)).toHaveLength(0)
   })
 
   it("skips files without a patch (e.g. binary files)", async () => {
     const files = [{ status: "modified", filename: "image.png" }]
-    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files) as Response)
+    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files))
     const result = await fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: undefined })
     expect(Object.keys(result)).toHaveLength(0)
   })
 
   it("omits the Authorization header when no token is provided", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(mockRes([]) as Response)
+    vi.mocked(fetch).mockResolvedValueOnce(mockRes([]))
     await fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: undefined })
     const headers = vi.mocked(fetch).mock.calls[0]![1]!.headers as Record<string, string>
-    expect(headers["Authorization"]).toBeUndefined()
+    expect(headers.authorization).toBeUndefined()
   })
 
   it("paginates through multiple pages", async () => {
@@ -590,17 +594,17 @@ describe("fetchChangedFiles", () => {
     }))
     const page2 = [{ status: "modified", patch: "@@ -1,1 +1,1 @@\n+x", filename: "src/last.ts" }]
     vi.mocked(fetch)
-      .mockResolvedValueOnce(mockRes(page1) as Response)
-      .mockResolvedValueOnce(mockRes(page2) as Response)
+      .mockResolvedValueOnce(mockRes(page1, 200, 2))
+      .mockResolvedValueOnce(mockRes(page2))
     const result = await fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: "tok" })
     expect(Object.keys(result)).toHaveLength(101)
   })
 
   it("throws on a non-ok response", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(mockRes("Not Found", false, 404) as Response)
+    vi.mocked(fetch).mockResolvedValueOnce(mockRes({ message: "Not Found" }, 404))
     await expect(
       fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: "tok" }),
-    ).rejects.toThrow("GitHub API 404")
+    ).rejects.toMatchObject({ status: 404 })
   })
 })
 

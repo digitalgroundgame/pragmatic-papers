@@ -114,7 +114,7 @@ const nextConfig: NextConfig = {
       // snapshot carries the researcher's feed as one JSON field on that form — 1.3 MB for
       // the federal judiciary today, and it only grows. Next's default limit is 1 MB, so
       // unpublishing a snapshot failed with "Body exceeded 1 MB limit". The field never
-      // needs to be in that form at all (issue #905), but the limit is what stands between
+      // needs to be in that form at all (tracked in #905), but the limit is what stands between
       // an editor and a broken publish button today.
       //
       // There is no per-action override for this in Next — `bodySizeLimit` is one number

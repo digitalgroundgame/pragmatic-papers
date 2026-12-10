@@ -20,7 +20,7 @@ interface Args {
  * with, or for as many distinct URLs as a caller cares to mint.
  *
  * Serving it apart from the records is the point of the split: the records change every time
- * the sync finds something, and would otherwise drag a map that had not moved along with them.
+ * the sync finds something, and the map rarely does.
  */
 /** Never `immutable`: a stale or malformed hash must not be remembered as gone forever. */
 const NOT_FOUND_HEADERS = { "Cache-Control": "public, max-age=0, must-revalidate" }

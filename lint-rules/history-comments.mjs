@@ -60,13 +60,15 @@ export function historyFindings(text) {
   return findings.sort((a, z) => a.index - z.index)
 }
 
+const DELETE_FIRST =
+  "Delete this comment, or the part of it that tells history: that belongs in the commit message. Rewrite only if a reason the code is this way today is left, and only that reason."
+
 /** @type {Record<HistoryKind, string>} */
 const MESSAGES = {
-  "used-to": "Describe what the code does now; what it did before belongs in the commit message.",
-  "previous-state":
-    "Describe what the code does now; what it was before belongs in the commit message.",
+  "used-to": DELETE_FIRST,
+  "previous-state": DELETE_FIRST,
   "issue-number":
-    'Leave issue and PR numbers out of comments, unless it\'s an open issue tracking a gap: then say what to remove when it closes ("when #123 closes").',
+    'Delete the issue or PR number, and the comment if the number was its point. Keep one only for an open issue tracking a gap, saying what to remove when it closes ("when #123 closes").',
 }
 
 /** @type {import("eslint").Rule.RuleModule} */

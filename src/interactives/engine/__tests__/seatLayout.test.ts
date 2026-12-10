@@ -93,9 +93,7 @@ describe("layouts", () => {
   })
 
   it("keeps the dome — and the band a big bench pushes further out — inside the stage width", () => {
-    // A pane-width stage (COMPACT metrics) with a big bench and a supernumerary band. With
-    // rMax taken from the height alone, a band this wide would run its ends past the stage's
-    // own left and right edges rather than being cut down to fit beside them.
+    // A pane-width stage (COMPACT metrics) with a big bench and a supernumerary band.
     const width = 330
     const { dims, bandRadius } = layoutArc(29, 22, width, ARC_STAGE_HEIGHT, COMPACT_METRICS)
     expect(dims.cx + bandRadius + COMPACT_METRICS.half).toBeLessThanOrEqual(width + 1)

@@ -67,8 +67,6 @@ export async function seedMerchProducts(
   for (const [index, product] of products.entries()) {
     const media = await payload.findByID({ collection: "media", id: product.imageId })
 
-    // The square resize matches the block's own images, so seeded placements look
-    // the same whether or not products have been synced.
     const square = media.sizes?.square
     const url = square?.url || media.url
     const width = square?.width || media.width

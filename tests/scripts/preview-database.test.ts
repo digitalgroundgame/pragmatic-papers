@@ -491,7 +491,6 @@ describe("start.sh", () => {
     })
   })
 
-  // A deployed image without SERVER_URL would publish localhost links.
   it("refuses to start a deployed image without a runtime SERVER_URL", () => {
     const { status, output } = start("", { DATABASE_URI: URI, BUILD_ENV: "production" })
 
@@ -587,7 +586,6 @@ describe("start.sh", () => {
       expect(output).not.toContain("node started")
     })
 
-    // Without it media URLs fall back to /media/<file>, which doesn't exist with S3 storage.
     it("refuses to start without S3_BUCKET", () => {
       const { status, output } = start("", {
         ...production,

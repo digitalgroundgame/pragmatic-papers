@@ -674,7 +674,6 @@ describe("extractNarrationText", () => {
     expect(text).toBe("Before\n\nAfter")
   })
 
-  // Headings are separated by a blank line, not an SSML <break> tag.
   it("separates a heading from the text beneath it", () => {
     const text = extractNarrationText({
       title: "Heading Test",

@@ -458,9 +458,7 @@ describe("DrilldownMapClient", () => {
 
   it("restores a deep link onto the stage that is actually on screen", async () => {
     window.history.replaceState(null, "", "/interactives/courts?view=west")
-    // Under Strict Mode the first stage is destroyed and a second built. A guard that asked
-    // React state — "we are already at west" — would leave the new stage undrilled, with its
-    // districts' seat blocks drawn over a national map that never went away.
+    // Under Strict Mode the first stage is destroyed and a second built.
     const { container } = setup({ strict: true })
     await waitFor(() =>
       expect(container.querySelector("[data-drilldown-viewport]")).toHaveAttribute(
@@ -918,8 +916,7 @@ describe("DrilldownMapClient", () => {
       "parent",
     )
     // An inset on the overview stands in for its parent, so it is painted with it; on the
-    // parent's own map it is a region in its own right and must stay unpainted (a selected
-    // 9th Circuit must not flood Alaska, Hawaii and Guam with the selection fill).
+    // parent's own map it is a region in its own right and must stay unpainted.
     expect(local.querySelector('path[data-region-id="w2"][data-inset="true"]')).not.toHaveAttribute(
       "data-selected",
     )

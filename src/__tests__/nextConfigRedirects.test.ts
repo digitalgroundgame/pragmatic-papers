@@ -26,7 +26,6 @@ describe("next.config.ts redirects", () => {
     expect(await redirectFor("/homework")).toBeUndefined()
   })
 
-  // The RSS feeds live under the section they list.
   it.each([
     ["/feed.articles", "/articles/feed.xml"],
     ["/feed.volumes", "/volumes/feed.xml"],

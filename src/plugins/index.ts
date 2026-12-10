@@ -89,8 +89,7 @@ export const generateURL: GenerateURL<SeoDoc> = ({ collectionConfig, doc }) => {
  * Joins the names of a document's `users` or `topics` relationship for the search index.
  *
  * The reindex handler fetches documents at `depth: 0`, so the relationship arrives as bare
- * IDs. Resolving the names here, in one batched query, keeps the cost at the one call site
- * that needs them rather than in an afterRead hook on every article read.
+ * IDs, so the names are resolved here in one batched query.
  */
 async function resolveNames(
   raw: unknown,

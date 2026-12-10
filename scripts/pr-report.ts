@@ -19,7 +19,7 @@ import { commentLink, setPrLink } from "./pr-description"
 
 /**
  * Every report in the PR analytics comment, top to bottom. `replaces` lists the
- * markers of a report's own standalone comment, deleted when it next posts.
+ * markers of comments the report deletes when it posts.
  */
 export const PR_REPORT_SECTIONS = {
   /** scripts/coverage-report.ts */
@@ -134,7 +134,7 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 
 /**
  * Sets a report's section of the PR analytics comment, creating the comment if the PR
- * has none, and deletes the report's standalone comment if one is left.
+ * has none.
  */
 export async function postPrReportSection(
   { repo, prNumber, token }: PrCommentTarget,

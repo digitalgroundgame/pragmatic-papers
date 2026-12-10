@@ -2,10 +2,10 @@
 
 This file provides guidance to tools like Claude Code (claude.ai/code) when working with code in this repository.
 
-Guidance for one area lives in an `AGENTS.md` in that area's folder, which agents load when they
-work there. Don't add a `CLAUDE.md` or `CLAUDE.local.md` anywhere in the repository: with one in
-the working directory or above it, Claude Code stops reading every `AGENTS.md`
-(`tests/scripts/agent-instructions.test.ts` checks).
+Guidance for one area lives in an `AGENTS.md` in that area's folder, with a `CLAUDE.md` beside it
+that holds only `@AGENTS.md`. Keep the pair: while any `CLAUDE.md` is in the working directory or
+above it, Claude Code reads only `CLAUDE.md` files, so a folder's `AGENTS.md` loads through its
+`CLAUDE.md` (`tests/scripts/agent-instructions.test.ts` checks every `AGENTS.md` has one).
 
 ## Project Overview
 

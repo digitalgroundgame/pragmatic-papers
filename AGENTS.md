@@ -2,6 +2,11 @@
 
 This file provides guidance to tools like Claude Code (claude.ai/code) when working with code in this repository.
 
+Guidance for one area lives in an `AGENTS.md` in that area's folder, which agents load when they
+work there. Don't add a `CLAUDE.md` or `CLAUDE.local.md` anywhere in the repository: with one in
+the working directory or above it, Claude Code stops reading every `AGENTS.md`
+(`tests/scripts/agent-instructions.test.ts` checks).
+
 ## Project Overview
 
 **Pragmatic Papers** is a Next.js 16 website with Payload CMS 3 as the headless CMS. PostgreSQL database via Docker, Drizzle ORM (managed by Payload).

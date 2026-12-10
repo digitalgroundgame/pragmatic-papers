@@ -2,7 +2,7 @@
 
 ## Interactive maps
 
-Two things live there, and they are not two modes of one block:
+The site has two kinds of map, and they are not two modes of one block:
 
 - The **Interactive Map block** is a **choropleth** only — regions shaded by a
   value, R+/D+ color scale, from an SVG a writer uploads to Maps. The

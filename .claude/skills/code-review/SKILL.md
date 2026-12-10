@@ -1,12 +1,12 @@
 ---
 name: code-review
-description: Review the current diff for operational/infra/security consequences and stale assumptions that automated CI (lint, type-check, tests) cannot catch. Pass --comment <owner>/<repo>/pull/<number> to post a summary plus inline findings to the PR, or --pending <owner>/<repo>/pull/<number> to leave them as an unsubmitted review for you to edit and submit.
+description: Review the current diff for correctness bugs, and for the operational/infra/security consequences and stale assumptions that automated CI (lint, type-check, tests) cannot catch. Pass --comment <owner>/<repo>/pull/<number> to post a summary plus inline findings to the PR, or --pending <owner>/<repo>/pull/<number> to leave them as an unsubmitted review for you to edit and submit.
 ---
 
 # Code Review
 
-You are reviewing a pull request for **consequences**, not for style or
-correctness-in-isolation. CI already enforces lint (`pnpm lint:ci`,
+You are reviewing a pull request for **bugs and consequences**, not for
+style. CI already enforces lint (`pnpm lint:ci`,
 `--max-warnings 0`), Prettier, `pnpm check-types`, and the test suite. **Do
 not re-flag anything CI already catches** — no formatting nits, no missing
 semicolons, no "this could be more idiomatic TypeScript." If a finding would
@@ -18,13 +18,10 @@ enforced or consumed at runtime_, in _this specific_ hosting setup
 (self-hosted via Coolify, Cloudflare as the proxy in front, Postgres via
 Drizzle, Payload CMS 3, Next.js 16, GitHub Actions for CI and releases).
 
-## Tools
-
-You can read the checkout (Read, Grep, Glob) and run `gh pr view`,
-`gh pr diff`, `git log`, `git show`, `git diff` and `git blame`. In CI,
-nothing else runs and `node_modules` isn't installed, so a dependency's
-source can't be read there. Locally, use the **`upstream-docs`** skill for
-how Payload, Next.js, GitHub Actions, Cloudflare or Sentry behave.
+In CI only the checkout, `gh pr` and read-only `git` are available, and
+`node_modules` isn't installed, so a dependency's source can't be read
+there. Locally, use the **`upstream-docs`** skill for how Payload, Next.js,
+GitHub Actions, Cloudflare or Sentry behave.
 
 ## Step 0 — Earlier reviews of this PR
 
@@ -37,7 +34,21 @@ branch was rebased) and say in the summary which commit the earlier review
 covered. Don't repeat findings it already made unless they are still
 unaddressed; then one line naming them is enough.
 
-## Step 1 — Identify blast-radius surfaces in the diff
+## Step 1 — Correctness bugs in the changed code
+
+Read each changed function whole, not just its hunk, and look for code
+that does the wrong thing when it runs: inverted or incomplete
+conditions, off-by-one and boundary cases, empty, `null` and `undefined`
+inputs, a missing `await` or an unhandled rejection, errors swallowed or
+reported as success, state shared across requests, races between
+concurrent saves, and a test that asserts the wrong thing or can't fail.
+When the change alters an exported function's signature, return value or
+behavior, grep its callers and check each still gets what it expects.
+
+Report a bug only when you can name the input or sequence that triggers
+it and what goes wrong. Leave out what `tsc` or ESLint would catch.
+
+## Step 2 — Identify blast-radius surfaces in the diff
 
 Read the full diff (`gh pr diff <pr>`) and the PR description. Flag every
 changed line that touches any of the following categories. A PR can touch
@@ -150,11 +161,11 @@ zero, one, or many:
     must be listed.
 
 If the diff touches none of these categories, say so in one line and move
-on to Step 4 — don't manufacture risk where there isn't any.
+on to Step 5 — don't manufacture risk where there isn't any.
 
-## Step 2 — Trace each flagged surface to where it's actually enforced
+## Step 3 — Trace each flagged surface to where it's actually enforced
 
-For every surface flagged in Step 1, **do not assert it is safe or unsafe
+For every surface flagged in Step 2, **do not assert it is safe or unsafe
 from reading the diff alone.** Verify:
 
 - If a header or cookie name is referenced, grep for every other place in
@@ -184,7 +195,7 @@ can't verify it (a dependency's internals in CI, live Cloudflare or Coolify
 settings, which aren't in version control), list it under manual checks for
 the human reviewer, saying what to check and where.
 
-## Step 3 — Reason about multi-environment effects
+## Step 4 — Reason about multi-environment effects
 
 A change safe in one runtime context can be harmful in another:
 
@@ -216,7 +227,7 @@ attention to:
   verify the actual claim against current docs/behavior rather than
   assuming defaults from a previous hosting setup still hold.
 
-## Step 4 — Write findings
+## Step 5 — Write findings
 
 Each finding gets a severity (`blocker` / `should-fix` / `worth-noting`),
 the file and line, the consequence, and the evidence: the file you read or
@@ -299,9 +310,6 @@ that PR:
   so a simple PR needs no CI review. Never post `/reviewed` or `LGTM`
   yourself (nor anything starting with either); it stands for a person having
   read the review.
-
-- If posting fails (e.g. permissions), print the full review to stdout so
-  it's still visible in the Action run logs.
 
 ## Progress-comment mode (claude-code-action)
 

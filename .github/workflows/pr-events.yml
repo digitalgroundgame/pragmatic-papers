@@ -120,11 +120,13 @@ jobs:
           )
         run: echo "sync=true" >> "$GITHUB_OUTPUT"
 
-      # The script from the PR's head (this repository's, never a fork's).
+      # The script from the base branch, the same commit as this workflow file:
+      # pull_request_target runs the base's copy of the workflow, so a script from
+      # the PR's head could expect a different workflow (a release PR into main
+      # carries dev's scripts). A change to the script takes effect once merged.
       - uses: actions/checkout@v7
         if: steps.showcase.outputs.sync
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           sparse-checkout: |
             scripts/showcase-pr.ts
             scripts/pr-description.ts

@@ -29,12 +29,14 @@ rules:
       - if: "claude/code_review = pass"
         verdict: { claude: approves, seats: 0 }
 
-  - purpose: "CI, agent instructions, migrations, access, sign-in, comments, the edge cache, hosting and config always need a person."
+  - purpose: "CI, agent instructions (each folder's too), migrations, access, sign-in, comments, the edge cache, hosting and config always need a person."
     paths:
       - ".github/**"
       - ".claude/**"
       - "CLAUDE.md"
       - "AGENTS.md"
+      - "**/CLAUDE.md"
+      - "**/AGENTS.md"
       - "scripts/**"
       - "tests/scripts/**"
       - "src/migrations/**"

@@ -67,8 +67,6 @@ export async function seedMerchProducts(
   for (const [index, product] of products.entries()) {
     const media = await payload.findByID({ collection: "media", id: product.imageId })
 
-    // The square resize is what the block used to render, so borrowing it keeps
-    // seeded placements looking as they did before products were synced.
     const square = media.sizes?.square
     const url = square?.url || media.url
     const width = square?.width || media.width

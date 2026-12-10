@@ -128,8 +128,9 @@ checkbox in the Settings global's `experiments` group
 (`src/globals/SiteSettings/config.ts`). Each environment has its own database,
 so each has its own switches; PR previews start with staging's. To add one:
 
-1. Add a `checkbox` to the `experiments` group, `defaultValue: false`, then
-   run `pnpm payload generate:types` and `pnpm migrate:create`.
+1. Add an `experimentField` to the `experiments` group, `defaultValue: false`, with
+   `beta: { info }` if readers will see it (a flask beside its heading says so, `BetaBadge`),
+   then run `pnpm payload generate:types` and `pnpm migrate:create`.
 2. Turn it on in the seed's "Enabling experiments..." step
    (`src/endpoints/seed/index.ts`), so local dev shows it.
 3. Gate **every** entry point with
@@ -303,8 +304,13 @@ Payload's own plugins so it can be lifted out without a rewrite:
   `pluginSwitches` (`src/globals/Plugins/`) gives it a checkbox on System → Plugins named for
   its slug (a camelCase one), `src/plugins/index.ts` passes `pluginSwitch("<slug>")` as its
   `enabled`, and routes outside the plugin gate on `isPluginEnabled("<slug>")`. A beta's switch
-  starts off (`defaultValue: false`), which shows a **Beta** badge; when it graduates, flip the
-  default rather than deleting the switch. This replaces an experiment in Settings for a
+  starts off (`defaultValue: false`), and its manifest says `beta: { info }`: System → Plugins
+  badges it, and the site marks what it adds for readers with a flask, `<BetaBadge feature="<slug>" />`
+  (`src/components/BetaBadge`) beside the heading, whose tooltip shows `info`. An experiment
+  does the same with `beta` on its `experimentField`. The layout reads every beta once from the
+  config (`getBetaFeatures`, `src/data/betaFeatures.ts`) and hands it to the page, so a flask
+  needs no wiring and renders nothing once the feature graduates. When it graduates, delete its
+  `beta` and flip the switch's default rather than deleting the switch. This replaces an experiment in Settings for a
   feature that's a plugin; anything else stays an experiment.
 - Settings an admin changes while the site runs (thresholds, limits, rules) go in the plugin's
   own global, in the System group (the comments plugin's **Comment settings**), never as fields
@@ -372,6 +378,7 @@ ESLint enforces the import rules for every folder under `src/plugins/` (`eslint.
 - **Content rendering**: Blocks system with Lexical rich text editor; each block has a config and a React component
 - **Pre-push hooks**: Husky runs full checks on all files (`lint:fix`, `format:fix`, `check-types`) before pushing
 - **Pre-commit hooks**: lint-staged runs ESLint + Prettier on staged files only (fast, ~1-2 seconds)
+- **React Compiler**: `reactCompiler` in `next.config.ts` memoizes client components and hooks, so don't write `useMemo`, `useCallback` or `memo()`. An effect that shouldn't re-run when a function changes calls it through `useEffectEvent` instead. The compiler skips a component it can't handle (most often a `try`/`finally`, or `throw` inside `try`) and runs it as written; `src/__tests__/reactCompiler.test.ts` lists the ones it skips and fails on a new one, or on hand memoization in a compiled component. Move the `try` into a plain function outside the component, as `openRegion` in `DrilldownMapClient.tsx` does. Vitest and Storybook compile client code too (`react-compiler.config.mts`). shadcn's files in `components/ui/` keep their memoization, to match upstream
 - **Colocation**: Prefer colocating logic near where it's used. A helper only one feature uses lives with that feature; `src/utilities/` is for what several features share (see [Utilities](#utilities)).
 - **Commit trailers**: don't add a `Claude-Session:` trailer (or any other link to an agent session) to commit messages. A `Co-Authored-By:` trailer is fine.
 - **Issue and PR numbers in comments**: comments and docs describe the code as it is now; why and when it changed is what `git log` and `git blame` are for. Don't write "added in #970", "before #672" or "see #883" — the sentence should stand on its own. Two exceptions, each a pointer with an exit: an upstream bug a workaround depends on (full URL; remove the workaround when it's fixed), and an **open** issue tracking a known gap or a skipped check (say what to remove when it closes, as `knownContrastIssue` does for #998). When that issue closes, delete the comment and what it guards; never append to it.
@@ -441,9 +448,8 @@ plugin and the account page read too.
   request from another origin. Staging and PR previews are subdomains of the production site,
   which SameSite=Lax doesn't keep apart. The admin only works on `SERVER_URL`'s hostname.
   A page opened from another site (a link in Slack or email, a provider's redirect back after
-  a sign-in) is a cross-site request too: the SSO session is still taken on a top-level page
-  load, and for Payload's cookie, which isn't, `ResumeSession` (`src/components/BeforeLogin`)
-  sends someone the login page finds signed in on to where they were headed.
+  a sign-in) is a cross-site request too: both still sign someone in on a top-level page
+  load (`GET`, `Sec-Fetch-Mode: navigate`), which the other site can't read the answer to.
 - `staffByDefault` (`src/plugins/staffByDefault.ts`, the last plugin) gives every access rule a
   collection or plugin leaves out to staff, where Payload's default is any logged-in user, so a
   forgotten rule can't reach members if one ever becomes `req.user`.
@@ -830,6 +836,10 @@ lands on `dev` first, so nothing is back-merged. The exception is `pnpm hotfix`:
 candidate cut before a hotfix would conflict with `main`, so the train skips it and
 cuts nothing until the hotfix is back-merged into `dev`. `pnpm release` remains for doing it by hand.
 
+The merge queue squashes a PR into `dev` under its title, and those subjects are the prefixes
+the train reads. The **PR title** check (`pr-title.yml`, `scripts/pr-title.ts`) fails a PR into
+`dev` whose title isn't a conventional commit (or the `Revert "…"` GitHub's Revert button writes).
+
 ## Third-party docs
 
 For how a tool we run on behaves (Payload and Lexical, Coolify, GitHub Actions and the
@@ -839,6 +849,37 @@ from memory. It clones each project's docs source into the gitignored `.cache/up
 (Payload's pinned to our installed version) and says where to look. It works in cloud
 sessions, which can't reach most documentation sites. Next.js's docs are already in
 `node_modules/next/dist/docs/`.
+
+## Sentry errors and bugs to draft PRs
+
+`.github/workflows/sentry-intake.yml` runs hourly: it files a GitHub issue (label `sentry`)
+for each unresolved Sentry error matching `SENTRY_QUERY` (by default seen 3+ times in
+production or staging and still happening, so one-off blips stay out) that no issue names yet,
+open or closed, and that `.github/sentry-filter.json` doesn't keep out (levels, an optional
+filter to errors with a frame in our code, and include/exclude patterns on title, culprit,
+exception type, message, URL or transaction, seeded with known noise). The issue starts with the `Sentry Issue: [SHORT-ID](link)` line Sentry's own
+integration writes, which is how either finds the other. `.github/workflows/sentry-fix.yml`
+then has Claude triage it as fix, noise, duplicate or needs-info, say so in a comment and
+retitle the issue; for a fix it opens a draft PR into dev (branch `claude/sentry-<issue>`,
+pushed with the release App's token so its checks run), assigned to `SENTRY_FIX_REVIEWER`.
+Claude runs with a read-only token and its commits leave the job as a patch, since the
+error text it reads comes from production traffic; the commands it runs don't inherit
+`CLAUDE_CODE_OAUTH_TOKEN` or `NODE_AUTH_TOKEN` (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`, which runs them in Claude Code's Bash sandbox, so the job installs bubblewrap and socat first), and a patch
+that changes anything outside `src/` and `tests/` isn't pushed, since PR checks run `scripts/`,
+`.storybook/` and the workflows from the branch with secrets. At most `SENTRY_FIX_DAILY_LIMIT` (3) runs
+start in 24 hours; the rest, including issues filed beyond the day's room, wait labeled
+`claude queued`. Intake reads Sentry a page at a time (up to 8) past errors already filed or
+kept out, so recurring ones don't crowd out new ones. Adding the `fix with claude` label
+to any issue starts a run now, past the budget; `SENTRY_FIX_AUTO=false` makes that the only
+way. The rules are in `scripts/sentry-fix.ts`.
+
+The same intake queues the team's own bugs (`eligibleIssue`): open issues of type Bug
+(`ISSUE_FIX_TYPES`, comma-separated), written by someone with access to the repository
+(anyone can file an issue on a public repo, and its text is Claude's instructions), with no
+assignee, none of `HOLD_LABELS` (blocked, discussion, question, waiting on design, security,
+wontfix and the like), and no earlier Claude attempt. They share the daily budget and the
+safeguards above. Assigning someone keeps Claude off an issue; `ISSUE_FIX_AUTO=false`
+leaves only Sentry issues and labeled ones.
 
 ## Claude review gate
 
@@ -852,7 +893,13 @@ it again asks for another; or a comment mentioning `@claude` asking for a review
 `claude.yml`) or one they posted with a local `/code-review --comment <pr>` (they
 need write access).
 Fixes pushed after a review need a new approval or reply, not a new
-review. **Never post `/reviewed` or `LGTM` (or anything starting with either),
+review. A third way needs no person: when CI's review finds no blocker or
+should-fix and every file the PR changes is one `.claude/approvals.yml` lets
+Claude approve (docs, tests, stories, nothing sensitive), `claude-review.yml`
+records the check itself (`scripts/approval-policy.ts`, always run from dev's
+copies). The policy is a subset of Claude Ship's Claude Approvals format, so
+it carries over if we move to Ship; a PR a bot opened, or one that changes the
+policy, always needs a person. **Never post `/reviewed` or `LGTM` (or anything starting with either),
 and never submit an approving review** — not even when asked to get a PR mergeable. Both
 record that a person read the change; say it's waiting on them instead.
 

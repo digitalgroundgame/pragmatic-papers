@@ -10,6 +10,7 @@ const { queries, find, jsonLd } = vi.hoisted(() => ({
     queryTopicBySlug: vi.fn(),
     queryVolumeBySlug: vi.fn(),
     queryVolumesForArticles: vi.fn(async () => []),
+    querySitePage: vi.fn(async () => null),
   },
   find: vi.fn(),
   jsonLd: vi.fn(),
@@ -20,6 +21,13 @@ vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }) }
 vi.mock("@payload-config", () => ({ default: {} }))
 vi.mock("payload", () => ({ getPayload: async () => ({ find }) }))
 vi.mock("@/data/queries", () => queries)
+// The aside's panels query Postgres and have their own tests; these are about the trail.
+vi.mock("@/components/Aside", () => ({
+  WithAside: ({ children }: { children: React.ReactNode }) => children,
+  MostReadPanel: () => null,
+  ContributorsPanel: () => null,
+  RelatedTopicsPanel: () => null,
+}))
 vi.mock("@/components/PayloadRedirects", () => ({ PayloadRedirects: () => null }))
 vi.mock("@/components/LivePreviewListener", () => ({ LivePreviewListener: () => null }))
 vi.mock("@/components/JsonLd", () => ({
@@ -85,6 +93,15 @@ describe("breadcrumb trails", () => {
 
     expect(screen.getByRole("link", { name: "Topics" })).toHaveAttribute("href", "/topics")
     expect(trails().visible).toEqual(["Topics", topic.name])
+  })
+
+  it("names the Topics step by the Topics page's title once it's published", async () => {
+    queries.querySitePage.mockResolvedValueOnce({ title: "Subjects" } as never)
+    const { default: TopicPage } = await import("../topics/[slug]/page")
+    render((await TopicPage(args(topic.slug!))) as React.ReactElement)
+
+    expect(screen.getByRole("link", { name: "Subjects" })).toHaveAttribute("href", "/topics")
+    expect(trails().visible).toEqual(["Subjects", topic.name])
   })
 
   it("numbers a volume in roman numerals, and tells search engines the same", async () => {

@@ -86,7 +86,10 @@ describe("scripts the workflows run without installing", () => {
     "$name: the sparse checkout lists every file the script imports",
     ({ script, listed }) => {
       const needed = [script, ...localImports(script)]
-      expect(needed.filter((file) => !listed!.includes(file))).toEqual([])
+      // An entry names a file or, like `scripts`, a whole folder.
+      const covered = (file: string) =>
+        listed!.some((entry) => file === entry || file.startsWith(`${entry.replace(/\/$/, "")}/`))
+      expect(needed.filter((file) => !covered(file))).toEqual([])
     },
   )
 

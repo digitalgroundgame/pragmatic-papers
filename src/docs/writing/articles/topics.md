@@ -3,6 +3,7 @@ title: Tag articles with topics
 navTitle: Topics
 summary: Topics group articles by subject. Each one gets its own page listing its articles, and readers see an article's topics as links.
 publishedAt: 2026-03-09
+revisedAt: 2026-12-06
 heroImage: topics-hero.webp
 heroAlt: "Three topic tags on an article: Elections, Housing and Courts"
 audience: [writer, editor]
@@ -29,6 +30,7 @@ Topics live in the admin under **Collections → Topics**. A topic has:
 - **Description**: optional, shown on the topic's page.
 - **Slug**: the end of its address. It fills in from the name when you leave it blank.
 - An **SEO** tab, like an article's, for how its page appears in search and link previews. See [Fill in the SEO tab](/docs/writing/articles/seo-tab).
+- An **Aside** tab: the panels beside the topic's articles. A topic shows the Topics page's **Template** panels, listed at the top of the tab. Press **Customize this topic's panels** to start from those, then add, reorder or retitle them; with an empty list the topic shows none. **Use the Topics page's panels** goes back, and drops the topic's own panels when you save. Until the Topics page is published, topics show Most read, Who writes on this and Often paired with.
 
 Topics have no drafts: saving publishes the change straight away.
 

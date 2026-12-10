@@ -55,6 +55,12 @@ zero, one, or many:
   in a feed's editor, heavy client code behind a `*.lazy.tsx`, help docs
   for staff-facing changes, no issue or PR numbers in comments. Cite the
   rule when a change breaks one.
+- **Comments the diff adds or rewrites** — flag one that tells the code's
+  history (what it used to do, what a fix replaced, an issue number) or
+  restates what the code or the test's name already says, as `worth-noting`
+  with a suggestion that deletes it. Don't suggest a present-tense rewording
+  of history: if a reason the code is this way today is left, suggest only
+  that reason. Keep why-comments, JSDoc on exported APIs and directives.
 - **HTTP headers / `next.config.ts` `headers()`** — caching directives,
   security headers (CSP, HSTS, X-Frame-Options, etc.), redirects. Every
   matching rule applies and a later one overrides an earlier one, and a
@@ -317,7 +323,9 @@ full hash of the commit you were given, else of the PR's head):
 
 The action puts its own header above your body, which `review-ack.yml`
 allows. When the run asks for structured output, return the same verdict
-there.
+there, and the number of findings at each severity when it asks for them: a
+review with no `blocker` or `should-fix` is what lets `.claude/approvals.yml`
+mark a docs-and-tests PR reviewed without a person.
 
 ## Leaving a pending review (`--pending` mode)
 

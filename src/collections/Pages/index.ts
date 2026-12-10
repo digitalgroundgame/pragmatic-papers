@@ -11,6 +11,7 @@ import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { Merch } from "@/blocks/Merch/config"
 import { NewsletterSignup } from "@/blocks/NewsletterSignup/config"
 import { Timeline } from "@/blocks/Timeline/config"
+import { TopicsList } from "@/blocks/TopicsList/config"
 import { VolumeView } from "@/blocks/VolumeViewBlock/config"
 import { hero } from "@/heros/config"
 import { populatePublishedAt } from "@/hooks/populatePublishedAt"
@@ -19,6 +20,15 @@ import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 import { rememberReadersCopy } from "@/utilities/readersCopy"
 import { slugField } from "payload"
 import { revalidateDelete, revalidatePage } from "./hooks/revalidatePage"
+import {
+  deletePageAccess,
+  hasOwnAside,
+  keepSitePageAddress,
+  lockSitePageSlug,
+  sitePageKeyField,
+  hasTemplate,
+} from "./sitePages"
+import { asideField } from "@/blocks/Panel/aside"
 
 import { admin } from "@/access/collections"
 import {
@@ -29,11 +39,25 @@ import {
   PreviewField,
 } from "@payloadcms/plugin-seo/fields"
 
+const LAYOUT_BLOCKS = [
+  CollectionGrid,
+  CallToAction,
+  Content,
+  Contributors,
+  MediaBlock,
+  NewsletterSignup,
+  Merch,
+  Timeline,
+  VolumeView,
+  FormBlock,
+  FeedsList,
+].map((block) => block.slug)
+
 export const Pages: CollectionConfig<"pages"> = {
   slug: "pages",
   access: {
     create: admin,
-    delete: admin,
+    delete: deletePageAccess,
     read: isPublishedOrStaff,
     update: admin,
   },
@@ -95,7 +119,13 @@ export const Pages: CollectionConfig<"pages"> = {
                 VolumeView,
                 FormBlock,
                 FeedsList,
+                TopicsList,
               ],
+              // A list only a site page's route can page through goes on that page alone.
+              filterOptions: ({ data }) =>
+                data?.key === "topics"
+                  ? true
+                  : LAYOUT_BLOCKS.filter((slug) => slug !== "topicsList"),
               required: true,
               admin: {
                 initCollapsed: true,
@@ -103,6 +133,30 @@ export const Pages: CollectionConfig<"pages"> = {
             },
           ],
           label: "Content",
+        },
+        {
+          label: "Aside",
+          admin: {
+            description: "The panels beside the page's content, below it on phones.",
+            condition: (data) => hasOwnAside(data?.key),
+          },
+          fields: [asideField({})],
+        },
+        {
+          // A section's page holds what the pages under it share (each topic's, each
+          // article's): the parent of its items once pages nest (Payload 4's `hierarchy`).
+          name: "template",
+          label: "Template",
+          admin: {
+            description: "What every page in this section shows, beyond its own content.",
+            condition: (data) => hasTemplate(data?.key),
+          },
+          fields: [
+            asideField({
+              description:
+                "The section's pages show these. On the Topics page: beside each topic's articles, unless the topic has its own. Leave it empty for no panels. On the Articles page: at the end of each article, beside the recommended articles (until it's published, the usual panels).",
+            }),
+          ],
         },
         {
           name: "meta",
@@ -142,11 +196,12 @@ export const Pages: CollectionConfig<"pages"> = {
         position: "sidebar",
       },
     },
-    slugField(),
+    sitePageKeyField,
+    slugField({ overrides: lockSitePageSlug }),
   ],
   hooks: {
     afterChange: [revalidatePage, revalidateNavLinks],
-    beforeChange: [rememberReadersCopy, populatePublishedAt],
+    beforeChange: [keepSitePageAddress, rememberReadersCopy, populatePublishedAt],
     afterDelete: [revalidateDelete, revalidateNavLinksDelete],
   },
   versions: {

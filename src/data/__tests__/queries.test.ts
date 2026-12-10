@@ -18,7 +18,7 @@ vi.mock("@/data/payload", () => ({
   getPayloadClient: vi.fn(async () => ({ find })),
 }))
 
-const { queryUserBySlug, queryVolumesForArticles } = await import("../queries")
+const { querySitePage, queryUserBySlug, queryVolumesForArticles } = await import("../queries")
 
 describe("queryUserBySlug", () => {
   beforeEach(() => {
@@ -83,5 +83,36 @@ describe("queryVolumesForArticles", () => {
 
     expect(find).not.toHaveBeenCalled()
     expect(volumes).toEqual([])
+  })
+})
+
+describe("querySitePage", () => {
+  beforeEach(() => {
+    find.mockReset()
+    draftMode.mockResolvedValue({ isEnabled: false })
+  })
+
+  it("reads the published page by its key, with access enforced", async () => {
+    find.mockResolvedValue({ docs: [{ id: 3, key: "topics" }] })
+    expect(await querySitePage("topics")).toEqual({ id: 3, key: "topics" })
+    expect(find.mock.calls[0]?.[0]).toMatchObject({
+      collection: "pages",
+      draft: false,
+      overrideAccess: false,
+      limit: 1,
+      where: { key: { equals: "topics" } },
+    })
+  })
+
+  it("reads the latest draft in draft mode", async () => {
+    draftMode.mockResolvedValue({ isEnabled: true })
+    find.mockResolvedValue({ docs: [{ id: 4, key: "articles" }] })
+    await querySitePage("articles")
+    expect(find.mock.calls[0]?.[0]).toMatchObject({ draft: true, overrideAccess: true })
+  })
+
+  it("is null until the page exists", async () => {
+    find.mockResolvedValue({ docs: [] })
+    expect(await querySitePage("topics")).toBeNull()
   })
 })

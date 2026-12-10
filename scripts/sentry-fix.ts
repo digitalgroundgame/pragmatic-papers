@@ -1,10 +1,14 @@
 /**
  * Turns Sentry errors into GitHub issues, and those issues, and the team's own bug reports,
- * into draft PRs for a person to review. Run under plain Node 24 (no install needed) by two workflows:
+ * into draft PRs for a person to review. Run by two workflows through actions/github-script,
+ * which hands it an authenticated Octokit (no install needed):
  *
- *   node scripts/sentry-fix.ts intake   # .github/workflows/sentry-intake.yml, hourly
- *   node scripts/sentry-fix.ts gate     # .github/workflows/sentry-fix.yml, before Claude
- *   node scripts/sentry-fix.ts report   # .github/workflows/sentry-fix.yml, after Claude
+ *   run({ github, args: ["intake"] })   # .github/workflows/sentry-intake.yml, hourly
+ *   run({ github, args: ["gate"] })     # .github/workflows/sentry-fix.yml, before Claude
+ *   run({ github, args: ["pr"] })       # .github/workflows/sentry-fix.yml, the draft PR's title and body
+ *   run({ github, args: ["report"] })   # .github/workflows/sentry-fix.yml, after Claude
+ *
+ * `node scripts/sentry-fix.ts <command>` runs it locally, with GITHUB_TOKEN.
  *
  * - **intake** asks Sentry for the unresolved issues matching SENTRY_QUERY in
  *   SENTRY_ENVIRONMENTS, drops those .github/sentry-filter.json keeps out (filterIssue), and
@@ -27,6 +31,8 @@
  */
 import { appendFileSync, readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
+
+import type { Octokit } from "@octokit/rest"
 
 export const ATTEMPT_MARKER = "<!-- sentry-fix:attempt -->"
 export const LABELS = { sentry: "sentry", queued: "claude queued", force: "fix with claude" }
@@ -450,6 +456,8 @@ export function issueTypes(value: string | undefined): string[] {
 
 export interface Deps {
   env: Record<string, string | undefined>
+  github: Octokit
+  /** For Sentry. */
   fetch: typeof fetch
   now: () => Date
   output: (name: string, value: string) => void
@@ -494,17 +502,9 @@ class Http {
     return { headers: { Authorization: `Bearer ${this.deps.env.SENTRY_AUTH_TOKEN}` } }
   }
 
-  github<T>(method: string, path: string, body?: unknown): Promise<T> {
-    return this.json<T>(`https://api.github.com${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${this.deps.env.GH_TOKEN}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
+  /** `path` from the API's root (`/repos/…`, `/search/…`), query string included. */
+  async github<T>(method: string, path: string, body?: Record<string, unknown>): Promise<T> {
+    return (await this.deps.github.request(`${method} ${path}`, body)).data as T
   }
 }
 
@@ -841,26 +841,34 @@ const COMMANDS = { intake, gate, report, pr } as const
 export async function main(args: string[], deps: Deps): Promise<number> {
   const command = COMMANDS[args[0] as keyof typeof COMMANDS]
   if (!command) {
-    deps.log(`Usage: node scripts/sentry-fix.ts <${Object.keys(COMMANDS).join("|")}>`)
+    deps.log(`Usage: sentry-fix.ts ${Object.keys(COMMANDS).join("|")}`)
     return 1
   }
   return command(deps)
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const output = (name: string, value: string) => {
-    if (!process.env.GITHUB_OUTPUT) return process.stdout.write(`${name}=${value}\n`)
-    const delimiter = `EOF_${Math.random().toString(36).slice(2)}`
-    appendFileSync(process.env.GITHUB_OUTPUT, `${name}<<${delimiter}\n${value}\n${delimiter}\n`)
-  }
-  main(process.argv.slice(2), {
+const output = (name: string, value: string) => {
+  if (!process.env.GITHUB_OUTPUT) return process.stdout.write(`${name}=${value}\n`)
+  const delimiter = `EOF_${Math.random().toString(36).slice(2)}`
+  appendFileSync(process.env.GITHUB_OUTPUT, `${name}<<${delimiter}\n${value}\n${delimiter}\n`)
+}
+
+/** The github-script entry point; returns the exit code. */
+export const run = ({ github, args }: { github: Octokit; args: string[] }): Promise<number> =>
+  main(args, {
     env: process.env,
+    github,
     fetch,
     now: () => new Date(),
     output,
     log: (message) => process.stdout.write(`${message}\n`),
     readFile: (path) => readFileSync(path, "utf8"),
-  }).then(
+  })
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { Octokit } = await import("@octokit/rest")
+  const github = new Octokit({ auth: process.env.GITHUB_TOKEN })
+  run({ github, args: process.argv.slice(2) }).then(
     (code) => (process.exitCode = code),
     (error: Error) => {
       process.stderr.write(`${error.message}\n`)

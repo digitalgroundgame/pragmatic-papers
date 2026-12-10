@@ -25,6 +25,9 @@ on:
       - scripts/check-playwright-image-pin.ts
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Check Playwright Docker image pin

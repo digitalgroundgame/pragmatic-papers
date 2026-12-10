@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process"
 import { resolve } from "node:path"
+import { Octokit } from "@octokit/rest"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -16,7 +17,6 @@ import {
 const SHA = "a".repeat(40)
 const ENV = {
   GITHUB_REPOSITORY: "digitalgroundgame/pragmatic-papers",
-  GITHUB_TOKEN: "gh-token",
   PR_NUMBER: "42",
   HEAD_REF: "feat/thing",
   HEAD_SHA: SHA,
@@ -78,56 +78,60 @@ function harness({
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 
-  const deps: Deps = {
-    fetch: (async (input: string, init?: RequestInit) => {
-      const method = init?.method ?? "GET"
-      if (input.startsWith("https://pr-42.pragmaticpapers.com/")) {
-        calls.push({ method, url: input, auth: "" })
-        if (previewAnswers-- > 0)
-          return new Response(null, {
-            status: 404,
-            headers: { "X-Powered-By": "Next.js, Payload" },
-          })
-        return new Response("no available server", { status: 503 })
-      }
-      const body = init?.body ? JSON.parse(init.body as string) : undefined
-      calls.push({
-        method,
-        url: input,
-        auth: (init?.headers as Record<string, string>).Authorization ?? "",
-        body,
-      })
+  const fetch = (async (input: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET"
+    if (input.startsWith("https://pr-42.pragmaticpapers.com/")) {
+      calls.push({ method, url: input, auth: "" })
+      if (previewAnswers-- > 0)
+        return new Response(null, {
+          status: 404,
+          headers: { "X-Powered-By": "Next.js, Payload" },
+        })
+      return new Response("no available server", { status: 503 })
+    }
+    const body = init?.body ? JSON.parse(init.body as string) : undefined
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    calls.push({
+      method,
+      url: input,
+      auth: headers.authorization ?? headers.Authorization ?? "",
+      body,
+    })
 
-      if (input.endsWith("/pulls/42")) {
-        if (method === "PATCH") {
-          prBody = body!.body as string
-          return json({})
-        }
-        return prStatus === 200 ? json({ body: prBody }) : json({ message: "nope" }, prStatus)
+    if (input.endsWith("/pulls/42")) {
+      if (method === "PATCH") {
+        prBody = body!.body as string
+        return json({})
       }
-      if (input.startsWith("https://coolify.test/api/v1/deploy?")) return json(deployed)
-      if (method === "DELETE") return json({ message: "queued" }, deleteStatus)
-      if (input.startsWith("https://coolify.test/")) {
-        const next = polls[Math.min(poll++, polls.length - 1)] ?? []
-        if (typeof next === "number") return json({ message: "nope" }, next)
-        return input.includes("/deployments/applications/")
-          ? json({ count: next.length, deployments: next })
-          : next[0]
-            ? json(next[0])
-            : json({ message: "Deployment not found." }, 404)
-      }
-      if (method === "POST" && input.endsWith("/deployments"))
-        return json({ id: 100, sha: deploymentSha }, 201)
-      if (method === "POST" && input.endsWith("/statuses")) return json({}, 201)
-      if (input.includes("/deployments?"))
-        return json([{ id: 100 }, ...existing.map(({ id }) => ({ id }))])
-      const status = input.match(/\/deployments\/(\d+)\/statuses\?/)
-      if (status) {
-        const found = existing.find((d) => d.id === Number(status[1]))
-        return json(found ? [{ state: found.state }] : [])
-      }
-      throw new Error(`unexpected ${method} ${input}`)
-    }) as typeof fetch,
+      return prStatus === 200 ? json({ body: prBody }) : json({ message: "nope" }, prStatus)
+    }
+    if (input.startsWith("https://coolify.test/api/v1/deploy?")) return json(deployed)
+    if (method === "DELETE") return json({ message: "queued" }, deleteStatus)
+    if (input.startsWith("https://coolify.test/")) {
+      const next = polls[Math.min(poll++, polls.length - 1)] ?? []
+      if (typeof next === "number") return json({ message: "nope" }, next)
+      return input.includes("/deployments/applications/")
+        ? json({ count: next.length, deployments: next })
+        : next[0]
+          ? json(next[0])
+          : json({ message: "Deployment not found." }, 404)
+    }
+    if (method === "POST" && input.endsWith("/deployments"))
+      return json({ id: 100, sha: deploymentSha }, 201)
+    if (method === "POST" && input.endsWith("/statuses")) return json({}, 201)
+    if (input.includes("/deployments?"))
+      return json([{ id: 100 }, ...existing.map(({ id }) => ({ id }))])
+    const status = input.match(/\/deployments\/(\d+)\/statuses\?/)
+    if (status) {
+      const found = existing.find((d) => d.id === Number(status[1]))
+      return json(found ? [{ state: found.state }] : [])
+    }
+    throw new Error(`unexpected ${method} ${input}`)
+  }) as typeof globalThis.fetch
+
+  const deps: Deps = {
+    github: new Octokit({ auth: "gh-token", request: { fetch } }),
+    fetch,
     sleep: async (ms) => {
       clock += ms
     },
@@ -308,7 +312,7 @@ describe("main deploy", () => {
     const tokens = new Map(h.calls.map((c) => [new URL(c.url).host, c.auth]))
     expect(Object.fromEntries(tokens)).toEqual({
       "coolify.test": "Bearer coolify-token",
-      "api.github.com": "Bearer gh-token",
+      "api.github.com": "token gh-token",
     })
     expect(h.calls[0]?.url).toBe(
       "https://coolify.test/api/v1/deployments/applications/app-uuid?take=50",

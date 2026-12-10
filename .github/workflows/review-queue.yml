@@ -8,6 +8,9 @@ name: Review queue
 on:
   merge_group:
 
+# The job only echoes; its token needs nothing.
+permissions: {}
+
 jobs:
   queue:
     name: Review acknowledged

@@ -61,18 +61,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: scripts/sentry-fix.ts
+          sparse-checkout: |
+            scripts/sentry-fix.ts
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24.x"
-
+      # github-script brings an authenticated Octokit and runs on Node 24, which imports
+      # the script's TypeScript as it is, so the job installs nothing.
       - name: Check the issue and the budget
         id: gate
+        uses: actions/github-script@v9
         env:
-          GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ inputs.issue || github.event.issue.number }}
           FORCE: ${{ (github.event.action == 'labeled' || inputs.force) && 'true' || 'false' }}
           SENTRY_FIX_AUTO: ${{ vars.SENTRY_FIX_AUTO }}
@@ -80,7 +79,10 @@ jobs:
           ISSUE_FIX_TYPES: ${{ vars.ISSUE_FIX_TYPES }}
           SENTRY_FIX_DAILY_LIMIT: ${{ vars.SENTRY_FIX_DAILY_LIMIT }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: node scripts/sentry-fix.ts gate
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/sentry-fix.ts`)
+            process.exitCode = await run({ github, args: ["gate"] })
 
   fix:
     name: Claude
@@ -244,21 +246,23 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24.x"
-
       - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           name: sentry-fix
           path: ${{ runner.temp }}/out
 
+      # github-script brings an authenticated Octokit and runs on Node 24, which imports
+      # the script's TypeScript as it is, so the job installs nothing.
       - name: Read the verdict
         id: pr
-        run: |
-          [ -f "$VERDICT_FILE" ] || echo '' > "$VERDICT_FILE"
-          node scripts/sentry-fix.ts pr
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { existsSync, writeFileSync } = require("node:fs")
+            if (!existsSync(process.env.VERDICT_FILE)) writeFileSync(process.env.VERDICT_FILE, "")
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/sentry-fix.ts`)
+            process.exitCode = await run({ github, args: ["pr"] })
 
       - name: Get the release App's token
         id: app-token
@@ -317,10 +321,13 @@ jobs:
 
       - name: Report on the issue
         if: always()
+        uses: actions/github-script@v9
         env:
-          GH_TOKEN: ${{ github.token }}
           COMMENT_ID: ${{ needs.gate.outputs.comment_id }}
           FIX_RESULT: ${{ needs.fix.result }}
           PR_URL: ${{ steps.open.outputs.url }}
           PUBLISH_ERROR: ${{ steps.open.outputs.error }}
-        run: node scripts/sentry-fix.ts report
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/sentry-fix.ts`)
+            process.exitCode = await run({ github, args: ["report"] })

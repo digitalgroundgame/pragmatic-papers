@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import { fakeOctokit } from "./octokit"
+
 import { bumpMessage as releaseBumpMessage } from "../../scripts/release-lib"
 import {
   approvedAt,
@@ -264,7 +266,7 @@ function fakeGithub({
     new Response(typeof body === "string" ? body : JSON.stringify(body), { status })
   const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input))
-    const path = url.pathname.replace(/^\/repos\/o\/r/, "") + url.search
+    const path = decodeURIComponent(url.pathname).replace(/^\/repos\/o\/r/, "") + url.search
     const method = init?.method ?? "GET"
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined
     calls.push({ method, path, body })
@@ -305,7 +307,8 @@ function fakeGithub({
         ? respond({})
         : respond("Not Found", 404)
     }
-    if (method === "GET" && path.startsWith("/contents/package.json")) return respond(PKG)
+    if (method === "GET" && path.startsWith("/contents/package.json"))
+      return new Response(PKG, { headers: { "content-type": "text/plain; charset=utf-8" } })
     if (method === "GET" && path.startsWith("/git/commits/")) {
       const sha = path.slice("/git/commits/".length)
       return respond({ sha, tree: { sha: "tree0" }, parents: [{ sha: commitParents[sha] ?? "x" }] })
@@ -314,7 +317,7 @@ function fakeGithub({
     if (method === "POST" && path === "/git/commits") return respond({ sha: "b".repeat(40) })
     return respond({})
   }) as typeof globalThis.fetch
-  return { calls, fetch }
+  return { calls, fetch, octokit: fakeOctokit(fetch) }
 }
 
 function run(
@@ -325,7 +328,7 @@ function run(
 ) {
   const logs: string[] = []
   const deps: Deps = {
-    fetch: github.fetch,
+    github: github.octokit,
     git: (args) => {
       if (args[0] === "show") return PKG
       if (args[0] === "rev-parse") return `${DEV_SHA}\n`
@@ -343,7 +346,7 @@ function run(
   }
   return {
     logs,
-    code: main({ GITHUB_REPOSITORY: "o/r", GITHUB_TOKEN: "t", ...env }, deps),
+    code: main({ GITHUB_REPOSITORY: "o/r", ...env }, deps),
   }
 }
 
@@ -485,9 +488,9 @@ describe("main", () => {
     const logs: string[] = []
     const candidate = commit("Bump package.json to v2.7.0", 6)
     const code = await main(
-      { GITHUB_REPOSITORY: "o/r", GITHUB_TOKEN: "t" },
+      { GITHUB_REPOSITORY: "o/r" },
       {
-        fetch: fakeGithub({}).fetch,
+        github: fakeGithub({}).octokit,
         git: (args) => {
           if (args[0] === "show") return PKG
           if (args[0] === "merge-tree")

@@ -25,16 +25,22 @@ export const TYPES = [
   "build",
   "style",
   "revert",
+  "task",
 ] as const
 
 /** A hotfix's back-merge (scripts/hotfix.ts), which lands as a merge commit. */
 const BACK_MERGE_RE = /^Back-merge v\d+\.\d+\.\d+ into dev$/
 
+/** The title GitHub's Revert button gives a PR, which the train reads as a revert. */
+const REVERT_BUTTON_RE = /^Revert ".+"$/
+
 const DESCRIPTION_RE = /^[^:]+:\s+\S/
 
 /** What's wrong with the title, or undefined when the release train can read it. */
 export function titleProblem(title: string): string | undefined {
-  if (candidateVersion(title) || BACK_MERGE_RE.test(title)) return undefined
+  if (candidateVersion(title) || BACK_MERGE_RE.test(title) || REVERT_BUTTON_RE.test(title)) {
+    return undefined
+  }
   const parsed = commitType(title)
   if (!parsed) {
     return `it doesn't start with a type and a colon, like "fix: ..." or "feat(comments): ..."`

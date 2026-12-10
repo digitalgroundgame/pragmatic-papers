@@ -838,7 +838,7 @@ cuts nothing until the hotfix is back-merged into `dev`. `pnpm release` remains 
 
 The merge queue squashes a PR into `dev` under its title, and those subjects are the prefixes
 the train reads. The **PR title** check (`pr-title.yml`, `scripts/pr-title.ts`) fails a PR into
-`dev` whose title isn't a conventional commit.
+`dev` whose title isn't a conventional commit (or the `Revert "…"` GitHub's Revert button writes).
 
 ## Third-party docs
 

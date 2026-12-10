@@ -26,6 +26,12 @@ describe("titleProblem", () => {
     expect(titleProblem("Back-merge v2.11.1 into dev")).toBeUndefined()
   })
 
+  it("accepts the title GitHub's Revert button writes", () => {
+    expect(titleProblem('Revert "feat(comments): collapse long threads"')).toBeUndefined()
+    expect(titleProblem("Revert the comments change")).toContain("doesn't start with a type")
+    expect(titleProblem('Revert ""')).toBeDefined()
+  })
+
   it.each([
     ["Update AGENTS.md", "doesn't start with a type"],
     ["Fix the feed", "doesn't start with a type"],

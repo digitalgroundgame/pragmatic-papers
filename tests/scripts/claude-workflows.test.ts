@@ -22,6 +22,13 @@ function folded(file: string, start: RegExp): string {
   return body.join(" ")
 }
 
+/** The jq regex review-ack.yml picks a review summary with, unescaped. */
+function summary(): RegExp {
+  const quoted = read("review-ack.yml").match(/test\("(.+?)"\)\)/)?.[1]
+  expect(quoted, "no summary regex in review-ack.yml").toBeDefined()
+  return new RegExp(quoted!.replace(/\\\\/g, "\\"))
+}
+
 /**
  * Evaluates a GitHub expression against a `github` context, by turning the
  * handful of forms these workflows use into JavaScript. A missing property is
@@ -116,12 +123,6 @@ describe("claude-review.yml", () => {
 })
 
 describe("the review in the action's progress comment", () => {
-  /** The jq regex review-ack.yml picks a review summary with, unescaped. */
-  const summary = () => {
-    const quoted = read("review-ack.yml").match(/test\("(.+?)"\)\)/)?.[1]
-    expect(quoted, "no summary regex in review-ack.yml").toBeDefined()
-    return new RegExp(quoted!.replace(/\\\\/g, "\\"))
-  }
   const sha = "a".repeat(40)
   // The shape of the action's final progress comment (comment-logic.ts): its
   // header, a rule, then the body Claude wrote.
@@ -178,6 +179,53 @@ describe("the review in the action's progress comment", () => {
     const workflow = read("claude-review.yml")
     expect(workflow).toContain("\\[claude-review\\]: #sha=$HEAD_SHA&verdict=[a-z]*")
     expect(workflow).toContain("fromJSON(steps.review.outputs.structured_output).verdict")
+  })
+})
+
+describe("the code-review skill", () => {
+  const skill = readFileSync(join(ROOT, ".claude/skills/code-review/SKILL.md"), "utf8")
+  const sha = "b".repeat(40)
+
+  it("hunts for correctness bugs, since it replaces the built-in /code-review", () => {
+    expect(skill).toMatch(/^## Step \d+ — Correctness bugs/m)
+    expect(skill).not.toContain("correctness-in-isolation")
+  })
+
+  it("numbers its steps in order, so cross-references hold", () => {
+    const steps = [...skill.matchAll(/^## Step (\d+)/gm)].map((match) => Number(match[1]))
+    expect(steps).toEqual(steps.map((_, index) => index))
+    for (const [, step] of skill.matchAll(/\bStep (\d+)\b/g)) {
+      expect(steps).toContain(Number(step))
+    }
+  })
+
+  it("lists exactly the commands CI's review is allowed to run", () => {
+    const allowed = [...read("claude-review.yml").matchAll(/Bash\(([^:)]+):\*\)/g)].map(
+      (match) => match[1],
+    )
+    const tools = skill.match(/^## Tools\n([\s\S]+?)^## /m)?.[1]
+    expect(tools, "no Tools section in SKILL.md").toBeDefined()
+    const listed = [...tools!.matchAll(/`((?:gh|git) [a-z ]+)`/g)].map((match) => match[1])
+    expect(allowed.length).toBeGreaterThan(0)
+    expect(listed.sort()).toEqual(allowed.sort())
+  })
+
+  it.each([
+    [
+      "the local summary's hidden marker",
+      /<!-- claude-review sha=<sha> verdict=<pass\|blocker> -->/,
+    ],
+    [
+      "the progress comment's link reference",
+      /\[claude-review\]: #sha=<sha>&verdict=<pass\|blocker>/,
+    ],
+  ])("writes %s in the form review-ack.yml counts", (_, pattern) => {
+    const template = skill.match(pattern)?.[0]
+    expect(template, `no ${pattern} in SKILL.md`).toBeDefined()
+    for (const verdict of ["pass", "blocker"]) {
+      const marker = template!.replace("<sha>", sha).replace("<pass|blocker>", verdict)
+      expect(`## Code Review\n\n${marker}`).toMatch(summary())
+    }
   })
 })
 

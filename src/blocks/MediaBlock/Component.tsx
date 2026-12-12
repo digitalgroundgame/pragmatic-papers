@@ -121,10 +121,13 @@ type MediaBlockCaptionProps = Pick<
   StyledMediaBlockProps,
   "captionClassName" | "disableInnerContainer"
 > & {
+  /** `figcaption` belongs inside the image's `figure`; use `div` for a caption shown elsewhere. */
+  as?: "figcaption" | "div"
   caption: MediaType["caption"]
 }
 
 export const MediaBlockCaption: React.FC<MediaBlockCaptionProps> = ({
+  as: Slot = "figcaption",
   caption,
   captionClassName,
   disableInnerContainer,
@@ -132,7 +135,7 @@ export const MediaBlockCaption: React.FC<MediaBlockCaptionProps> = ({
   if (!caption) return null
 
   return (
-    <figcaption
+    <Slot
       className={cn(
         "my-1.5 text-start font-serif leading-tight",
         {
@@ -142,7 +145,7 @@ export const MediaBlockCaption: React.FC<MediaBlockCaptionProps> = ({
       )}
     >
       <RichText converters={converters} data={caption} disableContainer />
-    </figcaption>
+    </Slot>
   )
 }
 

@@ -18,13 +18,13 @@ import {
 describe("interactiveMapToHTML", () => {
   it("links back to the page the map sits on, naming the map", () => {
     expect(interactiveMapToHTML(interactiveMapBlock, feedContext())).toMatchInlineSnapshot(
-      `"<p><a href="https://example.org/articles/example-article">View the interactive map “Missouri congressional districts” on The Pragmatic Papers →</a></p>"`,
+      `"<p><a href="https://example.org/articles/example-article">View the interactive map “Missouri congressional districts” on Pragmatic Papers →</a></p>"`,
     )
   })
 
   it("leaves the title out when the map has none", () => {
     expect(interactiveMapToHTML({ widgetTitle: null }, feedContext())).toMatchInlineSnapshot(
-      `"<p><a href="https://example.org/articles/example-article">View the interactive map on The Pragmatic Papers →</a></p>"`,
+      `"<p><a href="https://example.org/articles/example-article">View the interactive map on Pragmatic Papers →</a></p>"`,
     )
   })
 
@@ -48,7 +48,7 @@ describe("interactiveMapToImage", () => {
     expect(
       interactiveMapToImage({ ...interactiveMapBlock, feedImage }, feedContext()),
     ).toMatchInlineSnapshot(
-      `"<figure><img src="https://example.org/media/interactive-map-0123456789abcdef.webp" alt="Map: Missouri congressional districts" width="1360" height="1128" /><figcaption><a href="https://example.org/articles/example-article">View the interactive version on The Pragmatic Papers</a></figcaption></figure>"`,
+      `"<figure><img src="https://example.org/media/interactive-map-0123456789abcdef.webp" alt="Map: Missouri congressional districts" width="1360" height="1128" /><figcaption><a href="https://example.org/articles/example-article">View the interactive version on Pragmatic Papers</a></figcaption></figure>"`,
     )
   })
 

@@ -1,4 +1,4 @@
-# The Pragmatic Papers
+# Pragmatic Papers
 
 The website for [pragmaticpapers.com](https://pragmaticpapers.com/).
 

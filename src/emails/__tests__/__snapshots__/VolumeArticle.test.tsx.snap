@@ -158,7 +158,8 @@ exports[`VolumeArticleEmail > renders the full email 1`] = `
                               href="https://site.example.com/articles/the-written-word"
                               style="color:rgb(255,255,255);text-decoration-line:none;margin-right:auto;margin-left:auto;margin-bottom:0.75rem;margin-top:0.75rem;display:block;width:fit-content;border-radius:0.375rem;padding-right:1.25rem;padding-left:1.25rem;padding-bottom:0.75rem;padding-top:0.75rem;text-align:center;font-weight:500;background-color:#ff401a"
                               target="_blank"
-                              >Read on The Pragmatic Papers</a
+                              >Read on
+                              <!-- -->Pragmatic Papers</a
                             >
                           </td>
                         </tr>
@@ -168,8 +169,8 @@ exports[`VolumeArticleEmail > renders the full email 1`] = `
                       style="width:100%;border:none;border-color:rgb(229,229,229);border-top:1px solid #eaeaea;margin-bottom:2rem;margin-top:2rem" />
                     <p
                       style="font-size:0.75rem;line-height:1.3333333333333333;color:rgb(82,82,82);margin-top:16px;margin-bottom:16px">
-                      You&#x27;re receiving this because you subscribed to The
-                      Pragmatic Papers. Catch up on the full<!-- -->
+                      You&#x27;re receiving this because you subscribed to
+                      <!-- -->Pragmatic Papers<!-- -->. Catch up on the full<!-- -->
                       <a
                         href="https://site.example.com/volumes/vol-3"
                         style="color:#ff401a;text-decoration-line:none"

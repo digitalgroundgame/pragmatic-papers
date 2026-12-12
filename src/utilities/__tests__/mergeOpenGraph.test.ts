@@ -15,8 +15,8 @@ describe("mergeOpenGraph", () => {
       type: "website",
       description: expect.stringContaining("community-driven"),
       images: DEFAULT_IMAGES,
-      siteName: "The Pragmatic Papers",
-      title: "The Pragmatic Papers",
+      siteName: "Pragmatic Papers",
+      title: "Pragmatic Papers",
     })
   })
 
@@ -25,7 +25,7 @@ describe("mergeOpenGraph", () => {
       type: "website",
       description: "Who writes here",
       images: DEFAULT_IMAGES,
-      siteName: "The Pragmatic Papers",
+      siteName: "Pragmatic Papers",
       title: "Authors",
     })
   })

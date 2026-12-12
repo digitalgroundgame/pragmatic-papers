@@ -14,6 +14,7 @@ import { notFound } from "next/navigation"
 import React, { cache, Suspense } from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { getPayloadClient } from "@/data/payload"
+import { SITE_NAME } from "@/utilities/siteName"
 
 export async function generateMetadata({ searchParams }: Args): Promise<Metadata> {
   const { p } = await searchParams
@@ -143,7 +144,7 @@ export default async function AuthorsIndexPage({ searchParams }: Args): Promise<
         <header className="space-y-3">
           <h1>Contributors</h1>
           <p className="text-muted-foreground text-sm">
-            Learn more about The Pragmatic Papers contributors and explore their work.
+            Learn more about {SITE_NAME} contributors and explore their work.
           </p>
         </header>
 

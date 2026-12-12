@@ -13,7 +13,7 @@ Articles, pages, volumes, topics and interactive pages each have an **SEO** tab 
 ## The fields
 
 - **Overview** checks the tab for you, for example _3/3 checks are passing_, and flags each field as **Good**, **Missing**, **Too short** or **Too long**.
-- **Title**: the headline in search results and on the browser tab. Aim for 50 to 60 characters; the counter tells you how many to go. **Auto-generate** fills in the document's title followed by "| The Pragmatic Papers".
+- **Title**: the headline in search results and on the browser tab. Aim for 50 to 60 characters; the counter tells you how many to go. **Auto-generate** fills in the document's title followed by "| Pragmatic Papers".
 - **Meta Image**: the picture on the link's card. Keep it under 500 KB. It's cropped to a wide 1200 × 630, so keep the subject near the middle.
 - **Description**: a sentence or two under the title in search results and on the card. Aim for 100 to 150 characters.
 - **Preview** shows roughly how the result will look in Google.
@@ -27,7 +27,7 @@ On volumes and topics, **Auto-generate** copies their own Description field.
 ## When you leave a field empty
 
 - **An article's Meta Image** is filled from its hero image when you save.
-- **A volume's Title** becomes "Volume" and its number, like _Volume XII | The Pragmatic Papers_.
+- **A volume's Title** becomes "Volume" and its number, like _Volume XII | Pragmatic Papers_.
 - Anything else left empty falls back to the site's name, general description and logo card, which makes every link look the same. Fill the tab in for anything you expect to be shared.
 
 ## Tips

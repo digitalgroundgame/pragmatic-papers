@@ -74,7 +74,7 @@ describe("pushToWebhooks", () => {
 
     const announcement = expect.objectContaining({
       content: `http://localhost:8000/volumes/${published.slug}`,
-      username: "The Pragmatic Papers",
+      username: "Pragmatic Papers",
     })
     expect(posted()).toEqual(
       expect.arrayContaining([

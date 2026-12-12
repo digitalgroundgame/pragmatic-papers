@@ -11,7 +11,8 @@ import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { RenderHero } from "@/heros/RenderHero"
 import { generateMeta } from "@/utilities/generateMeta"
 import { HOME_SLUG } from "@/utilities/routes"
-import { SITE_NAME, buildHomeJsonLd } from "@/utilities/structuredData"
+import { SITE_NAME } from "@/utilities/siteName"
+import { buildHomeJsonLd } from "@/utilities/structuredData"
 
 // The page slugged `home`, served here (`/home` redirects, next.config.ts). It reads no `?p=`,
 // so unlike `/[slug]` it's prerendered and served from the cache. Saving it revalidates it, and

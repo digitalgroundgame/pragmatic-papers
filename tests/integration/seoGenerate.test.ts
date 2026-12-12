@@ -54,7 +54,7 @@ describe("SEO generate endpoints", () => {
 
     expect(await generate("title", body)).toEqual({
       status: 200,
-      result: `${topic.name} | The Pragmatic Papers`,
+      result: `${topic.name} | Pragmatic Papers`,
     })
     expect(await generate("description", body)).toEqual({
       status: 200,

@@ -152,7 +152,7 @@ describe("map pictures for the Substack feed", () => {
     expect(html).toContain(`<figure><img src="`)
     expect(html).toContain(`/${picture!.filename}" alt="Map: ${title}" width="1360"`)
     expect(html).toContain(
-      `/articles/${article.slug}">View the interactive version on The Pragmatic Papers</a>`,
+      `/articles/${article.slug}">View the interactive version on Pragmatic Papers</a>`,
     )
     expect(html).not.toContain("View the interactive map")
 
@@ -231,7 +231,7 @@ describe("map pictures for the Substack feed", () => {
     await payload.delete({ collection: "media", id: picture!.id })
 
     expect(await feedHTML(article.slug!)).toContain(
-      `View the interactive map “${title}” on The Pragmatic Papers →`,
+      `View the interactive map “${title}” on Pragmatic Papers →`,
     )
 
     await update(article.id, { _status: "published" })

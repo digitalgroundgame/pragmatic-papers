@@ -178,7 +178,7 @@ describe("RSS feed block converters", () => {
 
   it("links an interactive map back to the page it sits on", () => {
     expect(render(block({ blockType: "interactiveMap", widgetTitle: "Turnout" }))).toBe(
-      `<p><a href="${PAGE_URL}">View the interactive map “Turnout” on The Pragmatic Papers →</a></p>`,
+      `<p><a href="${PAGE_URL}">View the interactive map “Turnout” on Pragmatic Papers →</a></p>`,
     )
   })
 })

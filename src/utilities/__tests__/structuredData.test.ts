@@ -175,7 +175,7 @@ describe("buildWebSiteJsonLd", () => {
     expect(buildWebSiteJsonLd()).toEqual({
       "@type": "WebSite",
       "@id": `${SERVER_URL}/#website`,
-      name: "The Pragmatic Papers",
+      name: "Pragmatic Papers",
       url: SERVER_URL,
     })
   })

@@ -12,6 +12,7 @@ import {
 import { Feed } from "feed"
 import { escapeHTML } from "@/utilities/feedHTML"
 import { absoluteURL, getSiteURL } from "@/utilities/getURL"
+import { SITE_NAME } from "@/utilities/siteName"
 
 const getMediaUrl = (url: string) => {
   const absolute = absoluteURL(url)
@@ -107,14 +108,14 @@ const articleContentHTML = (article: Article): string => {
 }
 
 const createBaseFeedConfig = (type: "Articles" | "Volumes") => ({
-  title: `The Pragmatic Papers - ${type}`,
-  description: `Latest ${type.toLowerCase()} from The Pragmatic Papers`,
+  title: `${SITE_NAME} - ${type}`,
+  description: `Latest ${type.toLowerCase()} from ${SITE_NAME}`,
   id: getSiteURL(),
   link: getSiteURL(),
   language: "en",
   favicon: `${getSiteURL()}/favicon.ico`,
   copyright: `All rights reserved ${new Date().getFullYear()}`,
-  generator: "The Pragmatic Papers",
+  generator: SITE_NAME,
   updated: new Date(),
   feedLinks: {
     atom: `${getSiteURL()}/${type.toLowerCase()}/feed.xml`,

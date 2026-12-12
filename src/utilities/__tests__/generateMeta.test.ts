@@ -40,7 +40,7 @@ describe("generateMeta", () => {
       alternates: { canonical: `${SITE}/articles/the-case` },
       openGraph: {
         type: "website",
-        siteName: "The Pragmatic Papers",
+        siteName: "Pragmatic Papers",
         title: "The Case",
         description: "Why it matters",
         url: `${SITE}/articles/the-case`,
@@ -58,13 +58,13 @@ describe("generateMeta", () => {
   it("falls back to the site title and image for a missing doc", async () => {
     const meta = await generateMeta({ doc: null, canonicalPath: "/" })
 
-    expect(meta.title).toBe("The Pragmatic Papers")
+    expect(meta.title).toBe("Pragmatic Papers")
     expect(meta.description).toBe(DEFAULT_DESCRIPTION)
     expect(meta.alternates?.canonical).toBe(`${SITE}/`)
     expect(meta.openGraph?.images).toEqual(DEFAULT_OG_IMAGES)
     expect(meta.twitter).toEqual({
       card: "summary_large_image",
-      title: "The Pragmatic Papers",
+      title: "Pragmatic Papers",
       description: DEFAULT_DESCRIPTION,
       images: undefined,
     })

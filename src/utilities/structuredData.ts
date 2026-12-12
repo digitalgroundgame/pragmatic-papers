@@ -14,9 +14,9 @@ import type {
   Thing,
   WebSiteLeaf,
 } from "schema-dts"
+import { SITE_NAME } from "./siteName"
 
 const SERVER_URL = getSiteURL()
-export const SITE_NAME = "The Pragmatic Papers"
 const SITE_DESCRIPTION =
   "Pragmatic, community-driven articles focusing on news, politics, economics, and more."
 

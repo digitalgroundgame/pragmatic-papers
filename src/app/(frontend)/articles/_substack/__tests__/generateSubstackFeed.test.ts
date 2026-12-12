@@ -48,7 +48,7 @@ describe("substackArticleHTML", () => {
 
     expect(html).toContain("<p>Hello</p>")
     expect(html).toMatch(
-      /Originally published at <a href="https:\/\/example\.org\/articles\/test-article">The Pragmatic Papers<\/a>/,
+      /Originally published at <a href="https:\/\/example\.org\/articles\/test-article">Pragmatic Papers<\/a>/,
     )
   })
 
@@ -127,7 +127,7 @@ describe("substackArticleHTML", () => {
       ]),
     )
     expect(html).toContain(
-      '<figure><img src="https://example.org/media/interactive-map-0123456789abcdef.webp" alt="Map: Turnout" width="1360" height="900" /><figcaption><a href="https://example.org/articles/test-article">View the interactive version on The Pragmatic Papers</a></figcaption></figure>',
+      '<figure><img src="https://example.org/media/interactive-map-0123456789abcdef.webp" alt="Map: Turnout" width="1360" height="900" /><figcaption><a href="https://example.org/articles/test-article">View the interactive version on Pragmatic Papers</a></figcaption></figure>',
     )
   })
 
@@ -136,7 +136,7 @@ describe("substackArticleHTML", () => {
       makeArticle([block({ blockType: "interactiveMap", widgetTitle: "Turnout" })]),
     )
     expect(html).toContain(
-      '<a href="https://example.org/articles/test-article">View the interactive map “Turnout” on The Pragmatic Papers →</a>',
+      '<a href="https://example.org/articles/test-article">View the interactive map “Turnout” on Pragmatic Papers →</a>',
     )
   })
 

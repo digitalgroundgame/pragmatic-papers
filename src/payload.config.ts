@@ -39,6 +39,7 @@ import pretty from "pino-pretty"
 import { buildConfig, type SharpDependency } from "payload"
 import sharp from "@/cloudflare/sharp"
 import { fileURLToPath } from "url"
+import { SITE_NAME } from "@/utilities/siteName"
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -75,7 +76,7 @@ export default buildConfig({
     },
     meta: {
       title: "Dashboard",
-      description: "The Pragmatic Papers Admin Dashboard",
+      description: `${SITE_NAME} Admin Dashboard`,
       icons: [
         {
           rel: "icon",
@@ -83,7 +84,7 @@ export default buildConfig({
           url: "/favicon.svg",
         },
       ],
-      titleSuffix: " | The Pragmatic Papers CMS",
+      titleSuffix: ` | ${SITE_NAME} CMS`,
     },
     importMap: {
       baseDir: path.resolve(dirname),

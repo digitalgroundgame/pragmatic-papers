@@ -2,6 +2,7 @@ import type { RequiredDataFromCollectionSlug } from "payload"
 
 import { DEFAULT_ASIDES } from "@/blocks/Panel/aside"
 import { createHeadingNode, createParagraph, createRichText } from "@/utilities/lexical"
+import { SITE_NAME } from "@/utilities/siteName"
 
 const TITLE = "Articles"
 const DESCRIPTION = "Browse all articles published by Pragmatic Papers."
@@ -35,5 +36,5 @@ export const articlesPage: RequiredDataFromCollectionSlug<"pages"> = {
   ],
   // The panels at the end of every article.
   template: { aside: [...DEFAULT_ASIDES.article] },
-  meta: { title: `${TITLE} | The Pragmatic Papers`, description: DESCRIPTION, image: null },
+  meta: { title: `${TITLE} | ${SITE_NAME}`, description: DESCRIPTION, image: null },
 }

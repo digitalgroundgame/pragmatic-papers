@@ -1,7 +1,7 @@
 {
   "name": "pragmatic-papers",
   "version": "2.12.0",
-  "description": "The Pragmatic Papers",
+  "description": "Pragmatic Papers",
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -38,7 +38,7 @@ test.describe("public routes", () => {
   test.describe("/", () => {
     test("home page loads", async ({ page }) => {
       await visit(page, "/")
-      await expect(page).toHaveTitle(/The Pragmatic Papers/)
+      await expect(page).toHaveTitle(/Pragmatic Papers/)
       await expect(page.locator("a[href*='/articles/']").first()).toBeVisible()
       await expect(page.getByRole("link", { name: SHOWCASE_TITLE }).first()).toBeVisible()
     })

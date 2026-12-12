@@ -11,8 +11,7 @@ import {
   type ColorScaleType,
 } from "./colorScale"
 import type { ResolvedMap } from "./types"
-
-const SITE_NAME = "The Pragmatic Papers"
+import { SITE_NAME } from "@/utilities/siteName"
 
 /**
  * A link back to the page the map sits on: the map needs the site's script to

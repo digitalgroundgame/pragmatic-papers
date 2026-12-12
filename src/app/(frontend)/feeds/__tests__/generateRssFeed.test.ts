@@ -191,7 +191,7 @@ describe("generateArticleFeed", () => {
 
     expect(feed).toMatch(/^<\?xml version="1.0" encoding="utf-8"\?>/)
     expect(feed).toContain('<feed xmlns="http://www.w3.org/2005/Atom">')
-    expect(feed).toContain("<title>The Pragmatic Papers - Articles</title>")
+    expect(feed).toContain("<title>Pragmatic Papers - Articles</title>")
     expect(feed).toContain("<id>https://example.org</id>")
     expect(feed).toContain('<link rel="self" href="https://example.org/articles/feed.xml"/>')
   })
@@ -310,7 +310,7 @@ describe("generateVolumeFeed", () => {
   it("is an Atom feed for volumes with its own URL", () => {
     const feed = generateVolumeFeed([])
 
-    expect(feed).toContain("<title>The Pragmatic Papers - Volumes</title>")
+    expect(feed).toContain("<title>Pragmatic Papers - Volumes</title>")
     expect(feed).toContain('<link rel="self" href="https://example.org/volumes/feed.xml"/>')
     expect(entries(feed)).toEqual([])
   })

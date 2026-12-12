@@ -3,6 +3,7 @@ import { type CollectionAfterChangeHook } from "payload"
 import { Volumes } from ".."
 
 import { getSiteURL } from "@/utilities/getURL"
+import { SITE_NAME } from "@/utilities/siteName"
 
 export const pushToWebhooks: CollectionAfterChangeHook<Volume> = async (args) => {
   // NOTE: current check is supposed to filter for first publish
@@ -33,7 +34,7 @@ export const pushToWebhooks: CollectionAfterChangeHook<Volume> = async (args) =>
       },
       body: JSON.stringify({
         content: url,
-        username: "The Pragmatic Papers",
+        username: SITE_NAME,
         avatar_url: `${getSiteURL()}/android-chrome-192x192.png`,
       }),
     }).catch((e) => {

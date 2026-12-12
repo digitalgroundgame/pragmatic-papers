@@ -39,6 +39,7 @@ import { commentsOn, signUpProviders, ssoOptions } from "./signIn"
 import { getSignedInUser, ssoPlugin } from "./sso"
 import { staffBadge } from "./staffBadge"
 import { staffByDefault } from "./staffByDefault"
+import { SITE_NAME } from "@/utilities/siteName"
 
 // Reads the plugin's switch on System → Plugins when called. Imported then, not here: the
 // Plugins global reaches the Payload config, which imports this file.
@@ -53,13 +54,11 @@ function isVolume(obj: SeoDoc): obj is Volume {
 
 export const generateTitle: GenerateTitle<SeoDoc> = ({ doc }) => {
   if (isVolume(doc)) {
-    return doc?.volumeNumber
-      ? `Volume ${toRoman(doc.volumeNumber)} | The Pragmatic Papers`
-      : "The Pragmatic Papers"
+    return doc?.volumeNumber ? `Volume ${toRoman(doc.volumeNumber)} | ${SITE_NAME}` : SITE_NAME
   }
-  if ("name" in doc && doc.name) return `${doc.name} | The Pragmatic Papers`
-  if ("title" in doc && doc.title) return `${doc.title} | The Pragmatic Papers`
-  return "The Pragmatic Papers"
+  if ("name" in doc && doc.name) return `${doc.name} | ${SITE_NAME}`
+  if ("title" in doc && doc.title) return `${doc.title} | ${SITE_NAME}`
+  return SITE_NAME
 }
 
 const DESCRIPTION_LENGTH = 160

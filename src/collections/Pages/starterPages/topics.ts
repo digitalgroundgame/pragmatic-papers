@@ -2,6 +2,7 @@ import type { RequiredDataFromCollectionSlug } from "payload"
 
 import { DEFAULT_ASIDES } from "@/blocks/Panel/aside"
 import { createHeadingNode, createParagraph, createRichText } from "@/utilities/lexical"
+import { SITE_NAME } from "@/utilities/siteName"
 
 export const TOPICS_TITLE = "Topics"
 export const TOPICS_DESCRIPTION = "Browse all topics"
@@ -37,7 +38,7 @@ export const topicsPage: RequiredDataFromCollectionSlug<"pages"> = {
   // What every topic page shows, unless the topic has its own.
   template: { aside: [...DEFAULT_ASIDES.topic] },
   meta: {
-    title: "Topics | The Pragmatic Papers",
+    title: `Topics | ${SITE_NAME}`,
     description: "Browse all topics on Pragmatic Papers.",
     image: null,
   },

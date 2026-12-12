@@ -468,7 +468,7 @@ export async function main(): Promise<void> {
                     notice: createRichText([
                       createParagraph([
                         createTextNode(
-                          "Your newsletter subscriptions are subject to The Pragmatic Papers ",
+                          "Your newsletter subscriptions are subject to Pragmatic Papers ",
                         ),
                         createLinkNode("Privacy Policy", "/privacy-policy"),
                         createTextNode(" and "),
@@ -484,7 +484,7 @@ export async function main(): Promise<void> {
                 richText: createRichText([
                   createCTABlockNode({
                     richText: createRichText([
-                      createHeadingNode("Stay up to date with The Pragmatic Papers", "h3"),
+                      createHeadingNode("Stay up to date with Pragmatic Papers", "h3"),
                       createParagraph(
                         "Get the latest articles, volumes, and updates delivered straight to you.",
                       ),

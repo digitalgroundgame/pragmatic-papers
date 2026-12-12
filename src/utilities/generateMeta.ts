@@ -5,6 +5,7 @@ import type { Article, Interactive, Page, Topic, Volume } from "../payload-types
 import { getMediaUrl } from "./getMediaUrl"
 import { getSiteURL } from "./getURL"
 import { DEFAULT_DESCRIPTION, mergeOpenGraph } from "./mergeOpenGraph"
+import { SITE_NAME } from "./siteName"
 
 // A listing paginated with `?p=` is a different page from its first one, so each page names
 // itself as canonical. Pointing page 2 at page 1 would tell Google to drop what's only on page 2.
@@ -27,7 +28,7 @@ export const generateMeta = async (args: {
   const ogImage =
     typeof doc?.meta?.image === "object" ? getMediaUrl(doc?.meta?.image?.sizes?.og?.url) : undefined
 
-  const title = doc?.meta?.title ? doc?.meta?.title : "The Pragmatic Papers"
+  const title = doc?.meta?.title ? doc?.meta?.title : SITE_NAME
   const canonicalUrl = `${getSiteURL()}${canonicalPath}`
   const description = doc?.meta?.description || DEFAULT_DESCRIPTION
 

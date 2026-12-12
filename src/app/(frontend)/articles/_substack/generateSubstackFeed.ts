@@ -20,6 +20,7 @@ import {
 } from "@payloadcms/richtext-lexical/html"
 import { Feed } from "feed"
 import type { SerializedLexicalNode } from "@/utilities/lexical"
+import { SITE_NAME } from "@/utilities/siteName"
 
 /**
  * RSS feed built for Substack's importer (Settings → Import → from URL).
@@ -32,8 +33,6 @@ import type { SerializedLexicalNode } from "@/utilities/lexical"
  * back to the article until it has one). Each post ends by pointing at
  * the original on the site.
  */
-
-const SITE_NAME = "The Pragmatic Papers"
 
 export const articleURL = (article: Pick<Article, "slug">): string =>
   absoluteURL(`/articles/${article.slug}`)

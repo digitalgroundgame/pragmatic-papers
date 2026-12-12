@@ -8,9 +8,7 @@ const run = (data: Partial<Volume>) => setDefaultSeoTitle({ data } as never) as 
 
 describe("setDefaultSeoTitle", () => {
   it("fills an empty meta title with the volume's Roman numeral", () => {
-    expect(run({ volumeNumber: 14, meta: {} }).meta?.title).toBe(
-      "Volume XIV | The Pragmatic Papers",
-    )
+    expect(run({ volumeNumber: 14, meta: {} }).meta?.title).toBe("Volume XIV | Pragmatic Papers")
   })
 
   it("keeps a meta title an editor wrote", () => {

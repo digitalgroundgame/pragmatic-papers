@@ -103,7 +103,7 @@ describe("VolumeArticleEmail", () => {
     const articleLinks = linksTo(doc, `${SITE}/articles/the-written-word`)
 
     expect(articleLinks).toHaveLength(3)
-    expect(articleLinks[2]).toHaveTextContent("Read on The Pragmatic Papers")
+    expect(articleLinks[2]).toHaveTextContent("Read on Pragmatic Papers")
   })
 
   it("serves the hero image through /_next/image at 1080px", async () => {

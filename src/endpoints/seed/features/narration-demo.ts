@@ -23,7 +23,7 @@ export const createNarrationDemoArticle = async (
   topics: number[] = [],
   context?: Record<string, unknown>,
 ): Promise<number> => {
-  const title = "Narration Demo: The Pragmatic Papers Audio Player & Narration Extraction"
+  const title = "Narration Demo: Pragmatic Papers Audio Player & Narration Extraction"
   const transcript =
     "I believe that this Nation should commit itself, to achieving the goal, before this decade is out, of landing a man on the Moon and returning him safely to the Earth."
   const file = await fetchFileByURL(

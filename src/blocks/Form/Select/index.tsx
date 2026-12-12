@@ -1,5 +1,5 @@
 import type { SelectField } from "@payloadcms/plugin-form-builder/types"
-import type { Control, FieldErrorsImpl } from "react-hook-form"
+import type { Control } from "react-hook-form"
 
 import { Label } from "@/components/ui/label"
 import {
@@ -12,15 +12,15 @@ import {
 import React from "react"
 import { Controller } from "react-hook-form"
 
-import { Error } from "../Error"
+import { Error, useErrorProps } from "../Error"
 import { Width } from "../Width"
 
 export const Select: React.FC<
   SelectField & {
     control: Control
-    errors: Partial<FieldErrorsImpl>
   }
-> = ({ name, control, errors, label, options, required, width, defaultValue }) => {
+> = ({ name, control, label, options, required, width, defaultValue }) => {
+  const errorProps = useErrorProps(name)
   return (
     <Width width={width}>
       <Label htmlFor={name}>
@@ -36,14 +36,16 @@ export const Select: React.FC<
         defaultValue={defaultValue}
         name={name}
         render={({ field: { onChange, value } }) => {
-          const controlledValue = options.find((t) => t.value === value)
-
           return (
-            <SelectComponent onValueChange={(val) => onChange(val)} value={controlledValue?.value}>
-              <SelectTrigger className="w-full" id={name}>
+            <SelectComponent
+              items={options}
+              onValueChange={(val) => onChange(val)}
+              value={value ?? null}
+            >
+              <SelectTrigger className="w-full" id={name} {...errorProps}>
                 <SelectValue placeholder={label} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent aria-label={label || name}>
                 {/* eslint-disable-next-line @typescript-eslint/no-shadow */}
                 {options.map(({ label, value }) => {
                   return (
@@ -58,7 +60,7 @@ export const Select: React.FC<
         }}
         rules={{ required }}
       />
-      {errors[name] && <Error name={name} />}
+      <Error name={name} />
     </Width>
   )
 }

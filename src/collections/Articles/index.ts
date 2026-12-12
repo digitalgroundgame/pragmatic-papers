@@ -1,11 +1,16 @@
-import { authenticatedOrPublished } from "@/access/authenticatedOrPublished"
-import { editorFieldLevel } from "@/access/editor"
-import { editorOrSelf, restrictWritersToDraftOnly } from "@/access/editorOrSelf"
-import { writer } from "@/access/writer"
+import {
+  canCreateArticle,
+  canDeleteArticle,
+  isDraftOrEditor,
+  isPublishedOrStaff,
+} from "@/access/policies"
+import { editorFieldLevel, shownToEditors } from "@/access/fields"
+import { AUTHOR_ROLES } from "@/access/roles"
 import { Banner } from "@/blocks/Banner/config"
 import { Code } from "@/blocks/Code/config"
 import { FootnoteBlock } from "@/blocks/Footnote/config"
 import { FootnoteShortcutFeature } from "@/blocks/Footnote/shortcutFeature"
+import { InteractiveMap } from "@/blocks/InteractiveMap/config"
 import { DisplayMathBlock, InlineMathBlock } from "@/blocks/Math/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { MediaCollageBlock } from "@/blocks/MediaCollageBlock/config"
@@ -17,18 +22,26 @@ import { LegacyTwitterEmbed } from "@/blocks/SocialEmbed/embeds/TwitterEmbed/con
 import { LegacyYouTubeEmbed } from "@/blocks/SocialEmbed/embeds/YouTubeEmbed/config"
 import { SquiggleRule } from "@/blocks/SquiggleRule/config"
 import { Timeline } from "@/blocks/Timeline/config"
+import {
+  canCloneFromProduction,
+  cloneFromProductionEndpoint,
+  productionSearchEndpoint,
+} from "@/collections/Articles/endpoints/cloneFromProduction"
 import { detectMathBlocks } from "@/collections/Articles/hooks/detectMathBlocks"
+import { generateBlockImages } from "@/collections/Articles/hooks/generateBlockImages"
+import { trimSubstackUrl, validateSubstackUrl } from "@/collections/Articles/substackUrl"
 import { generateFootnotes } from "@/collections/Articles/hooks/generateFootnotes"
-import { populateAuthors } from "@/collections/Articles/hooks/populateAuthors"
-import { populateTopics } from "@/collections/Articles/hooks/populateTopics"
 import { populateMetaImageFromHero } from "@/collections/Articles/hooks/populateMetaImageFromHero"
-import { populateNarrator } from "@/collections/Articles/hooks/populateNarrator"
-import { populateVolume } from "@/collections/Articles/hooks/populateVolume"
+import { keepWritersOffLiveArticles } from "@/collections/Articles/hooks/keepWritersOffLiveArticles"
+import { removeFromRankings } from "@/collections/Articles/hooks/removeFromRankings"
 import { revalidateArticle, revalidateDelete } from "@/collections/Articles/hooks/revalidateArticle"
+import { setContentUpdatedAt } from "@/collections/Articles/hooks/setContentUpdatedAt"
+import { revalidateNavLinks, revalidateNavLinksDelete } from "@/hooks/revalidateNavLinks"
+import { populateTableOfContentsAnchors, tableOfContentsField } from "@/components/TableOfContents"
+import { TableOfContentsLabelsFeature } from "@/components/TableOfContents/feature"
 import { footnotesArrayField } from "@/fields/footnotes"
-import { menu } from "@/fields/menu"
-import { type Article } from "@/payload-types"
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
+import { rememberReadersCopy } from "@/utilities/readersCopy"
 
 import {
   MetaDescriptionField,
@@ -55,29 +68,31 @@ import {
   SuperscriptFeature,
   UnorderedListFeature,
 } from "@payloadcms/richtext-lexical"
-import type { CollectionBeforeChangeHook, CollectionConfig, FieldHook } from "payload"
+import type { CollectionConfig } from "payload"
 import { slugField } from "payload"
-
-const setPublishedAtDefault: FieldHook<Article, Article["publishedAt"]> = ({
-  siblingData,
-  value,
-}) => {
-  if (siblingData && siblingData._status === "published" && !value) {
-    return new Date().toISOString()
-  }
-
-  return value
-}
+import { showStatsTab, statsFlagField } from "@/collections/Articles/stats/access"
+import { articleStatsEndpoints } from "@/collections/Articles/stats/endpoint"
+import { grantAuthorsPublicProfile } from "@/collections/Articles/hooks/grantAuthorsPublicProfile"
+import { setCreatedBy } from "@/collections/Articles/hooks/setCreatedBy"
+import { setPublishedAtDefault } from "@/collections/Articles/hooks/setPublishedAtDefault"
 
 export const Articles: CollectionConfig = {
   slug: "articles",
   access: {
-    create: writer,
-    delete: editorOrSelf,
-    read: authenticatedOrPublished,
-    update: restrictWritersToDraftOnly,
+    create: canCreateArticle,
+    delete: canDeleteArticle,
+    read: isPublishedOrStaff,
+    update: isDraftOrEditor,
   },
+  endpoints: [productionSearchEndpoint, cloneFromProductionEndpoint, ...articleStatsEndpoints],
   admin: {
+    group: "Content",
+    components: {
+      // Payload shows the ⋯ menu whenever this is set, so leave it unset where cloning is off.
+      listMenuItems: canCloneFromProduction()
+        ? ["@/collections/Articles/components/CloneFromProduction#CloneFromProduction"]
+        : undefined,
+    },
     defaultColumns: ["title", "slug", "updatedAt"],
     livePreview: {
       url: ({ data, req }) =>
@@ -120,6 +135,7 @@ export const Articles: CollectionConfig = {
                       blocks: [
                         Banner,
                         Code,
+                        InteractiveMap,
                         MediaBlock,
                         MediaCollageBlock,
                         DisplayMathBlock,
@@ -136,6 +152,7 @@ export const Articles: CollectionConfig = {
                       inlineBlocks: [InlineMathBlock, FootnoteBlock],
                     }),
                     FootnoteShortcutFeature(),
+                    TableOfContentsLabelsFeature(),
                     FixedToolbarFeature(),
                     InlineToolbarFeature(),
                     HorizontalRuleFeature(),
@@ -151,6 +168,9 @@ export const Articles: CollectionConfig = {
                   ]
                 },
               }),
+              hooks: {
+                beforeChange: [populateTableOfContentsAnchors],
+              },
               label: false,
               required: true,
             },
@@ -174,7 +194,9 @@ export const Articles: CollectionConfig = {
               relationTo: "media",
             }),
 
-            MetaDescriptionField({}),
+            MetaDescriptionField({
+              hasGenerateFn: true,
+            }),
             PreviewField({
               // if the `generateUrl` function is configured
               hasGenerateFn: true,
@@ -185,9 +207,53 @@ export const Articles: CollectionConfig = {
             }),
           ],
         },
+        {
+          label: "Narration",
+          fields: [
+            {
+              name: "narration",
+              type: "upload",
+              label: "Audio File",
+              filterOptions: {
+                mimeType: {
+                  contains: "audio",
+                },
+              },
+              relationTo: "media",
+            },
+            {
+              name: "extractNarration",
+              type: "ui",
+              admin: {
+                components: {
+                  Field:
+                    "@/collections/Articles/components/ExtractNarrationButton#ExtractNarrationButton",
+                },
+              },
+            },
+          ],
+        },
+        {
+          label: "Stats",
+          description:
+            "How many people read this article, by our own count and Google Analytics', with its narration plays, comments and ranking. Writers see the stats of articles they're credited on, narrators of articles they narrated.",
+          admin: { condition: showStatsTab },
+          fields: [
+            {
+              name: "stats",
+              type: "ui",
+              admin: {
+                components: {
+                  Field: "@/collections/Articles/components/ArticleStats#ArticleStats",
+                },
+              },
+            },
+          ],
+        },
       ],
     },
     // END TABS FIELDS
+    statsFlagField,
     {
       name: "heroImage",
       type: "upload",
@@ -221,6 +287,24 @@ export const Articles: CollectionConfig = {
         beforeChange: [setPublishedAtDefault],
       },
     },
+    // After the content and publishedAt, so it compares what their own hooks produced.
+    {
+      name: "contentUpdatedAt",
+      type: "date",
+      label: "Content updated",
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+        date: {
+          pickerAppearance: "dayAndTime",
+        },
+        description:
+          'When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated".',
+      },
+      hooks: {
+        beforeChange: [setContentUpdatedAt],
+      },
+    },
     {
       name: "authors",
       type: "relationship",
@@ -229,11 +313,7 @@ export const Articles: CollectionConfig = {
       },
       hasMany: true,
       relationTo: "users",
-      filterOptions: {
-        role: {
-          in: ["writer", "editor", "chief-editor"],
-        },
-      },
+      filterOptions: { roles: { in: AUTHOR_ROLES } },
     },
     {
       name: "topics",
@@ -244,18 +324,55 @@ export const Articles: CollectionConfig = {
       hasMany: true,
       relationTo: "topics",
     },
+    tableOfContentsField(),
     {
-      name: "narration",
-      type: "upload",
+      name: "syndicateToSubstack",
+      type: "checkbox",
+      label: "Syndicate to Substack",
+      defaultValue: false,
+      access: {
+        create: editorFieldLevel,
+        update: editorFieldLevel,
+      },
       admin: {
         position: "sidebar",
+        condition: shownToEditors,
+        description:
+          "Adds the published article to the Substack import feed. Takes effect once the article is published.",
       },
-      filterOptions: {
-        mimeType: {
-          contains: "audio",
+    },
+    {
+      name: "substackUrl",
+      type: "text",
+      label: "Substack post URL",
+      access: {
+        create: editorFieldLevel,
+        update: editorFieldLevel,
+      },
+      admin: {
+        position: "sidebar",
+        condition: (data, siblingData, context) =>
+          Boolean(data?.syndicateToSubstack) && shownToEditors(data, siblingData, context),
+        description:
+          "Once Substack has imported the article, paste the post's address here. It marks the article as imported, takes it out of the bulk import feed, and adds a Read on Substack link to the article.",
+        placeholder: "https://thepragmaticpapers.substack.com/p/…",
+      },
+      hooks: {
+        beforeValidate: [trimSubstackUrl],
+      },
+      validate: validateSubstackUrl,
+    },
+    {
+      name: "substackImportUrl",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        condition: (data, siblingData, context) =>
+          Boolean(data?.syndicateToSubstack) && shownToEditors(data, siblingData, context),
+        components: {
+          Field: "@/collections/Articles/components/SubstackImportUrl#SubstackImportUrl",
         },
       },
-      relationTo: "media",
     },
     {
       name: "createdBy",
@@ -269,113 +386,25 @@ export const Articles: CollectionConfig = {
         hidden: true,
       },
     },
-    // This field is only used to populate the user data via the `populateAuthors` hook
-    // This is because the `user` collection has access control locked to protect user privacy
-    // GraphQL will also not return mutated user data that differs from the underlying schema
-    {
-      name: "populatedAuthors",
-      interfaceName: "PopulatedAuthors",
-      type: "array",
-      virtual: true,
-      access: {
-        update: () => false,
-      },
-      admin: {
-        disabled: true,
-        readOnly: true,
-      },
-      fields: [
-        {
-          name: "id",
-          type: "number",
-          required: true,
-        },
-        {
-          name: "name",
-          type: "text",
-        },
-        {
-          name: "slug",
-          type: "text",
-          required: true,
-        },
-        {
-          name: "affiliation",
-          type: "text",
-        },
-        {
-          name: "biography",
-          type: "richText",
-        },
-        {
-          name: "profileImage",
-          type: "upload",
-          relationTo: "media",
-        },
-        menu({
-          name: "socials",
-          label: "Socials",
-          maxRows: 6,
-        }),
-      ],
-    },
-    {
-      name: "populatedVolume",
-      interfaceName: "PopulatedVolume",
-      type: "group",
-      virtual: true,
-      access: {
-        update: () => false,
-      },
-      admin: {
-        disabled: true,
-        readOnly: true,
-      },
-      fields: [
-        { name: "id", type: "number" },
-        { name: "slug", type: "text" },
-        { name: "volumeNumber", type: "number" },
-        { name: "title", type: "text" },
-        { name: "publishedAt", type: "date" },
-      ],
-    },
-    {
-      name: "populatedNarrator",
-      interfaceName: "PopulatedNarrator",
-      type: "group",
-      virtual: true,
-      access: {
-        update: () => false,
-      },
-      admin: {
-        disabled: true,
-        readOnly: true,
-      },
-      fields: [
-        { name: "id", type: "number" },
-        { name: "name", type: "text" },
-        { name: "slug", type: "text" },
-      ],
-    },
   ],
   hooks: {
+    beforeOperation: [keepWritersOffLiveArticles],
     beforeChange: [
-      (args: Parameters<CollectionBeforeChangeHook<Article>>[0]): Partial<Article> | void => {
-        const { req, operation, data } = args
-        if (operation === "create") {
-          if (req.user) {
-            data.createdBy = req.user.id
-            return data
-          }
-        }
-      },
+      rememberReadersCopy,
+      setCreatedBy,
       generateFootnotes,
       detectMathBlocks,
       populateMetaImageFromHero,
     ],
-    afterChange: [revalidateArticle],
-    afterRead: [populateAuthors, populateTopics, populateVolume, populateNarrator],
-    afterDelete: [revalidateDelete],
+    // The feed pictures are drawn first, so the Substack feeds revalidated after them name them.
+    afterChange: [
+      generateBlockImages,
+      revalidateArticle,
+      revalidateNavLinks,
+      grantAuthorsPublicProfile,
+    ],
+    beforeDelete: [removeFromRankings],
+    afterDelete: [revalidateDelete, revalidateNavLinksDelete],
   },
   versions: {
     drafts: {

@@ -1,4 +1,5 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload"
+import { protectPublishedMedia } from "./hooks/protectPublishedMedia"
 
 import {
   FixedToolbarFeature,
@@ -8,13 +9,19 @@ import {
 import path from "path"
 import { fileURLToPath } from "url"
 
-import { anyone } from "@/access/anyone"
-import { editorOrSelf } from "@/access/editorOrSelf"
-import { writer } from "@/access/writer"
+import { anyone, staff } from "@/access/collections"
+import { isCreatedByOrEditor } from "@/access/policies"
 
 import type { Media as MediaType } from "@/payload-types"
 import { regenerateBlurHandler } from "./endpoints/regenerateBlur"
+import { detachHandler } from "./endpoints/detach"
+import { referencesHandler } from "./endpoints/references"
 import { generateBlurDataUrl } from "./hooks/generateBlurDataUrl"
+import { revalidateMediaUsers } from "./hooks/revalidateMediaUsers"
+import { attributeUnsplashPhoto } from "./hooks/attributeUnsplashPhoto"
+import { unsplashFileHandler, unsplashSearchHandler } from "./endpoints/unsplash"
+import { validateAlt } from "./validateAlt"
+import { grantPublicProfile } from "@/collections/Users/hooks/grantPublicProfile"
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -23,85 +30,164 @@ export const Media: CollectionConfig = {
   slug: "media",
   endpoints: [
     {
+      path: "/unsplash/search",
+      method: "get",
+      handler: unsplashSearchHandler,
+    },
+    {
+      path: "/unsplash/:photoId/file",
+      method: "get",
+      handler: unsplashFileHandler,
+    },
+    {
       path: "/:id/regenerate-blur",
       method: "post",
       handler: regenerateBlurHandler,
     },
+    {
+      path: "/:id/references",
+      method: "get",
+      handler: referencesHandler,
+    },
+    {
+      path: "/:id/detach",
+      method: "post",
+      handler: detachHandler,
+    },
   ],
   access: {
-    create: writer,
-    delete: editorOrSelf,
+    create: staff,
+    delete: isCreatedByOrEditor,
     read: anyone,
-    update: editorOrSelf,
+    update: isCreatedByOrEditor,
   },
   admin: {
+    group: "Content",
     defaultColumns: ["filename", "alt", "caption"],
   },
   fields: [
     {
-      name: "alt",
-      type: "text",
-      //required: true,
-    },
-    {
-      name: "caption",
-      type: "richText",
-      editor: lexicalEditor({
-        features: ({ rootFeatures }) => {
-          return [...rootFeatures, FixedToolbarFeature(), InlineToolbarFeature()]
+      type: "tabs",
+      tabs: [
+        {
+          label: "Content",
+          fields: [
+            {
+              name: "alt",
+              type: "text",
+              label: "Alt text",
+              validate: validateAlt,
+              admin: {
+                description:
+                  "What the image shows, for readers who can't see it. Required for images.",
+              },
+            },
+            {
+              name: "caption",
+              type: "richText",
+              editor: lexicalEditor({
+                features: ({ rootFeatures }) => {
+                  return [...rootFeatures, FixedToolbarFeature(), InlineToolbarFeature()]
+                },
+              }),
+            },
+            {
+              name: "blurDataURL",
+              type: "text",
+              label: "Blur Placeholder",
+              admin: {
+                components: {
+                  Field: "@/collections/Media/components/BlurDataURLField#BlurDataURLField",
+                },
+                description: "Base64 encoded blur placeholder (auto-generated)",
+              },
+            },
+            {
+              name: "createdBy",
+              type: "relationship",
+              relationTo: "users",
+              access: {
+                update: () => false,
+              },
+              admin: {
+                readOnly: true,
+                hidden: true,
+              },
+            },
+            {
+              name: "narrator",
+              type: "relationship",
+              relationTo: "users",
+              filterOptions: {
+                roles: {
+                  in: ["narrator"],
+                },
+              },
+              admin: {
+                description: "User who recorded this narration",
+                // Hidden for non-audio uploads by the component itself, which can see a
+                // pending file that an `admin.condition` cannot.
+                components: {
+                  Field: "@/collections/Media/components/NarratorField#NarratorField",
+                },
+              },
+            },
+            {
+              name: "duration",
+              type: "number",
+              admin: {
+                description: "Duration in seconds (auto-populated from the audio file)",
+                components: {
+                  Field: "@/collections/Media/components/DurationField#DurationField",
+                },
+              },
+            },
+          ],
         },
-      }),
+        {
+          label: "References",
+          fields: [
+            {
+              name: "references",
+              type: "ui",
+              admin: {
+                components: {
+                  Field: "@/collections/Media/components/ReferencesView#ReferencesView",
+                },
+              },
+            },
+          ],
+        },
+      ],
     },
+    // The s3Storage plugin stores each upload's object key here, but only injects the
+    // field when storage is enabled, which never happens locally (USE_LOCAL_STORAGE=true).
+    // Declaring it keeps the column in the schema in every environment so push and
+    // generated migrations stay in sync with prod.
+    // Set by the upload controls' "Search Unsplash" when the file came from Unsplash;
+    // `attributeUnsplashPhoto` credits the photographer from it. The component renders
+    // nothing: it clears the id when that file is swapped for another.
     {
-      name: "blurDataURL",
+      name: "unsplashId",
       type: "text",
-      label: "Blur Placeholder",
       admin: {
         components: {
-          Field: "@/collections/Media/components/BlurDataURLField#BlurDataURLField",
+          Field: "@/collections/Media/components/Unsplash/UnsplashIdField#UnsplashIdField",
         },
-        description: "Base64 encoded blur placeholder (auto-generated)",
       },
     },
     {
-      name: "createdBy",
-      type: "relationship",
-      relationTo: "users",
-      access: {
-        update: () => false,
-      },
+      name: "_objectKey",
+      type: "text",
       admin: {
         readOnly: true,
         hidden: true,
       },
     },
-    {
-      name: "narrator",
-      type: "relationship",
-      relationTo: "users",
-      filterOptions: {
-        role: {
-          equals: "narrator",
-        },
-      },
-      admin: {
-        description: "User who recorded this narration",
-        condition: (_, siblingData) => siblingData?.mimeType?.startsWith("audio/"),
-      },
-    },
-    {
-      name: "duration",
-      type: "number",
-      admin: {
-        description: "Duration in seconds (auto-populated from the audio file)",
-        condition: (_, siblingData) => siblingData?.mimeType?.startsWith("audio/"),
-        components: {
-          Field: "@/collections/Media/components/DurationField#DurationField",
-        },
-      },
-    },
   ],
   hooks: {
+    beforeDelete: [protectPublishedMedia],
+    beforeValidate: [attributeUnsplashPhoto],
     beforeChange: [
       (args: Parameters<CollectionBeforeChangeHook<MediaType>>[0]): Partial<MediaType> | void => {
         const { req, operation, data } = args
@@ -114,12 +200,18 @@ export const Media: CollectionConfig = {
       },
       generateBlurDataUrl,
     ],
+    afterChange: [grantPublicProfile<MediaType>((doc) => doc.narrator), revalidateMediaUsers],
   },
   upload: {
+    admin: {
+      components: {
+        // "Search Unsplash" beside "Paste URL"; renders nothing when Unsplash isn't set up.
+        controls: ["@/collections/Media/components/Unsplash#UnsplashControl"],
+      },
+    },
     // Upload to the public/media directory in Next.js making them publicly accessible even outside of Payload
     staticDir: path.resolve(dirname, "../../../public/media"),
-    adminThumbnail: ({ doc }: { doc: Partial<MediaType> }) =>
-      doc.sizes?.thumbnail?.url || "thumbnail",
+    adminThumbnail: ({ doc }: { doc: Partial<MediaType> }) => doc.sizes?.thumbnail?.url || "",
     formatOptions: {
       format: "webp",
     },

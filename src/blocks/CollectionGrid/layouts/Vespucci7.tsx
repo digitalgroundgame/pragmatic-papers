@@ -34,7 +34,7 @@ export const Vespucci7: LayoutDefinition = {
 export const Vespucci7Layout: React.FC<LayoutProps> = ({
   className,
   slots,
-  priority,
+  preload,
   loading,
   ...props
 }) => {
@@ -48,40 +48,40 @@ export const Vespucci7Layout: React.FC<LayoutProps> = ({
       {/* Featured — center column (50%), spans 2 rows */}
       <CollectionTile
         className="h-full md:col-span-2 md:row-span-2 lg:col-span-1 lg:row-span-2"
-        tile={featured!}
-        priority={priority}
+        tile={featured}
+        preload={preload}
         sizes="(max-width: 768px) 100vw, 600px"
         variant="medium"
       />
 
       {/* Slots A + B — left column (25%), spans 2 rows */}
       <div className="grid grid-cols-1 gap-6 md:col-span-2 md:grid-cols-2 lg:order-first lg:col-span-1 lg:row-span-2 lg:grid-cols-1">
-        <CollectionTile tile={a!} loading={loading} />
-        <CollectionTile tile={b!} loading={loading} />
+        <CollectionTile tile={a} loading={loading} />
+        <CollectionTile tile={b} loading={loading} />
       </div>
 
       {/* Slots C–F — right column (25%), 4 tiles with no image */}
       <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:grid-cols-1">
         <CollectionTile
-          tile={c!}
+          tile={c}
           imagePosition="none"
           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 300px"
           variant="medium"
         />
         <CollectionTile
-          tile={d!}
+          tile={d}
           imagePosition="none"
           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 300px"
           variant="medium"
         />
         <CollectionTile
-          tile={e!}
+          tile={e}
           imagePosition="none"
           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 300px"
           variant="medium"
         />
         <CollectionTile
-          tile={f!}
+          tile={f}
           imagePosition="none"
           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 300px"
           variant="medium"

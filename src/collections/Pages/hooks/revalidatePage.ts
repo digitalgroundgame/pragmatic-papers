@@ -1,45 +1,58 @@
-import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from "payload"
+import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, Payload } from "payload"
 
-import { revalidatePath, revalidateTag } from "next/cache"
+import { revalidatePath } from "next/cache"
 
+import { purgeEdgeCache } from "@/hooks/purgeEdgeCache"
+
+import { revalidateForReaders } from "@/hooks/revalidateForReaders"
 import type { Page } from "../../../payload-types"
+import { readersChange } from "@/utilities/readersCopy"
+import { sitePageChildren, sitePagePath } from "../sitePages"
 
-export const revalidatePage: CollectionAfterChangeHook<Page> = ({
-  doc,
-  previousDoc,
-  req: { payload, context },
-}) => {
-  if (context.disableRevalidate) return doc
-  if (doc._status === "published") {
-    const path = doc.slug === "home" ? "/" : `/${doc.slug}`
+interface PageAddress {
+  slug?: string | null
+  /** A site page's key, which never changes once it's set. */
+  key?: Page["key"]
+}
 
-    payload.logger.info(`Revalidating page at path: ${path}`)
-    if (doc.slug === "/home") {
-      revalidatePath(doc.slug)
-    }
-    revalidatePath(path)
-    revalidateTag("pages-sitemap", "max")
+/** Where readers see a page: a site page at its route, any other at its slug. */
+const pagePath = ({ slug, key }: PageAddress): string =>
+  key ? sitePagePath(key) : slug === "home" ? "/" : `/${slug}`
+
+const revalidatePagePath = (page: PageAddress, payload: Payload, why: string) => {
+  revalidateForReaders(payload.logger, `page ${page.slug}${why}`, {
+    paths: [pagePath(page)],
+    tags: ["pages-sitemap"],
+    purgeOnly: ["/sitemap.xml"],
+  })
+}
+
+export const revalidatePage: CollectionAfterChangeHook<Page> = async (args) => {
+  const { doc, req } = args
+  if (req.context.disableRevalidate) return doc
+  const change = await readersChange(args)
+  if (!change) return doc
+  const { before, after } = change
+  const { key } = doc
+  if (after) revalidatePagePath({ ...after, key }, req.payload, "")
+  if (before && (!after || pagePath({ ...before, key }) !== pagePath({ ...after, key }))) {
+    revalidatePagePath({ ...before, key }, req.payload, after ? " renamed" : " unpublished")
   }
-
-  // If the page was previously published, we need to revalidate the old path
-  if (previousDoc?._status === "published" && doc._status !== "published") {
-    const oldPath = previousDoc.slug === "home" ? "/" : `/${previousDoc.slug}`
-
-    payload.logger.info(`Revalidating old page at path: ${oldPath}`)
-
-    revalidatePath(oldPath)
-    revalidateTag("pages-sitemap", "max")
+  // A section's page holds its pages' template (each topic's aside, each article's end), so
+  // every page under it changes too.
+  if (key) {
+    req.payload.logger.info(`Revalidating ${sitePageChildren(key)} (page ${doc.slug} template)`)
+    revalidatePath(sitePageChildren(key), "page")
+    purgeEdgeCache(req.payload.logger, `page ${doc.slug} template`)
   }
-
   return doc
 }
 
-export const revalidateDelete: CollectionAfterDeleteHook<Page> = ({ doc, req: { context } }) => {
-  if (!context.disableRevalidate) {
-    const path = doc?.slug === "home" ? "/" : `/${doc?.slug}`
-    revalidatePath(path)
-    revalidateTag("pages-sitemap", "max")
-  }
+export const revalidateDelete: CollectionAfterDeleteHook<Page> = ({
+  doc,
+  req: { payload, context },
+}) => {
+  if (!context.disableRevalidate && doc) revalidatePagePath(doc, payload, " deleted")
 
   return doc
 }

@@ -1,15 +1,24 @@
-import { Media, isMedia } from "@/components/Media"
+import { Tile, TileList } from "@/components/Tile"
 import { PageRange } from "@/components/PageRange"
 import { Pagination } from "@/components/Pagination"
 import type { Media as MediaType } from "@/payload-types"
-import { arrayStringToPlainText } from "@/utilities/formatAuthors"
-import configPromise from "@payload-config"
 import { sql } from "@payloadcms/db-postgres"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
 import type { PaginatedDocs } from "payload"
-import { getPayload } from "payload"
 import React, { cache } from "react"
+import { Breadcrumbs } from "@/components/Breadcrumbs"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { PageHeader, PageShell } from "@/components/PageShell"
+import { MostReadPanel, SearchTipsPanel, TopicsPanel, WithAside } from "@/components/Aside"
+import { docPath } from "@/utilities/routes"
+import { getPayloadClient } from "@/data/payload"
+import { firstParam } from "./firstParam"
+import { Byline } from "@/components/Authors/Byline"
+import { toBylineAuthor, type BylineAuthor } from "@/components/Authors/BylineAuthor"
+import type { User } from "@/payload-types"
+import { isResolved, relationshipId } from "@/utilities/relationships"
 
 interface SearchResult {
   id: number
@@ -25,16 +34,9 @@ interface SearchResult {
 const RESULTS_PER_PAGE = 10
 const MAX_QUERY_LENGTH = 200
 
-function collectionHref(relationTo: string, slug: string): string {
-  if (relationTo === "articles") return `/articles/${slug}`
-  if (relationTo === "volumes") return `/volumes/${slug}`
-  if (relationTo === "topics") return `/topics/${slug}`
-  return `/${slug}`
-}
-
 const querySearch = cache(async (rawQuery: string, page: number) => {
   const { isEnabled: draft } = await draftMode()
-  const payload = await getPayload({ config: configPromise })
+  const payload = await getPayloadClient()
   const query = rawQuery.slice(0, MAX_QUERY_LENGTH).trim()
 
   if (!query) {
@@ -106,120 +108,148 @@ const querySearch = cache(async (rawQuery: string, page: number) => {
   return { ...emptyPage, docs: sorted }
 })
 
-export const metadata: Metadata = { title: "Search | The Pragmatic Papers" }
+const KIND_LABELS: Record<string, string> = { volumes: "Volume", topics: "Topic", pages: "Page" }
+
+/** Topic slugs by name: a search row stores its topics' names only. */
+const queryTopicSlugs = cache(async (): Promise<Map<string, string>> => {
+  const payload = await getPayloadClient()
+  const { docs } = await payload.find({
+    collection: "topics",
+    pagination: false,
+    depth: 0,
+    select: { name: true, slug: true },
+  })
+  return new Map(docs.flatMap((t) => (t.slug ? [[t.name, t.slug] as const] : [])))
+})
+
+/** Each result article's authors, for the byline's faces and names, by article id. */
+const queryResultAuthors = cache(
+  async (articleIds: number[]): Promise<Map<number, BylineAuthor[]>> => {
+    if (!articleIds.length) return new Map()
+    const payload = await getPayloadClient()
+    const { docs } = await payload.find({
+      collection: "articles",
+      where: { id: { in: articleIds } },
+      pagination: false,
+      depth: 2,
+      select: { authors: true },
+    })
+    return new Map(
+      docs.map((a) => [a.id, (a.authors ?? []).filter(isResolved<User>).map(toBylineAuthor)]),
+    )
+  },
+)
+
+// Results pages are endless variations of pages that are already indexed, and Google asks sites
+// not to let them into its index. Links on them are still followed.
+export const metadata: Metadata = {
+  title: "Search | The Pragmatic Papers",
+  robots: { index: false, follow: true },
+}
 
 interface Args {
-  searchParams: Promise<{ q?: string; p?: string }>
+  searchParams: Promise<{ q?: string | string[]; p?: string | string[] }>
 }
 
 export default async function SearchPage({ searchParams }: Args): Promise<React.ReactNode> {
-  const { q = "", p } = await searchParams
+  const params = await searchParams
+  const q = firstParam(params.q) ?? ""
+  const p = firstParam(params.p)
   let page = Number(p) || 1
   if (!Number.isInteger(page) || page < 1) page = 1
 
-  const { docs, totalDocs, totalPages, page: currentPage } = await querySearch(q, page)
+  const [{ docs, totalDocs, totalPages, page: currentPage }, topicSlugs] = await Promise.all([
+    querySearch(q, page),
+    queryTopicSlugs(),
+  ])
+  const articleIdOf = (r: SearchResult): number | null =>
+    r.doc?.relationTo === "articles" ? relationshipId(r.doc.value as number | { id: number }) : null
+  const authorsByArticle = await queryResultAuthors(
+    docs.map(articleIdOf).filter((id): id is number => id != null),
+  )
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4">
-      <h1>Search</h1>
-
-      <form action="/search" method="get" className="flex gap-2">
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="Search…"
-          className="border-input bg-background placeholder:text-muted-foreground flex h-10 w-full rounded-md border px-3 py-2 text-sm"
-        />
-        <button
-          type="submit"
-          className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm"
+    <>
+      <Breadcrumbs shell items={[{ name: "Search", path: "/search" }]} />
+      <PageShell as="div">
+        <PageHeader title="Search" />
+        <WithAside
+          aside={
+            <>
+              <SearchTipsPanel />
+              <TopicsPanel />
+              <MostReadPanel />
+            </>
+          }
         >
-          Search
-        </button>
-      </form>
-
-      {q && (
-        <div className="flex items-center justify-between">
-          <PageRange
-            collectionLabels={{ plural: "Results", singular: "Result" }}
-            currentPage={currentPage}
-            limit={RESULTS_PER_PAGE}
-            totalDocs={totalDocs}
-          />
-        </div>
-      )}
-
-      {docs.length > 0 ? (
-        <>
-          <ul className="space-y-4">
-            {docs.map((result: SearchResult) => {
-              const relationTo = result.doc?.relationTo ?? ""
-              const href = collectionHref(relationTo, result.slug ?? "")
-
-              const image = isMedia(result.image) ? result.image : null
-              return (
-                <li key={result.id} className="border-b pb-4 last:border-0">
-                  <div className="flex gap-4">
-                    {image && (
-                      <div className="bg-muted shrink-0 overflow-hidden rounded-sm border md:h-20 md:w-28">
-                        <a href={href} tabIndex={-1} aria-hidden>
-                          <Media
-                            media={image}
-                            variant="thumbnail"
-                            sizes="112px"
-                            className="aspect-3/2 h-full w-full object-cover"
-                          />
-                        </a>
-                      </div>
-                    )}
-                    <div className="flex flex-col gap-1">
-                      <a href={href} className="hover:underline">
-                        <h2 className="text-lg font-semibold">{result.title}</h2>
-                      </a>
-                      {result.excerpt && (
-                        <p className="text-muted-foreground line-clamp-2 text-sm">
-                          {result.excerpt}
-                        </p>
-                      )}
-                      <div className="text-muted-foreground mt-auto flex items-center gap-2 text-xs">
-                        <span className="capitalize">{relationTo}</span>
-                        {result.topics && (
-                          <>
-                            <span>{"•"}</span>
-                            <span>{`${arrayStringToPlainText(result.topics, ", ", "&")}`}</span>
-                          </>
-                        )}
-                        {result.authors && (
-                          <>
-                            <span>{"•"}</span>
-                            <span>{`by ${arrayStringToPlainText(result.authors, ", ", "&")}`}</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-
-          {totalPages > 1 && currentPage && (
-            <Pagination
-              page={currentPage}
-              totalPages={totalPages}
-              buildHref={(pageNum) => `/search?q=${encodeURIComponent(q)}&p=${pageNum}`}
+          <form action="/search" method="get" className="flex gap-2">
+            <Input
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Search…"
+              aria-label="Search the site"
             />
+            <Button type="submit">Search</Button>
+          </form>
+
+          {q && (
+            <div className="flex items-center justify-between">
+              <PageRange
+                collectionLabels={{ plural: "Results", singular: "Result" }}
+                currentPage={currentPage}
+                limit={RESULTS_PER_PAGE}
+                totalDocs={totalDocs}
+              />
+            </div>
           )}
-        </>
-      ) : q ? (
-        <PageRange
-          collectionLabels={{ plural: "Results", singular: "Result" }}
-          currentPage={currentPage}
-          limit={RESULTS_PER_PAGE}
-          totalDocs={0}
-        />
-      ) : null}
-    </main>
+
+          {docs.length > 0 ? (
+            <>
+              <TileList>
+                {docs.map((result: SearchResult) => {
+                  const relationTo = result.doc?.relationTo ?? ""
+                  const topicNames = result.topics ? result.topics.split(", ") : []
+                  return (
+                    <Tile
+                      key={result.id}
+                      as="h2"
+                      href={docPath(relationTo, result.slug ?? "")}
+                      title={result.title}
+                      summary={result.excerpt}
+                      image={result.image}
+                      byline={(() => {
+                        const id = articleIdOf(result)
+                        const authors = id != null ? authorsByArticle.get(id) : undefined
+                        return authors?.length ? <Byline size="sm" authors={authors} /> : null
+                      })()}
+                      // Articles are most results; only say what kind the others are.
+                      meta={relationTo === "articles" ? null : KIND_LABELS[relationTo]}
+                      badges={topicNames.flatMap((name) => {
+                        const slug = topicSlugs.get(name)
+                        return slug ? [{ label: name, href: `/topics/${slug}` }] : []
+                      })}
+                    />
+                  )
+                })}
+              </TileList>
+
+              <Pagination
+                page={currentPage}
+                totalPages={totalPages}
+                buildHref={(pageNum) => `/search?q=${encodeURIComponent(q)}&p=${pageNum}`}
+              />
+            </>
+          ) : q ? (
+            <PageRange
+              collectionLabels={{ plural: "Results", singular: "Result" }}
+              currentPage={currentPage}
+              limit={RESULTS_PER_PAGE}
+              totalDocs={0}
+            />
+          ) : null}
+        </WithAside>
+      </PageShell>
+    </>
   )
 }

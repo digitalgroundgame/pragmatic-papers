@@ -1,0 +1,3 @@
+// Not vitest.setup.ts: its jsdom setup costs a node-environment test ~0.5s of imports, and an
+// integration file only needs `.env`.
+import "dotenv/config"

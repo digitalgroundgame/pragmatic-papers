@@ -1,6 +1,4 @@
-import { anyone } from "@/access/anyone"
-import { editor } from "@/access/editor"
-import { writer } from "@/access/writer"
+import { anyone, editor, writerOrEditor } from "@/access/collections"
 import {
   MetaDescriptionField,
   MetaImageField,
@@ -10,16 +8,25 @@ import {
 } from "@payloadcms/plugin-seo/fields"
 import type { CollectionConfig } from "payload"
 import { slugField } from "payload"
+import { revalidateNavLinks, revalidateNavLinksDelete } from "@/hooks/revalidateNavLinks"
+import { asideField } from "@/blocks/Panel/aside"
+import {
+  rememberTopicArticles,
+  revalidateTopicChange,
+  revalidateTopicDelete,
+} from "./hooks/revalidateTopic"
+import { dropInheritedAside } from "./hooks/dropInheritedAside"
 
 export const Topics: CollectionConfig = {
   slug: "topics",
   access: {
-    create: writer,
+    create: writerOrEditor,
     delete: editor,
     read: anyone,
     update: editor,
   },
   admin: {
+    group: "Content",
     defaultColumns: ["name", "slug", "updatedAt"],
     useAsTitle: "name",
   },
@@ -46,6 +53,32 @@ export const Topics: CollectionConfig = {
           ],
         },
         {
+          label: "Aside",
+          fields: [
+            {
+              // Off: the topic shows the Topics page's template. On: its own panels below,
+              // even none. The buttons in `asideSource` set it.
+              name: "customAside",
+              type: "checkbox",
+              defaultValue: false,
+              admin: { hidden: true },
+            },
+            {
+              name: "asideSource",
+              type: "ui",
+              admin: {
+                components: {
+                  Field: "@/collections/Topics/components/AsideSource#AsideSource",
+                },
+              },
+            },
+            asideField({
+              description: "Panels beside this topic's articles. Leave empty for none.",
+              admin: { condition: (data) => Boolean(data?.customAside) },
+            }),
+          ],
+        },
+        {
           name: "meta",
           label: "SEO",
           fields: [
@@ -60,7 +93,9 @@ export const Topics: CollectionConfig = {
             MetaImageField({
               relationTo: "media",
             }),
-            MetaDescriptionField({}),
+            MetaDescriptionField({
+              hasGenerateFn: true,
+            }),
             PreviewField({
               hasGenerateFn: true,
               titlePath: "meta.title",
@@ -72,4 +107,11 @@ export const Topics: CollectionConfig = {
     },
     slugField({ useAsSlug: "name" }),
   ],
+  hooks: {
+    beforeChange: [dropInheritedAside],
+    // A nav link can point at a topic.
+    afterChange: [revalidateTopicChange, revalidateNavLinks],
+    beforeDelete: [rememberTopicArticles],
+    afterDelete: [revalidateTopicDelete, revalidateNavLinksDelete],
+  },
 }

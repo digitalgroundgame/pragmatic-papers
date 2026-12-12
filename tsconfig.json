@@ -19,7 +19,7 @@
     "allowJs": true,
     "jsx": "react-jsx",
     "noEmit": true,
-    "baseUrl": ".",
+    "allowImportingTsExtensions": true,
     "plugins": [
       {
         "name": "next"
@@ -27,7 +27,6 @@
     ],
     "paths": {
       "@payload-config": ["./src/payload.config.ts"],
-      "react": ["./node_modules/@types/react"],
       "@/*": ["./src/*"]
     }
   },

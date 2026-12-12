@@ -27,17 +27,9 @@ export const PaperIconPattern: React.FC<React.ComponentProps<"svg"> & { id: stri
             transform="scale(2)"
             fill={fill}
           />
-          <animateTransform
-            attributeName="patternTransform"
-            type="translate"
-            from="0 0"
-            to="64 -64"
-            dur="6s"
-            repeatCount="indefinite"
-            additive="sum"
-          />
         </pattern>
       </defs>
+      {/* Static on purpose: drifting it repainted (and re-blurred) the whole pattern every frame. */}
       <rect width="100%" height="100%" fill={`url(#${id})`} />
     </svg>
   )

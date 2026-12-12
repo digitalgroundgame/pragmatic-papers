@@ -1,32 +1,19 @@
-import { AdminBar } from "@/components/AdminBar"
-import { Breadcrumbs } from "@/components/Breadcrumbs"
+import { AdminBar, AdminBarHint } from "@/components/AdminBar"
+import { BetaFeaturesProvider } from "@/components/BetaBadge"
+import { getBetaFeatures } from "@/data/betaFeatures"
 import { Footer } from "@/Footer/Component"
 import { Header } from "@/Header/Component"
-import { getServerSideURL } from "@/utilities/getURL"
-import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
-import { cn } from "@/utilities/utils"
-import { GoogleAnalytics } from "@next/third-parties/google"
+import { sentryHtmlAttributes } from "@/sentryConfig"
+import { getSiteURL } from "@/utilities/getURL"
+import { DEFAULT_DESCRIPTION, mergeOpenGraph } from "@/utilities/mergeOpenGraph"
+import { GoogleAnalytics } from "@/components/GoogleAnalytics.lazy"
+import { ReadingBeacon } from "@/components/ReadingBeacon"
 import { ThemeProvider } from "@wrksz/themes/next"
 import type { Metadata } from "next"
-import { Geist } from "next/font/google"
-import localFont from "next/font/local"
 import React from "react"
+import { FEEDS } from "@/data/feeds"
+import { fontVariables } from "./fonts"
 import "./globals.css"
-
-const FKScreamer = localFont({
-  src: "../../../public/fonts/FKScreamer-Bold.woff2",
-  weight: "700",
-  display: "swap",
-  fallback: ["fantasy", "sans-serif"],
-  variable: "--font-display",
-})
-
-const geist = Geist({
-  weight: ["400", "600"],
-  subsets: ["latin"],
-  fallback: ["Helvetica", "Arial", "sans-serif"],
-  variable: "--font-sans",
-})
 
 export default async function RootLayout({
   children,
@@ -35,12 +22,14 @@ export default async function RootLayout({
 }): Promise<React.ReactElement> {
   return (
     <html
-      className={cn(FKScreamer.variable, geist.variable)}
+      className={fontVariables}
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
+      {...sentryHtmlAttributes()}
     >
       <head>
+        <AdminBarHint />
         <link href="/manifest.json" rel="manifest" />
         <link href="/favicon.ico" rel="icon" sizes="32x32" />
         <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
@@ -53,32 +42,36 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <AdminBar />
-          <Header />
-          <main role="main" className="my-6 flex-1">
-            <Breadcrumbs />
-            {children}
-          </main>
-          <Footer />
+          <BetaFeaturesProvider features={await getBetaFeatures()}>
+            <AdminBar />
+            <Header />
+            <main role="main" className="flex-1">
+              {children}
+            </main>
+            <Footer />
+          </BetaFeaturesProvider>
         </ThemeProvider>
+        <ReadingBeacon />
       </body>
-      <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID} />
+      {process.env.GOOGLE_ANALYTICS_ID ? (
+        <GoogleAnalytics gaId={process.env.GOOGLE_ANALYTICS_ID} />
+      ) : null}
     </html>
   )
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL(getServerSideURL()),
+  metadataBase: new URL(getSiteURL()),
+  description: DEFAULT_DESCRIPTION,
   openGraph: mergeOpenGraph(),
   twitter: {
     card: "summary_large_image",
   },
   alternates: {
     types: {
-      "application/rss+xml": [
-        { url: "/feed.articles", title: "Pragmatic Papers - Articles RSS Feed" },
-        { url: "/feed.volumes", title: "Pragmatic Papers - Volumes RSS Feed" },
-      ],
+      "application/rss+xml": FEEDS.flatMap((feed) =>
+        "headTitle" in feed ? [{ url: feed.path, title: feed.headTitle }] : [],
+      ),
     },
   },
 }

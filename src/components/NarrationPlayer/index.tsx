@@ -1,73 +1,62 @@
-"use client"
-
-import type { Article, Media } from "@/payload-types"
+import type { User, Media as MediaType } from "@/payload-types"
 import React from "react"
 
-import { AudioMedia, type AudioMediaProps } from "@/components/Media/AudioMedia"
+import { isAudioMedia, Media } from "@/components/Media"
+import { isResolved, type Relationship } from "@/utilities/relationships"
 
-// function formatVTTTime(seconds: number): string {
-//   const h = Math.floor(seconds / 3600)
-//   const m = Math.floor((seconds % 3600) / 60)
-//   const s = seconds % 60
-//   return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toFixed(3).padStart(6, "0")}`
-// }
+import { NARRATION_PLAY_EVENT } from "./events"
 
-// function buildWebVTT(transcript: string, duration: number): string {
-//   const segments = transcript
-//     .split(/\n\n+/)
-//     .map((s) => s.replace(/\n/g, " ").trim())
-//     .filter(Boolean)
+/**
+ * The narrator credit lives in the player's settings panel rather than on its own
+ * line, so the whole player fits on one row. It stays a link to the narrator's
+ * profile.
+ *
+ * A plain function rather than a component so an absent credit is `null` at the
+ * call site: an element that renders nothing is still truthy, which would leave
+ * the panel with a separator and nothing above it.
+ */
+function narratorCredit(narrator: Relationship<User>): React.ReactNode {
+  if (!isResolved(narrator)) return null
 
-//   if (segments.length === 0) return "WEBVTT\n"
+  const { name, slug } = narrator
+  if (!name || !slug) return null
 
-//   const segmentDuration = duration / segments.length
-//   const cues = segments.map((text, i) => {
-//     const start = formatVTTTime(i * segmentDuration)
-//     const end = formatVTTTime((i + 1) * segmentDuration)
-//     return `${start} --> ${end}\n${text}`
-//   })
-
-//   return `WEBVTT\n\n${cues.join("\n\n")}`
-// }
+  return (
+    <div>
+      <p className="text-muted-foreground mb-1 text-xs font-medium">Narrated by</p>
+      <a
+        href={`/contributors/${slug}`}
+        className="focus-visible:ring-ring/50 rounded-sm font-serif text-sm outline-none hover:underline focus-visible:ring-3"
+      >
+        {name}
+      </a>
+    </div>
+  )
+}
 
 interface NarrationPlayerProps {
-  narration: Media
-  populatedNarrator?: Article["populatedNarrator"]
+  narration: number | MediaType | null | undefined
+  /** The narrated article's slug, sent with the play event as `item_id`, as shares are. */
+  articleSlug?: string | null
+  className?: string
 }
 
 export function NarrationPlayer({
   narration,
-  populatedNarrator,
+  articleSlug,
+  className,
 }: NarrationPlayerProps): React.ReactNode {
-  // const [duration, setDuration] = useState(narration.duration ?? 0)
-  // const [captionSrc, setCaptionSrc] = useState("")
-
-  // useEffect(() => {
-  //   if (duration <= 0 || !narration.transcript) return
-  //   const vtt = buildWebVTT(narration.transcript, duration)
-  //   const blob = new Blob([vtt], { type: "text/vtt" })
-  //   const url = URL.createObjectURL(blob)
-  //   setCaptionSrc(url)
-  //   return () => URL.revokeObjectURL(url)
-  // }, [duration, narration.transcript])
-
-  if (!narration.url) return null
-
+  if (!isAudioMedia(narration)) return null
   return (
-    <div className="flex flex-col gap-1.5">
-      {populatedNarrator && (
-        <p className="text-muted-foreground font-serif text-sm">
-          Narrated by{" "}
-          <a href={`/authors/${populatedNarrator.slug}`} className="hover:underline">
-            {populatedNarrator.name}
-          </a>
-        </p>
-      )}
-      <AudioMedia
-        media={narration as AudioMediaProps["media"]}
-        // captionSrc={captionSrc || undefined}
-        // onDurationChange={setDuration}
-      />
-    </div>
+    <Media
+      media={narration}
+      variant="collapsible"
+      extraSettings={narratorCredit(narration.narrator)}
+      playEvent={{
+        name: NARRATION_PLAY_EVENT,
+        params: { content_type: "article", ...(articleSlug && { item_id: articleSlug }) },
+      }}
+      className={className}
+    />
   )
 }

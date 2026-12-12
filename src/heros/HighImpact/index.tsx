@@ -2,7 +2,7 @@ import React from "react"
 
 import type { Page } from "@/payload-types"
 
-import { CMSLink } from "@/components/Link"
+import { CMSButton } from "@/components/Button"
 import { Media } from "@/components/Media"
 import RichText from "@/components/RichText"
 
@@ -14,13 +14,13 @@ export const HighImpactHero: React.FC<Page["hero"]> = ({ links, media, richText 
     >
       <div className="relative z-10 container mb-8 flex items-center justify-center">
         <div className="max-w-146 md:text-center">
-          {richText && <RichText className="mb-6" data={richText} enableGutter={false} />}
+          <RichText className="mb-6" data={richText} enableGutter={false} />
           {Array.isArray(links) && links.length > 0 && (
             <ul className="flex gap-4 md:justify-center">
               {links.map(({ link }, i) => {
                 return (
                   <li key={i}>
-                    <CMSLink {...link} />
+                    <CMSButton link={link} variant={link?.variant ?? "default"} />
                   </li>
                 )
               })}
@@ -33,7 +33,7 @@ export const HighImpactHero: React.FC<Page["hero"]> = ({ links, media, richText 
           <Media
             fill
             className="-z-10 object-cover"
-            priority
+            preload
             sizes="100vw"
             media={media}
             variant="xlarge"

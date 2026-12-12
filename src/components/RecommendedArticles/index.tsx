@@ -1,15 +1,18 @@
 "use client"
 
 import type { RecommendedArticleCandidate } from "@/app/(frontend)/recommended-articles.json/route"
+import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { Media } from "@/components/Media"
+import { TimeAgo } from "@/components/TimeAgo"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useInView } from "@/hooks/useInView"
 import { sendGAEvent } from "@next/third-parties/google"
 import React, { useEffect, useState } from "react"
-import { Media } from "@/components/Media"
-import { Skeleton } from "@/components/ui/skeleton"
-import { TimeAgo } from "@/components/TimeAgo"
-import { useInView } from "@/utilities/useInView"
 
 interface RecommendedArticlesProps {
   currentArticleSlug: string
+  /** Replaces the section's own frame (a centered container), for a frame around it. */
+  className?: string
 }
 
 const DISPLAY_COUNT = 4
@@ -32,6 +35,7 @@ function weightedSampleWithoutReplacement<T extends { engagementScore: number }>
 
 export function RecommendedArticles({
   currentArticleSlug,
+  className = "container mt-12 max-w-3xl border-t pt-8",
 }: RecommendedArticlesProps): React.ReactNode {
   // Defer fetch until the section approaches the viewport so we don't compete
   // with LCP resources during initial page load.
@@ -69,11 +73,7 @@ export function RecommendedArticles({
   if (sampled && sampled.length === 0) return null
 
   return (
-    <section
-      ref={sectionRef}
-      className="container mt-12 max-w-3xl border-t pt-8"
-      aria-label="Recommended articles"
-    >
+    <section ref={sectionRef} className={className} aria-label="Recommended articles">
       <h2 className="mb-4">Recommended</h2>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         {sampled === null
@@ -89,10 +89,10 @@ export function RecommendedArticles({
               </div>
             ))
           : sampled.map((article, index) => (
-              <a
+              <HoverPrefetchLink
                 key={article.slug}
                 href={`/articles/${article.slug}`}
-                className="group flex flex-row gap-x-4 gap-y-2 md:flex-col"
+                className="group/card flex flex-row gap-x-4 gap-y-2 md:flex-col"
                 onClick={() => {
                   sendGAEvent("event", "recommended_article_click", {
                     source_slug: currentArticleSlug,
@@ -107,22 +107,22 @@ export function RecommendedArticles({
                       media={article.metaImage}
                       variant="medium"
                       sizes="(min-width: 640px) 320px, 100vw"
-                      className="h-full w-full object-cover object-center group-hover:opacity-80"
+                      className="card-hover:brightness-[1.02] card-hover:contrast-[1.16] card-hover:saturate-[1.16] h-full w-full object-cover object-center transition-[filter] duration-300 ease-out"
                     />
                   </div>
                 )}
                 <div className="flex flex-col gap-2">
-                  <h3 className="text-primary group-hover:text-primary/80 md:text-2xl">
+                  <h3 className="text-foreground card-hover:text-foreground/80 md:text-2xl">
                     {article.title}
                   </h3>
                   {article.metaDescription && (
-                    <p className="text-primary line-clamp-2 hidden font-serif text-sm md:block">
+                    <p className="text-foreground line-clamp-2 hidden font-serif text-sm md:block">
                       {article.metaDescription}
                     </p>
                   )}
                   <TimeAgo publishedAt={article.publishedAt} />
                 </div>
-              </a>
+              </HoverPrefetchLink>
             ))}
       </div>
     </section>

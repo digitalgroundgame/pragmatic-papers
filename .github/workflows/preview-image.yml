@@ -1,0 +1,69 @@
+# Previews built in GitHub Actions: Coolify's preview app runs an image instead of
+# building it on the build server staging and production share.
+#
+# The image is built and deployed by playwright.yml: its "Build image" job
+# builds dockerfiles/PragmaticPapers.ci.Dockerfile once, "E2E tests" tests it, and
+# "Deploy preview" pushes the same image to Coolify as the PR's preview, which
+# scripts/preview-deployment.ts mirrors onto the PR as a GitHub Deployment. This
+# workflow only removes the preview from Coolify when the PR closes.
+#
+# SETUP (Settings → Secrets and variables → Actions)
+# --------------------------------------------------
+#   - variable COOLIFY_PREVIEW_IMAGE_APP_UUID  the preview app (a Docker Image
+#                                              application). Cleared, playwright.yml's
+#                                              "Deploy preview" follows the previews
+#                                              staging builds instead, and this only
+#                                              retires their Deployments.
+#   - secret   COOLIFY_API_TOKEN               needs `deploy` and `write` as well as `read`
+#   - variable COOLIFY_DASHBOARD_URL, PREVIEW_URL_TEMPLATE   see dockerfiles/README.md
+#   - variable COOLIFY_PREVIEW_APP_UUID        the staging app, for the fallback
+# The Coolify side is in dockerfiles/README.md ("Previews built in GitHub Actions").
+name: Preview image
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+  deployments: write
+  # Removes the preview's link from the PR's description.
+  pull-requests: write
+
+jobs:
+  close:
+    name: Remove preview
+    if: (vars.COOLIFY_PREVIEW_IMAGE_APP_UUID != '' || vars.COOLIFY_PREVIEW_APP_UUID != '') && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts/preview-deployment.ts
+            scripts/pr-description.ts
+          sparse-checkout-cone-mode: false
+
+      # The preview's database is dropped by the next preview that starts
+      # (drop-closed-preview-databases.ts), which can reach the database server. The
+      # step fails if the preview still answers a few minutes after Coolify's delete.
+      # In the fallback Coolify tears the preview down itself, so this only marks
+      # its Deployments inactive. github-script brings an authenticated Octokit and
+      # runs on Node 24, which imports the script's TypeScript as it is, so the job
+      # installs nothing.
+      - name: Remove the preview from Coolify
+        uses: actions/github-script@v9
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          COOLIFY_DASHBOARD_URL: ${{ vars.COOLIFY_DASHBOARD_URL }}
+          COOLIFY_PREVIEW_APP_UUID: ${{ vars.COOLIFY_PREVIEW_IMAGE_APP_UUID || vars.COOLIFY_PREVIEW_APP_UUID }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          PREVIEW_URL_TEMPLATE: ${{ vars.PREVIEW_URL_TEMPLATE }}
+          DELETE: ${{ vars.COOLIFY_PREVIEW_IMAGE_APP_UUID != '' && '--delete-preview' || '' }}
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/preview-deployment.ts`)
+            const args = process.env.DELETE ? ["close", process.env.DELETE] : ["close"]
+            process.exitCode = await run({ github, args })

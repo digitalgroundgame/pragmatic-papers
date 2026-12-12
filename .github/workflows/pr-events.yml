@@ -1,0 +1,156 @@
+name: PR events
+
+# Everything a PR's labels and description start, in one job. GitHub has no
+# way to start a workflow on one label only, so a workflow per label shows a
+# skipped check for every other label added; this shows one "PR events"
+# check that passes. Work that takes longer runs in its own workflow, which
+# this starts with workflow_dispatch:
+#
+#   - The "in review" label on a draft gets a comment saying the Claude
+#     review waits until it's ready (claude-review.yml runs it then).
+#   - The "e2e" label runs the E2E suite on the PR, and "in review" runs
+#     Lighthouse, by starting playwright.yml on the PR's branch. Its runs on
+#     later pushes read the labels themselves.
+#   - Opening the PR, editing its description, or adding or removing the
+#     "showcase" label syncs the label and the Showcase line
+#     (scripts/showcase-pr.ts), and when that says to push, runs showcase.yml
+#     from the default branch for the PR (see that file).
+#   - Opening, reopening or editing a PR that closes an issue (`Fixes #n`)
+#     assigns the PR's author to that issue if nobody owns it yet. Catches
+#     work that started without the assignee step in
+#     .claude/skills/github-issues/SKILL.md. Closing keywords only link
+#     issues on PRs into the default branch, so stacked PRs aren't covered.
+#
+# pull_request_target, so the workflow file comes from the base branch and
+# fork PRs get a token that can write issues. A fork PR only gets the issue
+# assignment, which runs no PR code; everything else is for this
+# repository's PRs, which a pull_request run would trust the same way.
+on:
+  pull_request_target:
+    types: [opened, reopened, edited, labeled, unlabeled, ready_for_review]
+
+# Only the showcase sync is serialized, since it edits the description. GitHub
+# keeps one pending run per group and cancels it for the next, so every other
+# event gets a group of its own: a label added while a sync runs can't drop
+# another label's run.
+concurrency:
+  group: >-
+    pr-events-${{ github.event.pull_request.number }}-${{
+      (github.event.action == 'opened' ||
+       github.event.action == 'edited' && github.event.changes.body ||
+       github.event.label.name == 'showcase') && 'showcase' || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  route:
+    name: PR events
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # workflow_dispatch.
+      actions: write
+      contents: read
+      # The showcase label.
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+
+    steps:
+      # GitHub silently ignores an assignee it won't accept (no repo access,
+      # never commented on the issue), so the response is checked.
+      - name: Assign the author to unassigned linked issues
+        if: >-
+          github.event.pull_request.user.type != 'Bot' &&
+          contains(fromJSON('["opened", "reopened", "edited", "ready_for_review"]'), github.event.action)
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2016 # $owner/$name/$pr are GraphQL variables
+          issues=$(gh api graphql \
+            -f query='query($owner:String!,$name:String!,$pr:Int!){
+              repository(owner:$owner,name:$name){ pullRequest(number:$pr){
+                closingIssuesReferences(first:20){ nodes {
+                  number repository { nameWithOwner } assignees(first:1){ totalCount } } } } } }' \
+            -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -F pr="$PR_NUMBER" \
+            --jq ".data.repository.pullRequest.closingIssuesReferences.nodes[]
+              | select(.repository.nameWithOwner == \"$GITHUB_REPOSITORY\" and .assignees.totalCount == 0)
+              | .number")
+          for n in $issues; do
+            assigned=$(gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$n/assignees" -f "assignees[]=$AUTHOR" \
+              --jq "[.assignees[].login] | index(\"$AUTHOR\") != null")
+            if [ "$assigned" = true ]; then
+              echo "Assigned @$AUTHOR to #$n" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Could not assign @$AUTHOR to #$n (GitHub ignored the assignee)" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+      # claude-review.yml skips drafts and runs when one is marked ready, so
+      # the label would otherwise seem to do nothing. One comment per label
+      # add: `labeled` fires once each time it's added.
+      - name: Say the Claude review waits for a draft
+        if: >-
+          env.SAME_REPO == 'true' &&
+          github.event.pull_request.base.ref == 'dev' &&
+          github.event.pull_request.draft &&
+          github.event.action == 'labeled' && github.event.label.name == 'in review'
+        run: |
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --body "The Claude review starts when this PR is marked ready for review."
+
+      - name: Run E2E or Lighthouse on the PR
+        if: >-
+          env.SAME_REPO == 'true' &&
+          github.event.action == 'labeled' &&
+          contains(fromJSON('["e2e", "in review"]'), github.event.label.name)
+        run: gh workflow run playwright.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF" -f pr="$PR_NUMBER"
+
+      - name: Check whether the showcase needs a sync
+        id: showcase
+        if: >-
+          env.SAME_REPO == 'true' && (
+            github.event.action == 'opened' ||
+            github.event.action == 'edited' && github.event.changes.body ||
+            github.event.label.name == 'showcase'
+          )
+        run: echo "sync=true" >> "$GITHUB_OUTPUT"
+
+      # The script from the base branch, the same commit as this workflow file:
+      # pull_request_target runs the base's copy of the workflow, so a script from
+      # the PR's head could expect a different workflow (a release PR into main
+      # carries dev's scripts). A change to the script takes effect once merged.
+      - uses: actions/checkout@v7
+        if: steps.showcase.outputs.sync
+        with:
+          sparse-checkout: |
+            scripts/showcase-pr.ts
+            scripts/pr-description.ts
+          sparse-checkout-cone-mode: false
+
+      # github-script brings an authenticated Octokit and runs on Node 24, which imports
+      # the script's TypeScript as it is, so the job installs nothing.
+      - name: Sync the showcase label and the Showcase line
+        id: sync
+        if: steps.showcase.outputs.sync
+        uses: actions/github-script@v9
+        env:
+          ACTION: ${{ github.event.action }}
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'showcase') }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/showcase-pr.ts`)
+            process.exitCode = await run({ github, args: ["sync"] })
+
+      # From the default branch, as showcase.yml's workflow_run trigger runs:
+      # it checks out the PR's code itself, only for this repository's PRs.
+      - name: Push showcase articles
+        if: steps.sync.outputs.push == 'true'
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: gh workflow run showcase.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" -f target="$PR_NUMBER"

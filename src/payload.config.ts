@@ -1,6 +1,11 @@
+import { isAdmin } from "@/access/roles"
 import { Articles } from "@/collections/Articles"
 import { Categories } from "@/collections/Categories"
+import { Interactives } from "@/collections/Interactives"
+import { InteractiveSnapshots } from "@/collections/InteractiveSnapshots"
+import { MapAssets } from "@/collections/MapAssets"
 import { Media } from "@/collections/Media"
+import { Merch } from "@/collections/Merch"
 import { Pages } from "@/collections/Pages"
 import { Topics } from "@/collections/Topics"
 import { Users } from "@/collections/Users"
@@ -9,15 +14,30 @@ import { Webhooks } from "@/collections/Webhooks"
 import { defaultLexical } from "@/fields/defaultLexical"
 import { Footer } from "@/Footer/config"
 import { ArticleRecommendations } from "@/globals/ArticleRecommendations/config"
+import { Integrations } from "@/globals/Integrations/config"
+import { Panel } from "@/blocks/Panel/config"
+import { Newsletter } from "@/globals/Newsletter/config"
+import { Plugins } from "@/globals/Plugins/config"
+import { pluginSwitches } from "@/globals/Plugins/pluginSwitches"
+import { SiteSettings } from "@/globals/SiteSettings/config"
 import { Header } from "@/Header/config"
+import { canRunJobs } from "@/jobs/access"
+import { syncInteractiveDataTask } from "@/jobs/syncInteractiveData"
+import { syncShopifyProductsTask } from "@/jobs/syncShopifyProducts"
 import { updateRecommendationsTask } from "@/jobs/updateRecommendations"
 import { plugins } from "@/plugins"
 import { searchVectorAfterSchemaInit } from "@/plugins/searchVector"
-import { getServerSideURL } from "@/utilities/getURL"
-import { postgresAdapter } from "@payloadcms/db-postgres"
+import { ssoAfterSchemaInit } from "@/plugins/sso"
+import { articleViewsAfterSchemaInit } from "@/collections/Articles/stats/views/schema"
+import { sentryPayloadPlugin, skipPluginErrorsInPino } from "@/sentryPayload"
+import { getSiteURL } from "@/utilities/getURL"
+import { describePlugin } from "@/utilities/registerPlugin"
+import { migrations } from "@/migrations"
+import { type PostgresAdapter, postgresAdapter } from "@payloadcms/db-postgres"
 import path from "path"
-import { buildConfig, type PayloadRequest, type SharpDependency } from "payload"
-import sharp from "sharp"
+import pretty from "pino-pretty"
+import { buildConfig, type SharpDependency } from "payload"
+import sharp from "@/cloudflare/sharp"
 import { fileURLToPath } from "url"
 
 const filename = fileURLToPath(import.meta.url)
@@ -27,10 +47,18 @@ export default buildConfig({
   logger: {
     options: {
       level: process.env.PAYLOAD_LOG_LEVEL || "info",
-      transport: process.env.NODE_ENV !== "production" ? { target: "pino-pretty" } : undefined,
+      hooks: { logMethod: skipPluginErrorsInPino },
     },
+    destination: pretty({
+      colorize: process.stdout.isTTY,
+      translateTime: "SYS:HH:MM:ss",
+      ignore: "pid,hostname",
+      sync: true,
+    }),
   },
   admin: {
+    // The header's account picture: profile image, linked account's picture, Gravatar, initials.
+    avatar: { Component: "@/collections/Users/components/AdminAvatar#AdminAvatar" },
     components: {
       // The `BeforeLogin` component renders a message that you see while logging into your admin panel.
       // Feel free to delete this at any time. Simply remove the line below and the import `BeforeLogin` statement on line 15.
@@ -40,7 +68,10 @@ export default buildConfig({
         Icon: "@/components/Logo/icons/PaperIcon#PaperIconAdmin",
         Logo: "@/components/Logo/icons/LogomarkIcon#LogomarkIcon",
       },
-      providers: ["@/providers/MathJaxProvider#MathJaxProviderRoot"],
+      providers: [
+        "@/providers/MathJaxProvider#MathJaxProviderRoot",
+        "@/components/AdminBar/AdminBarHintProvider#AdminBarHintProvider",
+      ],
     },
     meta: {
       title: "Dashboard",
@@ -86,13 +117,102 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URI,
+      // Notice a connection the server dropped while idle instead of finding out on the
+      // next query. (No connectionTimeoutMillis: pg-pool also applies it to queries waiting
+      // for a free client, which would turn a busy pool into failed requests.)
+      keepAlive: true,
+      // A Cloudflare Worker can't reuse a socket opened during another request, so in one,
+      // give each query a fresh connection (Hyperdrive pools them for us).
+      ...(globalThis.navigator?.userAgent === "Cloudflare-Workers" && { maxUses: 1 }),
+      // `next build` prerenders pages in several workers, each with its own pool, while
+      // the live container keeps its connections. Production's database sits behind
+      // Supabase's session-mode pooler, which refuses clients past its pool size, so cap
+      // each build worker at a few connections rather than node-postgres's default 10.
+      ...(process.env.NEXT_PHASE === "phase-production-build" && { max: 3 }),
     },
-    afterSchemaInit: [searchVectorAfterSchemaInit],
+    // prevent schema push in prod/test for static schema determinism and noise reduction
+    push: process.env.NODE_ENV === "development",
+    // Images built in GitHub Actions (dockerfiles/PragmaticPapers.ci.Dockerfile) never
+    // touch the real database while building, so they migrate when Payload starts (Payload
+    // only does under NODE_ENV=production). Coolify's builds run `payload migrate` instead.
+    prodMigrations: process.env.BUILT_WITHOUT_DATABASE === "true" ? migrations : undefined,
+    afterSchemaInit: [
+      searchVectorAfterSchemaInit,
+      ssoAfterSchemaInit(),
+      articleViewsAfterSchemaInit,
+    ],
   }),
-  collections: [Pages, Articles, Volumes, Media, Categories, Users, Webhooks, Topics],
-  cors: [getServerSideURL()].filter(Boolean),
-  globals: [Header, Footer, ArticleRecommendations],
-  plugins: [...plugins],
+  /**
+   * The admin saves a document as multipart, and busboy — which parses it — truncates any
+   * field over 1 MiB rather than refusing it, so Payload was handed half a JSON document and
+   * `JSON.parse` failed on the cut ("Unterminated string at position 1048515"). An interactive
+   * snapshot carries the researcher's whole feed in one field, which is past that on its own.
+   * Raised to 32 MB: the ceiling is only there to stop a runaway request, and ours are known.
+   */
+  bodyParser: { limits: { fieldSize: 32 * 1024 * 1024 } },
+  onInit: async (payload) => {
+    // When the database server closes a connection sitting idle in the pool (a restart,
+    // an admin_shutdown), node-postgres drops the client and emits "error" on the pool.
+    // Payload only listens on the one client it holds, so with no listener here the event
+    // is thrown as an uncaught exception. The pool opens a new connection on the next
+    // query, so a warning is all it needs. Commands that skip connecting
+    // (`disableDBConnect`) have no pool yet.
+    const { pool } = payload.db as unknown as Partial<PostgresAdapter>
+    pool?.on("error", (err) => {
+      payload.logger.warn({ err }, "Postgres closed an idle connection")
+    })
+  },
+  collections: [
+    // The admin sidebar lists groups in the order their first entry appears here.
+    Articles,
+    Volumes,
+    Topics,
+    Media,
+    Pages,
+    Interactives,
+    InteractiveSnapshots,
+    MapAssets,
+    Merch,
+    Users,
+    Webhooks,
+    Categories,
+  ],
+  cors: [getSiteURL()].filter(Boolean),
+  // Payload takes its login cookie from any origin while this list is empty. SameSite=Lax
+  // keeps other sites from sending the cookie, but staging and every PR preview are
+  // subdomains of the same site, so a page on one could post to another as whoever is
+  // signed in there. With the list set, a request that names another origin is anonymous.
+  // The admin has to be used on SERVER_URL's hostname.
+  csrf: [getSiteURL()].filter(Boolean),
+  globals: [
+    Header,
+    Footer,
+    SiteSettings,
+    Integrations,
+    Newsletter,
+    Plugins,
+    ArticleRecommendations,
+  ],
+  // Blocks used in more than one place, defined once and referenced by slug
+  // (`blockReferences`): the panels of every aside.
+  blocks: [Panel],
+  // Nothing here reads Payload's GraphQL API (the site and admin use the Local and REST
+  // APIs), and its errors reach `afterError` with their status nested on `originalError`,
+  // which the Sentry plugin reads as a 500: anyone could fill Sentry from /api/graphql.
+  graphQL: { disable: true },
+  plugins: [
+    ...plugins,
+    describePlugin(sentryPayloadPlugin, {
+      slug: "plugin-sentry",
+      manifest: {
+        name: "Sentry",
+        source: "@payloadcms/plugin-sentry",
+        description:
+          "Reports the errors Payload answers with a 5xx to Sentry, with the signed-in user.",
+      },
+    }),
+    pluginSwitches(),
+  ],
   secret: process.env.PAYLOAD_SECRET,
   sharp: sharp as unknown as SharpDependency,
   typescript: {
@@ -113,7 +233,7 @@ export default buildConfig({
       path: "/article-recommendations/run",
       method: "post",
       handler: async (req) => {
-        if (!req.user) {
+        if (!isAdmin(req.user)) {
           return Response.json({ error: "Unauthorized" }, { status: 401 })
         }
         const job = await req.payload.jobs.queue({
@@ -127,18 +247,9 @@ export default buildConfig({
   ],
   jobs: {
     access: {
-      run: ({ req }: { req: PayloadRequest }): boolean => {
-        // Allow logged in users to execute this endpoint (default)
-        if (req.user) return true
-
-        // If there is no logged in user, then check
-        // for the Vercel Cron secret to be present as an
-        // Authorization header:
-        const authHeader = req.headers.get("authorization")
-        return authHeader === `Bearer ${process.env.CRON_SECRET}`
-      },
+      run: canRunJobs,
     },
     autoRun: [{ cron: "*/5 * * * *", queue: "default" }],
-    tasks: [updateRecommendationsTask],
+    tasks: [updateRecommendationsTask, syncShopifyProductsTask, syncInteractiveDataTask],
   },
 })

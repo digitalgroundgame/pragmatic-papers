@@ -4,7 +4,8 @@ import React from "react"
 
 import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
 import { Separator } from "@/components/ui/separator"
-import { formatDateTime } from "@/utilities/formatDateTime"
+import { formatLongDate } from "@/utilities/formatDate"
+import { docPath } from "@/utilities/routes"
 import { toRoman } from "@/utilities/toRoman"
 
 // import { Media } from '@/components/Media'
@@ -21,22 +22,22 @@ export const Entry: React.FC<{
   relationTo?: "volumes"
   title?: string
 }> = (props) => {
-  const { className, doc, relationTo, title: titleFromProps } = props
+  const { className, doc, relationTo = "volumes", title: titleFromProps } = props
 
   const { slug, description, title, volumeNumber, publishedAt } = doc || {}
 
   const titleToUse = titleFromProps || title
   const sanitizedDescription = description?.replace(/\s/g, " ") // replace non-breaking space with white space
-  const href = `/${relationTo}/${slug}`
+  const href = docPath(relationTo, slug ?? "")
 
   return (
-    <div className={cn("group space-y-3 overflow-hidden", className)}>
+    <div className={cn("group/card space-y-3 overflow-hidden", className)}>
       {titleToUse && (
-        <h3 className="text-primary hover:text-primary/80">
+        <h3 className="text-foreground card-hover:text-foreground/80">
           <HoverPrefetchLink href={href}>{titleToUse}</HoverPrefetchLink>
         </h3>
       )}
-      <div className="text-brand dark:text-brand-high-contrast flex gap-2 text-left font-serif">
+      <div className="text-brand-text flex gap-2 text-left font-serif">
         {volumeNumber && <span className="font-semibold">Volume {toRoman(volumeNumber)}</span>}
         <span>•</span>
         {publishedAt && (
@@ -44,12 +45,12 @@ export const Entry: React.FC<{
             href={href}
             className="font-semibold underline-offset-2 hover:underline"
           >
-            <time dateTime={publishedAt}>{formatDateTime(publishedAt)}</time>
+            <time dateTime={publishedAt}>{formatLongDate(publishedAt)}</time>
           </HoverPrefetchLink>
         )}
       </div>
       {description && (
-        <div className="text-primary max-w-3xl font-serif">
+        <div className="text-foreground max-w-3xl font-serif">
           {description && <p>{sanitizedDescription}</p>}
         </div>
       )}

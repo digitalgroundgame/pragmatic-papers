@@ -1,4 +1,5 @@
-import { slugField, type CollectionConfig } from "payload"
+import type { CollectionConfig } from "payload"
+import { slugField } from "payload"
 
 import {
   AlignFeature,
@@ -14,14 +15,16 @@ import {
   UnorderedListFeature,
 } from "@payloadcms/richtext-lexical"
 
-import { editor } from "@/access/editor"
+import { editor } from "@/access/collections"
 import { Banner } from "@/blocks/Banner/config"
 import { Code } from "@/blocks/Code/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { SquiggleRule } from "@/blocks/SquiggleRule/config"
 
-import { authenticatedOrPublished } from "@/access/authenticatedOrPublished"
+import { isPublishedOrStaff } from "@/access/policies"
+
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
+import { rememberReadersCopy } from "@/utilities/readersCopy"
 import {
   MetaDescriptionField,
   MetaImageField,
@@ -29,9 +32,11 @@ import {
   OverviewField,
   PreviewField,
 } from "@payloadcms/plugin-seo/fields"
+import { scheduleNewsletterEndpoint } from "./endpoints/scheduleNewsletter"
 import { checkArticles } from "./hooks/checkArticles"
 import { getNextVolumeNumber } from "./hooks/getNextVolumeNumber"
 import { pushToWebhooks } from "./hooks/pushToWebhooks"
+import { revalidateNavLinks, revalidateNavLinksDelete } from "@/hooks/revalidateNavLinks"
 import { revalidateArticle, revalidateDelete } from "./hooks/revalidateVolumes"
 import { setDefaultSeoTitle } from "./hooks/seoTitle"
 
@@ -40,10 +45,11 @@ export const Volumes: CollectionConfig = {
   access: {
     create: editor,
     delete: editor,
-    read: authenticatedOrPublished,
+    read: isPublishedOrStaff,
     update: editor,
   },
   admin: {
+    group: "Content",
     useAsTitle: "title",
     defaultColumns: ["title", "volumeNumber", "publishedAt", "description"],
     livePreview: {
@@ -140,7 +146,9 @@ export const Volumes: CollectionConfig = {
               relationTo: "media",
             }),
 
-            MetaDescriptionField({}),
+            MetaDescriptionField({
+              hasGenerateFn: true,
+            }),
             PreviewField({
               // if the `generateUrl` function is configured
               hasGenerateFn: true,
@@ -174,15 +182,27 @@ export const Volumes: CollectionConfig = {
         ],
       },
     },
+    {
+      name: "scheduleNewsletter",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        components: {
+          Field:
+            "@/collections/Volumes/components/ScheduleNewsletterButton#ScheduleNewsletterButton",
+        },
+      },
+    },
     slugField({
       useAsSlug: "volumeNumber",
       slugify: ({ valueToSlugify }) => String(valueToSlugify || ""),
     }),
   ],
+  endpoints: [scheduleNewsletterEndpoint],
   hooks: {
-    afterChange: [revalidateArticle, pushToWebhooks],
-    afterDelete: [revalidateDelete],
-    beforeChange: [setDefaultSeoTitle],
+    afterChange: [revalidateArticle, revalidateNavLinks, pushToWebhooks],
+    afterDelete: [revalidateDelete, revalidateNavLinksDelete],
+    beforeChange: [rememberReadersCopy, setDefaultSeoTitle],
   },
   versions: {
     drafts: {

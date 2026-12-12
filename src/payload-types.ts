@@ -39,35 +39,6 @@ export type MenuField =
     }[]
   | null;
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "PopulatedAuthors".
- */
-export type PopulatedAuthors =
-  | {
-      id: number;
-      name?: string | null;
-      slug: string;
-      affiliation?: string | null;
-      biography?: {
-        root: {
-          type: string;
-          children: {
-            type: any;
-            version: number;
-            [k: string]: unknown;
-          }[];
-          direction: ('ltr' | 'rtl') | null;
-          format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-          indent: number;
-          version: number;
-        };
-        [k: string]: unknown;
-      } | null;
-      profileImage?: (number | null) | Media;
-      socials?: MenuField;
-    }[]
-  | null;
-/**
  * Choose a layout preset that determines how article slots are arranged.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -84,6 +55,7 @@ export type CollectionGridLayout =
       | 'fibonacci-6'
       | 'vespucci-7'
       | 'fibonacci-7'
+      | 'gauss-10'
     )
   | null;
 /**
@@ -193,40 +165,66 @@ export interface Config {
   auth: {
     users: UserAuthOperations;
   };
-  blocks: {};
+  blocks: {
+    panel: PanelBlock;
+  };
   collections: {
-    pages: Page;
     articles: Article;
     volumes: Volume;
+    topics: Topic;
     media: Media;
-    categories: Category;
+    pages: Page;
+    interactives: Interactive;
+    'interactive-snapshots': InteractiveSnapshot;
+    'map-assets': MapAsset;
+    merch: Merch;
     users: User;
     webhooks: Webhook;
-    topics: Topic;
+    categories: Category;
     search: Search;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
+    docs: Doc;
+    comments: Comment;
+    'comment-violations': CommentViolation;
+    achievements: Achievement;
+    awards: Award;
+    'articles-read': ArticlesRead;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    users: {
+      awards: 'awards';
+    };
+  };
   collectionsSelect: {
-    pages: PagesSelect<false> | PagesSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
     volumes: VolumesSelect<false> | VolumesSelect<true>;
+    topics: TopicsSelect<false> | TopicsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
-    categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
+    interactives: InteractivesSelect<false> | InteractivesSelect<true>;
+    'interactive-snapshots': InteractiveSnapshotsSelect<false> | InteractiveSnapshotsSelect<true>;
+    'map-assets': MapAssetsSelect<false> | MapAssetsSelect<true>;
+    merch: MerchSelect<false> | MerchSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     webhooks: WebhooksSelect<false> | WebhooksSelect<true>;
-    topics: TopicsSelect<false> | TopicsSelect<true>;
+    categories: CategoriesSelect<false> | CategoriesSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
+    docs: DocsSelect<false> | DocsSelect<true>;
+    comments: CommentsSelect<false> | CommentsSelect<true>;
+    'comment-violations': CommentViolationsSelect<false> | CommentViolationsSelect<true>;
+    achievements: AchievementsSelect<false> | AchievementsSelect<true>;
+    awards: AwardsSelect<false> | AwardsSelect<true>;
+    'articles-read': ArticlesReadSelect<false> | ArticlesReadSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -240,13 +238,23 @@ export interface Config {
   globals: {
     header: Header;
     footer: Footer;
+    'site-settings': SiteSetting;
+    integrations: IntegrationSettings;
+    newsletter: Newsletter;
+    plugins: Plugin;
     'article-recommendations': ArticleRecommendation;
+    'comment-settings': CommentSetting;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    integrations: IntegrationsSelect<false> | IntegrationsSelect<true>;
+    newsletter: NewsletterSelect<false> | NewsletterSelect<true>;
+    plugins: PluginsSelect<false> | PluginsSelect<true>;
     'article-recommendations': ArticleRecommendationsSelect<false> | ArticleRecommendationsSelect<true>;
+    'comment-settings': CommentSettingsSelect<false> | CommentSettingsSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
@@ -257,6 +265,8 @@ export interface Config {
   jobs: {
     tasks: {
       updateRecommendations: TaskUpdateRecommendations;
+      syncShopifyProducts: TaskSyncShopifyProducts;
+      syncInteractiveData: TaskSyncInteractiveData;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -286,131 +296,20 @@ export interface UserAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages".
+ * via the `definition` "PanelBlock".
  */
-export interface Page {
-  id: number;
-  title: string;
-  hero: {
-    type: 'none' | 'pageHero' | 'highImpact' | 'mediumImpact' | 'lowImpact';
-    richText?: {
-      root: {
-        type: string;
-        children: {
-          type: any;
-          version: number;
-          [k: string]: unknown;
-        }[];
-        direction: ('ltr' | 'rtl') | null;
-        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-        indent: number;
-        version: number;
-      };
-      [k: string]: unknown;
-    } | null;
-    links?:
-      | {
-          link: {
-            type?: ('reference' | 'custom') | null;
-            newTab?: boolean | null;
-            reference?:
-              | ({
-                  relationTo: 'pages';
-                  value: number | Page;
-                } | null)
-              | ({
-                  relationTo: 'volumes';
-                  value: number | Volume;
-                } | null)
-              | ({
-                  relationTo: 'articles';
-                  value: number | Article;
-                } | null);
-            url?: string | null;
-            label: string;
-            /**
-             * Choose how the link should be rendered.
-             */
-            appearance?: ('default' | 'outline') | null;
-          };
-          id?: string | null;
-        }[]
-      | null;
-    media?: (number | null) | Media;
-  };
-  layout: (
-    | CollectionGridBlock
-    | CallToActionBlock
-    | ContentBlock
-    | ContributorsBlock
-    | MediaBlock
-    | TimelineBlock
-    | VolumeView
-    | FormBlock
-  )[];
-  meta?: {
-    title?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-    description?: string | null;
-  };
-  publishedAt?: string | null;
+export interface PanelBlock {
   /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   * What the panel lists. The site keeps it current. A panel with nothing to show (no views this week, a topic with no other topics) is left out.
    */
-  generateSlug?: boolean | null;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "volumes".
- */
-export interface Volume {
-  id: number;
-  title: string;
-  volumeNumber: number;
-  description: string;
-  editorsNote?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
+  source: 'mostRead' | 'latestVolume' | 'topics' | 'relatedTopics' | 'contributors' | 'searchTips';
   /**
-   * Select and order articles for this volume
+   * Leave empty for the panel's usual heading.
    */
-  articles?: (number | Article)[] | null;
-  meta?: {
-    title?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-    description?: string | null;
-  };
-  publishedAt?: string | null;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
+  title?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'panel';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -443,6 +342,8 @@ export interface Article {
     image?: (number | null) | Media;
     description?: string | null;
   };
+  narration?: (number | null) | Media;
+  canSeeStats?: boolean | null;
   heroImage?: (number | null) | Media;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
@@ -451,13 +352,29 @@ export interface Article {
   slug: string;
   enableMathRendering?: boolean | null;
   publishedAt?: string | null;
+  /**
+   * When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated".
+   */
+  contentUpdatedAt?: string | null;
   authors?: (number | User)[] | null;
   topics?: (number | Topic)[] | null;
-  narration?: (number | null) | Media;
+  /**
+   * Auto-generates a navigable list of headings (and any resolver-matched blocks). Readers see it only while the table of contents experiment is on in Settings.
+   */
+  showTableOfContents?: boolean | null;
+  /**
+   * Adds the published article to the Substack import feed. Takes effect once the article is published.
+   */
+  syndicateToSubstack?: boolean | null;
+  /**
+   * Once Substack has imported the article, paste the post's address here. It marks the article as imported, takes it out of the bulk import feed, and adds a Read on Substack link to the article.
+   */
+  substackUrl?: string | null;
   createdBy?: (number | null) | User;
-  populatedAuthors?: PopulatedAuthors;
-  populatedVolume?: PopulatedVolume;
-  populatedNarrator?: PopulatedNarrator;
+  /**
+   * Locked keeps its comments readable but closes them to new comments and replies. Off hides them. Readers see the change once it's published.
+   */
+  commenting?: ('open' | 'locked' | 'off') | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -492,15 +409,55 @@ export interface LinkField {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "topics".
+ * via the `definition` "pages".
  */
-export interface Topic {
+export interface Page {
   id: number;
-  name: string;
+  title: string;
+  hero: {
+    type: 'none' | 'pageHero' | 'highImpact' | 'mediumImpact' | 'lowImpact';
+    richText?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    links?: MenuField;
+    media?: (number | null) | Media;
+  };
+  layout: (
+    | CollectionGridBlock
+    | CallToActionBlock
+    | ContentBlock
+    | ContributorsBlock
+    | MediaBlock
+    | NewsletterSignupBlock
+    | MerchBlock
+    | TimelineBlock
+    | VolumeView
+    | FormBlock
+    | FeedsListBlock
+    | TopicsListBlock
+  )[];
+  aside?: PanelBlock[] | null;
   /**
-   * Optional description for this topic
+   * What every page in this section shows, beyond its own content.
    */
-  description?: string | null;
+  template?: {
+    /**
+     * The section's pages show these. On the Topics page: beside each topic's articles, unless the topic has its own. Leave it empty for no panels. On the Articles page: at the end of each article, beside the recommended articles (until it's published, the usual panels).
+     */
+    aside?: PanelBlock[] | null;
+  };
   meta?: {
     title?: string | null;
     /**
@@ -509,6 +466,11 @@ export interface Topic {
     image?: (number | null) | Media;
     description?: string | null;
   };
+  publishedAt?: string | null;
+  /**
+   * A page of the site's own: a route finds it by this key, so its address is fixed and it can't be deleted.
+   */
+  key?: ('topics' | 'articles') | null;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -516,6 +478,7 @@ export interface Topic {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -523,6 +486,9 @@ export interface Topic {
  */
 export interface Media {
   id: number;
+  /**
+   * What the image shows, for readers who can't see it. Required for images.
+   */
   alt?: string | null;
   caption?: {
     root: {
@@ -552,6 +518,8 @@ export interface Media {
    * Duration in seconds (auto-populated from the audio file)
    */
   duration?: number | null;
+  unsplashId?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -652,7 +620,35 @@ export interface User {
   slug: string;
   profileImage?: (number | null) | Media;
   socials?: MenuField;
-  role?: ('admin' | 'chief-editor' | 'editor' | 'writer' | 'narrator' | 'member') | null;
+  roles?: ('admin' | 'chief-editor' | 'editor' | 'writer' | 'narrator' | 'member')[] | null;
+  /**
+   * Keeps /contributors/<slug> public whatever the roles. Turned on when an article or narration credits this user.
+   */
+  publicProfile?: boolean | null;
+  emailVerified?: boolean | null;
+  avatarUrl?: string | null;
+  ssoConnections?: boolean | null;
+  /**
+   * When their earliest published comment was posted. Comments keep it up to date.
+   */
+  firstCommentedAt?: string | null;
+  /**
+   * Give an achievement that's given by hand with Add new, or open one to revoke it. Verified isn't listed until it's revoked: add a row for it with Revoked ticked.
+   */
+  awards?: {
+    docs?: (number | Award)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Days this account visited the site while signed in, on its own calendar.
+   */
+  reading?: {
+    daysVisited?: number | null;
+    lastVisitOn?: string | null;
+    currentStreak?: number | null;
+    longestStreak?: number | null;
+  };
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -660,6 +656,7 @@ export interface User {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -674,23 +671,58 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "PopulatedVolume".
+ * via the `definition` "awards".
  */
-export interface PopulatedVolume {
-  id?: number | null;
-  slug?: string | null;
-  volumeNumber?: number | null;
-  title?: string | null;
-  publishedAt?: string | null;
+export interface Award {
+  id: number;
+  /**
+   * Empty once the account is deleted: the row keeps its place in the count.
+   */
+  user?: (number | null) | User;
+  achievement: number | Achievement;
+  /**
+   * When it was earned or given. Empty on a revocation of Verified.
+   */
+  earnedAt?: string | null;
+  /**
+   * Takes the achievement away. Untick it to give it back.
+   */
+  revoked?: boolean | null;
+  revokedReason?: string | null;
+  revokedAt?: string | null;
+  revokedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
+ * Readers' achievements. Drag them into order: of the badges someone holds, the highest shows beside their name. Give or revoke one from a user's record.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "PopulatedNarrator".
+ * via the `definition` "achievements".
  */
-export interface PopulatedNarrator {
-  id?: number | null;
-  name?: string | null;
-  slug?: string | null;
+export interface Achievement {
+  id: number;
+  _order?: string | null;
+  name: string;
+  /**
+   * What it means, on the reader's account page.
+   */
+  description?: string | null;
+  /**
+   * Fixed once it's made. Given by hand: Moderators give it from a user's record. First members: The first readers to make an account, in sign-up order, up to the limit. Verified email: Readers whose sign-in provider verified their email address.
+   */
+  rule: 'manual' | 'firstMembers' | 'verified';
+  /**
+   * Raising it awards it to the next members in sign-up order; lowering it takes nothing away.
+   */
+  limit?: number | null;
+  badge?: boolean | null;
+  /**
+   * The site knows this achievement by this, so it can be renamed.
+   */
+  key?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -702,6 +734,52 @@ export interface CollectionGridBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'collectionGrid';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "volumes".
+ */
+export interface Volume {
+  id: number;
+  title: string;
+  volumeNumber: number;
+  description: string;
+  editorsNote?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Select and order articles for this volume
+   */
+  articles?: (number | Article)[] | null;
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+  };
+  publishedAt?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -723,34 +801,7 @@ export interface CallToActionBlock {
     };
     [k: string]: unknown;
   } | null;
-  links?:
-    | {
-        link: {
-          type?: ('reference' | 'custom') | null;
-          newTab?: boolean | null;
-          reference?:
-            | ({
-                relationTo: 'pages';
-                value: number | Page;
-              } | null)
-            | ({
-                relationTo: 'volumes';
-                value: number | Volume;
-              } | null)
-            | ({
-                relationTo: 'articles';
-                value: number | Article;
-              } | null);
-          url?: string | null;
-          label: string;
-          /**
-           * Choose how the link should be rendered.
-           */
-          appearance?: ('default' | 'outline') | null;
-        };
-        id?: string | null;
-      }[]
-    | null;
+  links?: MenuField;
   id?: string | null;
   blockName?: string | null;
   blockType: 'cta';
@@ -760,6 +811,7 @@ export interface CallToActionBlock {
  * via the `definition` "ContentBlock".
  */
 export interface ContentBlock {
+  width?: ('narrow' | 'wide' | 'full') | null;
   columns?:
     | {
         size?: ('oneThird' | 'half' | 'twoThirds' | 'full') | null;
@@ -778,30 +830,6 @@ export interface ContentBlock {
           };
           [k: string]: unknown;
         } | null;
-        enableLink?: boolean | null;
-        link?: {
-          type?: ('reference' | 'custom') | null;
-          newTab?: boolean | null;
-          reference?:
-            | ({
-                relationTo: 'pages';
-                value: number | Page;
-              } | null)
-            | ({
-                relationTo: 'volumes';
-                value: number | Volume;
-              } | null)
-            | ({
-                relationTo: 'articles';
-                value: number | Article;
-              } | null);
-          url?: string | null;
-          label: string;
-          /**
-           * Choose how the link should be rendered.
-           */
-          appearance?: ('default' | 'outline') | null;
-        };
         id?: string | null;
       }[]
     | null;
@@ -829,6 +857,156 @@ export interface MediaBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'mediaBlock';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NewsletterSignupBlock".
+ */
+export interface NewsletterSignupBlock {
+  heading?: string | null;
+  description?: string | null;
+  buttonLabel?: string | null;
+  notice?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'newsletterSignup';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MerchBlock".
+ */
+export interface MerchBlock {
+  /**
+   * Optional. Left blank, the carousel renders without a heading.
+   */
+  heading?: string | null;
+  /**
+   * Square suits narrow sidebars; full width suits page bodies.
+   */
+  layout?: ('square' | 'fullWidth') | null;
+  /**
+   * Advance the carousel on its own. Pauses on hover, on focus, and after the reader takes over; ignored for readers who prefer reduced motion.
+   */
+  autoplay?: boolean | null;
+  /**
+   * Products are synced from Shopify automatically. Show the whole catalogue, or narrow it down below.
+   */
+  source?: ('all' | 'filtered') | null;
+  /**
+   * Shopify collection handle — the store's own grouping, e.g. "apparel". Leave blank to ignore.
+   */
+  collection?: string | null;
+  /**
+   * Store product tag, e.g. "new-release". Leave blank to ignore.
+   */
+  tag?: string | null;
+  /**
+   * Only products marked "featured" in Merch.
+   */
+  featuredOnly?: boolean | null;
+  /**
+   * Pick exact products. They display in the order arranged here, ignoring the sort below.
+   */
+  selectedProducts?: (number | Merch)[] | null;
+  /**
+   * Sort order uses the number set on each product in Merch.
+   */
+  orderBy?: ('sortOrder' | 'title' | 'newest') | null;
+  /**
+   * Most products to pull into the carousel.
+   */
+  limit?: number | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'merch';
+}
+/**
+ * Synced from Shopify every few hours and stored as Shopify reports it — prices are raw amounts, not formatted strings, and the block decides how they read. Commerce fields are read-only; edit them in Shopify. The presentation fields at the bottom are ours and survive a sync.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "merch".
+ */
+export interface Merch {
+  id: number;
+  title: string;
+  /**
+   * The store's own product ID — the key each sync upserts on.
+   */
+  externalId: string;
+  /**
+   * Which storefront this product was synced from. Every field here is a generic commerce concept, so a second source would add an option and its own sync task rather than a second collection.
+   */
+  source?: 'shopify' | null;
+  /**
+   * Shopify's URL handle. The link we render is derived from this, so a rename in Shopify is picked up by the next sync.
+   */
+  handle: string;
+  description?: string | null;
+  /**
+   * Minimum variant price, as a decimal string.
+   */
+  price?: string | null;
+  compareAtPrice?: string | null;
+  currencyCode?: string | null;
+  /**
+   * As Shopify reports it. The block turns this into the "Sold Out" badge.
+   */
+  availableForSale?: boolean | null;
+  /**
+   * Shopify CDN URL. Rendered directly — we don't copy product shots locally.
+   */
+  imageUrl?: string | null;
+  imageWidth?: number | null;
+  imageHeight?: number | null;
+  imageAlt?: string | null;
+  /**
+   * Shopify product tags. Merch blocks can filter on these.
+   */
+  tags?: string[] | null;
+  /**
+   * Handles of the Shopify collections (the store's product groupings) this product belongs to, e.g. "apparel". Shopify's term for a category — nothing to do with Payload collections. A Merch block can filter on one.
+   */
+  collections?: string[] | null;
+  /**
+   * Archived means Shopify stopped listing it. Archived products are never shown.
+   */
+  status?: ('active' | 'archived') | null;
+  /**
+   * When the last sync last saw this product. A stale date means the job stopped running.
+   */
+  lastSyncedAt?: string | null;
+  /**
+   * Merch blocks set to "featured only" show these.
+   */
+  featured?: boolean | null;
+  /**
+   * Keep this product out of every Merch block without touching Shopify.
+   */
+  hidden?: boolean | null;
+  /**
+   * Replaces the automatic badge, e.g. "Last few" instead of the derived "Sold Out".
+   */
+  badgeOverride?: string | null;
+  /**
+   * Lower sorts first when a block orders by sort order. Blank sorts last.
+   */
+  sortOrder?: number | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1017,9 +1195,6 @@ export interface Form {
       )[]
     | null;
   submitButtonLabel?: string | null;
-  /**
-   * Choose whether to display an on-page message or redirect to a different page after they submit the form.
-   */
   confirmationType?: ('message' | 'redirect') | null;
   confirmationMessage?: {
     root: {
@@ -1039,9 +1214,6 @@ export interface Form {
   redirect?: {
     url: string;
   };
-  /**
-   * Send custom emails when the form submits. Use comma separated lists to send the same email to multiple recipients. To reference a value from this form, wrap that field's name with double curly brackets, i.e. {{firstName}}. You can use a wildcard {{*}} to output all data and {{*:table}} to format it as an HTML table in the email.
-   */
   emails?:
     | {
         emailTo?: string | null;
@@ -1050,9 +1222,6 @@ export interface Form {
         replyTo?: string | null;
         emailFrom?: string | null;
         subject: string;
-        /**
-         * Enter the message that should be sent in this email.
-         */
         message?: {
           root: {
             type: string;
@@ -1068,6 +1237,249 @@ export interface Form {
           };
           [k: string]: unknown;
         } | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeedsListBlock".
+ */
+export interface FeedsListBlock {
+  /**
+   * Which links to show. They're kept up to date by the site itself: you only write the heading and introduction.
+   */
+  list: 'feeds' | 'sitemaps';
+  title?: string | null;
+  description?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'feedsList';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TopicsListBlock".
+ */
+export interface TopicsListBlock {
+  /**
+   * Shown in place of the list while there are no topics.
+   */
+  emptyMessage?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'topicsList';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "topics".
+ */
+export interface Topic {
+  id: number;
+  name: string;
+  /**
+   * Optional description for this topic
+   */
+  description?: string | null;
+  customAside?: boolean | null;
+  /**
+   * Panels beside this topic's articles. Leave empty for none.
+   */
+  aside?: PanelBlock[] | null;
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+  };
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Interactive pages drawn by a code-owned profile from a researcher's data feed. Editors own the words, the sources and when a data snapshot goes live; the feed owns the numbers.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "interactives".
+ */
+export interface Interactive {
+  id: number;
+  title: string;
+  /**
+   * Which code-owned profile draws this interactive: a map with its geometry, presentation and feed adapter, or a whip count. Adding one is a code change under src/interactives.
+   */
+  profile: 'federal-courts' | 'whip-count';
+  /**
+   * Standfirst shown above the interactive.
+   */
+  intro?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Shown as a small attribution footer beneath the interactive.
+   */
+  sources?:
+    | {
+        link?: LinkField;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * How positions are assigned and what is unconfirmed. Shown under the count.
+   */
+  methodology?: string | null;
+  /**
+   * How this interactive's data arrives. A map's sync job runs daily and can be run now from Snapshots; a whip count takes pushes (POST /next/whip-counts/<slug>). Each new version is a draft snapshot for review; auto-publish skips the review.
+   */
+  feed?: {
+    /**
+     * Uncheck to freeze the data at its current snapshot.
+     */
+    enabled?: boolean | null;
+    /**
+     * Which revision of the researcher's repository to read. Leave as "release" to follow their newest published data release, which is an immutable snapshot and the way they ask to be read. A branch, tag or commit is honoured verbatim, for pinning or debugging.
+     */
+    ref?: string | null;
+    /**
+     * Publish each new snapshot as soon as it validates, without an editor's review. For a whip count, a push is still saved as a draft while its snapshot has unpublished edits, which publishing would carry live.
+     */
+    autoPublish?: boolean | null;
+  };
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+  };
+  publishedAt?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * What the researcher's feed said the last time the sync read it. Each sync that changes the data writes a new draft version; publish it to put it in front of readers, or set the interactive's feed to auto-publish. Fields are read-only — the feed is the source of truth.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "interactive-snapshots".
+ */
+export interface InteractiveSnapshot {
+  id: number;
+  label: string;
+  interactive: number | Interactive;
+  /**
+   * What the feed contained — regions, records and extra datasets.
+   */
+  summary?: string | null;
+  /**
+   * Upstream's own build stamp.
+   */
+  sourceVersion: string;
+  /**
+   * Branch, tag or commit read.
+   */
+  sourceRef?: string | null;
+  /**
+   * Hash of what we render; a new version exists only when this moves.
+   */
+  contentHash: string;
+  /**
+   * When upstream generated the data.
+   */
+  generatedAt: string;
+  /**
+   * When the sync last confirmed this version.
+   */
+  syncedAt: string;
+  /**
+   * A whip count: every voter's public position, edited row by row. To replace it whole, use "Edit as JSON" and paste a document (schema "pragmatic-papers/whip-count@1"). Saving checks it and says what is wrong.
+   */
+  data:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Raw vector geometry for the Interactive Map block — SVG today, GeoJSON/TopoJSON later. Files are stored without image processing so vector data round-trips intact.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "map-assets".
+ */
+export interface MapAsset {
+  id: number;
+  /**
+   * Human-readable name shown in the admin (e.g. 'Missouri Congressional Districts — 119th Congress').
+   */
+  label?: string | null;
+  /**
+   * Auto-populated with the uploaded SVG's text content so blocks can read it without a runtime file fetch.
+   */
+  svgContent?: string | null;
+  source?: LinkField;
+  createdBy?: (number | null) | User;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "webhooks".
+ */
+export interface Webhook {
+  id: number;
+  name?: string | null;
+  url: string;
+  /**
+   * The most recent volume number that has been pushed to this webhook
+   */
+  mostRecent?: string | null;
+  pushed?:
+    | {
+        volumeNumber?: number | null;
+        timePushed?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -1092,28 +1504,6 @@ export interface Category {
         doc?: (number | null) | Category;
         url?: string | null;
         label?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "webhooks".
- */
-export interface Webhook {
-  id: number;
-  name?: string | null;
-  url: string;
-  /**
-   * The most recent volume number that has been pushed to this webhook
-   */
-  mostRecent?: string | null;
-  pushed?:
-    | {
-        volumeNumber?: number | null;
-        timePushed?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -1163,7 +1553,7 @@ export interface Search {
 export interface Redirect {
   id: number;
   /**
-   * You will need to rebuild the website when changing this field.
+   * The old path, starting with a slash, e.g. /articles/old-slug.
    */
   from: string;
   to?: {
@@ -1202,6 +1592,127 @@ export interface FormSubmission {
     | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "docs".
+ */
+export interface Doc {
+  id: number;
+  _order?: string | null;
+  title: string;
+  /**
+   * A short name for the docs sidebar, like "Footnotes". Left empty, the sidebar shows the title.
+   */
+  navTitle?: string | null;
+  /**
+   * One or two sentences. The help bell shows it under the title.
+   */
+  summary: string;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Shown above the doc's title, beside it in the help bell, and in link previews. Optional.
+   */
+  heroImage?: (number | null) | Media;
+  /**
+   * The day the feature reaches the live site. Newest docs list first.
+   */
+  publishedAt: string;
+  /**
+   * The day the doc last changed in a way readers should know about, shown beside its date. The bell still lists it under the published date.
+   */
+  revisedAt?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  parent?: (number | null) | Doc;
+  /**
+   * Who the help bell tells. Empty means all staff; admins see every doc.
+   */
+  audience?: ('admin' | 'chief-editor' | 'editor' | 'writer' | 'narrator')[] | null;
+  /**
+   * Auto-generates a navigable list of headings (and any resolver-matched blocks). Readers see it only while the table of contents experiment is on in Settings.
+   */
+  showTableOfContents?: boolean | null;
+  /**
+   * A guided tour of the feature, offered as Show me in the help bell and on the doc. One of: articles.
+   */
+  tour?: string | null;
+  /**
+   * Seeded from src/docs/ by an earlier deploy. The doc is yours: deploys never change it.
+   */
+  sourceHash?: string | null;
+  breadcrumbs?:
+    | {
+        doc?: (number | null) | Doc;
+        url?: string | null;
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Hide a comment to take it off the page and count it against its author; replies to it stay. Publish a held or hidden one to restore it and reverse its violation. Deleting a comment deletes its replies too.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments".
+ */
+export interface Comment {
+  id: number;
+  body?: string | null;
+  target: number | Article;
+  author?: (number | null) | User;
+  parent?: (number | null) | Comment;
+  depth: number;
+  status: 'published' | 'auto-hidden' | 'hidden' | 'deleted';
+  moderationReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Too many recent violations stop an account commenting (Comment settings says how many). Tick Reversed to lift one. Add a Block to stop someone at once, until it's reversed.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comment-violations".
+ */
+export interface CommentViolation {
+  id: number;
+  author: number | User;
+  source: 'check' | 'moderator' | 'block';
+  reason: string;
+  comment?: (number | null) | Comment;
+  reversed?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles-read".
+ */
+export interface ArticlesRead {
+  id: number;
+  user: number | User;
+  article: number | Article;
+  readAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1272,7 +1783,8 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'updateRecommendations' | 'schedulePublish';
+        taskSlug:
+          'inline' | 'updateRecommendations' | 'syncShopifyProducts' | 'syncInteractiveData' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -1305,7 +1817,8 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'updateRecommendations' | 'schedulePublish') | null;
+  taskSlug?:
+    ('inline' | 'updateRecommendations' | 'syncShopifyProducts' | 'syncInteractiveData' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -1329,10 +1842,6 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'pages';
-        value: number | Page;
-      } | null)
-    | ({
         relationTo: 'articles';
         value: number | Article;
       } | null)
@@ -1341,12 +1850,32 @@ export interface PayloadLockedDocument {
         value: number | Volume;
       } | null)
     | ({
+        relationTo: 'topics';
+        value: number | Topic;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
     | ({
-        relationTo: 'categories';
-        value: number | Category;
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'interactives';
+        value: number | Interactive;
+      } | null)
+    | ({
+        relationTo: 'interactive-snapshots';
+        value: number | InteractiveSnapshot;
+      } | null)
+    | ({
+        relationTo: 'map-assets';
+        value: number | MapAsset;
+      } | null)
+    | ({
+        relationTo: 'merch';
+        value: number | Merch;
       } | null)
     | ({
         relationTo: 'users';
@@ -1357,8 +1886,8 @@ export interface PayloadLockedDocument {
         value: number | Webhook;
       } | null)
     | ({
-        relationTo: 'topics';
-        value: number | Topic;
+        relationTo: 'categories';
+        value: number | Category;
       } | null)
     | ({
         relationTo: 'search';
@@ -1375,6 +1904,30 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'form-submissions';
         value: number | FormSubmission;
+      } | null)
+    | ({
+        relationTo: 'docs';
+        value: number | Doc;
+      } | null)
+    | ({
+        relationTo: 'comments';
+        value: number | Comment;
+      } | null)
+    | ({
+        relationTo: 'comment-violations';
+        value: number | CommentViolation;
+      } | null)
+    | ({
+        relationTo: 'achievements';
+        value: number | Achievement;
+      } | null)
+    | ({
+        relationTo: 'awards';
+        value: number | Award;
+      } | null)
+    | ({
+        relationTo: 'articles-read';
+        value: number | ArticlesRead;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1420,209 +1973,6 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages_select".
- */
-export interface PagesSelect<T extends boolean = true> {
-  title?: T;
-  hero?:
-    | T
-    | {
-        type?: T;
-        richText?: T;
-        links?:
-          | T
-          | {
-              link?:
-                | T
-                | {
-                    type?: T;
-                    newTab?: T;
-                    reference?: T;
-                    url?: T;
-                    label?: T;
-                    appearance?: T;
-                  };
-              id?: T;
-            };
-        media?: T;
-      };
-  layout?:
-    | T
-    | {
-        collectionGrid?: T | CollectionGridBlockSelect<T>;
-        cta?: T | CallToActionBlockSelect<T>;
-        content?: T | ContentBlockSelect<T>;
-        contributors?: T | ContributorsBlockSelect<T>;
-        mediaBlock?: T | MediaBlockSelect<T>;
-        timeline?: T | TimelineBlockSelect<T>;
-        volumeView?: T | VolumeViewSelect<T>;
-        formBlock?: T | FormBlockSelect<T>;
-      };
-  meta?:
-    | T
-    | {
-        title?: T;
-        image?: T;
-        description?: T;
-      };
-  publishedAt?: T;
-  generateSlug?: T;
-  slug?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "CollectionGridBlock_select".
- */
-export interface CollectionGridBlockSelect<T extends boolean = true> {
-  layout?: T;
-  slots?: T | CollectionGridSlotsSelect<T>;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "CollectionGridSlots_select".
- */
-export interface CollectionGridSlotsSelect<T extends boolean = true> {
-  collection?: T;
-  kicker?: T;
-  showByline?: T;
-  overrideTitle?: T;
-  id?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "CallToActionBlock_select".
- */
-export interface CallToActionBlockSelect<T extends boolean = true> {
-  richText?: T;
-  links?:
-    | T
-    | {
-        link?:
-          | T
-          | {
-              type?: T;
-              newTab?: T;
-              reference?: T;
-              url?: T;
-              label?: T;
-              appearance?: T;
-            };
-        id?: T;
-      };
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ContentBlock_select".
- */
-export interface ContentBlockSelect<T extends boolean = true> {
-  columns?:
-    | T
-    | {
-        size?: T;
-        richText?: T;
-        enableLink?: T;
-        link?:
-          | T
-          | {
-              type?: T;
-              newTab?: T;
-              reference?: T;
-              url?: T;
-              label?: T;
-              appearance?: T;
-            };
-        id?: T;
-      };
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ContributorsBlock_select".
- */
-export interface ContributorsBlockSelect<T extends boolean = true> {
-  title?: T;
-  people?: T;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "MediaBlock_select".
- */
-export interface MediaBlockSelect<T extends boolean = true> {
-  media?: T;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "TimelineBlock_select".
- */
-export interface TimelineBlockSelect<T extends boolean = true> {
-  title?: T;
-  events?: T | TimelineEventsSelect<T>;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "TimelineEvents_select".
- */
-export interface TimelineEventsSelect<T extends boolean = true> {
-  date?: T;
-  title?: T;
-  description?: T;
-  avatar?: T;
-  enableCitation?: T;
-  citation?: T | LinkFieldSelect<T>;
-  id?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "LinkField_select".
- */
-export interface LinkFieldSelect<T extends boolean = true> {
-  type?: T;
-  newTab?: T;
-  variant?: T;
-  reference?: T;
-  url?: T;
-  label?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "VolumeView_select".
- */
-export interface VolumeViewSelect<T extends boolean = true> {
-  introContent?: T;
-  populateBy?: T;
-  relationTo?: T;
-  limit?: T;
-  selectedDocs?: T;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FormBlock_select".
- */
-export interface FormBlockSelect<T extends boolean = true> {
-  form?: T;
-  enableIntro?: T;
-  introContent?: T;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "articles_select".
  */
 export interface ArticlesSelect<T extends boolean = true> {
@@ -1636,18 +1986,21 @@ export interface ArticlesSelect<T extends boolean = true> {
         image?: T;
         description?: T;
       };
+  narration?: T;
+  canSeeStats?: T;
   heroImage?: T;
   generateSlug?: T;
   slug?: T;
   enableMathRendering?: T;
   publishedAt?: T;
+  contentUpdatedAt?: T;
   authors?: T;
   topics?: T;
-  narration?: T;
+  showTableOfContents?: T;
+  syndicateToSubstack?: T;
+  substackUrl?: T;
   createdBy?: T;
-  populatedAuthors?: T | PopulatedAuthorsSelect<T>;
-  populatedVolume?: T | PopulatedVolumeSelect<T>;
-  populatedNarrator?: T | PopulatedNarratorSelect<T>;
+  commenting?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1665,44 +2018,15 @@ export interface FootnotesFieldSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "PopulatedAuthors_select".
+ * via the `definition` "LinkField_select".
  */
-export interface PopulatedAuthorsSelect<T extends boolean = true> {
-  id?: T;
-  name?: T;
-  slug?: T;
-  affiliation?: T;
-  biography?: T;
-  profileImage?: T;
-  socials?: T | MenuFieldSelect<T>;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "MenuField_select".
- */
-export interface MenuFieldSelect<T extends boolean = true> {
-  link?: T | LinkFieldSelect<T>;
-  id?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "PopulatedVolume_select".
- */
-export interface PopulatedVolumeSelect<T extends boolean = true> {
-  id?: T;
-  slug?: T;
-  volumeNumber?: T;
-  title?: T;
-  publishedAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "PopulatedNarrator_select".
- */
-export interface PopulatedNarratorSelect<T extends boolean = true> {
-  id?: T;
-  name?: T;
-  slug?: T;
+export interface LinkFieldSelect<T extends boolean = true> {
+  type?: T;
+  newTab?: T;
+  variant?: T;
+  reference?: T;
+  url?: T;
+  label?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1730,6 +2054,27 @@ export interface VolumesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "topics_select".
+ */
+export interface TopicsSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  customAside?: T;
+  aside?: T | {};
+  meta?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        description?: T;
+      };
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
@@ -1739,6 +2084,8 @@ export interface MediaSelect<T extends boolean = true> {
   createdBy?: T;
   narrator?: T;
   duration?: T;
+  unsplashId?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1827,21 +2174,329 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories_select".
+ * via the `definition` "pages_select".
  */
-export interface CategoriesSelect<T extends boolean = true> {
+export interface PagesSelect<T extends boolean = true> {
   title?: T;
-  generateSlug?: T;
-  slug?: T;
-  parent?: T;
-  breadcrumbs?:
+  hero?:
     | T
     | {
-        doc?: T;
-        url?: T;
-        label?: T;
+        type?: T;
+        richText?: T;
+        links?: T | MenuFieldSelect<T>;
+        media?: T;
+      };
+  layout?:
+    | T
+    | {
+        collectionGrid?: T | CollectionGridBlockSelect<T>;
+        cta?: T | CallToActionBlockSelect<T>;
+        content?: T | ContentBlockSelect<T>;
+        contributors?: T | ContributorsBlockSelect<T>;
+        mediaBlock?: T | MediaBlockSelect<T>;
+        newsletterSignup?: T | NewsletterSignupBlockSelect<T>;
+        merch?: T | MerchBlockSelect<T>;
+        timeline?: T | TimelineBlockSelect<T>;
+        volumeView?: T | VolumeViewSelect<T>;
+        formBlock?: T | FormBlockSelect<T>;
+        feedsList?: T | FeedsListBlockSelect<T>;
+        topicsList?: T | TopicsListBlockSelect<T>;
+      };
+  aside?: T | {};
+  template?:
+    | T
+    | {
+        aside?: T | {};
+      };
+  meta?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        description?: T;
+      };
+  publishedAt?: T;
+  key?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MenuField_select".
+ */
+export interface MenuFieldSelect<T extends boolean = true> {
+  link?: T | LinkFieldSelect<T>;
+  id?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CollectionGridBlock_select".
+ */
+export interface CollectionGridBlockSelect<T extends boolean = true> {
+  layout?: T;
+  slots?: T | CollectionGridSlotsSelect<T>;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CollectionGridSlots_select".
+ */
+export interface CollectionGridSlotsSelect<T extends boolean = true> {
+  collection?: T;
+  kicker?: T;
+  showByline?: T;
+  overrideTitle?: T;
+  id?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CallToActionBlock_select".
+ */
+export interface CallToActionBlockSelect<T extends boolean = true> {
+  richText?: T;
+  links?: T | MenuFieldSelect<T>;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ContentBlock_select".
+ */
+export interface ContentBlockSelect<T extends boolean = true> {
+  width?: T;
+  columns?:
+    | T
+    | {
+        size?: T;
+        richText?: T;
         id?: T;
       };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ContributorsBlock_select".
+ */
+export interface ContributorsBlockSelect<T extends boolean = true> {
+  title?: T;
+  people?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MediaBlock_select".
+ */
+export interface MediaBlockSelect<T extends boolean = true> {
+  media?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NewsletterSignupBlock_select".
+ */
+export interface NewsletterSignupBlockSelect<T extends boolean = true> {
+  heading?: T;
+  description?: T;
+  buttonLabel?: T;
+  notice?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MerchBlock_select".
+ */
+export interface MerchBlockSelect<T extends boolean = true> {
+  heading?: T;
+  layout?: T;
+  autoplay?: T;
+  source?: T;
+  collection?: T;
+  tag?: T;
+  featuredOnly?: T;
+  selectedProducts?: T;
+  orderBy?: T;
+  limit?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TimelineBlock_select".
+ */
+export interface TimelineBlockSelect<T extends boolean = true> {
+  title?: T;
+  events?: T | TimelineEventsSelect<T>;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TimelineEvents_select".
+ */
+export interface TimelineEventsSelect<T extends boolean = true> {
+  date?: T;
+  title?: T;
+  description?: T;
+  avatar?: T;
+  enableCitation?: T;
+  citation?: T | LinkFieldSelect<T>;
+  id?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VolumeView_select".
+ */
+export interface VolumeViewSelect<T extends boolean = true> {
+  introContent?: T;
+  populateBy?: T;
+  relationTo?: T;
+  limit?: T;
+  selectedDocs?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FormBlock_select".
+ */
+export interface FormBlockSelect<T extends boolean = true> {
+  form?: T;
+  enableIntro?: T;
+  introContent?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeedsListBlock_select".
+ */
+export interface FeedsListBlockSelect<T extends boolean = true> {
+  list?: T;
+  title?: T;
+  description?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TopicsListBlock_select".
+ */
+export interface TopicsListBlockSelect<T extends boolean = true> {
+  emptyMessage?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "interactives_select".
+ */
+export interface InteractivesSelect<T extends boolean = true> {
+  title?: T;
+  profile?: T;
+  intro?: T;
+  sources?:
+    | T
+    | {
+        link?: T | LinkFieldSelect<T>;
+        id?: T;
+      };
+  methodology?: T;
+  feed?:
+    | T
+    | {
+        enabled?: T;
+        ref?: T;
+        autoPublish?: T;
+      };
+  meta?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        description?: T;
+      };
+  publishedAt?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "interactive-snapshots_select".
+ */
+export interface InteractiveSnapshotsSelect<T extends boolean = true> {
+  label?: T;
+  interactive?: T;
+  summary?: T;
+  sourceVersion?: T;
+  sourceRef?: T;
+  contentHash?: T;
+  generatedAt?: T;
+  syncedAt?: T;
+  data?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "map-assets_select".
+ */
+export interface MapAssetsSelect<T extends boolean = true> {
+  label?: T;
+  svgContent?: T;
+  source?: T | LinkFieldSelect<T>;
+  createdBy?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "merch_select".
+ */
+export interface MerchSelect<T extends boolean = true> {
+  title?: T;
+  externalId?: T;
+  source?: T;
+  handle?: T;
+  description?: T;
+  price?: T;
+  compareAtPrice?: T;
+  currencyCode?: T;
+  availableForSale?: T;
+  imageUrl?: T;
+  imageWidth?: T;
+  imageHeight?: T;
+  imageAlt?: T;
+  tags?: T;
+  collections?: T;
+  status?: T;
+  lastSyncedAt?: T;
+  featured?: T;
+  hidden?: T;
+  badgeOverride?: T;
+  sortOrder?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1857,7 +2512,21 @@ export interface UsersSelect<T extends boolean = true> {
   slug?: T;
   profileImage?: T;
   socials?: T | MenuFieldSelect<T>;
-  role?: T;
+  roles?: T;
+  publicProfile?: T;
+  emailVerified?: T;
+  avatarUrl?: T;
+  ssoConnections?: T;
+  firstCommentedAt?: T;
+  awards?: T;
+  reading?:
+    | T
+    | {
+        daysVisited?: T;
+        lastVisitOn?: T;
+        currentStreak?: T;
+        longestStreak?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1865,6 +2534,7 @@ export interface UsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
+  resetPasswordRequestedAt?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -1895,20 +2565,21 @@ export interface WebhooksSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "topics_select".
+ * via the `definition` "categories_select".
  */
-export interface TopicsSelect<T extends boolean = true> {
-  name?: T;
-  description?: T;
-  meta?:
-    | T
-    | {
-        title?: T;
-        image?: T;
-        description?: T;
-      };
+export interface CategoriesSelect<T extends boolean = true> {
+  title?: T;
   generateSlug?: T;
   slug?: T;
+  parent?: T;
+  breadcrumbs?:
+    | T
+    | {
+        doc?: T;
+        url?: T;
+        label?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2096,6 +2767,105 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "docs_select".
+ */
+export interface DocsSelect<T extends boolean = true> {
+  _order?: T;
+  title?: T;
+  navTitle?: T;
+  summary?: T;
+  content?: T;
+  heroImage?: T;
+  publishedAt?: T;
+  revisedAt?: T;
+  generateSlug?: T;
+  slug?: T;
+  parent?: T;
+  audience?: T;
+  showTableOfContents?: T;
+  tour?: T;
+  sourceHash?: T;
+  breadcrumbs?:
+    | T
+    | {
+        doc?: T;
+        url?: T;
+        label?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments_select".
+ */
+export interface CommentsSelect<T extends boolean = true> {
+  body?: T;
+  target?: T;
+  author?: T;
+  parent?: T;
+  depth?: T;
+  status?: T;
+  moderationReason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comment-violations_select".
+ */
+export interface CommentViolationsSelect<T extends boolean = true> {
+  author?: T;
+  source?: T;
+  reason?: T;
+  comment?: T;
+  reversed?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "achievements_select".
+ */
+export interface AchievementsSelect<T extends boolean = true> {
+  _order?: T;
+  name?: T;
+  description?: T;
+  rule?: T;
+  limit?: T;
+  badge?: T;
+  key?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "awards_select".
+ */
+export interface AwardsSelect<T extends boolean = true> {
+  user?: T;
+  achievement?: T;
+  earnedAt?: T;
+  revoked?: T;
+  revokedReason?: T;
+  revokedAt?: T;
+  revokedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles-read_select".
+ */
+export interface ArticlesReadSelect<T extends boolean = true> {
+  user?: T;
+  article?: T;
+  readAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -2174,6 +2944,25 @@ export interface Header {
   id: number;
   navItems?: MenuField;
   actions?: MenuField;
+  ticker?: {
+    /**
+     * The strip under the header on every page: a broadcast when one of our YouTube channels is live, and our latest posts from Bluesky and X.
+     */
+    enabled?: boolean | null;
+    /**
+     * How many hours before a scheduled YouTube stream starts that the ticker shows it. 0 shows only streams that are live.
+     */
+    upcomingHours?: number | null;
+    /**
+     * Posts the ticker leaves out: the ones hidden above, or a link pasted from Bluesky, X or Substack. It's gone from the ticker as soon as you save.
+     */
+    hidden?:
+      | {
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2183,9 +2972,173 @@ export interface Header {
  */
 export interface Footer {
   id: number;
+  layout?: ContentBlock[] | null;
   navItems?: MenuField;
   socials?: MenuField;
   copyright?: LinkField;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  /**
+   * Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.
+   */
+  experiments?: {
+    /**
+     * The full-screen article feed at /feed and its header button.
+     */
+    feed?: boolean | null;
+    /**
+     * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
+     */
+    interactives?: boolean | null;
+    /**
+     * The help docs at /docs, their sitemap, and their items in the notifications bell. Staff can write docs in the admin either way.
+     */
+    docs?: boolean | null;
+    /**
+     * The bell beside the avatar in the admin header.
+     */
+    notifications?: boolean | null;
+    /**
+     * Guided tours of the admin, and the Show me buttons that start them in the bell and on help docs.
+     */
+    tours?: boolean | null;
+    /**
+     * “Sign in with Google” and “Sign in with Discord” on the admin's login page, for people who already have an account here. Each provider also needs its credentials (System → Integrations).
+     */
+    sso?: boolean | null;
+    /**
+     * The table of contents in an article's sidebar and its hero button, on articles with “Show table of contents” ticked.
+     */
+    tableOfContents?: boolean | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Each environment keeps its own settings. Keys and tokens are set in the hosting environment, never here.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "integrations".
+ */
+export interface IntegrationSettings {
+  id: number;
+  /**
+   * Shown in the ticker while one is live or about to be. When two are live at once, the first listed wins.
+   */
+  youtube?: {
+    /**
+     * Empty uses YOUTUBE_CHANNEL_IDS.
+     */
+    channels?:
+      | {
+          /**
+           * From the channel's About page → Share channel → Copy channel ID.
+           */
+          channelId: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * Whose posts run in the ticker.
+   */
+  bluesky?: {
+    /**
+     * Empty uses BLUESKY_HANDLES, or thepragmaticpapers.bsky.social.
+     */
+    handles?:
+      | {
+          handle: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * Whose posts run in the ticker.
+   */
+  substack?: {
+    /**
+     * Which of the publications' posts run in the ticker. Empty shows podcast episodes and videos: written posts are mostly our own articles, syndicated.
+     */
+    types?: ('podcast' | 'video' | 'post')[] | null;
+    /**
+     * Empty uses SUBSTACK_PUBLICATIONS, or thepragmaticpapers.
+     */
+    publications?:
+      | {
+          /**
+           * Its address, a custom domain, or its name. Posts are read from its RSS feed.
+           */
+          publication: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * Whose posts run in the ticker.
+   */
+  x?: {
+    /**
+     * Empty uses X_USERNAMES, or PragPapers.
+     */
+    usernames?:
+      | {
+          username: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletter".
+ */
+export interface Newsletter {
+  id: number;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "plugins".
+ */
+export interface Plugin {
+  id: number;
+  switches?: {
+    /**
+     * The help docs at /docs, their sitemap, and their items in the notifications bell. Staff can write docs in the admin either way.
+     */
+    docs?: boolean | null;
+    /**
+     * The bell beside the avatar in the admin header.
+     */
+    notifications?: boolean | null;
+    /**
+     * Guided tours of the admin, and the Show me buttons that start them in the bell and on help docs.
+     */
+    tours?: boolean | null;
+    /**
+     * “Sign in with Google”, “Sign in with Discord” and “Sign in with Destiny.gg” on the admin's login page, for people who already have an account here, the Connections tab that links them, and members' sign-ins on the site. Each provider also needs its credentials (System → Integrations).
+     */
+    sso?: boolean | null;
+    /**
+     * The Comments section under each article, and sign-ups: readers make an account by signing in to comment. Needs Single sign-on on too.
+     */
+    comments?: boolean | null;
+    /**
+     * Badges beside readers' names on comments, achievements and reading totals on their account page, and recording what signed-in readers read. First-members achievements are still awarded while it's off.
+     */
+    achievements?: boolean | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2214,6 +3167,36 @@ export interface ArticleRecommendation {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comment-settings".
+ */
+export interface CommentSetting {
+  id: number;
+  /**
+   * How many levels of replies can sit below a top-level comment. 0 allows no replies. Lowering it never removes replies already posted; it only stops new ones past the limit.
+   */
+  maxDepth: number;
+  /**
+   * An account with this many active violations can't comment until enough of them expire or are reversed.
+   */
+  violationThreshold: number;
+  violationWindowDays: number;
+  /**
+   * A comment with more links than this is held for a moderator.
+   */
+  maxLinks: number;
+  /**
+   * Hold a comment its author already posted, word for word, in the past day.
+   */
+  blockDuplicates?: boolean | null;
+  /**
+   * Off, anyone signed in can comment. On, only people whose sign-in provider verified their address can, and staff.
+   */
+  requireVerifiedEmail?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats".
  */
 export interface PayloadJobsStat {
@@ -2237,6 +3220,18 @@ export interface PayloadJobsStat {
 export interface HeaderSelect<T extends boolean = true> {
   navItems?: T | MenuFieldSelect<T>;
   actions?: T | MenuFieldSelect<T>;
+  ticker?:
+    | T
+    | {
+        enabled?: T;
+        upcomingHours?: T;
+        hidden?:
+          | T
+          | {
+              url?: T;
+              id?: T;
+            };
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2246,9 +3241,112 @@ export interface HeaderSelect<T extends boolean = true> {
  * via the `definition` "footer_select".
  */
 export interface FooterSelect<T extends boolean = true> {
+  layout?:
+    | T
+    | {
+        content?: T | ContentBlockSelect<T>;
+      };
   navItems?: T | MenuFieldSelect<T>;
   socials?: T | MenuFieldSelect<T>;
   copyright?: T | LinkFieldSelect<T>;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  experiments?:
+    | T
+    | {
+        feed?: T;
+        interactives?: T;
+        docs?: T;
+        notifications?: T;
+        tours?: T;
+        sso?: T;
+        tableOfContents?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "integrations_select".
+ */
+export interface IntegrationsSelect<T extends boolean = true> {
+  youtube?:
+    | T
+    | {
+        channels?:
+          | T
+          | {
+              channelId?: T;
+              id?: T;
+            };
+      };
+  bluesky?:
+    | T
+    | {
+        handles?:
+          | T
+          | {
+              handle?: T;
+              id?: T;
+            };
+      };
+  substack?:
+    | T
+    | {
+        types?: T;
+        publications?:
+          | T
+          | {
+              publication?: T;
+              id?: T;
+            };
+      };
+  x?:
+    | T
+    | {
+        usernames?:
+          | T
+          | {
+              username?: T;
+              id?: T;
+            };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletter_select".
+ */
+export interface NewsletterSelect<T extends boolean = true> {
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "plugins_select".
+ */
+export interface PluginsSelect<T extends boolean = true> {
+  switches?:
+    | T
+    | {
+        docs?: T;
+        notifications?: T;
+        tours?: T;
+        sso?: T;
+        comments?: T;
+        achievements?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2266,6 +3364,21 @@ export interface ArticleRecommendationsSelect<T extends boolean = true> {
         engagementScore?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comment-settings_select".
+ */
+export interface CommentSettingsSelect<T extends boolean = true> {
+  maxDepth?: T;
+  violationThreshold?: T;
+  violationWindowDays?: T;
+  maxLinks?: T;
+  blockDuplicates?: T;
+  requireVerifiedEmail?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2302,6 +3415,35 @@ export interface TaskUpdateRecommendations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSyncShopifyProducts".
+ */
+export interface TaskSyncShopifyProducts {
+  input?: unknown;
+  output: {
+    created: number;
+    updated: number;
+    archived: number;
+    unchanged: number;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSyncInteractiveData".
+ */
+export interface TaskSyncInteractiveData {
+  input: {
+    interactiveId?: number | null;
+    force?: boolean | null;
+  };
+  output: {
+    synced: number;
+    unchanged: number;
+    skipped: number;
+    failed: number;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TaskSchedulePublish".
  */
 export interface TaskSchedulePublish {
@@ -2310,19 +3452,26 @@ export interface TaskSchedulePublish {
     locale?: string | null;
     doc?:
       | ({
-          relationTo: 'pages';
-          value: number | Page;
-        } | null)
-      | ({
           relationTo: 'articles';
           value: number | Article;
         } | null)
       | ({
           relationTo: 'volumes';
           value: number | Volume;
+        } | null)
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'interactives';
+          value: number | Interactive;
         } | null);
     global?: string | null;
-    user?: (number | null) | User;
+    user?: {
+      relationTo: 'users';
+      value: number | User;
+    } | null;
   };
   output?: unknown;
 }
@@ -2364,6 +3513,71 @@ export interface CodeBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "InteractiveMapBlock".
+ */
+export interface InteractiveMapBlock {
+  /**
+   * Optional heading displayed above the map(s).
+   */
+  widgetTitle?: string | null;
+  layout: 'row' | 'stacked';
+  /**
+   * Diverging Red/Blue colors each region by its value (negative = D+, positive = R+). Per-region uses the color you set on each region row.
+   */
+  colorScale: 'divergingRedBlue' | 'perRegion';
+  /**
+   * Warps the color breakpoints along a curve between ±1 (neutral) and ±100 (max). Above 1 = breakpoints shift toward the low end, so small margins get strong colors. Below 1 = breakpoints shift toward the high end, requiring larger margins for strong colors. Default: 1 (linear).
+   */
+  colorBias?: number | null;
+  maps: {
+    title?: string | null;
+    /**
+     * Upload an SVG whose paths are already projected (e.g. Albers Equal Area). Each region path must carry an id attribute that matches a Region ID below.
+     */
+    svgAsset: number | MapAsset;
+    /**
+     * The data attribute on each path that holds the numeric value for the color scale (e.g. data-margin). When set, values are read directly from the SVG — no need to enter them manually in the Overrides table.
+     */
+    dataAttribute?: string | null;
+    overrides?:
+      | {
+          /**
+           * Must match the id attribute on the SVG path.
+           */
+          regionId: string;
+          label?: string | null;
+          /**
+           * For Diverging Red/Blue: signed margin (positive = R+, negative = D+).
+           */
+          value?: number | null;
+          /**
+           * CSS color. Overrides the automatic color scale for this region.
+           */
+          color?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Flip the color scale polarity for this map (positive values get the negative palette and vice versa).
+     */
+    invertColors?: boolean | null;
+    id?: string | null;
+  }[];
+  /**
+   * Shown as a small attribution footer beneath the maps.
+   */
+  sources?:
+    | {
+        link?: LinkField;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'interactiveMap';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "MediaCollageBlock".
  */
 export interface MediaCollageBlock {
@@ -2385,6 +3599,10 @@ export interface DisplayMathBlock {
    * Enter a LaTeX math expression.
    */
   math: string;
+  /**
+   * Name this formula in plain words, e.g. "the Cauchy–Schwarz inequality". Read aloud by the AI voice-over in place of the LaTeX, and used as the formula's screen reader label.
+   */
+  description?: string | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'displayMathBlock';
@@ -2441,6 +3659,10 @@ export interface InlineMathBlock {
    * Enter a LaTeX math expression.
    */
   math: string;
+  /**
+   * Name this formula in plain words, e.g. "the Cauchy–Schwarz inequality". Read aloud by the AI voice-over in place of the LaTeX, and used as the formula's screen reader label.
+   */
+  description?: string | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'inlineMathBlock';

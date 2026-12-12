@@ -1,10 +1,14 @@
-import { admin } from "@/access/admins"
+import { admin } from "@/access/collections"
 import { type Webhook } from "@/payload-types"
 import { type FieldHookArgs, type CollectionConfig } from "payload"
-import { format, isAfter } from "date-fns"
+
+const PUSHED_AT = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "medium" })
 
 export const Webhooks: CollectionConfig = {
   slug: "webhooks",
+  admin: {
+    group: "System",
+  },
   access: {
     create: admin,
     delete: admin,
@@ -29,12 +33,17 @@ export const Webhooks: CollectionConfig = {
       hooks: {
         afterRead: [
           (ctx: FieldHookArgs<Webhook>): string => {
+            // `reduce` with no seed throws on an empty array, which a webhook that has never
+            // pushed (or had its history cleared) stores, failing every read of it.
             const latest = ctx.data?.pushed
               ?.map((v) => {
                 return { vol: v.volumeNumber, time: new Date(v.timePushed ?? 0) }
               })
-              .reduce((prev, curr) => (isAfter(prev.time, curr.time) ? prev : curr))
-            return latest ? `Vol. ${latest.vol} - ${format(latest.time, "PP pp")}` : "-"
+              .reduce<{ vol?: number | null; time: Date } | undefined>(
+                (prev, curr) => (prev && prev.time > curr.time ? prev : curr),
+                undefined,
+              )
+            return latest ? `Vol. ${latest.vol} - ${PUSHED_AT.format(latest.time)}` : "-"
           },
         ],
       },

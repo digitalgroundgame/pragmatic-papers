@@ -10,10 +10,12 @@ import {
   UnorderedListFeature,
 } from "@payloadcms/richtext-lexical"
 
-import { linkGroup } from "../../fields/linkGroup"
+import { blockImages } from "@/blocks/blockImages"
+import { menu } from "@/fields/menu"
 
 export const CallToAction: Block = {
   slug: "cta",
+  admin: { images: blockImages("cta") },
   interfaceName: "CallToActionBlock",
   fields: [
     {
@@ -34,12 +36,7 @@ export const CallToAction: Block = {
       }),
       label: false,
     },
-    linkGroup({
-      appearances: ["default", "outline"],
-      overrides: {
-        maxRows: 2,
-      },
-    }),
+    menu({ name: "links", label: "Links", maxRows: 2 }),
   ],
   labels: {
     plural: "Calls to Action",

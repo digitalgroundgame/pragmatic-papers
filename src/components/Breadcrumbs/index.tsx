@@ -6,53 +6,47 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-import { Skeleton } from "@/components/ui/skeleton"
-import { queryPageBySlug, queryTopicBySlug, queryUserBySlug } from "@/utilities/queries"
-import { toRoman } from "@/utilities/toRoman"
+import { cn } from "@/utilities/utils"
 import { Home } from "lucide-react"
-import { headers } from "next/headers"
-import { Fragment, Suspense, type ReactElement } from "react"
+import { Fragment, type ReactElement } from "react"
 
-const STATIC_ROOTS = new Set(["authors", "topics", "volumes"])
+import type { Crumb } from "./trail"
 
-const formatBreadcrumbLabel = (segment: string): string => {
-  return decodeURIComponent(segment)
-    .split("-")
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ")
+export type { Crumb } from "./trail"
+export { nestedDocsTrail } from "./trail"
+
+interface BreadcrumbsProps {
+  /** The steps after Home, the current page last. Empty renders nothing. */
+  items: Crumb[]
+  /**
+   * For pages that fill the container rather than a column of prose. The trail lines up with
+   * what it sits under, so it is as wide as the page there and stops where the reading column
+   * does everywhere else.
+   */
+  fullWidth?: boolean
+  /** Sits over a `PageShell`, lined up with its header. */
+  shell?: boolean
+  /** Widens the column to match what the trail sits over, e.g. `max-w-5xl` for an article-width hero. */
+  className?: string
 }
 
-const getSegmentHref = (segments: string[], index: number): string =>
-  `/${segments.slice(0, index + 1).join("/")}`
-
-async function getSegmentLabel(
-  segment: string,
-  parent: string | undefined,
-  index: number,
-): Promise<string> {
-  const label = formatBreadcrumbLabel(segment)
-  if (parent === "authors") return (await queryUserBySlug(segment))?.name || label
-  if (parent === "topics") return (await queryTopicBySlug(segment))?.name || label
-  if (parent === "volumes") return `Volume ${toRoman(Number(segment))}`
-  if (index === 0 && !STATIC_ROOTS.has(segment))
-    return (await queryPageBySlug(segment))?.title || label
-  return label
-}
-
-async function BreadcrumbsRoot({ pathname }: { pathname: string }): Promise<ReactElement | null> {
-  const segments = pathname.split("/").filter(Boolean)
-
-  const segmentItems = await Promise.all(
-    segments.map(async (segment, index) => {
-      const parent = index > 0 ? segments[index - 1] : undefined
-      const label = await getSegmentLabel(segment, parent, index)
-      return { href: getSegmentHref(segments, index), label }
-    }),
-  )
+/**
+ * The trail above a page. Each page passes the trail it already knows from the documents it
+ * loaded (the same list it gives `buildBreadcrumbJsonLd`), so labels are real titles and nothing
+ * is read from the request, which would stop the page being prerendered.
+ */
+export function Breadcrumbs({
+  items,
+  fullWidth = false,
+  shell = false,
+  className,
+}: BreadcrumbsProps): ReactElement | null {
+  if (items.length === 0) return null
 
   return (
-    <Breadcrumb className="container mb-4 max-w-3xl">
+    <Breadcrumb
+      className={cn("mb-4", shell || fullWidth ? "container" : "container max-w-3xl", className)}
+    >
       <BreadcrumbList className="flex-nowrap">
         <BreadcrumbItem>
           <BreadcrumbLink href="/">
@@ -60,18 +54,18 @@ async function BreadcrumbsRoot({ pathname }: { pathname: string }): Promise<Reac
             <span className="sr-only">Home</span>
           </BreadcrumbLink>
         </BreadcrumbItem>
-        {segmentItems.map(({ href, label }, index) => {
-          const isCurrentPage = index === segmentItems.length - 1
+        {items.map(({ name, path }, index) => {
+          const isCurrentPage = index === items.length - 1
           return (
-            <Fragment key={href}>
+            <Fragment key={path}>
               <BreadcrumbSeparator />
               <BreadcrumbItem className={isCurrentPage ? "min-w-0 flex-1" : undefined}>
                 {isCurrentPage ? (
                   <BreadcrumbPage className="block max-w-full min-w-0 truncate">
-                    {label}
+                    {name}
                   </BreadcrumbPage>
                 ) : (
-                  <BreadcrumbLink href={href}>{label}</BreadcrumbLink>
+                  <BreadcrumbLink href={path}>{name}</BreadcrumbLink>
                 )}
               </BreadcrumbItem>
             </Fragment>
@@ -79,33 +73,5 @@ async function BreadcrumbsRoot({ pathname }: { pathname: string }): Promise<Reac
         })}
       </BreadcrumbList>
     </Breadcrumb>
-  )
-}
-
-function BreadcrumbsSkeleton(): ReactElement {
-  return (
-    <div className="container mb-4 max-w-3xl">
-      <div className="flex flex-nowrap items-center gap-1.5">
-        <Skeleton className="size-4 rounded-sm" />
-        <Skeleton className="size-3.5 rounded-sm" />
-        <Skeleton className="h-5 w-16 rounded" />
-        <Skeleton className="size-3.5 rounded-sm" />
-        <Skeleton className="h-5 w-28 rounded" />
-      </div>
-    </div>
-  )
-}
-
-export async function Breadcrumbs(): Promise<ReactElement | null> {
-  const headersList = await headers()
-  const pathname = headersList.get("x-pathname") ?? "/"
-  const segments = pathname.split("/").filter(Boolean)
-
-  if (segments.length === 0 || segments[0] === "articles") return null
-
-  return (
-    <Suspense fallback={<BreadcrumbsSkeleton />}>
-      <BreadcrumbsRoot pathname={pathname} />
-    </Suspense>
   )
 }

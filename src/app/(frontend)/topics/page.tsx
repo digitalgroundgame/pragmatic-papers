@@ -1,38 +1,21 @@
-import { LivePreviewListener } from "@/components/LivePreviewListener"
-import { Pagination } from "@/components/Pagination"
-import { TopicsList } from "@/components/Topics/TopicsList"
-import { getServerSideURL } from "@/utilities/getURL"
-import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
-import config from "@payload-config"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
-import { getPayload } from "payload"
-import React, { cache } from "react"
+import React from "react"
 
-export const metadata: Metadata = {
-  title: "Topics | The Pragmatic Papers",
-  description: "Browse all topics on Pragmatic Papers.",
-  openGraph: mergeOpenGraph({
-    title: "Topics | The Pragmatic Papers",
-    description: "Browse all topics on Pragmatic Papers.",
-    url: `${getServerSideURL()}/topics`,
-  }),
-}
-
-const TOPICS_PER_PAGE = 50
-
-const queryTopics = cache(async (page: number = 1) => {
-  const { isEnabled: draft } = await draftMode()
-  const payload = await getPayload({ config })
-
-  return await payload.find({
-    collection: "topics",
-    draft,
-    limit: TOPICS_PER_PAGE,
-    page,
-    pagination: true,
-  })
-})
+import { WithPanels } from "@/blocks/Panel/Component"
+import { RenderBlocks } from "@/blocks/RenderBlocks"
+import { Breadcrumbs } from "@/components/Breadcrumbs"
+import { LivePreviewListener } from "@/components/LivePreviewListener"
+import { PageShell } from "@/components/PageShell"
+import { SitePageHeader } from "@/components/PageShell/SitePageHeader"
+import {
+  TOPICS_ASIDE,
+  TOPICS_DESCRIPTION,
+  TOPICS_TITLE,
+  topicsPage,
+} from "@/collections/Pages/starterPages/topics"
+import { querySitePage } from "@/data/queries"
+import { generateMeta, paginatedPath } from "@/utilities/generateMeta"
 
 interface Args {
   searchParams: Promise<{
@@ -40,39 +23,43 @@ interface Args {
   }>
 }
 
+export async function generateMetadata({ searchParams }: Args): Promise<Metadata> {
+  const { p } = await searchParams
+  const page = await querySitePage("topics")
+  return generateMeta({ doc: page ?? topicsPage, canonicalPath: paginatedPath("/topics", p) })
+}
+
+/**
+ * Every topic. The list is the site's (the Topics list block); the title, introduction and
+ * aside are the Topics site page's, which editors own. Until that page is published, the
+ * route shows what it did as code, so a deploy that creates the draft changes nothing.
+ */
 export default async function TopicsPage({ searchParams }: Args): Promise<React.ReactNode> {
   const { isEnabled: draft } = await draftMode()
   const { p } = await searchParams
-  let page = Number(p) || 1
-  if (!Number.isInteger(page) || page < 1) page = 1
+  let pageNumber = Number(p) || 1
+  if (!Number.isInteger(pageNumber) || pageNumber < 1) pageNumber = 1
 
-  const { docs: topics, totalPages, page: currentPage } = await queryTopics(page)
+  const page = await querySitePage("topics")
+  const layout = page?.layout?.length ? page.layout : topicsPage.layout
+  const aside = page ? page.aside : TOPICS_ASIDE
 
   return (
-    <article className="mx-auto max-w-3xl space-y-6 px-4">
-      {draft && <LivePreviewListener />}
+    <>
+      <Breadcrumbs shell items={[{ name: page?.title ?? TOPICS_TITLE, path: "/topics" }]} />
+      <PageShell as="div">
+        {draft && <LivePreviewListener />}
 
-      <header className="space-y-3">
-        <h1>Topics</h1>
-        <p className="text-muted-foreground text-sm">Browse all topics</p>
-      </header>
+        <SitePageHeader
+          hero={page?.hero}
+          title={page?.title ?? TOPICS_TITLE}
+          description={TOPICS_DESCRIPTION}
+        />
 
-      <section aria-label="All topics" className="mt-6">
-        {topics.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No topics found.</p>
-        ) : (
-          <>
-            <div className="mt-6 flex justify-center">
-              <TopicsList topics={topics} />
-            </div>
-            {totalPages > 1 && currentPage && (
-              <div className="mt-6 flex justify-center">
-                <Pagination page={currentPage} totalPages={totalPages} />
-              </div>
-            )}
-          </>
-        )}
-      </section>
-    </article>
+        <WithPanels panels={aside}>
+          <RenderBlocks blocks={layout} pageNumber={pageNumber} paginated />
+        </WithPanels>
+      </PageShell>
+    </>
   )
 }

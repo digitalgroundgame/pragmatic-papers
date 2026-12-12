@@ -1,11 +1,13 @@
 # Dockerfile for Pragmatic Papers (Next.js + Payload CMS)
 # Based on official Next.js Docker deployment guides
-ARG NODE_VERSION=24.15.0
+ARG NODE_VERSION=24.22.3
+# Docker Hub's official node image, through Amazon ECR Public's mirror of it, as
+# PragmaticPapers.ci.Dockerfile pulls it: Docker Hub rate-limits anonymous pulls.
 
 # ============================================
 # Base stage - setup pnpm and environment
 # ============================================
-FROM node:${NODE_VERSION}-alpine AS base
+FROM public.ecr.aws/docker/library/node:${NODE_VERSION}-alpine AS base
 # Install dependencies for native modules (libc6-compat is required for many node native modules on Alpine)
 RUN apk add --no-cache libc6-compat
 
@@ -24,15 +26,18 @@ WORKDIR /app
 # Builder stage - install deps and build
 # ============================================
 FROM base AS builder
-# Install git for development checks/metadata during build if needed
-RUN apk add --no-cache git
+# git for development checks/metadata during build; the PostgreSQL client for the
+# database copy and migrations below. Both are source-independent, so this layer caches.
+# The client is pinned to the database server's major version (17): copy-database.sh's
+# pg_dump fallback refuses any other, and Alpine's unpinned postgresql-client has moved
+# on to 18. Bump it together with the server.
+RUN apk add --no-cache git postgresql17-client
 
-# GitHub Packages auth (set GH_FONT_READ as build arg in Coolify for staging/prod)
-ARG GH_FONT_READ
-ENV GH_FONT_READ=${GH_FONT_READ}
+# GitHub Packages auth — marked as BuildKit secret in Coolify (not baked into layers)
+# Coolify auto-injects --mount=type=secret into every RUN instruction: https://coolify.io/docs/knowledge-base/environment-variables#docker-build-secrets
 
 # 1. First, only copy files that determine the dependency tree (lockfile)
-COPY pnpm-lock.yaml .npmrc ./
+COPY pnpm-lock.yaml .npmrc pnpm-workspace.yaml ./
 
 # 2. Fetch dependencies into the pnpm store using a cache mount.
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
@@ -42,7 +47,13 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 
 # 3. Copy package.json and necessary post-install scripts.
 COPY package.json ./
-COPY scripts/install-fonts.mjs scripts/ansi.mjs ./scripts/
+COPY scripts/install-fonts.ts scripts/ansi.mjs scripts/Inter-Bold.woff2 scripts/setup-git.mjs ./scripts/
+
+# A deploy must ship the real FKScreamer. Without this, an expired or unscoped
+# GH_FONT_READ degrades to the bundled Inter fallback and the build still succeeds —
+# shipping the wrong typeface. install-fonts.ts exits non-zero instead. Builder stage
+# only, so local installs and fork CI keep the lenient fallback.
+ENV FONTS_REQUIRED=true
 
 # 4. Install dependencies from the store (offline)
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
@@ -50,82 +61,88 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     && HUSKY=0 CI=true pnpm install --frozen-lockfile --offline --store-dir /pnpm/store \
     && echo "--- COMPLETED: INSTALLING DEPENDENCIES ---"
 
-# Copy remaining source code
+# Database utility scripts — only rebuilt when these files change.
+COPY --chmod=755 dockerfiles/scripts/database-uri.sh dockerfiles/scripts/modify-database-uri.sh dockerfiles/scripts/copy-database.sh /usr/local/bin/
+
+# Copy remaining source code. Everything below reruns on every deploy, so steps whose
+# output depends on source or on variable values (migrations, next build) belong here.
 COPY . .
 
-# Copy database utility scripts
-COPY dockerfiles/scripts/modify-database-uri.sh /usr/local/bin/modify-database-uri.sh
-COPY dockerfiles/scripts/copy-database.sh /usr/local/bin/copy-database.sh
-RUN chmod +x /usr/local/bin/modify-database-uri.sh /usr/local/bin/copy-database.sh
-
 # --- BUILD CONFIGURATION ---
+# Secrets (DATABASE_URI, PAYLOAD_SECRET, S3 creds) are injected via Coolify BuildKit secrets — not baked into layers
+# Coolify auto-injects --mount=type=secret into every RUN instruction: https://coolify.io/docs/knowledge-base/environment-variables#docker-build-secrets
 ARG NODE_ENV=production
 ARG BUILD_ENV=production
-ARG DATABASE_URI
-ARG PAYLOAD_SECRET
-ARG NEXT_PUBLIC_SERVER_URL
+ARG SERVER_URL
 ARG NEXT_TELEMETRY_DISABLED=1
 
 # --- STORAGE & S3 ---
 ARG USE_LOCAL_STORAGE=false
 ARG S3_REGION
 ARG S3_BUCKET
-ARG S3_ACCESS_KEY_ID
-ARG S3_SECRET_ACCESS_KEY
 ARG S3_ENDPOINT
 
 # --- PUBLIC / CLIENT-SIDE ---
-ARG NEXT_PUBLIC_GOOGLE_ANALYTICS_ID
-ARG NEXT_PUBLIC_SUPABASE_URL
+# TURNSTILE_SITE_KEY and GOOGLE_ANALYTICS_ID get no ARG: Coolify mounts every build
+# variable into each RUN anyway, and a name ending in _KEY trips Docker's
+# SecretsUsedInArgOrEnv check. SUPABASE_URL is only read at runtime.
+ARG SENTRY_DSN
 
 # --- COOLIFY & DEPLOYMENT ---
 ARG COOLIFY_FQDN=
 ARG COPY_SOURCE_DATABASE=false
-ARG SOURCE_DATABASE_URI
 ARG FORCE_DATABASE_COPY=false
 
 # --- ENVIRONMENT MAPPING ---
-# We map ARGs to ENVs so they are available during the 'pnpm build' phase
+# Non-sensitive config only. Secrets (DATABASE_URI, PAYLOAD_SECRET, S3 creds) are
+# injected per-RUN-step via Coolify BuildKit secrets — never baked into layers.
+# In that mode Coolify passes no --build-arg, so these hold only the ARG defaults; each
+# RUN sees the real values from its secret mounts, which override them.
 ENV NODE_ENV=${NODE_ENV} \
     BUILD_ENV=${BUILD_ENV} \
     NEXT_TELEMETRY_DISABLED=${NEXT_TELEMETRY_DISABLED} \
     DATABASE_ADAPTER=postgres \
-    DATABASE_URI=${DATABASE_URI} \
-    PAYLOAD_SECRET=${PAYLOAD_SECRET} \
     USE_LOCAL_STORAGE=${USE_LOCAL_STORAGE} \
     S3_REGION=${S3_REGION} \
     S3_BUCKET=${S3_BUCKET} \
-    S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID} \
-    S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY} \
     S3_ENDPOINT=${S3_ENDPOINT} \
-    NEXT_PUBLIC_GOOGLE_ANALYTICS_ID=${NEXT_PUBLIC_GOOGLE_ANALYTICS_ID} \
-    NEXT_PUBLIC_SERVER_URL=${NEXT_PUBLIC_SERVER_URL} \
-    NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
-
-# Install PostgreSQL client for database operations during build
-RUN apk add --no-cache postgresql-client
+    SERVER_URL=${SERVER_URL} \
+    SENTRY_DSN=${SENTRY_DSN}
 
 # --- DATABASE PREPARATION & MIGRATION ---
-# 1. Isolated Preview Logic (clones DB for PRs)
+# 1. Isolated Preview Logic (names and clones a database for each PR, then drops the
+#    databases of closed PRs; best effort, never fails the build)
 # 2. Migration Logic (runs on the final target DB)
+# Each RUN gets DATABASE_URI afresh from its secret mount, so each one applies the
+# preview database name from /tmp/database_name itself.
 RUN /usr/local/bin/modify-database-uri.sh && \
-    if [ -f /tmp/database_uri.env ]; then . /tmp/database_uri.env; fi && \
+    . /usr/local/bin/database-uri.sh && use_preview_database /tmp/database_name && \
     /usr/local/bin/copy-database.sh && \
+    node dockerfiles/scripts/drop-closed-preview-databases.ts && \
     echo "--- PHASE: DATABASE MIGRATIONS ---" && \
     pnpm payload migrate && \
     echo "--- COMPLETED: DATABASE MIGRATIONS ---"
 
 # --- NEXT.JS BUILD ---
-RUN --mount=type=cache,id=nextjs,target=/app/.next/cache \
+# SOURCE_COMMIT arrives like the other Coolify variables, as a secret mounted into
+# each RUN ("Include Source Commit in Build" must be on). .git is dockerignored, so
+# it's what names the Sentry release baked into the browser bundle.
+# The Turbopack cache is shared by every build on the server: `sharing=locked` keeps
+# two builds from writing it at once, and build-next.sh rebuilds without it if it's
+# been left corrupt.
+# Pages prerendered here put SERVER_URL in their canonical and share links, so the
+# build refuses to run without it rather than bake in http://localhost:8000.
+RUN --mount=type=cache,id=nextjs,target=/app/.next/cache,sharing=locked \
     echo "--- PHASE: BUILDING NEXT.JS ---" && \
-    if [ -f /tmp/database_uri.env ]; then . /tmp/database_uri.env; fi && \
-    pnpm build && \
+    { [ -n "$SERVER_URL" ] || { echo "ERROR: SERVER_URL is not set at build time (Coolify: enable Build Variable for it)"; exit 1; }; } && \
+    . /usr/local/bin/database-uri.sh && use_preview_database /tmp/database_name && \
+    SENTRY_RELEASE="${SOURCE_COMMIT}" sh dockerfiles/scripts/build-next.sh && \
     echo "--- COMPLETED: BUILDING NEXT.JS ---"
 
 # ============================================
 # Runner stage - minimal production runtime
 # ============================================
-FROM node:${NODE_VERSION}-alpine AS runner
+FROM public.ecr.aws/docker/library/node:${NODE_VERSION}-alpine AS runner
 WORKDIR /app
 
 # Production environment
@@ -134,26 +151,44 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME="0.0.0.0"
 
-# Install runtime dependencies and create non-root user
-RUN apk add --no-cache dumb-init libc6-compat \
+# Install runtime dependencies and create non-root user. fontconfig and fonts are for
+# the text sharp draws on a map's picture (renderImage.ts): the image has no font of
+# its own, and without one the titles and legend labels come out blank. They're the
+# site's own fonts, Geist and Libertinus Serif, as TTFs from their packages: fontconfig
+# can't read the site's woff2.
+RUN apk add --no-cache dumb-init libc6-compat fontconfig \
     && addgroup --system --gid 1001 nodejs \
     && adduser --system --uid 1001 nextjs
+COPY --from=builder /app/node_modules/geist/dist/fonts/geist-sans/Geist-Variable.ttf \
+    /app/node_modules/@expo-google-fonts/libertinus-serif/400Regular/LibertinusSerif_400Regular.ttf \
+    /app/node_modules/@expo-google-fonts/libertinus-serif/700Bold/LibertinusSerif_700Bold.ttf \
+    /usr/share/fonts/site/
 
 # Copy the standalone Next.js build
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
+# Carry the preview database's name (empty outside previews) to start.sh. Only the
+# name: the credentials come from the runtime DATABASE_URI, never from the image.
+COPY --from=builder --chown=nextjs:nodejs /tmp/database_name /app/database_name
+
 # Prepare media directory and set permissions
 RUN mkdir -p public/media \
-    && chown -R nextjs:nodejs . \
-    && chmod -R 755 public/media
+    && chown nextjs:nodejs public/media \
+    && chmod 755 public/media
 
 # Startup script configuration
-COPY --from=builder --chown=nextjs:nodejs /app/dockerfiles/scripts/start.sh ./start.sh
-RUN chmod +x ./start.sh
+COPY --from=builder --chown=nextjs:nodejs --chmod=755 /app/dockerfiles/scripts/start.sh /app/dockerfiles/scripts/database-uri.sh ./
 
 USER nextjs
 EXPOSE 3000
+
+# Healthy once Payload has started against the database: /api/users/me answers 200
+# (user: null) without a login. A container whose start.sh exited, e.g. on a missing
+# runtime DATABASE_URI, never turns healthy, so Coolify keeps the old one serving
+# instead of swapping in a dead one. busybox wget fails on any non-2xx status.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD wget -q -O /dev/null "http://127.0.0.1:${PORT:-3000}/api/users/me" || exit 1
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["./start.sh"]

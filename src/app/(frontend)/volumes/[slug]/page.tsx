@@ -5,37 +5,43 @@ import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
 import RichText from "@/components/RichText"
+import { ShareButtons } from "@/components/ShareButtons"
 import { Separator } from "@/components/ui/separator"
-import type { Article } from "@/payload-types"
-import { formatDateTime } from "@/utilities/formatDateTime"
+import type { Article, User } from "@/payload-types"
+import { formatLongDate } from "@/utilities/formatDate"
 import { generateMeta } from "@/utilities/generateMeta"
-import { queryVolumeBySlug } from "@/utilities/queries"
+import { getSiteURL } from "@/utilities/getURL"
+import { queryVolumeBySlug } from "@/data/queries"
+import { isResolved } from "@/utilities/relationships"
 import { buildBreadcrumbJsonLd, buildVolumeJsonLd } from "@/utilities/structuredData"
 import { toRoman } from "@/utilities/toRoman"
-import configPromise from "@payload-config"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
-import { getPayload } from "payload"
 import React from "react"
+import { Breadcrumbs } from "@/components/Breadcrumbs"
+import { getPayloadClient } from "@/data/payload"
+import { PRERENDER_LIMIT } from "@/utilities/prerender"
+
+// Prerendered from generateStaticParams; a slug published since the build is rendered on its
+// first request and cached the same way. Saving the volume, one of its articles or an author
+// revalidates it. The hour is a backstop for what changes without any of those.
+export const revalidate = 3600
 
 export async function generateStaticParams(): Promise<{ slug: string | null | undefined }[]> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await getPayloadClient()
   const volumes = await payload.find({
     collection: "volumes",
     draft: false,
-    limit: 1000,
+    limit: PRERENDER_LIMIT,
     overrideAccess: false,
     pagination: false,
+    sort: "-publishedAt",
     select: {
       slug: true,
     },
   })
 
-  const params = volumes.docs.map(({ slug }) => {
-    return { slug }
-  })
-
-  return params
+  return volumes.docs.map(({ slug }) => ({ slug }))
 }
 
 interface Args {
@@ -62,16 +68,20 @@ export default async function VolumePage({
   if (!volume) return <PayloadRedirects url={url} />
 
   const volumeTitle = `Volume ${toRoman(Number(volume.slug))}`
+  const trail = [
+    { name: "Volumes", path: "/volumes" },
+    { name: volumeTitle, path: url },
+  ]
 
-  const { title, publishedAt, editorsNote } = volume
+  const { publishedAt, editorsNote } = volume
 
-  const articles = volume.articles?.filter((a): a is Article => typeof a !== "number")
+  const articles = volume.articles?.filter(isResolved<Article>)
 
   if (!articles) return <PayloadRedirects url={url} />
 
   const seen = new Set<number>()
   const volumeAuthors = articles
-    ?.flatMap((article) => article.populatedAuthors ?? [])
+    ?.flatMap((article) => (article.authors || []).filter(isResolved<User>) ?? [])
     .filter((a) => {
       if (seen.has(a.id)) return false
       seen.add(a.id)
@@ -79,40 +89,44 @@ export default async function VolumePage({
     })
 
   return (
-    <article className="mx-auto max-w-3xl space-y-3 px-4">
-      <JsonLd
-        data={[
-          buildVolumeJsonLd(volume, url),
-          buildBreadcrumbJsonLd([
-            { name: "Volumes", path: "/volumes" },
-            { name: volumeTitle, path: url },
-          ]),
-        ]}
-      />
-      {/* Allows redirects for valid pages too */}
-      <PayloadRedirects disableNotFound url={url} />
+    <>
+      <Breadcrumbs items={trail} />
+      <article className="mx-auto max-w-3xl space-y-3 px-4">
+        <JsonLd data={[buildVolumeJsonLd(volume, url), buildBreadcrumbJsonLd(trail)]} />
+        {/* Allows redirects for valid pages too */}
+        <PayloadRedirects disableNotFound url={url} />
 
-      {draft && <LivePreviewListener />}
-      <h1 className="text-6xl lg:text-7xl">Volume {toRoman(Number(volume.slug))}</h1>
-      {publishedAt && (
-        <HoverPrefetchLink
-          href={`/volumes/${volume.slug}`}
-          className="dark:text-brand-high-contrast text-brand block font-serif font-semibold underline-offset-4 hover:underline"
-        >
-          <time dateTime={publishedAt}>{formatDateTime(publishedAt)}</time>
-        </HoverPrefetchLink>
-      )}
-      {editorsNote && <RichText className="drop-cap" enableGutter={false} data={editorsNote} />}
-      <Separator className="my-6" />
-      <section className="space-y-4">
-        <h2>{title || "Articles in this Volume"}</h2>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-          {articles?.map((article) => (
-            <ArticleCard key={article.id} doc={article} relationTo="articles" />
-          ))}
+        {draft && <LivePreviewListener />}
+        <h1 className="text-6xl lg:text-7xl">Volume {toRoman(Number(volume.slug))}</h1>
+        <div className="flex items-center gap-2">
+          {publishedAt && (
+            <HoverPrefetchLink
+              href={`/volumes/${volume.slug}`}
+              className="text-brand-text font-serif font-semibold underline-offset-4 hover:underline"
+            >
+              <time dateTime={publishedAt}>{formatLongDate(publishedAt)}</time>
+            </HoverPrefetchLink>
+          )}
+          <ShareButtons url={`${getSiteURL()}${url}`} title={volumeTitle} className="ml-auto" />
         </div>
-      </section>
-      <AuthorList aria-label="Volume Authors" authors={volumeAuthors} />
-    </article>
+        <RichText className="drop-cap" enableGutter={false} data={editorsNote} />
+        <Separator className="my-6" />
+        <section className="space-y-4">
+          <h2>Articles in this Volume</h2>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            {/* The first row is in view on load, and its image is usually the page's largest paint. */}
+            {articles?.map((article, index) => (
+              <ArticleCard
+                key={article.id}
+                doc={article}
+                preload={index < 2}
+                relationTo="articles"
+              />
+            ))}
+          </div>
+        </section>
+        <AuthorList aria-label="Volume Authors" authors={volumeAuthors} />
+      </article>
+    </>
   )
 }

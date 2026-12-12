@@ -1,34 +1,212 @@
-import { PostgreSqlContainer } from "@testcontainers/postgresql"
-import { spawn, execSync } from "node:child_process"
+import { execFileSync, execSync, spawn } from "node:child_process"
+import { lookup } from "node:dns/promises"
+import { existsSync, rmSync } from "node:fs"
+import net from "node:net"
 import { blue, green, red } from "./ansi.mjs"
+import { startTestDatabase } from "./test-db.mjs"
 
-console.warn(`${blue("●")} Starting Postgres container...`)
-const container = await new PostgreSqlContainer("postgres:15-alpine")
-  .withDatabase("pragmatic-papers-test")
-  .start()
+function isPortInUse(port) {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ port, host: "127.0.0.1" })
+    socket.once("connect", () => {
+      socket.destroy()
+      resolve(true)
+    })
+    socket.once("error", () => {
+      resolve(false)
+    })
+  })
+}
 
-const uri = container.getConnectionUri()
-process.env.DATABASE_URI = uri
-process.env.PAYLOAD_SECRET ??= "test-secret-for-e2e-tests"
-process.env.USE_LOCAL_STORAGE ??= "true"
-process.env.PORT ??= "8001"
-process.env.NEXT_PUBLIC_SERVER_URL ??= `http://localhost:${process.env.PORT}`
+process.env.PAYLOAD_SECRET ||= "test-secret-for-e2e-tests"
+process.env.USE_LOCAL_STORAGE ||= "true"
+process.env.PORT ||= "8000"
+process.env.SERVER_URL ||= `http://localhost:${process.env.PORT}`
+process.env.PAYLOAD_CONFIG_PATH ||= "src/payload.config.ts"
+process.env.E2E_MANAGED_SERVER = "true"
 
-console.warn(`${green("✔")} Test database started at ${uri}`)
+// Checked before the database starts, so a busy port leaves nothing to clean up.
+const port = Number(process.env.PORT)
+if (await isPortInUse(port)) {
+  console.error(
+    `${red("✖")} Port ${port} is already in use. ` +
+      `Stop the process bound to it (e.g. \`lsof -ti:${port} | xargs kill\`) before running E2E tests.`,
+  )
+  process.exit(1)
+}
 
+console.warn(`${blue("●")} Starting the test database...`)
+// A snapshot image skips `payload migrate` while the migrations are unchanged
+// (scripts/test-db.mjs). The seed below writes to this run's container only.
+const database = await startTestDatabase({
+  snapshot: true,
+  migrate: (uri) => {
+    console.warn(`${blue("●")} Running database migrations...`)
+    execSync("pnpm payload migrate", {
+      env: { ...process.env, DATABASE_URI: uri },
+      stdio: "inherit",
+    })
+  },
+})
+// Set, never read: every Payload process this script starts (the seed, the server)
+// inherits it in place of the dev database `.env` names.
+process.env.DATABASE_URI = database.uri
+console.warn(`${green("✔")} Test database ready.`)
+
+// A production server (`next build` + `next start`) has no dev overlay, no
+// on-demand compilation and no hot-reload artifacts. Local runs default to the
+// faster dev server.
+const useProdServer = !!process.env.E2E_PROD_SERVER
+
+// CI tests the image it deploys: E2E_IMAGE names it, already loaded into Docker,
+// and E2E_NETWORK_CONTAINER the container this script runs in. The server joins that
+// container's network namespace, so it answers on localhost:$PORT (SERVER_URL) and
+// reaches Postgres by the same hostname this script does.
+const image = process.env.E2E_IMAGE
+const APP_CONTAINER = "pragmatic-papers-e2e-app"
+// What the server reads at runtime, passed through from this environment. DATABASE_URI
+// is passed separately, below.
+const APP_ENV = ["PAYLOAD_SECRET", "SERVER_URL", "USE_LOCAL_STORAGE", "MERCH_SITE_URL", "PORT"]
+// Where the seed wrote uploads (maps included, in public/media/map-assets), which the
+// server has to serve from its own filesystem.
+const UPLOAD_DIRS = ["public/media"]
+
+const docker = (...args) => execFileSync("docker", args, { stdio: "inherit" })
+
+async function waitForServer(url, timeoutMs) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      if ((await fetch(url)).ok) return
+    } catch {
+      // Not listening yet.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+  }
+  throw new Error(`the server didn't answer ${url} within ${timeoutMs / 1000}s`)
+}
+
+// Starts the image's server on the seeded database, then has it throw away what its build
+// prerendered from an empty one — what dockerfiles/scripts/start.sh does in a preview,
+// without the preview's database copy.
+async function startImageServer() {
+  if (!process.env.E2E_NETWORK_CONTAINER) {
+    throw new Error("E2E_IMAGE needs E2E_NETWORK_CONTAINER, the container to share a network with")
+  }
+  // The database host as an address: a container sharing another's network namespace
+  // may not share its resolver, which is what knows the job's service names.
+  const databaseUri = new URL(database.uri)
+  databaseUri.hostname = (await lookup(databaseUri.hostname, { family: 4 })).address
+
+  execFileSync("docker", ["rm", "-f", APP_CONTAINER], { stdio: "ignore" })
+  docker(
+    "create",
+    "--name",
+    APP_CONTAINER,
+    "--network",
+    `container:${process.env.E2E_NETWORK_CONTAINER}`,
+    ...APP_ENV.flatMap((name) => ["-e", name]),
+    "-e",
+    `DATABASE_URI=${databaseUri}`,
+    // Rendered as a local build, as E2E always has been, not as a preview.
+    "-e",
+    "BUILD_ENV=",
+    image,
+    "node",
+    "server.js",
+  )
+  for (const dir of UPLOAD_DIRS) {
+    if (existsSync(dir)) docker("cp", `${dir}/.`, `${APP_CONTAINER}:/app/${dir}`)
+  }
+  docker("start", APP_CONTAINER)
+  const server = spawn("docker", ["logs", "--follow", APP_CONTAINER], { stdio: "inherit" })
+
+  const url = process.env.SERVER_URL
+  await waitForServer(`${url}/api/users/me`, 180_000)
+  const refresh = await fetch(`${url}/next/revalidate-all`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.PAYLOAD_SECRET}` },
+  })
+  if (!refresh.ok) throw new Error(`revalidate-all answered ${refresh.status}`)
+  console.warn(`${green("✔")} Prerendered routes refreshed from the seeded database.`)
+  return server
+}
+
+let server = null
 try {
-  console.warn(`${blue("●")} Running database migrations...`)
-  execSync("pnpm payload migrate", {
+  // .next/cache/fetch-cache persists across runs (it's on the bind-mounted
+  // repo, not inside the ephemeral test DB or container). unstable_cache
+  // entries from an unrelated earlier build — e.g. a local `pnpm dev` session
+  // seeded with a different merch catalogue — outlive that DB and get served
+  // against this run's freshly-seeded data, since Next's incremental build
+  // doesn't know the database underneath it changed. Wipe it so every E2E
+  // build is hermetic.
+  if (!image) {
+    console.warn(`${blue("●")} Clearing .next build cache...`)
+    rmSync(".next", { recursive: true, force: true })
+  }
+
+  console.warn(`${blue("●")} Seeding E2E test data...`)
+  execSync("pnpm exec tsx scripts/seed-e2e.ts", {
     env: process.env,
     stdio: "inherit",
   })
 
-  console.warn(`${blue("●")} Starting Playwright tests...`)
-  const child = spawn(
-    "pnpm",
-    ["exec", "playwright", "test", "--config=playwright.config.ts", ...process.argv.slice(2)],
-    { env: process.env, stdio: "inherit" },
-  )
+  // CI restores .next/cache from a prior run to speed up `next build`'s
+  // compilation — but that directory also holds Next.js's unstable_cache
+  // Data Cache (e.g. getGlobal's `global_header`/`global_footer`
+  // entries), which persists independent of build freshness. A stale entry
+  // cached before this run's seed data existed would otherwise survive the
+  // rebuild and serve outdated content. Clear just the data cache, not the
+  // whole directory, to keep the compilation-cache speedup while
+  // guaranteeing fresh reads of what was just seeded.
+  rmSync(".next/cache/fetch-cache", { recursive: true, force: true })
+
+  if (image) {
+    // CI seeds while the workflow's "Build image" job is still running, then
+    // waits here for the image (scripts/wait-for-app-image.sh).
+    const wait = process.env.E2E_IMAGE_WAIT
+    if (wait) {
+      console.warn(`${blue("●")} Waiting for ${image}...`)
+      execSync(wait, { env: process.env, stdio: "inherit" })
+    }
+    console.warn(`${blue("●")} Starting ${image}...`)
+    server = await startImageServer()
+  } else if (useProdServer) {
+    console.warn(`${blue("●")} Building Next.js production bundle...`)
+    execSync("./node_modules/.bin/next build", {
+      env: { ...process.env, NODE_OPTIONS: "--no-deprecation" },
+      stdio: "inherit",
+    })
+    console.warn(`${blue("●")} Starting Next.js production server...`)
+    server = spawn("./node_modules/.bin/next", ["start", "-p", String(process.env.PORT)], {
+      env: { ...process.env, NODE_OPTIONS: "--no-deprecation" },
+      stdio: "inherit",
+    })
+  } else {
+    console.warn(`${blue("●")} Starting Next.js dev server...`)
+    server = spawn(
+      "./node_modules/.bin/next",
+      ["dev", "-p", String(process.env.PORT), "--turbopack"],
+      { env: { ...process.env, NODE_OPTIONS: "--no-deprecation" }, stdio: "inherit" },
+    )
+  }
+
+  // E2E_COMMAND runs something else against the seeded server in place of the
+  // suite: `pnpm lighthouse` audits it with scripts/lighthouse.ts.
+  const command = process.env.E2E_COMMAND
+  let child
+  if (command) {
+    console.warn(`${blue("●")} Running ${command}...`)
+    child = spawn(command, { env: process.env, stdio: "inherit", shell: true })
+  } else {
+    console.warn(`${blue("●")} Starting Playwright tests...`)
+    child = spawn(
+      "./node_modules/.bin/playwright",
+      ["test", "--config=playwright.config.ts", ...process.argv.slice(2).filter((a) => a !== "--")],
+      { env: process.env, stdio: "inherit" },
+    )
+  }
 
   const exitCode = await new Promise((resolve) => child.on("exit", resolve))
   process.exitCode = exitCode ?? 0
@@ -36,6 +214,15 @@ try {
   console.error(`${red("✖")} Error during E2E test setup: ${error.message}`)
   process.exitCode = 1
 } finally {
-  console.warn(`${blue("●")} Stopping Postgres container...`)
-  await container.stop()
+  // A server that already exited (a crashed container ends `docker logs`) has no exit
+  // event left to wait for.
+  if (server && server.exitCode === null && server.signalCode === null) {
+    server.kill("SIGTERM")
+    await new Promise((resolve) => server.once("exit", resolve))
+  }
+  if (image) {
+    execFileSync("docker", ["rm", "-f", APP_CONTAINER], { stdio: "ignore" })
+  }
+  console.warn(`${blue("●")} Stopping the test database...`)
+  database.stop()
 }

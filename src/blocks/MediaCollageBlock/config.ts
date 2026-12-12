@@ -1,7 +1,10 @@
 import type { Block } from "payload"
 
+import { blockImages } from "@/blocks/blockImages"
+
 export const MediaCollageBlock: Block = {
   slug: "mediaCollage",
+  admin: { images: blockImages("mediaCollage") },
   interfaceName: "MediaCollageBlock",
   fields: [
     {
@@ -24,6 +27,9 @@ export const MediaCollageBlock: Block = {
           name: "media",
           type: "upload",
           relationTo: "media",
+          filterOptions: {
+            or: [{ mimeType: { contains: "image" } }, { mimeType: { contains: "video" } }],
+          },
           required: true,
         },
       ],

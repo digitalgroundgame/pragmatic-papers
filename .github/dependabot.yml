@@ -9,3 +9,49 @@ updates:
     directory: "/" # Location of package manifests
     schedule:
       interval: "weekly"
+    # Payload refuses to start unless every payload package is on the same
+    # version, so they must move together in one PR.
+    groups:
+      payload:
+        patterns:
+          - "payload"
+          - "@payloadcms/*"
+      # next, @next/third-parties and eslint-config-next are pinned to the
+      # same exact version and released together, so they move together too.
+      next:
+        patterns:
+          - "next"
+          - "@next/*"
+          - "eslint-config-next"
+          # Each Next minor has needed a matching OpenNext release (16.4 needed
+          # 1.20.12) for the Worker build, so the adapter moves with Next.
+          - "@opennextjs/*"
+      # React refuses to render when react and react-dom differ, and the types
+      # follow the same version, so all four move together.
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      # @sentry/nextjs and @sentry/cloudflare (the Worker's) share one release
+      # train and their internal @sentry/* packages, so they move together.
+      # @payloadcms/plugin-sentry stays with the payload group above.
+      sentry:
+        patterns:
+          - "@sentry/*"
+    ignore:
+      # Majors follow the Node runtime (Dockerfile NODE_VERSION, CI node-version).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # Keep GitHub Actions used in workflows (.github/workflows) and composite
+  # actions (.github/actions) up to date. Grouped into a single weekly PR.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

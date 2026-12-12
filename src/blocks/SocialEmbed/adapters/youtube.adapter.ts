@@ -2,7 +2,7 @@ import { SocialAdapter } from "@/blocks/SocialEmbed/adapters/base.adapter"
 import { fetchOEmbed } from "@/blocks/SocialEmbed/helpers/fetchOEmbed"
 import type { OEmbedRequestQuery, OEmbedVideo } from "@/blocks/SocialEmbed/helpers/oEmbed"
 import type { Prettify } from "@/utilities/prettify"
-import { failure, type Result } from "@/utilities/results"
+import { failure, type Result } from "@/utilities/result"
 import sanitizeHtml from "sanitize-html"
 
 export type YouTubeOEmbedOptions = OEmbedRequestQuery
@@ -81,6 +81,9 @@ class YouTubeAdapter extends SocialAdapter<YouTubeOEmbedOptions, YouTubeOEmbedRe
       },
       allowedSchemes: ["http", "https"],
       allowProtocolRelative: false,
+      // The player only: an iframe to anywhere else loses its src.
+      allowedIframeHostnames: ["www.youtube.com", "www.youtube-nocookie.com"],
+      allowIframeRelativeUrls: false,
     })
   }
 }

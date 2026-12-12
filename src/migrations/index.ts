@@ -35,6 +35,53 @@ import * as migration_20260504_065125_add_narration_to_articles from "./20260504
 import * as migration_20260510_190018_virtualize_populatedAuthors from "./20260510_190018_virtualize_populatedAuthors"
 import * as migration_20260512_232738_add_recommendation_algorithm from "./20260512_232738_add_recommendation_algorithm"
 import * as migration_20260515_044418_add_search_plugin from "./20260515_044418_add_search_plugin"
+import * as migration_20260606_003324_add_interactive_map from "./20260606_003324_add_interactive_map"
+import * as migration_20260615_100916_add_newsletter from "./20260615_100916_add_newsletter"
+import * as migration_20260616_021403_add_map_assets_prefix from "./20260616_021403_add_map_assets_prefix"
+import * as migration_20260715_214854_migrate_role_to_roles from "./20260715_214854_migrate_role_to_roles"
+import * as migration_20260804_004633_add_layouts_8_10 from "./20260804_004633_add_layouts_8_10"
+import * as migration_20260814_230024_add_merch_collection from "./20260814_230024_add_merch_collection"
+import * as migration_20260923_020840_bump_payload_3_90 from "./20260923_020840_bump_payload_3_90"
+import * as migration_20260927_050926_add_substack_syndication from "./20260927_050926_add_substack_syndication"
+import * as migration_20260928_111332_add_site_settings from "./20260928_111332_add_site_settings"
+import * as migration_20260928_115534_interactives from "./20260928_115534_interactives"
+import * as migration_20260928_123759_add_table_of_contents from "./20260928_123759_add_table_of_contents"
+import * as migration_20260929_170519_add_table_of_contents_experiment from "./20260929_170519_add_table_of_contents_experiment"
+import * as migration_20261006_025343_add_storage_object_key from "./20261006_025343_add_storage_object_key"
+import * as migration_20261007_150906_add_user_public_profile from "./20261007_150906_add_user_public_profile"
+import * as migration_20261008_005532_add_media_unsplash_id from "./20261008_005532_add_media_unsplash_id"
+import * as migration_20261009_022245_links_onto_link2 from "./20261009_022245_links_onto_link2"
+import * as migration_20261009_032243_hero_links_default_button from "./20261009_032243_hero_links_default_button"
+import * as migration_20261009_040730_add_ticker_and_integrations from "./20261009_040730_add_ticker_and_integrations"
+import * as migration_20261009_080507_add_docs from "./20261009_080507_add_docs"
+import * as migration_20261011_004029_add_newsletter_global from "./20261011_004029_add_newsletter_global"
+import * as migration_20261011_013150_add_docs_layout_fields from "./20261011_013150_add_docs_layout_fields"
+import * as migration_20261011_023346_add_docs_tour from "./20261011_023346_add_docs_tour"
+import * as migration_20261011_031222_ticker_on_header from "./20261011_031222_ticker_on_header"
+import * as migration_20261011_074819_add_docs_notifications_tours_experiments from "./20261011_074819_add_docs_notifications_tours_experiments"
+import * as migration_20261011_100351_add_sso from "./20261011_100351_add_sso"
+import * as migration_20261012_001519_ticker_upcoming_hours from "./20261012_001519_ticker_upcoming_hours"
+import * as migration_20261012_011225_feeds_list_block from "./20261012_011225_feeds_list_block"
+import * as migration_20261013_045838_add_plugins_global from "./20261013_045838_add_plugins_global"
+import * as migration_20261013_220247_comments from "./20261013_220247_comments"
+import * as migration_20261014_182013_achievements from "./20261014_182013_achievements"
+import * as migration_20261017_181523_docs_sections from "./20261017_181523_docs_sections"
+import * as migration_20261021_011206_docs_tree from "./20261021_011206_docs_tree"
+import * as migration_20261109_234427_add_article_substack_url from "./20261109_234427_add_article_substack_url"
+import * as migration_20261110_063538_ticker_substack from "./20261110_063538_ticker_substack"
+import * as migration_20261110_082331_ticker_substack_types from "./20261110_082331_ticker_substack_types"
+import * as migration_20261111_000420_article_content_updated_at from "./20261111_000420_article_content_updated_at"
+import * as migration_20261113_041133_whip_counts from "./20261113_041133_whip_counts"
+import * as migration_20261113_061907_whip_counts_auto_publish from "./20261113_061907_whip_counts_auto_publish"
+import * as migration_20261114_003655_interactives_whip_count from "./20261114_003655_interactives_whip_count"
+import * as migration_20261114_055741_comments_redesign from "./20261114_055741_comments_redesign"
+import * as migration_20261114_171352_reading_history from "./20261114_171352_reading_history"
+import * as migration_20261114_172255_add_article_views from "./20261114_172255_add_article_views"
+import * as migration_20261122_225750_shorten_long_constraint_names from "./20261122_225750_shorten_long_constraint_names"
+import * as migration_20261122_235342_untick_generate_slug from "./20261122_235342_untick_generate_slug"
+import * as migration_20261129_040231_topic_asides from "./20261129_040231_topic_asides"
+import * as migration_20261129_040631_site_pages from "./20261129_040631_site_pages"
+import * as migration_20261201_214919_topic_custom_aside from "./20261201_214919_topic_custom_aside"
 
 export const migrations = [
   {
@@ -221,5 +268,240 @@ export const migrations = [
     up: migration_20260515_044418_add_search_plugin.up,
     down: migration_20260515_044418_add_search_plugin.down,
     name: "20260515_044418_add_search_plugin",
+  },
+  {
+    up: migration_20260606_003324_add_interactive_map.up,
+    down: migration_20260606_003324_add_interactive_map.down,
+    name: "20260606_003324_add_interactive_map",
+  },
+  {
+    up: migration_20260615_100916_add_newsletter.up,
+    down: migration_20260615_100916_add_newsletter.down,
+    name: "20260615_100916_add_newsletter",
+  },
+  {
+    up: migration_20260616_021403_add_map_assets_prefix.up,
+    down: migration_20260616_021403_add_map_assets_prefix.down,
+    name: "20260616_021403_add_map_assets_prefix",
+  },
+  {
+    up: migration_20260715_214854_migrate_role_to_roles.up,
+    down: migration_20260715_214854_migrate_role_to_roles.down,
+    name: "20260715_214854_migrate_role_to_roles",
+  },
+  {
+    up: migration_20260804_004633_add_layouts_8_10.up,
+    down: migration_20260804_004633_add_layouts_8_10.down,
+    name: "20260804_004633_add_layouts_8_10",
+  },
+  {
+    up: migration_20260814_230024_add_merch_collection.up,
+    down: migration_20260814_230024_add_merch_collection.down,
+    name: "20260814_230024_add_merch_collection",
+  },
+  {
+    up: migration_20260923_020840_bump_payload_3_90.up,
+    down: migration_20260923_020840_bump_payload_3_90.down,
+    name: "20260923_020840_bump_payload_3_90",
+  },
+  {
+    up: migration_20260927_050926_add_substack_syndication.up,
+    down: migration_20260927_050926_add_substack_syndication.down,
+    name: "20260927_050926_add_substack_syndication",
+  },
+  {
+    up: migration_20260928_111332_add_site_settings.up,
+    down: migration_20260928_111332_add_site_settings.down,
+    name: "20260928_111332_add_site_settings",
+  },
+  {
+    up: migration_20260928_115534_interactives.up,
+    down: migration_20260928_115534_interactives.down,
+    name: "20260928_115534_interactives",
+  },
+  {
+    up: migration_20260928_123759_add_table_of_contents.up,
+    down: migration_20260928_123759_add_table_of_contents.down,
+    name: "20260928_123759_add_table_of_contents",
+  },
+  {
+    up: migration_20260929_170519_add_table_of_contents_experiment.up,
+    down: migration_20260929_170519_add_table_of_contents_experiment.down,
+    name: "20260929_170519_add_table_of_contents_experiment",
+  },
+  {
+    up: migration_20261006_025343_add_storage_object_key.up,
+    down: migration_20261006_025343_add_storage_object_key.down,
+    name: "20261006_025343_add_storage_object_key",
+  },
+  {
+    up: migration_20261007_150906_add_user_public_profile.up,
+    down: migration_20261007_150906_add_user_public_profile.down,
+    name: "20261007_150906_add_user_public_profile",
+  },
+  {
+    up: migration_20261008_005532_add_media_unsplash_id.up,
+    down: migration_20261008_005532_add_media_unsplash_id.down,
+    name: "20261008_005532_add_media_unsplash_id",
+  },
+  {
+    up: migration_20261009_022245_links_onto_link2.up,
+    down: migration_20261009_022245_links_onto_link2.down,
+    name: "20261009_022245_links_onto_link2",
+  },
+  {
+    up: migration_20261009_032243_hero_links_default_button.up,
+    down: migration_20261009_032243_hero_links_default_button.down,
+    name: "20261009_032243_hero_links_default_button",
+  },
+  {
+    up: migration_20261009_040730_add_ticker_and_integrations.up,
+    down: migration_20261009_040730_add_ticker_and_integrations.down,
+    name: "20261009_040730_add_ticker_and_integrations",
+  },
+  {
+    up: migration_20261009_080507_add_docs.up,
+    down: migration_20261009_080507_add_docs.down,
+    name: "20261009_080507_add_docs",
+  },
+  {
+    up: migration_20261011_004029_add_newsletter_global.up,
+    down: migration_20261011_004029_add_newsletter_global.down,
+    name: "20261011_004029_add_newsletter_global",
+  },
+  {
+    up: migration_20261011_013150_add_docs_layout_fields.up,
+    down: migration_20261011_013150_add_docs_layout_fields.down,
+    name: "20261011_013150_add_docs_layout_fields",
+  },
+  {
+    up: migration_20261011_023346_add_docs_tour.up,
+    down: migration_20261011_023346_add_docs_tour.down,
+    name: "20261011_023346_add_docs_tour",
+  },
+  {
+    up: migration_20261011_031222_ticker_on_header.up,
+    down: migration_20261011_031222_ticker_on_header.down,
+    name: "20261011_031222_ticker_on_header",
+  },
+  {
+    up: migration_20261011_074819_add_docs_notifications_tours_experiments.up,
+    down: migration_20261011_074819_add_docs_notifications_tours_experiments.down,
+    name: "20261011_074819_add_docs_notifications_tours_experiments",
+  },
+  {
+    up: migration_20261011_100351_add_sso.up,
+    down: migration_20261011_100351_add_sso.down,
+    name: "20261011_100351_add_sso",
+  },
+  {
+    up: migration_20261012_001519_ticker_upcoming_hours.up,
+    down: migration_20261012_001519_ticker_upcoming_hours.down,
+    name: "20261012_001519_ticker_upcoming_hours",
+  },
+  {
+    up: migration_20261012_011225_feeds_list_block.up,
+    down: migration_20261012_011225_feeds_list_block.down,
+    name: "20261012_011225_feeds_list_block",
+  },
+  {
+    up: migration_20261013_045838_add_plugins_global.up,
+    down: migration_20261013_045838_add_plugins_global.down,
+    name: "20261013_045838_add_plugins_global",
+  },
+  {
+    up: migration_20261013_220247_comments.up,
+    down: migration_20261013_220247_comments.down,
+    name: "20261013_220247_comments",
+  },
+  {
+    up: migration_20261014_182013_achievements.up,
+    down: migration_20261014_182013_achievements.down,
+    name: "20261014_182013_achievements",
+  },
+  {
+    up: migration_20261017_181523_docs_sections.up,
+    down: migration_20261017_181523_docs_sections.down,
+    name: "20261017_181523_docs_sections",
+  },
+  {
+    up: migration_20261021_011206_docs_tree.up,
+    down: migration_20261021_011206_docs_tree.down,
+    name: "20261021_011206_docs_tree",
+  },
+  {
+    up: migration_20261109_234427_add_article_substack_url.up,
+    down: migration_20261109_234427_add_article_substack_url.down,
+    name: "20261109_234427_add_article_substack_url",
+  },
+  {
+    up: migration_20261110_063538_ticker_substack.up,
+    down: migration_20261110_063538_ticker_substack.down,
+    name: "20261110_063538_ticker_substack",
+  },
+  {
+    up: migration_20261110_082331_ticker_substack_types.up,
+    down: migration_20261110_082331_ticker_substack_types.down,
+    name: "20261110_082331_ticker_substack_types",
+  },
+  {
+    up: migration_20261111_000420_article_content_updated_at.up,
+    down: migration_20261111_000420_article_content_updated_at.down,
+    name: "20261111_000420_article_content_updated_at",
+  },
+  {
+    up: migration_20261113_041133_whip_counts.up,
+    down: migration_20261113_041133_whip_counts.down,
+    name: "20261113_041133_whip_counts",
+  },
+  {
+    up: migration_20261113_061907_whip_counts_auto_publish.up,
+    down: migration_20261113_061907_whip_counts_auto_publish.down,
+    name: "20261113_061907_whip_counts_auto_publish",
+  },
+  {
+    up: migration_20261114_003655_interactives_whip_count.up,
+    down: migration_20261114_003655_interactives_whip_count.down,
+    name: "20261114_003655_interactives_whip_count",
+  },
+  {
+    up: migration_20261114_055741_comments_redesign.up,
+    down: migration_20261114_055741_comments_redesign.down,
+    name: "20261114_055741_comments_redesign",
+  },
+  {
+    up: migration_20261114_171352_reading_history.up,
+    down: migration_20261114_171352_reading_history.down,
+    name: "20261114_171352_reading_history",
+  },
+  {
+    up: migration_20261114_172255_add_article_views.up,
+    down: migration_20261114_172255_add_article_views.down,
+    name: "20261114_172255_add_article_views",
+  },
+  {
+    up: migration_20261122_225750_shorten_long_constraint_names.up,
+    down: migration_20261122_225750_shorten_long_constraint_names.down,
+    name: "20261122_225750_shorten_long_constraint_names",
+  },
+  {
+    up: migration_20261122_235342_untick_generate_slug.up,
+    down: migration_20261122_235342_untick_generate_slug.down,
+    name: "20261122_235342_untick_generate_slug",
+  },
+  {
+    up: migration_20261129_040231_topic_asides.up,
+    down: migration_20261129_040231_topic_asides.down,
+    name: "20261129_040231_topic_asides",
+  },
+  {
+    up: migration_20261129_040631_site_pages.up,
+    down: migration_20261129_040631_site_pages.down,
+    name: "20261129_040631_site_pages",
+  },
+  {
+    up: migration_20261201_214919_topic_custom_aside.up,
+    down: migration_20261201_214919_topic_custom_aside.down,
+    name: "20261201_214919_topic_custom_aside",
   },
 ]

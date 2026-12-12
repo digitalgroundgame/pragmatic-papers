@@ -2,7 +2,7 @@ import { getAdapter } from "@/blocks/SocialEmbed/adapters"
 import { OEmbedRequestError } from "@/blocks/SocialEmbed/helpers/fetchOEmbed"
 import { isOEmbedRich, isOEmbedThumbnail } from "@/blocks/SocialEmbed/helpers/oEmbed"
 import type { SocialEmbedBlock, SocialEmbedSnapshot } from "@/payload-types"
-import { isFailure } from "@/utilities/results"
+import { isFailure } from "@/utilities/result"
 
 export type BuildSnapshotArgs = Pick<
   SocialEmbedBlock,
@@ -42,6 +42,8 @@ export async function buildSnapshot({
   if (isFailure(result)) {
     return {
       ...snapshot,
+      // The snapshot kept is the one sent with the save, which needn't be one we fetched.
+      html: snapshot?.html ? await adapter.sanitize(snapshot.html) : undefined,
       status: result.error instanceof OEmbedRequestError ? result.error.code : "error",
       fetchedAt: new Date().toISOString(),
     }

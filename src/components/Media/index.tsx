@@ -1,48 +1,42 @@
 import type { Media as MediaType } from "@/payload-types"
 import React from "react"
 
-import { AudioMedia, type AudioMediaProps } from "./AudioMedia"
-import { ImageMedia, type ImageMediaProps } from "./ImageMedia"
-import { VideoMedia, type VideoMediaProps } from "./VideoMedia"
+import type { AudioMediaProps } from "./AudioMedia"
+import { AudioMedia, VideoMedia } from "./lazy"
+import { CMSImage, type CMSImageProps } from "./CMSImage"
+import { isAudioMedia, isImageMedia, isVideoMedia } from "./types"
+import type { VideoMediaProps } from "./VideoMedia"
 
-type MediaTypes =
-  | VideoMediaProps
-  | ImageMediaProps
-  | AudioMediaProps
-  | { media?: MediaType | number | null }
+export * from "./types"
 
-export function isVideoMedia(props: MediaTypes): props is VideoMediaProps {
-  if (!props.media || typeof props.media === "number") return false
-  return props.media.mimeType?.startsWith("video") ?? false
+type MediaPropsTypes =
+  VideoMediaProps | CMSImageProps | AudioMediaProps | { media?: MediaType | number | null }
+
+// Narrowing `props.media` doesn't narrow `props` itself — mimeType is a template
+// literal, not a discriminant — so the guards are lifted to the props object.
+function isVideoMediaProps(props: MediaPropsTypes): props is VideoMediaProps {
+  return isVideoMedia(props.media)
 }
 
-export function isAudioMedia(props: MediaTypes): props is AudioMediaProps {
-  if (!props.media || typeof props.media === "number") return false
-  return props.media.mimeType?.startsWith("audio") ?? false
+function isAudioMediaProps(props: MediaPropsTypes): props is AudioMediaProps {
+  return isAudioMedia(props.media)
 }
 
-export function isImageMedia(props: MediaTypes): props is ImageMediaProps {
-  if (!props.media || typeof props.media === "number") return false
-  return props.media.mimeType?.startsWith("image") ?? false
+function isImageMediaProps(props: MediaPropsTypes): props is CMSImageProps {
+  return isImageMedia(props.media)
 }
 
-export function isMedia(media: number | MediaType | undefined | null): media is MediaType {
-  if (!media) return false
-  if (typeof media === "number") return false
-  return true
-}
-
-export const Media: React.FC<MediaTypes> = (props) => {
-  if (isVideoMedia(props)) {
+export const Media: React.FC<MediaPropsTypes> = (props) => {
+  if (isVideoMediaProps(props)) {
     return <VideoMedia {...props} />
   }
 
-  if (isAudioMedia(props)) {
+  if (isAudioMediaProps(props)) {
     return <AudioMedia {...props} />
   }
 
-  if (isImageMedia(props)) {
-    return <ImageMedia {...props} />
+  if (isImageMediaProps(props)) {
+    return <CMSImage {...props} />
   }
 
   return null

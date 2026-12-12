@@ -23,18 +23,20 @@ coverage
 
 # Build Outputs
 .next/
+storybook-static
+*storybook.log
 out/
 build
 dist
+next-env.d.ts
 
 # Fonts (generated at install time)
 public/fonts
 
 # Generated content
+public/map-assets/
 public/media/
 public/mathjax
-public/robots.txt
-public/sitemap*.xml
 
 # Databases
 *.db
@@ -65,8 +67,10 @@ devenv.local.nix
 # act files
 .actrc
 
-# claude files
-.claude
+# claude files (local settings only — .claude/skills/ and the approval policy are versioned and used by CI)
+.claude/*
+!.claude/skills/
+!.claude/approvals.yml
 
 .eslintcache
 tsconfig.tsbuildinfo
@@ -78,6 +82,9 @@ tsconfig.tsbuildinfo
 /playwright/.cache/
 /playwright/.auth/
 
+# pnpm lighthouse
+/lighthouse-results/
+
 # Devenv
 .devenv*
 devenv.local.nix
@@ -88,3 +95,17 @@ devenv.local.yaml
 
 # pre-commit
 .pre-commit-config.yaml
+
+# Sentry Config File
+.env.sentry-build-plugin
+
+# pnpm store left behind by the Dockerized e2e run (bind-mounted repo root)
+.pnpm-store
+
+# Upstream docs fetched on demand by .claude/skills/upstream-docs
+/.cache/
+
+# Cloudflare Worker build output (pnpm build:worker, wrangler dev)
+.open-next/
+.wrangler/
+coverage-storybook

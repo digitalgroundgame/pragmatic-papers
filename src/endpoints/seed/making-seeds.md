@@ -22,7 +22,7 @@ Seed scripts populate the database with sample content for development. Rather t
 
 **High-Level Functions:**
 
-- `createRichTextFromString(text)` / `createRichTextContent(text)` - Single paragraph from string (aliases)
+- `createRichTextFromString(text)` - Single paragraph from string
 - `createRichTextFromParagraphs(paragraphs[], addSpacing?)` - Multiple paragraphs with auto-spacing between them
 - `createLoremIpsumContent(numParagraphs)` - Lorem ipsum for testing
 
@@ -67,45 +67,49 @@ interface CreateArticleOptions {
 - `validateWriters(writers)` - Throws if no writers provided
 - `getWriterOrThrow(writers, index)` - Gets writer by index with validation (wraps with modulo so index is always valid)
 
-### Block Helpers (defined locally in each feature file)
+### Block Helpers
 
-Block helpers are small factory functions defined at the top of each feature file — they are **not** shared exports. Copy the pattern into your own feature file:
+Block helpers are small factory functions that build one block node. **Check the
+list below before writing one** — a helper that already exists should be
+imported, not copied, so a block's shape only has to be fixed in one place.
 
-**Media block:**
+**Already shared — import these:**
 
-```typescript
-function createMediaBlock(mediaId: number) {
-  return {
-    type: "block",
-    fields: { blockType: "mediaBlock", media: mediaId },
-    format: "",
-    version: 2,
-  }
-}
-```
+| Helper                            | Import from          | Builds                                                             |
+| --------------------------------- | -------------------- | ------------------------------------------------------------------ |
+| `createMediaBlockNode`            | `../richtext`        | a `mediaBlock` from a media id                                     |
+| `createNewsletterSignupBlockNode` | `../richtext`        | a `newsletterSignup` block                                         |
+| `createCTABlockNode`              | `../richtext`        | a `cta` block                                                      |
+| `createMathInlineBlock`           | `./math-blocks`      | inline LaTeX within a paragraph                                    |
+| `createMathDisplayBlock`          | `./math-blocks`      | a standalone display formula                                       |
+| `createBannerBlock`               | `./banners`          | a styled `banner` (`info`/`warning`/…)                             |
+| `createCodeBlock`                 | `./code-blocks`      | a `code` block in a supported language                             |
+| `createFootnoteInlineBlock`       | `./footnotes`        | an inline footnote, with optional link                             |
+| `createTimelineBlock`             | `./timeline`         | a `timeline` from events and a title                               |
+| `createMediaCollageBlock`         | `./media-collage`    | a `mediaCollage` from media ids                                    |
+| `createSocialEmbedBlock`          | `./social-embeds`    | a `socialEmbed` (see `SOCIAL_MEDIA_URLS` for snapshotted fixtures) |
+| `createInteractiveMapNode`        | `./interactive-maps` | an `interactiveMap` from uploaded map assets                       |
 
-**Media collage block:**
+For a block that has no helper yet, define one at the top of the feature file
+that owns that block, and export it once a second file needs it. The generic
+lexical node factories (paragraphs, headings, quotes, lists, tables) all live in
+`@/utilities/lexical` and are re-exported from `../richtext`.
 
-```typescript
-function createMediaCollageBlock(mediaIds: number[], layout: "grid" | "carousel" = "grid") {
-  return {
-    type: "block",
-    fields: { blockType: "mediaCollage", layout, images: mediaIds.map((id) => ({ media: id })) },
-    format: "",
-    version: 2,
-  }
-}
-```
-
-**Math block helpers (exported from `features/math-blocks.ts`):**
-
-Unlike the media helpers above, the math helpers are exported and can be imported into other feature files:
+**Usage:**
 
 ```typescript
+import { createMediaBlockNode } from "../richtext"
 import { createMathInlineBlock, createMathDisplayBlock } from "./math-blocks"
+import { createBannerBlock } from "./banners"
+import { createCodeBlock } from "./code-blocks"
+import { createFootnoteInlineBlock } from "./footnotes"
 
+createMediaBlockNode(mediaId)
 createMathInlineBlock("E = mc^2") // inline LaTeX within a paragraph (version: 1, inlineBlock)
 createMathDisplayBlock("\\int_0^1 x") // standalone display block (version: 2, block)
+createBannerBlock("info", "Heads up.")
+createCodeBlock("typescript", "const x = 1")
+createFootnoteInlineBlock("A note.") // add a second argument for an attribution link
 ```
 
 ## How to Generate a Seed from Article JSON
@@ -157,6 +161,7 @@ export const createMyFeatureArticle = async (
   writers: User | User[],
   mediaDocs: Media[],
   topics: number[],
+  context?: Record<string, unknown>,
 ): Promise<number> => {
   // Create any additional media
   const customMedia = await createMediaFromURL(
@@ -169,16 +174,12 @@ export const createMyFeatureArticle = async (
   // Build content programmatically
   const content = createRichText([
     createParagraph("Introduction paragraph"),
-    createMyCustomBlock({
-      /* data */
-    }),
+    createMyCustomBlock({/* data */}),
     createParagraph([
       createTextNode("Text with "),
       {
         type: "inlineBlock",
-        fields: {
-          /* inline block data */
-        },
+        fields: {/* inline block data */},
       },
       createTextNode(" more text"),
     ]),
@@ -186,21 +187,29 @@ export const createMyFeatureArticle = async (
 
   // Create the article
   const writer = Array.isArray(writers) ? writers.map((writer) => writer.id) : [writer.id]
-  const article = await createArticle(payload, {
-    title: "My Feature Demo",
-    content,
-    authors: writer,
-    topics,
-    slug: "my-feature-demo",
-    meta: {
-      description: "Description of the feature",
-      image: mediaDocs[0]?.id,
+  const article = await createArticle(
+    payload,
+    {
+      title: "My Feature Demo",
+      content,
+      authors: writer,
+      topics,
+      slug: "my-feature-demo",
+      meta: {
+        description: "Description of the feature",
+        image: mediaDocs[0]?.id,
+      },
     },
-  })
+    context,
+  )
 
   return article.id
 }
 ```
+
+### Always pass `context` through
+
+`seed()` takes a `context` and hands it to every helper. `pnpm dev:db-seed` runs the seed outside Next.js with `{ disableRevalidate: true }`, and there `revalidatePath` / `revalidateTag` throw, so any write that reaches a revalidating hook without that context crashes the CLI seed. That covers articles, volumes, pages, users, merch, and the header and footer globals. Accept `context` as the last parameter and pass it to `createArticle`, `seedLocalPage`, and any `payload.create` / `update` / `delete` / `updateGlobal` on those collections. `tests/integration/seed.test.ts` runs the real seed without Next.js and fails if one slips through.
 
 ## Example: Converting JSON to Seed
 
@@ -278,8 +287,62 @@ Add your seed to `index.ts`:
 import { createMyFeatureArticle } from "./features/my-feature"
 
 // In the seed() function (inside a step fn, where ctx is available):
-await createMyFeatureArticle(payload, ctx.writers[0]!, ctx.media, [ctx.topics[0]!, ctx.topics[3]!])
+await createMyFeatureArticle(
+  payload,
+  ctx.writers[0]!,
+  ctx.media,
+  [ctx.topics[0]!, ctx.topics[3]!],
+  context,
+)
 ```
+
+## Showcasing a Feature on a Preview or Staging
+
+`showcase.ts` is a catalog of the feature articles that can be pushed to a live
+site. To make yours pushable, add it to `showcaseEntries` with the slug it
+creates (`__tests__/showcase.test.ts` checks the two match):
+
+```typescript
+{
+  slug: "my-feature-demo",
+  create: (payload, writers, media, context) =>
+    createMyFeatureArticle(payload, writers, media, [], context),
+},
+```
+
+Entries stay after their PR merges; each push names the articles it wants.
+
+**On a PR's preview**, add a line naming them to the PR description:
+
+```text
+Showcase: my-feature-demo
+```
+
+`.github/workflows/showcase.yml` pushes them when you save the description, and
+again every time the preview bot reports a deploy is ready (a redeploy can
+re-copy the preview's database from staging, so the push has to follow each
+deploy). The deploy trigger runs from `dev`'s copy of the workflow, so it only
+works once the workflow is there.
+
+**On staging**, run the workflow by hand (Actions → Showcase → Run workflow)
+with target `staging`, or push from your machine. Staging gets drafts, since
+it's shared:
+
+```bash
+SHOWCASE_EMAIL=you@example.com SHOWCASE_PASSWORD=… pnpm showcase 748 my-feature-demo
+SHOWCASE_STAGING_URL=https://… SHOWCASE_EMAIL=… SHOWCASE_PASSWORD=… pnpm showcase staging my-feature-demo
+```
+
+`pnpm showcase <target>` with no slugs lists the catalog; `--all` pushes all of
+it, and `--draft` makes drafts on any target.
+
+`pnpm showcase` runs the seed on your machine and replays its `payload.create`
+calls against the site's REST API, so a showcase seed can only use `create`
+and `logger` on `payload`. The account must hold a role that can be credited as
+author (`writer`, `editor`, `chief-editor` or `narrator`); the articles are
+credited to it. The push only adds: an entry whose slug is already there, as a
+draft or published, is skipped, and nothing is deleted. Topics are left empty,
+since the target's topic ids aren't known.
 
 ---
 
@@ -290,7 +353,7 @@ await createMyFeatureArticle(payload, ctx.writers[0]!, ctx.media, [ctx.topics[0]
 > 1. **Next.js hot-reloads** — the dev server recompiles mid-seed (triggered by `Generating import map` cycles), which resets the Drizzle adapter state. The very next `payload.create` / `payload.find` call after a recompile hits the uninitialised adapter.
 > 2. **Partially-cleaned DB state** — when `payload.delete` is called on a versioned collection, Payload's internal version cleanup can fail silently, leaving orphaned records. Subsequent operations (e.g. `enforceMaxVersions` → `findVersions`) then crash in `buildQuery`.
 >
-> The seed runs on a live dev server against a real Postgres instance, so either trigger can surface on any re-seed run. Seeds must handle them gracefully.
+> The dashboard button runs the seed on a live dev server against a real Postgres instance, so either trigger can surface on any re-seed run. `pnpm dev:db-seed` runs outside Next.js and avoids the hot-reload trigger, but not the second one. Seeds must handle both gracefully.
 
 ### The Golden Rule
 
@@ -327,17 +390,23 @@ async function createArticle(payload: Payload, options: CreateArticleOptions): P
 For non-versioned collections without hot-reload risk (e.g. users), a single try/catch with an immediate minimal-fields retry is sufficient:
 
 ```typescript
-async function createUser(payload: Payload, data: UserData, label: string): Promise<User> {
+async function createUser(
+  payload: Payload,
+  data: UserData,
+  label: string,
+  context?: UserContext,
+): Promise<User> {
   try {
-    return await payload.create({ collection: "users", data })
+    return await payload.create({ collection: "users", data, context })
   } catch (err) {
     payload.logger.warn(
       `Failed to create ${label} with full data, retrying with minimal fields. Error: ${err instanceof Error ? err.message : String(err)}`,
     )
-    const { email, password, name, role, slug } = data
+    const { email, password, name, roles, slug } = data
     return await payload.create({
       collection: "users",
-      data: { email, password, name, role, slug },
+      data: { email, password, name, roles, slug },
+      context,
     })
   }
 }
@@ -349,33 +418,15 @@ See: `articles.ts` → `createArticle`, `users.ts` → `createUser`
 
 Versioned collections (Pages, Volumes) have `drafts.autosave: true`. When a document is deleted, Payload tries to clean up its versions. If that version cleanup fails internally (a known Drizzle bug), the page/volume row IS deleted but version records linger. On the next seed run, creating the same slug succeeds at the DB level but Payload's unique validation rejects it.
 
-Use a create-or-update pattern: try `payload.create`, and if the error mentions "slug", find the existing document by slug and `payload.update` it instead.
+Use a create-or-update pattern: find the document by slug first, and `payload.update` it if it's there, else `payload.create` it.
+
+Pages go through `seedLocalPage`, which calls `seedPage` (`src/collections/Pages/starterPages/`) with `existing: "replace"`: the same function a deploy uses for its starter pages (with `existing: "keep"`, as drafts), so every page made outside the admin is made one way. Give it the page's definition without `_status`; it publishes the page and dates it.
 
 ```typescript
-async function createOrUpdatePage(payload: Payload, data: PageData): Promise<Page> {
-  try {
-    return await payload.create({ collection: "pages", data })
-  } catch (err) {
-    const isSlugConflict = err instanceof Error && err.message.toLowerCase().includes("slug")
-    if (!isSlugConflict) throw err
-
-    const existing = await payload.find({
-      collection: "pages",
-      where: { slug: { equals: data.slug } },
-      limit: 1,
-    })
-    const existingPage = existing.docs[0]
-    if (!existingPage) throw err
-
-    payload.logger.warn(
-      `Page slug "${data.slug}" already exists (id: ${existingPage.id}), updating instead of creating.`,
-    )
-    return await payload.update({ collection: "pages", id: existingPage.id, data })
-  }
-}
+const page = await seedLocalPage(payload, { title: "About", slug: "about", layout }, context)
 ```
 
-See: `pages.ts` → `createOrUpdatePage`, `volumes.ts` → `createOrUpdateVolume`
+See: `pages.ts` → `seedLocalPage`, `volumes.ts` → `createOrUpdateVolume`
 
 Volumes combine both patterns — retry loop for Drizzle errors, slug-conflict upsert handled inline, and a minimal-fields strip on the final attempt. Stripping is safe here because `editorsNote` (richText) and `articles` (relationship) are optional, unlike articles where `content` and `authors` are core:
 

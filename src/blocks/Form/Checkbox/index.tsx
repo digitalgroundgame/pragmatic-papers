@@ -1,5 +1,5 @@
 import type { CheckboxField } from "@payloadcms/plugin-form-builder/types"
-import type { FieldErrorsImpl, FieldValues, UseFormRegister } from "react-hook-form"
+import type { FieldValues, UseFormRegister } from "react-hook-form"
 
 import { useFormContext } from "react-hook-form"
 
@@ -7,15 +7,15 @@ import { Checkbox as CheckboxUi } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import React from "react"
 
-import { Error } from "../Error"
+import { Error, useErrorProps } from "../Error"
 import { Width } from "../Width"
 
 export const Checkbox: React.FC<
   CheckboxField & {
-    errors: Partial<FieldErrorsImpl>
     register: UseFormRegister<FieldValues>
   }
-> = ({ name, defaultValue, errors, label, register, required, width }) => {
+> = ({ name, defaultValue, label, register, required, width }) => {
+  const errorProps = useErrorProps(name)
   const props = register(name, { required: required })
   const { setValue } = useFormContext()
 
@@ -26,6 +26,7 @@ export const Checkbox: React.FC<
           defaultChecked={defaultValue}
           id={name}
           {...props}
+          {...errorProps}
           onCheckedChange={(checked) => {
             setValue(props.name, checked)
           }}
@@ -39,7 +40,7 @@ export const Checkbox: React.FC<
           {label}
         </Label>
       </div>
-      {errors[name] && <Error name={name} />}
+      <Error name={name} />
     </Width>
   )
 }

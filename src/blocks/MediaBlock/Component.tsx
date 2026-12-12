@@ -1,4 +1,4 @@
-import type { MediaBlock as MediaBlockProps } from "@/payload-types"
+import type { MediaBlock as MediaBlockProps, Media as MediaType } from "@/payload-types"
 import {
   type JSXConvertersFunction,
   LinkJSXConverter,
@@ -7,8 +7,10 @@ import {
 import React from "react"
 
 import { Media } from "@/components/Media"
-import { type ImageVariant } from "@/components/Media/ImageMedia"
-import { internalDocToHref } from "@/components/RichText"
+import { isMedia } from "@/components/Media"
+import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { type ImageVariant } from "@/components/Media/CMSImage"
+import { internalDocToHref } from "@/utilities/routes"
 import { cn } from "@/utilities/utils"
 import { type DefaultNodeTypes } from "@payloadcms/richtext-lexical"
 
@@ -36,9 +38,14 @@ const converters: JSXConvertersFunction<DefaultNodeTypes> = ({ defaultConverters
         ? internalDocToHref({ linkNode: node })
         : (node.fields.url ?? "")
     return (
-      <a className="underline underline-offset-2" href={href} rel={rel} target={target}>
+      <HoverPrefetchLink
+        className="underline underline-offset-2"
+        href={href}
+        rel={rel}
+        target={target}
+      >
         {children}
-      </a>
+      </HoverPrefetchLink>
     )
   },
   autolink: ({ node, nodesToJSX }) => {
@@ -56,25 +63,22 @@ const converters: JSXConvertersFunction<DefaultNodeTypes> = ({ defaultConverters
   ),
 })
 
-export const MediaBlock: React.FC<StyledMediaBlockProps> = ({ sizes, ...props }) => {
-  const {
-    breakout,
-    captionClassName,
-    className,
-    enableGutter = true,
-    imgClassName,
-    imgStyle,
-    media,
-    variant = "medium",
-    disableInnerContainer,
-  } = props
-  if (typeof media === "number" || !media) return null
+type MediaBlockFrameProps = Pick<
+  StyledMediaBlockProps,
+  "breakout" | "className" | "enableGutter"
+> & {
+  /** `picture` may only hold `<source>` and `<img>`; wrap anything else in a `figure`. */
+  as?: "figure" | "picture"
+  children: React.ReactNode
+}
 
-  sizes = sizes || "(max-width: 768px) 100vw, 800px"
-
-  const { caption } = media
-
-  const Slot: React.ElementType = caption ? "figure" : "picture"
+export const MediaBlockFrame: React.FC<MediaBlockFrameProps> = ({
+  as: Slot = "figure",
+  breakout,
+  children,
+  className,
+  enableGutter = true,
+}) => {
   return (
     <Slot
       className={cn(
@@ -85,26 +89,98 @@ export const MediaBlock: React.FC<StyledMediaBlockProps> = ({ sizes, ...props })
         className,
       )}
     >
-      <Media
-        className={cn("border", imgClassName)}
-        style={imgStyle}
+      {children}
+    </Slot>
+  )
+}
+
+type MediaBlockImageProps = Pick<
+  StyledMediaBlockProps,
+  "imgClassName" | "imgStyle" | "sizes" | "variant"
+> & {
+  media: MediaType
+}
+
+export const MediaBlockImage: React.FC<MediaBlockImageProps> = ({
+  imgClassName,
+  imgStyle,
+  media,
+  sizes,
+  variant = "medium",
+}) => (
+  <Media
+    className={cn("mx-auto border", imgClassName)}
+    style={imgStyle}
+    media={media}
+    sizes={sizes || "(max-width: 768px) 100vw, 800px"}
+    variant={variant}
+  />
+)
+
+type MediaBlockCaptionProps = Pick<
+  StyledMediaBlockProps,
+  "captionClassName" | "disableInnerContainer"
+> & {
+  caption: MediaType["caption"]
+}
+
+export const MediaBlockCaption: React.FC<MediaBlockCaptionProps> = ({
+  caption,
+  captionClassName,
+  disableInnerContainer,
+}) => {
+  if (!caption) return null
+
+  return (
+    <figcaption
+      className={cn(
+        "my-1.5 text-start font-serif leading-tight",
+        {
+          container: !disableInnerContainer,
+        },
+        captionClassName,
+      )}
+    >
+      <RichText converters={converters} data={caption} disableContainer />
+    </figcaption>
+  )
+}
+
+export const MediaBlock: React.FC<StyledMediaBlockProps> = ({
+  breakout,
+  captionClassName,
+  className,
+  disableInnerContainer,
+  enableGutter,
+  imgClassName,
+  imgStyle,
+  media,
+  sizes,
+  variant,
+}) => {
+  if (!isMedia(media)) return null
+
+  const { caption } = media
+
+  return (
+    <MediaBlockFrame
+      as={caption ? "figure" : "picture"}
+      breakout={breakout}
+      className={className}
+      enableGutter={enableGutter}
+    >
+      <MediaBlockImage
         media={media}
+        imgClassName={imgClassName}
+        imgStyle={imgStyle}
         sizes={sizes}
         variant={variant}
       />
-      {caption && (
-        <figcaption
-          className={cn(
-            "my-1.5 text-start font-serif leading-tight",
-            {
-              container: !disableInnerContainer,
-            },
-            captionClassName,
-          )}
-        >
-          <RichText converters={converters} data={caption} disableContainer />
-        </figcaption>
-      )}
-    </Slot>
+      <MediaBlockCaption
+        caption={caption}
+        captionClassName={captionClassName}
+        disableInnerContainer={disableInnerContainer}
+      />
+    </MediaBlockFrame>
   )
 }

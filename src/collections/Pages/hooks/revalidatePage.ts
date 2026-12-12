@@ -1,14 +1,27 @@
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, Payload } from "payload"
 
+import { revalidatePath } from "next/cache"
+
+import { purgeEdgeCache } from "@/hooks/purgeEdgeCache"
+
 import { revalidateForReaders } from "@/hooks/revalidateForReaders"
 import type { Page } from "../../../payload-types"
 import { readersChange } from "@/utilities/readersCopy"
+import { sitePageChildren, sitePagePath } from "../sitePages"
 
-const pagePath = (slug: string | null | undefined): string => (slug === "home" ? "/" : `/${slug}`)
+interface PageAddress {
+  slug?: string | null
+  /** A site page's key, which never changes once it's set. */
+  key?: Page["key"]
+}
 
-const revalidatePagePath = (slug: string | null | undefined, payload: Payload, why: string) => {
-  revalidateForReaders(payload.logger, `page ${slug}${why}`, {
-    paths: [pagePath(slug)],
+/** Where readers see a page: a site page at its route, any other at its slug. */
+const pagePath = ({ slug, key }: PageAddress): string =>
+  key ? sitePagePath(key) : slug === "home" ? "/" : `/${slug}`
+
+const revalidatePagePath = (page: PageAddress, payload: Payload, why: string) => {
+  revalidateForReaders(payload.logger, `page ${page.slug}${why}`, {
+    paths: [pagePath(page)],
     tags: ["pages-sitemap"],
     purgeOnly: ["/sitemap.xml"],
   })
@@ -20,9 +33,17 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = async (args) => {
   const change = await readersChange(args)
   if (!change) return doc
   const { before, after } = change
-  if (after) revalidatePagePath(after.slug, req.payload, "")
-  if (before && (!after || before.slug !== after.slug)) {
-    revalidatePagePath(before.slug, req.payload, after ? " renamed" : " unpublished")
+  const { key } = doc
+  if (after) revalidatePagePath({ ...after, key }, req.payload, "")
+  if (before && (!after || pagePath({ ...before, key }) !== pagePath({ ...after, key }))) {
+    revalidatePagePath({ ...before, key }, req.payload, after ? " renamed" : " unpublished")
+  }
+  // A section's page holds its pages' template (each topic's aside, each article's end), so
+  // every page under it changes too.
+  if (key) {
+    req.payload.logger.info(`Revalidating ${sitePageChildren(key)} (page ${doc.slug} template)`)
+    revalidatePath(sitePageChildren(key), "page")
+    purgeEdgeCache(req.payload.logger, `page ${doc.slug} template`)
   }
   return doc
 }
@@ -31,7 +52,7 @@ export const revalidateDelete: CollectionAfterDeleteHook<Page> = ({
   doc,
   req: { payload, context },
 }) => {
-  if (!context.disableRevalidate) revalidatePagePath(doc?.slug, payload, " deleted")
+  if (!context.disableRevalidate && doc) revalidatePagePath(doc, payload, " deleted")
 
   return doc
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import { fakeOctokit } from "./octokit"
+
 import {
   addedSlugs,
   catalogSlugs,
@@ -18,7 +20,7 @@ import {
 
 const REPO = "digitalgroundgame/pragmatic-papers"
 const SHA = "a".repeat(40)
-const ENV = { GITHUB_REPOSITORY: REPO, GITHUB_TOKEN: "gh-token", PR_NUMBER: "42" }
+const ENV = { GITHUB_REPOSITORY: REPO, PR_NUMBER: "42" }
 
 const catalog = (...slugs: string[]) =>
   `export const showcaseEntries = [\n${slugs.map((slug) => `  {\n    slug: "${slug}",\n  },`).join("\n")}\n]\n`
@@ -279,13 +281,13 @@ function harness({
   const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status })
 
   const deps: Deps = {
-    fetch: (async (input: string, init?: RequestInit) => {
+    github: fakeOctokit(async (input, init) => {
       const method = init?.method ?? "GET"
       const url = new URL(input)
       const path = url.pathname.replace(`/repos/${REPO}`, "")
-      const headers = init?.headers as Record<string, string>
+      const headers = (init?.headers ?? {}) as Record<string, string>
       const data = init?.body ? JSON.parse(init.body as string) : undefined
-      calls.push({ method, path: `${path}${url.search}`, accept: headers.Accept!, body: data })
+      calls.push({ method, path: `${path}${url.search}`, accept: headers.accept!, body: data })
 
       if (path === "/pulls/42" && method === "GET")
         return json({
@@ -311,7 +313,7 @@ function harness({
         return json(found ? [{ state: found.state }] : [])
       }
       throw new Error(`unexpected ${method} ${input}`)
-    }) as typeof fetch,
+    }),
     log: (message) => logs.push(message),
     output: (name, value) => {
       outputs[name] = value
@@ -351,7 +353,7 @@ describe("main", () => {
       expect(await main(["sync"], { ...env, ACTION: "labeled" }, h.deps)).toBe(0)
       expect(h.edits()).toEqual(["## Context\n\nShowcase: new-demo\n"])
       expect(h.calls.find((c) => c.path.startsWith("/contents/"))?.accept).toBe(
-        "application/vnd.github.raw",
+        "application/vnd.github.v3.raw",
       )
       expect(h.outputs).toEqual({ push: "true" })
     })

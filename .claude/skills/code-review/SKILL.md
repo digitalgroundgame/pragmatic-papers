@@ -1,12 +1,12 @@
 ---
 name: code-review
-description: Review the current diff for operational/infra/security consequences and stale assumptions that automated CI (lint, type-check, tests) cannot catch. Pass --comment <owner>/<repo>/pull/<number> to post a summary plus inline findings to the PR, or --pending <owner>/<repo>/pull/<number> to leave them as an unsubmitted review for you to edit and submit.
+description: Review the current diff for correctness bugs, and for the operational/infra/security consequences and stale assumptions that automated CI (lint, type-check, tests) cannot catch. Pass --comment <owner>/<repo>/pull/<number> to post a summary plus inline findings to the PR, or --pending <owner>/<repo>/pull/<number> to leave them as an unsubmitted review for you to edit and submit.
 ---
 
 # Code Review
 
-You are reviewing a pull request for **consequences**, not for style or
-correctness-in-isolation. CI already enforces lint (`pnpm lint:ci`,
+You are reviewing a pull request for **bugs and consequences**, not for
+style. CI already enforces lint (`pnpm lint:ci`,
 `--max-warnings 0`), Prettier, `pnpm check-types`, and the test suite. **Do
 not re-flag anything CI already catches** — no formatting nits, no missing
 semicolons, no "this could be more idiomatic TypeScript." If a finding would
@@ -23,8 +23,8 @@ Drizzle, Payload CMS 3, Next.js 16, GitHub Actions for CI and releases).
 You can read the checkout (Read, Grep, Glob) and run `gh pr view`,
 `gh pr diff`, `git log`, `git show`, `git diff` and `git blame`. In CI,
 nothing else runs and `node_modules` isn't installed, so a dependency's
-source can't be read there. Locally, use the **`upstream-docs`** skill for
-how Payload, Next.js, GitHub Actions, Cloudflare or Sentry behave.
+source can't be read there. Locally, use the **`upstream-docs`** skill for how Payload, Next.js,
+GitHub Actions, Cloudflare or Sentry behave.
 
 ## Step 0 — Earlier reviews of this PR
 
@@ -37,7 +37,21 @@ branch was rebased) and say in the summary which commit the earlier review
 covered. Don't repeat findings it already made unless they are still
 unaddressed; then one line naming them is enough.
 
-## Step 1 — Identify blast-radius surfaces in the diff
+## Step 1 — Correctness bugs in the changed code
+
+Read each changed function whole, not just its hunk, and look for code
+that does the wrong thing when it runs: inverted or incomplete
+conditions, off-by-one and boundary cases, empty, `null` and `undefined`
+inputs, a missing `await` or an unhandled rejection, errors swallowed or
+reported as success, state shared across requests, races between
+concurrent saves, and a test that asserts the wrong thing or can't fail.
+When the change alters an exported function's signature, return value or
+behavior, grep its callers and check each still gets what it expects.
+
+Report a bug only when you can name the input or sequence that triggers
+it and what goes wrong. Leave out what `tsc` or ESLint would catch.
+
+## Step 2 — Identify blast-radius surfaces in the diff
 
 Read the full diff (`gh pr diff <pr>`) and the PR description. Flag every
 changed line that touches any of the following categories. A PR can touch
@@ -47,13 +61,20 @@ zero, one, or many:
   behavior (a path, a header, what runs where) against the code. A
   description that contradicts what the code does at runtime is at least a
   `should-fix`: the reviewer approving it is approving the description.
-- **The repo's own rules** — `AGENTS.md` sets conventions a change can
-  break without CI noticing: experiments gated at every entry point,
+- **The repo's own rules** — `AGENTS.md`, and the `AGENTS.md` in each folder
+  the change touches (`src/blocks/`, `src/plugins/`, `tests/`, …), set
+  conventions a change can break without CI noticing: experiments gated at every entry point,
   `purgeEdgeCache` in `revalidate*` hooks, media-holding fields listed in
   `SOURCES` (`collectMediaReferences.ts`), a feed converter for every block
   in a feed's editor, heavy client code behind a `*.lazy.tsx`, help docs
   for staff-facing changes, no issue or PR numbers in comments. Cite the
   rule when a change breaks one.
+- **Comments the diff adds or rewrites** — flag one that tells the code's
+  history (what it used to do, what a fix replaced, an issue number) or
+  restates what the code or the test's name already says, as `worth-noting`
+  with a suggestion that deletes it. Don't suggest a present-tense rewording
+  of history: if a reason the code is this way today is left, suggest only
+  that reason. Keep why-comments, JSDoc on exported APIs and directives.
 - **HTTP headers / `next.config.ts` `headers()`** — caching directives,
   security headers (CSP, HSTS, X-Frame-Options, etc.), redirects. Every
   matching rule applies and a later one overrides an earlier one, and a
@@ -144,11 +165,11 @@ zero, one, or many:
     must be listed.
 
 If the diff touches none of these categories, say so in one line and move
-on to Step 4 — don't manufacture risk where there isn't any.
+on to Step 5 — don't manufacture risk where there isn't any.
 
-## Step 2 — Trace each flagged surface to where it's actually enforced
+## Step 3 — Trace each flagged surface to where it's actually enforced
 
-For every surface flagged in Step 1, **do not assert it is safe or unsafe
+For every surface flagged in Step 2, **do not assert it is safe or unsafe
 from reading the diff alone.** Verify:
 
 - If a header or cookie name is referenced, grep for every other place in
@@ -178,7 +199,7 @@ can't verify it (a dependency's internals in CI, live Cloudflare or Coolify
 settings, which aren't in version control), list it under manual checks for
 the human reviewer, saying what to check and where.
 
-## Step 3 — Reason about multi-environment effects
+## Step 4 — Reason about multi-environment effects
 
 A change safe in one runtime context can be harmful in another:
 
@@ -210,7 +231,7 @@ attention to:
   verify the actual claim against current docs/behavior rather than
   assuming defaults from a previous hosting setup still hold.
 
-## Step 4 — Write findings
+## Step 5 — Write findings
 
 Each finding gets a severity (`blocker` / `should-fix` / `worth-noting`),
 the file and line, the consequence, and the evidence: the file you read or
@@ -294,9 +315,6 @@ that PR:
   yourself (nor anything starting with either); it stands for a person having
   read the review.
 
-- If posting fails (e.g. permissions), print the full review to stdout so
-  it's still visible in the Action run logs.
-
 ## Progress-comment mode (claude-code-action)
 
 In CI, and when someone asks `@claude` for a review, the action keeps one
@@ -316,7 +334,9 @@ full hash of the commit you were given, else of the PR's head):
 
 The action puts its own header above your body, which `review-ack.yml`
 allows. When the run asks for structured output, return the same verdict
-there.
+there, and the number of findings at each severity when it asks for them: a
+review with no `blocker` or `should-fix` is what lets `.claude/approvals.yml`
+mark a docs-and-tests PR reviewed without a person.
 
 ## Leaving a pending review (`--pending` mode)
 

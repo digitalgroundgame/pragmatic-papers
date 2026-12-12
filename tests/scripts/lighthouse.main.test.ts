@@ -222,7 +222,7 @@ describe("main", () => {
     expect(annotations).toEqual(["::warning title=Lighthouse: Home::lcp 2.0 s → 4.0 s"])
     expect(readFileSync(join(dir, "step-summary.md"), "utf8")).toContain("⚠️ 1 page is much slower")
     expect(postPrReportSection).toHaveBeenCalledWith(
-      { repo: "owner/repo", prNumber: 7, token: "t0ken" },
+      { github: expect.anything(), repo: "owner/repo", prNumber: 7 },
       "lighthouse",
       expect.stringContaining(
         "<details open><summary><strong>Lighthouse</strong>: ⚠️ 1 page is much slower than on dev",

@@ -15,11 +15,13 @@
 // The comment is linked as "Coverage" on the links line at the top of the PR's
 // description (setPrLink in scripts/preview-deployment.ts).
 
+import { Octokit } from "@octokit/rest"
+
 import { commentLink, setPrLink } from "./pr-description"
 
 /**
  * Every report in the PR analytics comment, top to bottom. `replaces` lists the
- * markers of the separate comment a report used to post, deleted when it next posts.
+ * markers of comments the report deletes when it posts.
  */
 export const PR_REPORT_SECTIONS = {
   /** scripts/coverage-report.ts */
@@ -33,9 +35,9 @@ export const PR_REPORT_SECTIONS = {
 export type PrReportSection = keyof typeof PR_REPORT_SECTIONS
 
 export interface PrCommentTarget {
+  github: Octokit
   repo: string
   prNumber: number
-  token: string
 }
 
 /** The marker that finds the shared comment. It was the coverage comment's alone. */
@@ -62,7 +64,7 @@ export function prCommentTarget(env: NodeJS.ProcessEnv = process.env): PrComment
   const token = env.GITHUB_TOKEN
   const prNumber = Number(env.PR_NUMBER)
   if (!repo || !token || !Number.isInteger(prNumber) || prNumber <= 0) return null
-  return { repo, prNumber, token }
+  return { github: new Octokit({ auth: token }), repo, prNumber }
 }
 
 /**
@@ -132,37 +134,24 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 
 /**
  * Sets a report's section of the PR analytics comment, creating the comment if the PR
- * has none, and deletes the separate comment the report used to post.
+ * has none.
  */
 export async function postPrReportSection(
-  { repo, prNumber, token }: PrCommentTarget,
+  { github, repo, prNumber }: PrCommentTarget,
   name: PrReportSection,
   content: string,
   { sleep = defaultSleep }: { sleep?: (ms: number) => Promise<void> } = {},
 ): Promise<void> {
   const staleMarkers: readonly string[] = PR_REPORT_SECTIONS[name].replaces
-  const headers = {
-    Accept: "application/vnd.github+json",
-    Authorization: `Bearer ${token}`,
-    "User-Agent": "pragmatic-papers-ci",
-  }
-  const api = async (url: string, init: RequestInit = {}) => {
-    const res = await fetch(`https://api.github.com/repos/${repo}${url}`, {
-      ...init,
-      headers: { ...headers, ...(init.body ? { "Content-Type": "application/json" } : {}) },
+  const [owner = "", repoName = ""] = repo.split("/")
+  const at = { owner, repo: repoName }
+  const listComments = (): Promise<Comment[]> =>
+    github.paginate(github.rest.issues.listComments, {
+      ...at,
+      issue_number: prNumber,
+      per_page: 100,
     })
-    if (!res.ok) throw new Error(`GitHub API ${res.status}: ${await res.text()}`)
-    return res
-  }
-  const listComments = async () => {
-    const all: Comment[] = []
-    for (let page = 1; ; page++) {
-      const res = await api(`/issues/${prNumber}/comments?per_page=100&page=${page}`)
-      const comments = (await res.json()) as Comment[]
-      all.push(...comments)
-      if (comments.length < 100) return all
-    }
-  }
+  const remove = (id: number) => github.rest.issues.deleteComment({ ...at, comment_id: id })
   /** The oldest comment carrying the marker: the one every job writes to. */
   const canonical = (comments: Comment[]) =>
     comments.filter((comment) => postedByCI(comment, REPORT_MARKER)).sort((a, z) => a.id - z.id)[0]
@@ -171,7 +160,7 @@ export async function postPrReportSection(
   for (const comment of comments) {
     if (!staleMarkers.some((marker) => postedByCI(comment, marker))) continue
     try {
-      await api(`/issues/comments/${comment.id}`, { method: "DELETE" })
+      await remove(comment.id)
     } catch (err) {
       console.warn(`Could not delete the old comment ${comment.id}: ${(err as Error).message}`)
     }
@@ -182,20 +171,22 @@ export async function postPrReportSection(
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     const existing = canonical(comments)
     if (existing) {
-      await api(`/issues/comments/${existing.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ body: withSection(existing.body, name, wanted) }),
+      await github.rest.issues.updateComment({
+        ...at,
+        comment_id: existing.id,
+        body: withSection(existing.body, name, wanted),
       })
       if (created !== undefined && created !== existing.id) {
-        await api(`/issues/comments/${created}`, { method: "DELETE" })
+        await remove(created)
         created = undefined
       }
     } else {
-      const res = await api(`/issues/${prNumber}/comments`, {
-        method: "POST",
-        body: JSON.stringify({ body: withSection(undefined, name, wanted) }),
+      const { data } = await github.rest.issues.createComment({
+        ...at,
+        issue_number: prNumber,
+        body: withSection(undefined, name, wanted),
       })
-      created = ((await res.json()) as Comment).id
+      created = data.id
     }
 
     // Long enough for another job's read-then-write to land, staggered so two jobs
@@ -205,8 +196,7 @@ export async function postPrReportSection(
     const current = canonical(comments)
     if (readSections(current?.body).get(name) === wanted) {
       const link = commentLink("Coverage", repo, prNumber, current!.id)
-      await setPrLink({ repo, prNumber, token }, "Coverage", link, {
-        fetch: (...args) => fetch(...args),
+      await setPrLink({ github, repo, prNumber }, "Coverage", link, {
         log: (message) => console.warn(message),
         sleep,
       })

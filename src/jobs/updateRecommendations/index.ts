@@ -1,4 +1,5 @@
 import type { TaskConfig } from "payload"
+import { describeStatus, googleAnalytics, integrationStatus } from "@/integrations"
 import {
   buildCandidatesFromDB,
   createAnalyticsClient,
@@ -40,6 +41,14 @@ export const updateRecommendationsTask: TaskConfig<"updateRecommendations"> = {
         `[recommendations] === done — seeded ${count} random rankings in ${(elapsedMs / 1000).toFixed(1)}s ===`,
       )
       return { output: { count } }
+    }
+
+    // Only production has a GA4 property; staging and PR previews run in production mode
+    // without one. Skip and keep the rankings already stored rather than fail every run.
+    const connection = integrationStatus(googleAnalytics)
+    if (!connection.configured) {
+      log.warn(`[recommendations] skipping — ${describeStatus(connection)}`)
+      return { output: { count: 0 } }
     }
 
     log.debug("[recommendations] step 1/5: reading GA4 credentials from env")

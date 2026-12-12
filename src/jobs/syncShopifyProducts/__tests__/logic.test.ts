@@ -162,8 +162,6 @@ describe("readShopifyEnv", () => {
   })
 
   it("accepts a pasted store URL, not just a bare host", () => {
-    // The endpoint builder prefixes https://, so a scheme here used to produce
-    // https://https://store… and fail as an opaque "fetch failed".
     process.env.SHOPIFY_STORE_DOMAIN = "https://store.example.org/"
     process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN = "shpat_test"
     process.env.SHOPIFY_API_VERSION = "2025-01"

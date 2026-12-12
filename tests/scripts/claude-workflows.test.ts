@@ -52,6 +52,7 @@ describe("claude-review.yml", () => {
     draft?: boolean
     base?: string
     fork?: boolean
+    bot?: boolean
   }) => ({
     repository: "owner/repo",
     event: {
@@ -60,6 +61,7 @@ describe("claude-review.yml", () => {
       pull_request: {
         number: 7,
         draft: event.draft ?? false,
+        user: { type: event.bot ? "Bot" : "User" },
         base: { ref: event.base ?? "dev" },
         head: { repo: { full_name: event.fork ? "someone/repo" : "owner/repo" } },
       },
@@ -68,10 +70,30 @@ describe("claude-review.yml", () => {
 
   const reviews = (event: Parameters<typeof pr>[0]) => Boolean(evaluate(condition, pr(event)))
 
-  it("listens for ready_for_review and labeled pull_request events only", () => {
+  it("listens for opened, ready_for_review and labeled pull_request events only", () => {
     expect(read("claude-review.yml")).toMatch(
-      /\non:\n {2}pull_request:\n {4}types: \[ready_for_review, labeled\]\n\n/,
+      /\non:\n {2}pull_request:\n {4}types: \[opened, ready_for_review, labeled\]\n\n/,
     )
+  })
+
+  it("only listens for events the action's track_progress supports", () => {
+    const supported = ["opened", "synchronize", "ready_for_review", "reopened", "labeled"]
+    const types = read("claude-review.yml")
+      .match(/\n {4}types: \[(.+)\]\n/)?.[1]
+      ?.split(", ")
+    expect(types).toBeDefined()
+    for (const type of types!) expect(supported).toContain(type)
+  })
+
+  it("reviews a PR a person opens ready for review", () => {
+    expect(reviews({ action: "opened" })).toBe(true)
+  })
+
+  it("waits for a draft, a bot's PR or a fork to be asked", () => {
+    expect(reviews({ action: "opened", draft: true })).toBe(false)
+    expect(reviews({ action: "opened", bot: true })).toBe(false)
+    expect(reviews({ action: "opened", fork: true })).toBe(false)
+    expect(reviews({ action: "labeled", label: "in review", bot: true })).toBe(true)
   })
 
   it("reviews a PR into dev when it goes from draft to ready", () => {
@@ -96,6 +118,7 @@ describe("claude-review.yml", () => {
         String(evaluate(expression, { ...pr(event), run_id: "123" })),
       )
     expect(key({ action: "ready_for_review" })).toBe(key({ action: "labeled", label: "in review" }))
+    expect(key({ action: "opened" })).toBe(key({ action: "labeled", label: "in review" }))
     expect(key({ action: "labeled", label: "e2e" })).not.toBe(key({ action: "ready_for_review" }))
   })
 
@@ -185,16 +208,17 @@ describe("the code-review skill", () => {
     }
   })
 
-  it("lists exactly the commands CI's review is allowed to run", () => {
-    const allowed = [...read("claude-review.yml").matchAll(/Bash\(([^:)]+):\*\)/g)].map(
-      (match) => match[1],
-    )
-    const tools = skill.match(/^## Tools\n([\s\S]+?)^## /m)?.[1]
-    expect(tools, "no Tools section in SKILL.md").toBeDefined()
-    const listed = [...tools!.matchAll(/`((?:gh|git) [a-z ]+)`/g)].map((match) => match[1])
-    expect(allowed.length).toBeGreaterThan(0)
-    expect(listed.sort()).toEqual(allowed.sort())
-  })
+  it.each(["claude-review.yml", "claude.yml"])(
+    "lists exactly the commands %s allows a review to run",
+    (file) => {
+      const allowed = [...read(file).matchAll(/Bash\(([^:)]+):\*\)/g)].map((match) => match[1])
+      const tools = skill.match(/^## Tools\n([\s\S]+?)^## /m)?.[1]
+      expect(tools, "no Tools section in SKILL.md").toBeDefined()
+      const listed = [...tools!.matchAll(/`((?:gh|git) [a-z ]+)`/g)].map((match) => match[1])
+      expect(allowed.length).toBeGreaterThan(0)
+      expect(listed.sort()).toEqual(allowed.sort())
+    },
+  )
 
   it.each([
     [

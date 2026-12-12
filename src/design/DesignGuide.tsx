@@ -171,6 +171,7 @@ export function FontFamilies(): React.ReactNode {
  */
 function sampleClasses(step: TypeStep): string {
   const bySize: Record<string, string> = {
+    "48 / 60px": "text-5xl md:text-6xl",
     "48 / 56px": "text-5xl md:text-[3.5rem]",
     "36 / 48px": "text-4xl md:text-5xl",
     "32 / 36px": "text-3xl md:text-4xl",

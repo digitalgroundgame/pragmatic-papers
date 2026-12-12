@@ -26,9 +26,9 @@ type Story = StoryObj<typeof meta>
 export const WithTitle: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "The Aftermath of a Blue Tsunami",
-    )
+    const heading = canvas.getByRole("heading", { level: 1 })
+    await expect(heading).toHaveTextContent("The Aftermath of a Blue Tsunami")
+    await expect(heading).toHaveClass("text-5xl", "md:text-6xl")
     await expect(canvas.getByText("Volume LVI")).toBeInTheDocument()
   },
 }

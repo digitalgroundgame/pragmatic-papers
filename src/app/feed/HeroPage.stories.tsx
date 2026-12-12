@@ -50,7 +50,9 @@ export const ManyAuthors: Story = {
     }),
   },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByLabelText("2 more authors")).toHaveTextContent("+2")
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText("2 more authors")).toBeInTheDocument()
+    await expect(canvas.getByText("+2")).toBeVisible()
   },
 }
 

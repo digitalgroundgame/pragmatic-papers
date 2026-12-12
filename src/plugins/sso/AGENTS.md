@@ -54,5 +54,9 @@ plugin and the account page read too.
 - The provider credentials are the `googleSignIn`, `discordSignIn` and `destinySignIn`
   connections (`src/integrations`); a provider's button appears once both of its variables
   are set.
+- Better Auth's verification links go out through Payload's email adapter
+  (`verificationEmail.ts`, so Cloudflare Email Sending where `siteEmail` is configured, the log
+  elsewhere), never to a placeholder. Nothing sends one yet: `/send-verification-email` and
+  `/verify-email` stay in `DISABLED_PATHS` until the account page can add an address.
 - `tests/integration/sso.test.ts` runs whole Discord sign-ins and sign-ups against the
   database, with Discord stubbed.

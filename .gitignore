@@ -84,6 +84,7 @@ tsconfig.tsbuildinfo
 
 # pnpm lighthouse
 /lighthouse-results/
+/screenshots/
 
 # Devenv
 .devenv*

@@ -72,8 +72,8 @@ The image ships the browsers for one Playwright release, so the image tag and
 1. Bump `@playwright/test` in `package.json` and run `pnpm install` to update
    `pnpm-lock.yaml`.
 2. Update the image tag (`mcr.microsoft.com/playwright:v<version>-<codename>`)
-   everywhere it's pinned: `.github/workflows/ci.yml` (the Storybook job) and
-   `.github/workflows/playwright.yml`. Match the codename (`noble`, `jammy`,
+   everywhere it's pinned: `.github/workflows/ci.yml` (the Storybook job),
+   `.github/workflows/playwright.yml` and `.github/workflows/screenshots.yml`. Match the codename (`noble`, `jammy`,
    ...) across them, not just the version.
 3. Run `pnpm exec tsx scripts/check-playwright-image-pin.ts` to confirm the
    tag is in sync everywhere before committing.

@@ -21,6 +21,7 @@ on:
       - pnpm-lock.yaml
       - .github/workflows/ci.yml
       - .github/workflows/playwright.yml
+      - .github/workflows/screenshots.yml
       - .github/workflows/playwright-pin-check.yml
       - scripts/check-playwright-image-pin.ts
   workflow_dispatch:

@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { expect, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { FootnoteList } from "."
+
+const manyFootnotes = Array.from({ length: 12 }, (_, i) => ({
+  index: i + 1,
+  note: `Senate roll call vote ${101 + i}, 119th Congress, first session.`,
+  attributionEnabled: i % 3 === 0,
+  link: { type: "custom" as const, url: `https://example.com/votes/${101 + i}` },
+}))
 
 const meta = {
   title: "Components/FootnoteList",
@@ -73,5 +80,56 @@ export const LongLinkOnMobile: Story = {
       page.getBoundingClientRect().width,
     )
     await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+  },
+}
+
+// Past the first five, the sources wait behind a toggle; they stay in the page, so a
+// link to one opens the list.
+export const LongList: Story = {
+  args: { footnotes: manyFootnotes },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const toggle = canvas.getByRole("button", { name: "Show all 12 sources" })
+    await expect(toggle).toHaveAttribute("aria-expanded", "false")
+    await expect(canvasElement.querySelector("#footnote-5")).toBeVisible()
+    await expect(canvasElement.querySelector("#footnote-6")).not.toBeVisible()
+
+    await userEvent.click(toggle)
+    await expect(toggle).toHaveAttribute("aria-expanded", "true")
+    await expect(toggle).toHaveTextContent("Show fewer sources")
+    await waitFor(() => expect(canvasElement.querySelector("#footnote-12")).toBeVisible())
+
+    await userEvent.keyboard("{Enter}")
+    await expect(toggle).toHaveAttribute("aria-expanded", "false")
+  },
+}
+
+export const LongListOpenedFromText: Story = {
+  args: { footnotes: manyFootnotes },
+  decorators: [
+    (Story) => (
+      <div className="space-y-6">
+        <p>
+          The vote failed
+          <sup>
+            {/* The test runner's frame reloads on a hash navigation, so the link stays put. */}
+            <a href="#footnote-9" onClick={(event) => event.preventDefault()}>
+              [9]
+            </a>
+          </sup>
+          .
+        </p>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("link", { name: "[9]" }))
+    await expect(canvas.getByRole("button", { name: /sources/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    )
+    await waitFor(() => expect(canvasElement.querySelector("#footnote-9")).toBeVisible())
   },
 }

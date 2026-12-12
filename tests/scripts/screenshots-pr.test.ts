@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { mkdtempSync, readFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { fakeOctokit } from "./octokit"
 
@@ -10,6 +13,7 @@ import {
   main,
   MARKER,
   pagePaths,
+  run,
   screenshotsLine,
   UPLOAD_URL,
 } from "../../scripts/screenshots-pr"
@@ -269,5 +273,87 @@ describe("changed", () => {
     const h = harness(() => undefined)
     await main(["changed"], { BODY: "Screenshots: /\n\nNew", OLD_BODY: "Screenshots: /" }, h.deps)
     expect(h.outputs).toEqual({ take: "false" })
+  })
+})
+
+describe("post's upload errors", () => {
+  const ENV = {
+    GITHUB_REPOSITORY: REPO,
+    PR_NUMBER: "42",
+    SHA,
+    REPOSITORY_ID: "123",
+    SCREENSHOTS_DIR: "/tmp/run/screenshots",
+    UPLOAD_TOKEN: "person-token",
+  }
+
+  it("tries an upload again after a server error", async () => {
+    let attempts = 0
+    const h = harness(({ method, url }) => {
+      if (url.startsWith(UPLOAD_URL)) {
+        attempts++
+        return attempts === 1
+          ? new Response("Bad Gateway", { status: 502 })
+          : json({ url: `https://github.com/user-attachments/assets/${attempts}` })
+      }
+      if (method === "GET" && url.includes("/issues/42/comments")) return json([])
+      if (method === "POST") return json({ id: 99 })
+      return undefined
+    })
+    expect(await main(["post"], ENV, h.deps)).toBe(0)
+    expect(attempts).toBe(5)
+  })
+
+  it("gives up after three server errors", async () => {
+    const h = harness(({ url }) =>
+      url.startsWith(UPLOAD_URL) ? new Response("Unavailable", { status: 503 }) : undefined,
+    )
+    expect(await main(["post"], ENV, h.deps)).toBe(1)
+    expect(h.calls.filter((c) => c.url.startsWith(UPLOAD_URL))).toHaveLength(3)
+    expect(h.logs.join()).toContain("503 Unavailable")
+  })
+
+  it("fails when GitHub answers without a URL", async () => {
+    const h = harness(({ url }) => (url.startsWith(UPLOAD_URL) ? json({}) : undefined))
+    expect(await main(["post"], ENV, h.deps)).toBe(1)
+    expect(h.logs.join()).toContain("no url in the answer")
+  })
+})
+
+describe("main", () => {
+  it("prints usage for an unknown command", async () => {
+    const h = harness(() => undefined)
+    expect(await main(["nope"], {}, h.deps)).toBe(2)
+    expect(h.logs).toEqual(["Usage: screenshots-pr.ts changed|resolve|post"])
+  })
+
+  it("fails on a PR number that isn't one", async () => {
+    const h = harness(() => undefined)
+    expect(await main(["resolve"], { GITHUB_REPOSITORY: REPO, PR_NUMBER: "1; rm" }, h.deps)).toBe(1)
+    expect(h.logs.join()).toContain('Not a PR number: "1; rm"')
+  })
+
+  it("names a missing variable", async () => {
+    const h = harness(() => undefined)
+    expect(await main(["resolve"], { PR_NUMBER: "42" }, h.deps)).toBe(1)
+    expect(h.logs.join()).toContain("Missing required env var GITHUB_REPOSITORY")
+  })
+})
+
+describe("run", () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it("reads the workflow's env and writes its step outputs", async () => {
+    const output = join(mkdtempSync(join(tmpdir(), "screenshots-pr-")), "output")
+    vi.stubEnv("GITHUB_OUTPUT", output)
+    vi.stubEnv("BODY", "Screenshots: /topics")
+    vi.stubEnv("OLD_BODY", "")
+    const write = vi.spyOn(process.stdout, "write").mockReturnValue(true)
+    try {
+      const code = await run({ github: fakeOctokit(async () => new Response()), args: ["changed"] })
+      expect(code).toBe(0)
+    } finally {
+      write.mockRestore()
+    }
+    expect(readFileSync(output, "utf8")).toBe("take=true\n")
   })
 })

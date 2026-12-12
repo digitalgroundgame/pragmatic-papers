@@ -66,14 +66,62 @@ export function table(paths: string[]): string {
   return lines.join("\n")
 }
 
-export async function capture(baseUrl: string, requested: string[]): Promise<void> {
-  const paths = [...new Set(requested.length ? requested : ["/"])]
-  rmSync(OUT_DIR, { recursive: true, force: true })
-  mkdirSync(OUT_DIR, { recursive: true })
+/** The part of Playwright's Browser that capture uses, so a test can hand in a fake. */
+export interface Browser {
+  newContext: (options: {
+    viewport: { width: number; height: number }
+    deviceScaleFactor: number
+    isMobile: boolean
+    hasTouch: boolean
+    colorScheme: Theme
+  }) => Promise<{
+    newPage: () => Promise<Page>
+    close: () => Promise<void>
+  }>
+  close: () => Promise<void>
+}
 
-  // Only the command line reaches Playwright, so the tests don't load it.
+export interface Page {
+  goto: (
+    url: string,
+    options: { waitUntil: "load" },
+  ) => Promise<{ ok: () => boolean; status: () => number } | null>
+  waitForLoadState: (state: "networkidle", options: { timeout: number }) => Promise<void>
+  evaluate: <T>(fn: () => T | Promise<T>) => Promise<T>
+  screenshot: (options: {
+    path: string
+    fullPage: boolean
+    clip: { x: number; y: number; width: number; height: number }
+  }) => Promise<unknown>
+}
+
+export interface CaptureOptions {
+  launch?: () => Promise<Browser>
+  /** Where the files go; the table still links them as `screenshots/<file>`. */
+  outDir?: string
+  log?: (message: string) => void
+}
+
+/** Playwright's Chromium, loaded only when a run needs it, so the tests don't load it. */
+async function launchChromium(): Promise<Browser> {
   const { chromium } = await import("@playwright/test")
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
+  return chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
+}
+
+export async function capture(
+  baseUrl: string,
+  requested: string[],
+  {
+    launch = launchChromium,
+    outDir = OUT_DIR,
+    log = (message) => process.stdout.write(`${message}\n`),
+  }: CaptureOptions = {},
+): Promise<void> {
+  const paths = [...new Set(requested.length ? requested : ["/"])]
+  rmSync(outDir, { recursive: true, force: true })
+  mkdirSync(outDir, { recursive: true })
+
+  const browser = await launch()
   try {
     for (const path of paths) {
       for (const { name, width, height, deviceScaleFactor, isMobile } of VIEWPORTS) {
@@ -87,29 +135,32 @@ export async function capture(baseUrl: string, requested: string[]): Promise<voi
             hasTouch: isMobile,
             colorScheme: theme,
           })
-          const page = await context.newPage()
-          const response = await page.goto(new URL(path, baseUrl).href, { waitUntil: "load" })
-          if (!response?.ok()) throw new Error(`${path} answered ${response?.status()}`)
-          // The ticker and analytics keep a connection or two busy, so a page may never
-          // go fully idle; give it a moment, then take what's there.
-          await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined)
-          await page.evaluate(() => document.fonts.ready)
-          const full = await page.evaluate(() => document.documentElement.scrollHeight)
-          const file = imageFile(path, name, theme)
-          await page.screenshot({
-            path: file,
-            fullPage: true,
-            clip: { x: 0, y: 0, width, height: Math.min(full, MAX_HEIGHT) },
-          })
-          await context.close()
-          process.stdout.write(`Wrote ${file}\n`)
+          try {
+            const page = await context.newPage()
+            const response = await page.goto(new URL(path, baseUrl).href, { waitUntil: "load" })
+            if (!response?.ok()) throw new Error(`${path} answered ${response?.status()}`)
+            // The ticker and analytics keep a connection or two busy, so a page may never
+            // go fully idle; give it a moment, then take what's there.
+            await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined)
+            await page.evaluate(() => document.fonts.ready)
+            const full = await page.evaluate(() => document.documentElement.scrollHeight)
+            const file = imageFile(path, name, theme)
+            await page.screenshot({
+              path: join(outDir, file.slice(OUT_DIR.length + 1)),
+              fullPage: true,
+              clip: { x: 0, y: 0, width, height: Math.min(full, MAX_HEIGHT) },
+            })
+            log(`Wrote ${file}`)
+          } finally {
+            await context.close()
+          }
         }
       }
     }
   } finally {
     await browser.close()
   }
-  writeFileSync(join(OUT_DIR, "comment.md"), table(paths))
+  writeFileSync(join(outDir, "comment.md"), table(paths))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

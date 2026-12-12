@@ -1496,12 +1496,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "editor_in_chief_id": {
-          "name": "editor_in_chief_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "cover_id": {
           "name": "cover_id",
           "type": "integer",
@@ -1544,6 +1538,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "created_by_id": {
+          "name": "created_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "generate_slug": {
           "name": "generate_slug",
           "type": "boolean",
@@ -1581,21 +1581,6 @@
         }
       },
       "indexes": {
-        "volumes_editor_in_chief_idx": {
-          "name": "volumes_editor_in_chief_idx",
-          "columns": [
-            {
-              "expression": "editor_in_chief_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "volumes_cover_idx": {
           "name": "volumes_cover_idx",
           "columns": [
@@ -1616,6 +1601,21 @@
           "columns": [
             {
               "expression": "meta_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "volumes_created_by_idx": {
+          "name": "volumes_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1688,15 +1688,6 @@
         }
       },
       "foreignKeys": {
-        "volumes_editor_in_chief_id_users_id_fk": {
-          "name": "volumes_editor_in_chief_id_users_id_fk",
-          "tableFrom": "volumes",
-          "tableTo": "users",
-          "columnsFrom": ["editor_in_chief_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "volumes_cover_id_media_id_fk": {
           "name": "volumes_cover_id_media_id_fk",
           "tableFrom": "volumes",
@@ -1711,6 +1702,15 @@
           "tableFrom": "volumes",
           "tableTo": "media",
           "columnsFrom": ["meta_image_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "volumes_created_by_id_users_id_fk": {
+          "name": "volumes_created_by_id_users_id_fk",
+          "tableFrom": "volumes",
+          "tableTo": "users",
+          "columnsFrom": ["created_by_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -1873,12 +1873,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "version_editor_in_chief_id": {
-          "name": "version_editor_in_chief_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "version_cover_id": {
           "name": "version_cover_id",
           "type": "integer",
@@ -1918,6 +1912,12 @@
         "version_published_at": {
           "name": "version_published_at",
           "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_by_id": {
+          "name": "version_created_by_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -1997,21 +1997,6 @@
           "method": "btree",
           "with": {}
         },
-        "_volumes_v_version_version_editor_in_chief_idx": {
-          "name": "_volumes_v_version_version_editor_in_chief_idx",
-          "columns": [
-            {
-              "expression": "version_editor_in_chief_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "_volumes_v_version_version_cover_idx": {
           "name": "_volumes_v_version_version_cover_idx",
           "columns": [
@@ -2032,6 +2017,21 @@
           "columns": [
             {
               "expression": "version_meta_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_volumes_v_version_version_created_by_idx": {
+          "name": "_volumes_v_version_version_created_by_idx",
+          "columns": [
+            {
+              "expression": "version_created_by_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2173,15 +2173,6 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "_volumes_v_version_editor_in_chief_id_users_id_fk": {
-          "name": "_volumes_v_version_editor_in_chief_id_users_id_fk",
-          "tableFrom": "_volumes_v",
-          "tableTo": "users",
-          "columnsFrom": ["version_editor_in_chief_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "_volumes_v_version_cover_id_media_id_fk": {
           "name": "_volumes_v_version_cover_id_media_id_fk",
           "tableFrom": "_volumes_v",
@@ -2196,6 +2187,15 @@
           "tableFrom": "_volumes_v",
           "tableTo": "media",
           "columnsFrom": ["version_meta_image_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_volumes_v_version_created_by_id_users_id_fk": {
+          "name": "_volumes_v_version_created_by_id_users_id_fk",
+          "tableFrom": "_volumes_v",
+          "tableTo": "users",
+          "columnsFrom": ["version_created_by_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -20762,6 +20762,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "c3314c9b-9ef1-42d3-bd3d-2d6d4898ae59",
+  "id": "875c0b30-6713-4153-b92d-f70a2458833a",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

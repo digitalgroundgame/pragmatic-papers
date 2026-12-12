@@ -744,10 +744,6 @@ export interface Volume {
   title: string;
   volumeNumber: number;
   /**
-   * Holds the volume's byline, beside its cover.
-   */
-  editorInChief?: (number | null) | User;
-  /**
    * The volume's cover art. It heads the volume's page, and is its share image when the SEO tab has none.
    */
   cover?: (number | null) | Media;
@@ -780,6 +776,7 @@ export interface Volume {
     description?: string | null;
   };
   publishedAt?: string | null;
+  createdBy?: (number | null) | User;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -2043,7 +2040,6 @@ export interface LinkFieldSelect<T extends boolean = true> {
 export interface VolumesSelect<T extends boolean = true> {
   title?: T;
   volumeNumber?: T;
-  editorInChief?: T;
   cover?: T;
   description?: T;
   editorsNote?: T;
@@ -2056,6 +2052,7 @@ export interface VolumesSelect<T extends boolean = true> {
         description?: T;
       };
   publishedAt?: T;
+  createdBy?: T;
   generateSlug?: T;
   slug?: T;
   updatedAt?: T;

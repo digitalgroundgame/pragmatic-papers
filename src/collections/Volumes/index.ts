@@ -16,7 +16,6 @@ import {
 } from "@payloadcms/richtext-lexical"
 
 import { editor } from "@/access/collections"
-import { type Role } from "@/access/roles"
 import { Banner } from "@/blocks/Banner/config"
 import { Code } from "@/blocks/Code/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
@@ -35,15 +34,12 @@ import {
 } from "@payloadcms/plugin-seo/fields"
 import { scheduleNewsletterEndpoint } from "./endpoints/scheduleNewsletter"
 import { checkArticles } from "./hooks/checkArticles"
-import { defaultEditorInChief } from "./hooks/defaultEditorInChief"
 import { getNextVolumeNumber } from "./hooks/getNextVolumeNumber"
 import { pushToWebhooks } from "./hooks/pushToWebhooks"
 import { revalidateNavLinks, revalidateNavLinksDelete } from "@/hooks/revalidateNavLinks"
 import { revalidateArticle, revalidateDelete } from "./hooks/revalidateVolumes"
 import { setDefaultSeoTitle } from "./hooks/seoTitle"
-
-/** Who can hold a volume's byline. */
-const VOLUME_EDITOR_ROLES: Role[] = ["chief-editor", "editor", "admin"]
+import { setCreatedBy } from "./hooks/setCreatedBy"
 
 export const Volumes: CollectionConfig = {
   slug: "volumes",
@@ -86,18 +82,6 @@ export const Volumes: CollectionConfig = {
         position: "sidebar",
       },
       required: true,
-    },
-    {
-      name: "editorInChief",
-      type: "relationship",
-      relationTo: "users",
-      label: "Editor-in-chief",
-      filterOptions: { roles: { in: VOLUME_EDITOR_ROLES } },
-      defaultValue: defaultEditorInChief,
-      admin: {
-        position: "sidebar",
-        description: "Holds the volume's byline, beside its cover.",
-      },
     },
     {
       name: "cover",
@@ -221,6 +205,19 @@ export const Volumes: CollectionConfig = {
         },
       },
     },
+    {
+      // The chief editor who creates a volume holds its byline.
+      name: "createdBy",
+      type: "relationship",
+      relationTo: "users",
+      access: {
+        update: () => false,
+      },
+      admin: {
+        readOnly: true,
+        hidden: true,
+      },
+    },
     slugField({
       useAsSlug: "volumeNumber",
       slugify: ({ valueToSlugify }) => String(valueToSlugify || ""),
@@ -230,7 +227,7 @@ export const Volumes: CollectionConfig = {
   hooks: {
     afterChange: [revalidateArticle, revalidateNavLinks, pushToWebhooks],
     afterDelete: [revalidateDelete, revalidateNavLinksDelete],
-    beforeChange: [rememberReadersCopy, setDefaultSeoTitle],
+    beforeChange: [rememberReadersCopy, setCreatedBy, setDefaultSeoTitle],
   },
   versions: {
     drafts: {

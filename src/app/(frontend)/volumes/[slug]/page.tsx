@@ -1,5 +1,7 @@
 import { ArticleCard } from "@/components/ArticleCard"
 import { AuthorList } from "@/components/Authors/AuthorList"
+import { Byline } from "@/components/Authors/Byline"
+import { toBylineAuthor } from "@/components/Authors/BylineAuthor"
 import { JsonLd } from "@/components/JsonLd"
 import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
@@ -116,6 +118,7 @@ export default async function VolumePage({
         {draft && <LivePreviewListener />}
         <VolumeLead cover={cover}>
           <VolumeHeader volume={volume} />
+          <Byline authors={volumeAuthors.map(toBylineAuthor)} />
           <div className="flex items-center gap-2">
             {publishedAt && (
               <HoverPrefetchLink
@@ -128,7 +131,7 @@ export default async function VolumePage({
             <ShareButtons url={`${getSiteURL()}${url}`} title={full} className="ml-auto" />
           </div>
         </VolumeLead>
-        <ReadingColumn>
+        <ReadingColumn className="mx-auto">
           <RichText className="drop-cap" enableGutter={false} data={editorsNote} />
         </ReadingColumn>
         <Separator />

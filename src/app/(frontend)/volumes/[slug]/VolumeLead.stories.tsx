@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, within } from "storybook/test"
 
-import { volumeFixture } from "@/stories/fixtures/docs"
+import { Byline } from "@/components/Authors/Byline"
+import { toBylineAuthor } from "@/components/Authors/BylineAuthor"
+import { authors, volumeFixture } from "@/stories/fixtures/docs"
 import { portraitImage } from "@/stories/fixtures/media"
 
 import { VolumeHeader } from "./VolumeHeader"
@@ -14,7 +16,12 @@ const meta = {
   component: VolumeLead,
   args: {
     cover: portraitImage,
-    children: <VolumeHeader volume={volume} />,
+    children: (
+      <>
+        <VolumeHeader volume={volume} />
+        <Byline authors={authors.map(toBylineAuthor)} />
+      </>
+    ),
   },
   decorators: [
     (Story) => (
@@ -35,6 +42,10 @@ export const WithCover: Story = {
     const cover = canvas.getByRole("img", { name: portraitImage.alt! })
     const heading = canvas.getByRole("heading", { level: 1 })
     await expect(cover.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    // The byline sits beside the cover, with the heading.
+    await expect(heading.closest("div")).toContainElement(
+      canvasElement.querySelector<HTMLElement>("[data-slot=byline]"),
+    )
     await expect(canvasElement.querySelector("[data-slot=volume-lead]")).toHaveClass(
       "md:grid-cols-2",
       "md:items-end",

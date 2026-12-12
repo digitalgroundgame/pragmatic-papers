@@ -117,7 +117,7 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     bottomGap: 104,
     deviations: [
       "The h1 is text-5xl md:text-6xl, a step above the site's h1, as the issue's cover line.",
-      "With a cover, the top is two columns from md up, like a magazine: the cover and the heading take half each; the editor's note runs in the reading column below.",
+      "With a cover, the top is two columns from md up, like a magazine: the cover and the heading take half each; the editor's note runs in the reading column below, centered.",
     ],
   },
   {

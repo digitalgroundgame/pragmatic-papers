@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { expect, within } from "storybook/test"
+import { expect, waitFor, within } from "storybook/test"
 
 import { FeedHTML } from "@/stories/FeedHTML"
 import { timelineBlock } from "@/stories/fixtures/blocks"
@@ -31,7 +31,11 @@ export const Default: Story = {
     ]) {
       await expect(canvas.getByText(title)).toBeInTheDocument()
     }
-    // Two events carry an avatar; the others keep their place with an empty slot.
+    // The events are an ordered list, oldest first.
+    const items = within(canvas.getByRole("list")).getAllByRole("listitem")
+    await expect(items).toHaveLength(4)
+    await expect(items[0]).toHaveTextContent("November 4, 2021")
+    // Two events carry an avatar; the others lay out without one.
     await expect(canvas.getAllByRole("img", { name: "Portrait of a writer" })).toHaveLength(2)
     // Only the event with a citation turned on links out, named from its visible label first.
     await expect(canvas.getByRole("link")).toHaveAttribute("href", "https://example.com/bill")
@@ -47,6 +51,43 @@ export const Untitled: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.queryByRole("heading")).not.toBeInTheDocument()
     await expect(canvas.getByText("Commission draws the first map")).toBeInTheDocument()
+  },
+}
+
+/**
+ * From `md` the events alternate sides of the rail: each one's dot sits in the middle
+ * column, the first event's text ends before it and the second's starts after it.
+ */
+export const Desktop: Story = {
+  globals: { viewport: { value: "desktop" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvasElement.clientWidth).toBeGreaterThanOrEqual(768))
+    const [first, second] = within(canvas.getByRole("list")).getAllByRole("listitem")
+    const box = (item: HTMLElement | undefined, text: string) =>
+      within(item!).getByText(text).getBoundingClientRect()
+    const dot = (item: HTMLElement | undefined) =>
+      item!.querySelector("[aria-hidden]")!.getBoundingClientRect()
+    await expect(box(first, "Commission draws the first map").right).toBeLessThan(dot(first).left)
+    await expect(box(second, "Legislature adopts its own").left).toBeGreaterThan(dot(second).right)
+    // Both dots sit on the same rail.
+    await expect(dot(first).left).toBe(dot(second).left)
+  },
+}
+
+/** Below `md` every event sits to the right of one rail. */
+export const Mobile: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvasElement.clientWidth).toBeLessThan(768))
+    for (const item of within(canvas.getByRole("list")).getAllByRole("listitem")) {
+      const dot = item.querySelector("[aria-hidden]")!.getBoundingClientRect()
+      const date = within(item)
+        .getByText(/\d{4}$/)
+        .getBoundingClientRect()
+      await expect(date.left).toBeGreaterThan(dot.right)
+    }
   },
 }
 

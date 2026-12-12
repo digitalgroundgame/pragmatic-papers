@@ -4,7 +4,6 @@ import { linkHref } from "@/utilities/linkField"
 import { cn } from "@/utilities/utils"
 
 import { Media } from "@/components/Media"
-import { Separator } from "@/components/ui/separator"
 import { TimelineEventReveal } from "./TimelineEventReveal"
 import type { TimelineAvatar, TimelineBaseProps, TimelineEvent } from "./types"
 
@@ -38,24 +37,27 @@ const Avatar: React.FC<{ media: TimelineAvatar }> = ({ media }) => (
   />
 )
 
+/**
+ * One event's avatar and text. On `md+` an event on the left mirrors one on the right, so
+ * the avatar and the text's edge both sit against the rail.
+ */
 const EventContent: React.FC<{
   event: TimelineEvent
   isLeft: boolean
 }> = ({ event, isLeft }) => (
   <div
-    className={cn("flex items-center gap-3 md:basis-1/2", isLeft ? "justify-start" : "justify-end")}
-  >
-    {typeof event.avatar === "object" && event.avatar ? (
-      <Avatar media={event.avatar} />
-    ) : (
-      <div className="size-16" />
+    className={cn(
+      "col-start-2 row-start-1 flex items-start gap-3",
+      isLeft ? "md:col-start-1 md:flex-row-reverse md:text-right" : "md:col-start-3",
     )}
-    <div className={cn("w-full max-w-[240px]", isLeft ? "text-right" : "order-first")}>
+  >
+    {typeof event.avatar === "object" && event.avatar && <Avatar media={event.avatar} />}
+    <div className="min-w-0 flex-1">
       <div className="text-brand-text font-serif text-sm font-bold tracking-wide">
         {formatTimelineDate(event.date)}
       </div>
       {event.title && <div>{event.title}</div>}
-      <p className={cn("text-muted-foreground text-sm text-pretty")}>
+      <p className="text-muted-foreground text-sm text-pretty">
         {event.description}
         <Citation
           date={event.date}
@@ -67,30 +69,42 @@ const EventContent: React.FC<{
   </div>
 )
 
+/**
+ * Events on a grid: rail | event below `md`, event | rail | event from `md`, alternating
+ * sides. Each event is a subgrid row, so its dot sits in the rail column. The rail is the
+ * list's `::before`, placed in the rail column and stretched over the whole list.
+ */
 export const Timeline: React.FC<TimelineBaseProps> = ({ events, title, className }) => {
   return (
     <div className={cn("prose-p:my-0 prose-img:my-0 w-full", className)}>
       {title && <h3 className="mb-4">{title}</h3>}
-      <div className="relative space-y-12 border-t border-b py-6 md:space-y-6 lg:-mx-8 xl:-mx-16">
-        <Separator
-          orientation="vertical"
-          className="absolute top-0 left-0 h-full -translate-x-1/2 md:left-1/2"
-        />
+      <ol
+        className={cn(
+          "relative my-0 grid list-none grid-cols-[auto_1fr] gap-x-4 gap-y-12 border-y py-6 ps-0",
+          "md:grid-cols-[1fr_auto_1fr] md:gap-x-8 md:gap-y-6",
+          "before:bg-border before:absolute before:inset-0 before:col-[1/2] before:mx-auto before:w-px before:content-['']",
+          "md:before:col-[2/3]",
+        )}
+      >
         {events.map((event, index) => {
           const isLeft = index % 2 === 0
           return (
-            <TimelineEventReveal key={index} className={cn("relative px-2")}>
-              <EventContent event={event} isLeft={isLeft} />
-              <div
+            <TimelineEventReveal
+              key={index}
+              className="col-span-full my-0 grid grid-cols-subgrid ps-0"
+            >
+              <span
+                aria-hidden
                 className={cn(
-                  "absolute top-1 left-0 z-10 h-3 w-3 -translate-x-1/2 rounded-full md:left-1/2",
+                  "col-start-1 row-start-1 mt-1 size-3 rounded-full md:col-start-2",
                   isLeft ? "bg-brand" : "bg-foreground",
                 )}
               />
+              <EventContent event={event} isLeft={isLeft} />
             </TimelineEventReveal>
           )
         })}
-      </div>
+      </ol>
     </div>
   )
 }

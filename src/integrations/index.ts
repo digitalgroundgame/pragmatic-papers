@@ -1,5 +1,5 @@
 import { blueskyAccounts } from "./bluesky"
-import { cloudflareWorker, cloudflareZone } from "./cloudflare"
+import { cloudflareEmail, cloudflareWorker, cloudflareZone } from "./cloudflare"
 import { githubRepo } from "./github"
 import { googleAnalyticsProperty } from "./google/analytics"
 import { listmonkServer } from "./listmonk/connection"
@@ -179,12 +179,30 @@ export const googleAnalytics = googleAnalyticsProperty({
   keyEnv: "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY",
 })
 
+/**
+ * The site's own mail, through Cloudflare Email Sending: Payload's password resets and form
+ * notifications, and Better Auth's verification links (`payload.config.ts` installs it as
+ * Payload's email adapter). Unset, Payload writes each email to the log instead, as local dev
+ * and PR previews do. `EMAIL_FROM` must be on a domain onboarded to Email Sending, and the
+ * token is an account API token with **Email Sending: Edit** only.
+ */
+export const siteEmail = cloudflareEmail({
+  id: "cloudflare-email",
+  label: "Site email",
+  accountEnv: "CLOUDFLARE_ACCOUNT_ID",
+  tokenEnv: "CLOUDFLARE_EMAIL_TOKEN",
+  fromEnv: "EMAIL_FROM",
+  fromNameEnv: "EMAIL_FROM_NAME",
+  defaultFromName: "Pragmatic Papers",
+})
+
 /** Declaration order is display order. */
 export const INTEGRATIONS: readonly Integration[] = [
   courtTracker,
   shopifyStore,
   cloudflareCache,
   cloudflareWorkerCache,
+  siteEmail,
   youtubeLive,
   blueskyPosts,
   substackPosts,

@@ -80,6 +80,21 @@ describe("getAuth", () => {
     )
   })
 
+  it("sends verification links through Payload's email adapter, never on its own", async () => {
+    const sendEmail = vi.fn(async () => null)
+    const payload = { ...newPayload(), sendEmail } as unknown as Payload
+    const auth = (await getAuth(payload, config())) as unknown as { options: BetterAuthOptions }
+    const { emailVerification } = auth.options
+
+    expect(emailVerification).toMatchObject({ sendOnSignUp: false, sendOnSignIn: false })
+    await emailVerification?.sendVerificationEmail?.({
+      user: newUser(),
+      url: "https://example.com/api/auth/verify-email?token=t",
+      token: "t",
+    })
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "ada@example.com" }))
+  })
+
   describe("with sign-up", () => {
     const enabled = vi.fn()
     const afterCreate = vi.fn()

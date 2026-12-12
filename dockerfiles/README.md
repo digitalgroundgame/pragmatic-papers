@@ -92,6 +92,18 @@ Public pages are cached at Cloudflare's edge for 10 minutes, then served stale f
 - Unset (or with `SERVER_URL` on localhost), each save logs `Skipping Cloudflare purge (…) — … set CLOUDFLARE_ZONE_ID, CLOUDFLARE_PURGE_TOKEN` and carries on. A purge Cloudflare refuses is logged as a warning, never thrown at the save.
 - Purges within a second of each other go out as one request. Hostname purges are rate-limited per account (5 a minute on the Free plan, more on paid plans); a refused one just leaves the edge to expire on its own.
 
+**Site email (production and staging; previews leave it unset):**
+
+Payload's password-reset emails, form-builder notifications and Better Auth's verification links go out through Cloudflare Email Sending's REST API (`siteEmail` in `src/integrations/index.ts`, installed as Payload's email adapter in `payload.config.ts`). It's a plain HTTPS call, so it works from the Coolify apps and a Worker alike; today only the Coolify apps send, since they serve `/api`. Unset, Payload writes each email to the server log, which is what local dev and PR previews keep.
+
+- Onboard the sending domain once, in the Cloudflare dashboard under **Email Service → Email Sending**. Cloudflare writes its SPF and DKIM records (on a `cf-bounce.` subdomain) and suggests a DMARC record. Sending to any address needs Workers Paid, which the account has; 3,000 emails a month are included.
+- `CLOUDFLARE_ACCOUNT_ID` — the account's ID (any zone's Overview page). The same value as the GitHub secret of that name, but a separate Coolify variable.
+- `CLOUDFLARE_EMAIL_TOKEN` — an account API token with **Email Sending → Edit** and nothing else. Keep it apart from the purge and rules tokens.
+- `EMAIL_FROM` — the sender address, on the onboarded domain, e.g. `no-reply@pragmaticpapers.com`.
+- `EMAIL_FROM_NAME` — optional; the sender's name. Defaults to `Pragmatic Papers`.
+- All four are **Runtime Variables**; the build never reads them. The adapter is chosen when the server starts, so a change needs a restart. **System → Integrations** shows which are missing.
+- The reset link is built from `SERVER_URL` (`src/collections/Users/emails/resetPassword.ts`), not the request's host, so it points at the admin's own hostname. Nothing is ever sent to a `.invalid` address (the placeholder a Destiny.gg sign-up gets); a send Cloudflare refuses fails the request that asked for it, with Cloudflare's error code.
+
 **Whip count pushes (optional; only where a job keeps a whip count up to date):**
 
 - `WHIP_COUNT_PUSH_TOKEN` — a long random value (`openssl rand -hex 32`), a **Runtime Variable**. A job sending `Authorization: Bearer <it>` to `POST /next/whip-counts/<slug>` updates that whip count interactive's snapshot, as a draft unless the interactive's "Auto-publish new snapshots" is ticked. Unset, the route answers 401 to everyone. Give each environment its own value, and only the ones that should take pushes.

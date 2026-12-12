@@ -21,6 +21,8 @@ import { Plugins } from "@/globals/Plugins/config"
 import { pluginSwitches } from "@/globals/Plugins/pluginSwitches"
 import { SiteSettings } from "@/globals/SiteSettings/config"
 import { Header } from "@/Header/config"
+import { integrationStatus, siteEmail } from "@/integrations"
+import { cloudflareEmailAdapter } from "@/integrations/cloudflare"
 import { canRunJobs } from "@/jobs/access"
 import { syncInteractiveDataTask } from "@/jobs/syncInteractiveData"
 import { syncShopifyProductsTask } from "@/jobs/syncShopifyProducts"
@@ -184,6 +186,8 @@ export default buildConfig({
   // signed in there. With the list set, a request that names another origin is anonymous.
   // The admin has to be used on SERVER_URL's hostname.
   csrf: [getSiteURL()].filter(Boolean),
+  // Unset, Payload writes each email to the log instead (local dev, PR previews).
+  email: integrationStatus(siteEmail).configured ? cloudflareEmailAdapter(siteEmail) : undefined,
   globals: [
     Header,
     Footer,

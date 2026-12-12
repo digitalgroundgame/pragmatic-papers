@@ -14,6 +14,7 @@ import {
 } from "@payloadcms/richtext-lexical"
 import type { CollectionConfig } from "payload"
 import { slugField } from "payload"
+import { resetPasswordHTML, resetPasswordSubject } from "./emails/resetPassword"
 import { userExists } from "./hooks/userExists"
 
 export const Users: CollectionConfig = {
@@ -30,7 +31,12 @@ export const Users: CollectionConfig = {
     defaultColumns: ["name", "roles", "email"],
     useAsTitle: "name",
   },
-  auth: true,
+  auth: {
+    forgotPassword: {
+      generateEmailHTML: resetPasswordHTML,
+      generateEmailSubject: resetPasswordSubject,
+    },
+  },
   fields: [
     {
       // Payload's auth already supplies an `email` field and merges this

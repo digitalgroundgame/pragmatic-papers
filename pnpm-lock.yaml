@@ -8166,8 +8166,8 @@ packages:
   schema-dts@2.1.0:
     resolution: {integrity: sha512-Y/NvOvuJUZwrm+EmNqJF3M+bRufERJs1h5GJPLilUuK5D5b53ttU+XZgIjEFaAVRToh+ib+cQawFmxKC5Jt9ow==}
 
-  schema-utils@4.8.6:
-    resolution: {integrity: sha512-p1AakpIb7UaoNejuUDx3I4Szh1rRrTurfbHpdyeUvOLWeZ+2D93xepCWWb1bhA9l/Ca0msnHIxtRAVXknESeHA==}
+  schema-utils@4.8.7:
+    resolution: {integrity: sha512-TL0+BLZQMYoG5cSl7jn7SnQKYXMZPrffVBvvQHI47awo/mYo708xdEepGvK6LZ+Y1in9lo7EfcrO7R//OQifZQ==}
     engines: {node: '>= 10.13.0'}
     hasBin: true
     peerDependencies:
@@ -17925,7 +17925,7 @@ snapshots:
     dependencies:
       schema-dts-lib: 1.1.0
 
-  schema-utils@4.8.6(webpack@5.107.2(esbuild@0.28.2)(postcss@8.5.32)):
+  schema-utils@4.8.7(webpack@5.107.2(esbuild@0.28.2)(postcss@8.5.32)):
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
@@ -18485,7 +18485,7 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
-      schema-utils: 4.8.6(webpack@5.107.2(esbuild@0.28.2)(postcss@8.5.32))
+      schema-utils: 4.8.7(webpack@5.107.2(esbuild@0.28.2)(postcss@8.5.32))
       terser: 5.51.2
       webpack: 5.107.2(esbuild@0.28.2)(postcss@8.5.32)
     optionalDependencies:
@@ -18976,7 +18976,7 @@ snapshots:
       loader-runner: 4.3.2
       mime-db: 1.54.0
       neo-async: 2.6.2
-      schema-utils: 4.8.6(webpack@5.107.2(esbuild@0.28.2)(postcss@8.5.32))
+      schema-utils: 4.8.7(webpack@5.107.2(esbuild@0.28.2)(postcss@8.5.32))
       tapable: 2.3.6
       terser-webpack-plugin: 5.6.1(esbuild@0.28.2)(postcss@8.5.32)(webpack@5.107.2(esbuild@0.28.2)(postcss@8.5.32))
       watchpack: 2.6.4

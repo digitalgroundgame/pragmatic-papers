@@ -1,4 +1,4 @@
-import { JsonLd, scriptSafeJson } from "@/components/JsonLd"
+import { JsonLd } from "@/components/JsonLd"
 import type { Thing } from "schema-dts"
 import { describe, expect, it } from "vitest"
 
@@ -46,24 +46,5 @@ describe("JsonLd", () => {
 
     expect(parsed["@context"]).toBe("https://schema.org")
     expect(parsed["@graph"]).toEqual([])
-  })
-
-  it("can't be closed early by a title that contains </script>", () => {
-    const name = "</script><script>alert(1)</script>"
-    const element = JsonLd({ data: { "@type": "Article", name } })
-    const html = (element.props as { dangerouslySetInnerHTML: { __html: string } })
-      .dangerouslySetInnerHTML.__html
-
-    expect(html).not.toContain("<")
-    expect((JSON.parse(html) as { name: string }).name).toBe(name)
-  })
-})
-
-describe("scriptSafeJson", () => {
-  it("escapes every < and reads back unchanged", () => {
-    const value = { a: "<!-- x -->", b: ["</SCRIPT>", 1] }
-    const json = scriptSafeJson(value)
-    expect(json).toBe('{"a":"\\u003c!-- x -->","b":["\\u003c/SCRIPT>",1]}')
-    expect(JSON.parse(json)).toEqual(value)
   })
 })

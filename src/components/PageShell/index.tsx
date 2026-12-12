@@ -51,6 +51,7 @@ export function PageHeader({
   description,
   eyebrow,
   className,
+  titleClassName,
   children,
 }: {
   title: React.ReactNode
@@ -58,6 +59,8 @@ export function PageHeader({
   /** A short label above the title, in the serif eyebrow style. */
   eyebrow?: React.ReactNode
   className?: string
+  /** For a page whose title is set larger than the one h1 size (a volume's). */
+  titleClassName?: string
   children?: React.ReactNode
 }): React.ReactNode {
   return (
@@ -67,7 +70,7 @@ export function PageHeader({
           {eyebrow}
         </p>
       )}
-      <h1>{title}</h1>
+      <h1 className={titleClassName}>{title}</h1>
       {description && <p className="text-muted-foreground">{description}</p>}
       {children}
     </header>

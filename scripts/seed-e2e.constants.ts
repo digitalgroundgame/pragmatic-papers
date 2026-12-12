@@ -38,6 +38,9 @@ export const SHOWCASE_TITLE = "The Written Word: A Survey of Text Formatting"
 /** The seeded volume holding the showcase article. */
 export const VOLUME_SLUG = "1"
 
+/** The seeded volume's title, its page's heading under the "Volume I" eyebrow. */
+export const VOLUME_TITLE = "E2E Test Volume"
+
 /** The author of every seeded article, and the one whose author card is fully populated. */
 export const WRITER_NAME = "Teagan Wordsmith"
 export const WRITER_SLUG = "e2e-writer"

@@ -9,6 +9,7 @@ import {
   TOPIC_NAME,
   TOPIC_SLUG,
   VOLUME_SLUG,
+  VOLUME_TITLE,
   WRITER_SOCIALS,
 } from "./seed-e2e.constants"
 
@@ -311,7 +312,7 @@ export async function main(): Promise<void> {
       collection: "volumes",
       context: ctx,
       data: {
-        title: "E2E Test Volume",
+        title: VOLUME_TITLE,
         volumeNumber: 1,
         description: "A test volume for E2E testing.",
         articles: [articleId],

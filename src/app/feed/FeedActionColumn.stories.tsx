@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, fn, spyOn, userEvent, waitFor, within } from "storybook/test"
 
-import { authors } from "@/stories/fixtures/docs"
+import { authors, userFixture } from "@/stories/fixtures/docs"
 import { feedSummary } from "@/stories/fixtures/feed"
 
 import { FeedActionColumn } from "./FeedActionColumn"
@@ -12,9 +12,15 @@ const meta = {
   globals: { theme: "dark" },
   args: { article: feedSummary() },
   decorators: [
+    // The column as HeroPage places it: right-aligned in a phone-width hero's padding,
+    // over the dark scrim that sits on the article's photo.
     (Story) => (
-      <div className="flex w-[120px] justify-end bg-slate-800 p-4">
-        <Story />
+      <div className="from-brand/40 w-[360px] bg-gradient-to-br to-black">
+        <div className="bg-gradient-to-t from-black/85 via-black/35 to-black/10 px-4 py-6">
+          <div className="flex justify-end">
+            <Story />
+          </div>
+        </div>
       </div>
     ),
   ],
@@ -38,6 +44,24 @@ export const SeveralAuthors: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getAllByRole("link")).toHaveLength(3)
     await expect(canvas.getByText("SO")).toBeInTheDocument()
+  },
+}
+
+const sixAuthors = [
+  ...authors,
+  userFixture({ id: 4, name: "Lee Park", slug: "lee-park", profileImage: null }),
+  userFixture({ id: 5, name: "Ana Souza", slug: "ana-souza" }),
+  userFixture({ id: 6, name: "Max Weber", slug: "max-weber" }),
+]
+
+/** Past three authors, the rest are counted in a fourth circle at the bottom of the stack. */
+export const MoreThanThreeAuthors: Story = {
+  args: { article: feedSummary({ authors: sixAuthors }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getAllByRole("link")).toHaveLength(3)
+    await expect(canvas.getByText("+3")).toBeVisible()
+    await expect(canvas.getByText("3 more authors")).toBeInTheDocument()
   },
 }
 

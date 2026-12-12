@@ -20,6 +20,7 @@ import type { Metadata } from "next"
 import { draftMode } from "next/headers"
 import React from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
+import { PageShell, ReadingColumn } from "@/components/PageShell"
 import { getPayloadClient } from "@/data/payload"
 import { PRERENDER_LIMIT } from "@/utilities/prerender"
 
@@ -106,8 +107,8 @@ export default async function VolumePage({
 
   return (
     <>
-      <Breadcrumbs items={trail} />
-      <article className="mx-auto max-w-3xl space-y-3 px-4">
+      <Breadcrumbs shell items={trail} />
+      <PageShell>
         <JsonLd data={[buildVolumeJsonLd(volume, url), buildBreadcrumbJsonLd(trail)]} />
         {/* Allows redirects for valid pages too */}
         <PayloadRedirects disableNotFound url={url} />
@@ -127,25 +128,27 @@ export default async function VolumePage({
             <ShareButtons url={`${getSiteURL()}${url}`} title={full} className="ml-auto" />
           </div>
         </VolumeLead>
-        <RichText className="drop-cap" enableGutter={false} data={editorsNote} />
-        <Separator className="my-6" />
+        <ReadingColumn>
+          <RichText className="drop-cap" enableGutter={false} data={editorsNote} />
+        </ReadingColumn>
+        <Separator />
         <section className="space-y-4">
           <h2>Articles in this Volume</h2>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {/* Without a cover, the first row is in view on load, and its image is usually the
                 page's largest paint. */}
             {articles?.map((article, index) => (
               <ArticleCard
                 key={article.id}
                 doc={article}
-                preload={!cover && index < 2}
+                preload={!cover && index < 3}
                 relationTo="articles"
               />
             ))}
           </div>
         </section>
         <AuthorList aria-label="Volume Authors" authors={volumeAuthors} />
-      </article>
+      </PageShell>
     </>
   )
 }

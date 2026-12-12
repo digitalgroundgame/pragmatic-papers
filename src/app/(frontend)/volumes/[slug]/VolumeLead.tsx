@@ -22,14 +22,15 @@ export function VolumeLead({
     <div
       data-slot="volume-lead"
       className={cn(
-        media && "grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-end md:gap-8",
+        media &&
+          "grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-end md:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]",
       )}
     >
       {media && (
         <Media
           media={media}
           variant="large"
-          sizes="(max-width: 768px) 100vw, 300px"
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 40vw, 420px"
           preload
           className="h-auto w-full border shadow"
         />

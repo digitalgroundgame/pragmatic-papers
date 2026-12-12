@@ -15,6 +15,9 @@ name: PR events
 #     "showcase" label syncs the label and the Showcase line
 #     (scripts/showcase-pr.ts), and when that says to push, runs showcase.yml
 #     from the default branch for the PR (see that file).
+#   - Editing the description's Screenshots line runs screenshots.yml from
+#     the default branch for the PR (scripts/screenshots-pr.ts decides whether
+#     the line changed; see that workflow).
 #   - Opening, reopening or editing a PR that closes an issue (`Fixes #n`)
 #     assigns the PR's author to that issue if nobody owns it yet. Catches
 #     work that started without the assignee step in
@@ -130,6 +133,7 @@ jobs:
           sparse-checkout: |
             scripts/showcase-pr.ts
             scripts/pr-description.ts
+            scripts/screenshots-pr.ts
           sparse-checkout-cone-mode: false
 
       # github-script brings an authenticated Octokit and runs on Node 24, which imports
@@ -154,3 +158,27 @@ jobs:
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: gh workflow run showcase.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" -f target="$PR_NUMBER"
+
+      # An edit elsewhere in the description, or a title change, keeps the
+      # screenshots the last run posted. The checkout above runs on every
+      # description edit.
+      - name: Check whether the Screenshots line changed
+        id: screenshots
+        if: >-
+          env.SAME_REPO == 'true' &&
+          github.event.action == 'edited' && github.event.changes.body
+        uses: actions/github-script@v9
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          OLD_BODY: ${{ github.event.changes.body.from }}
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/screenshots-pr.ts`)
+            process.exitCode = await run({ github, args: ["changed"] })
+
+      # From the default branch, as screenshots.yml's workflow_run trigger runs.
+      - name: Take screenshots
+        if: steps.screenshots.outputs.take == 'true'
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: gh workflow run screenshots.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" -f pr="$PR_NUMBER"

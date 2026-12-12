@@ -18,11 +18,9 @@ between them. Delete the Closes line if the PR closes no issue.
 
 ## Screenshots
 
-<!-- For a UI change: before and after, in light and dark mode where it differs. Delete this section otherwise. -->
+<!-- For a UI change, name the pages it changes on the line below: after each preview deploy CI posts screenshots of them, light and dark, desktop and phone, as a comment. Add anything else worth showing here. Delete this section otherwise. -->
 
-| Before | After |
-| ------ | ----- |
-|        |       |
+Screenshots: /
 
 ## Test Plan
 

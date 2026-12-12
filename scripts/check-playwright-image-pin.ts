@@ -5,7 +5,11 @@ import { blue, green, red } from "./ansi.mjs"
 // resolve to the same version as the `@playwright/test` version pnpm
 // actually installed. The image ships the browsers for one Playwright
 // release, and a mismatched @playwright/test can't launch them.
-export const PINNED_FILES = [".github/workflows/ci.yml", ".github/workflows/playwright.yml"]
+export const PINNED_FILES = [
+  ".github/workflows/ci.yml",
+  ".github/workflows/playwright.yml",
+  ".github/workflows/screenshots.yml",
+]
 
 const IMAGE_TAG_RE = /mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-([a-z]+)/g
 

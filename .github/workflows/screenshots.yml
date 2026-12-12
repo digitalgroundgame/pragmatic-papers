@@ -1,0 +1,159 @@
+name: Screenshots
+
+# On demand: a PR whose description has a line like
+#
+#   Screenshots: / /articles/some-slug
+#
+# gets those pages of its preview screenshotted in light and dark, on desktop
+# and phone (scripts/screenshots.ts), and posted in one comment that the next
+# run replaces. The images are uploaded as PR attachments, the way a browser's
+# drag-and-drop does, so they load wherever the PR does, the GitHub mobile app
+# included. A PR without the line gets nothing. The PR logic lives in
+# scripts/screenshots-pr.ts.
+#
+# Runs:
+#   - after each preview deploy, when "Playwright Tests" (whose "Deploy
+#     preview" job deploys it) finishes, if the head commit's preview is up.
+#   - when the Screenshots line is edited: pr-events.yml starts this for the
+#     PR (workflow_dispatch), and it skips when the preview isn't up yet.
+#   - by hand, for a PR: `gh workflow run screenshots.yml -f pr=<n>`, or from
+#     a cloud session, where only REST works,
+#     `gh api -X POST repos/{owner}/{repo}/actions/workflows/screenshots.yml/dispatches -f ref=dev -f inputs[pr]=<n>`.
+#
+# Both triggers run this file and the scripts from the default branch, and the
+# screenshots are of the deployed preview, so no job runs the PR's code.
+#
+# Tokens: GitHub's attachment upload refuses the workflow's GITHUB_TOKEN and
+# GitHub App tokens, so the images are uploaded with secret SCREENSHOTS_TOKEN,
+# a person's token with write access to this repo. Without it the job passes
+# without posting and the images stay in the run's artifacts. The comment is
+# posted as the deployment bot (variable RELEASE_APP_ID, secret
+# RELEASE_APP_PRIVATE_KEY), so it doesn't carry that person's name; without
+# the App, SCREENSHOTS_TOKEN posts it too.
+on:
+  workflow_run:
+    workflows: [Playwright Tests]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The PR number
+        required: true
+
+concurrency:
+  group: screenshots-${{ github.event.workflow_run.pull_requests[0].number || inputs.pr }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  capture:
+    name: Take screenshots
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.pull_requests[0]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+    permissions:
+      contents: read
+      pull-requests: read
+      deployments: read
+    outputs:
+      number: ${{ steps.pr.outputs.number }}
+      sha: ${{ steps.pr.outputs.sha }}
+    steps:
+      # The default branch's code: the pages come from the preview.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # A PR run reads the PR fresh, so its pages and head commit are current
+      # even when the triggering event is stale.
+      - name: Resolve the PR
+        id: pr
+        uses: actions/github-script@v9
+        env:
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || inputs.pr }}
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/screenshots-pr.ts`)
+            process.exitCode = await run({ github, args: ["resolve"] })
+
+      - name: Set up Node.js environment
+        if: steps.pr.outputs.skip != 'true'
+        uses: ./.github/actions/setup-project
+        with:
+          node-version: "24.x"
+          gh-font-read-token: ${{ secrets.GH_FONT_READ }}
+
+      - name: Take the screenshots
+        if: steps.pr.outputs.skip != 'true'
+        env:
+          PREVIEW_URL: ${{ steps.pr.outputs.url }}
+          PAGES: ${{ steps.pr.outputs.paths }}
+        run: |
+          # The paths were checked to be plain page paths; split them on spaces.
+          read -ra paths <<< "$PAGES"
+          pnpm -s screenshots "$PREVIEW_URL" "${paths[@]}"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.pr.outputs.skip != 'true'
+        with:
+          name: screenshots
+          path: screenshots/
+          retention-days: 7
+
+  comment:
+    name: Post screenshots
+    # Holds the tokens that can write, and runs only the default branch's
+    # script on what the capture job made.
+    needs: capture
+    if: needs.capture.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      HAS_APP: ${{ vars.RELEASE_APP_ID != '' && secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+      HAS_TOKEN: ${{ secrets.SCREENSHOTS_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/screenshots-pr.ts
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/create-github-app-token@v3
+        if: env.HAS_TOKEN == 'true' && env.HAS_APP == 'true'
+        id: bot
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-pull-requests: write
+
+      - uses: actions/download-artifact@v8
+        if: env.HAS_TOKEN == 'true'
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
+
+      - name: Post the screenshots on the PR
+        uses: actions/github-script@v9
+        env:
+          UPLOAD_TOKEN: ${{ secrets.SCREENSHOTS_TOKEN }}
+          REPOSITORY_ID: ${{ github.event.repository.id }}
+          PR_NUMBER: ${{ needs.capture.outputs.number }}
+          SHA: ${{ needs.capture.outputs.sha }}
+          SCREENSHOTS_DIR: ${{ runner.temp }}/screenshots
+        with:
+          # Without a SCREENSHOTS_TOKEN the script posts nothing, so the
+          # workflow's own token is only a placeholder.
+          github-token: ${{ steps.bot.outputs.token || secrets.SCREENSHOTS_TOKEN || github.token }}
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/screenshots-pr.ts`)
+            process.exitCode = await run({ github, args: ["post"] })

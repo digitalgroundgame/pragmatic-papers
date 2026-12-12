@@ -92,7 +92,7 @@ export default async function VolumePage({
     { name: label, path: url },
   ]
 
-  const { cover, publishedAt, editorsNote } = volume
+  const { cover, editorInChief, publishedAt, editorsNote } = volume
 
   const articles = volume.articles?.filter(isResolved<Article>)
 
@@ -118,7 +118,7 @@ export default async function VolumePage({
         {draft && <LivePreviewListener />}
         <VolumeLead cover={cover}>
           <VolumeHeader volume={volume} />
-          <Byline authors={volumeAuthors.map(toBylineAuthor)} />
+          {isResolved<User>(editorInChief) && <Byline authors={[toBylineAuthor(editorInChief)]} />}
           <div className="flex items-center gap-2">
             {publishedAt && (
               <HoverPrefetchLink

@@ -1496,6 +1496,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "editor_in_chief_id": {
+          "name": "editor_in_chief_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "cover_id": {
           "name": "cover_id",
           "type": "integer",
@@ -1575,6 +1581,21 @@
         }
       },
       "indexes": {
+        "volumes_editor_in_chief_idx": {
+          "name": "volumes_editor_in_chief_idx",
+          "columns": [
+            {
+              "expression": "editor_in_chief_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "volumes_cover_idx": {
           "name": "volumes_cover_idx",
           "columns": [
@@ -1667,6 +1688,15 @@
         }
       },
       "foreignKeys": {
+        "volumes_editor_in_chief_id_users_id_fk": {
+          "name": "volumes_editor_in_chief_id_users_id_fk",
+          "tableFrom": "volumes",
+          "tableTo": "users",
+          "columnsFrom": ["editor_in_chief_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "volumes_cover_id_media_id_fk": {
           "name": "volumes_cover_id_media_id_fk",
           "tableFrom": "volumes",
@@ -1843,6 +1873,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "version_editor_in_chief_id": {
+          "name": "version_editor_in_chief_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "version_cover_id": {
           "name": "version_cover_id",
           "type": "integer",
@@ -1951,6 +1987,21 @@
           "columns": [
             {
               "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_volumes_v_version_version_editor_in_chief_idx": {
+          "name": "_volumes_v_version_version_editor_in_chief_idx",
+          "columns": [
+            {
+              "expression": "version_editor_in_chief_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2118,6 +2169,15 @@
           "tableFrom": "_volumes_v",
           "tableTo": "volumes",
           "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_volumes_v_version_editor_in_chief_id_users_id_fk": {
+          "name": "_volumes_v_version_editor_in_chief_id_users_id_fk",
+          "tableFrom": "_volumes_v",
+          "tableTo": "users",
+          "columnsFrom": ["version_editor_in_chief_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -20702,6 +20762,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "93e8c0a7-7d39-41c5-8f86-84b426e59f5c",
+  "id": "c3314c9b-9ef1-42d3-bd3d-2d6d4898ae59",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

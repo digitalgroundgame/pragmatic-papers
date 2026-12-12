@@ -19,7 +19,7 @@ const meta = {
     children: (
       <>
         <VolumeHeader volume={volume} />
-        <Byline authors={authors.map(toBylineAuthor)} />
+        <Byline authors={[toBylineAuthor(authors[0]!)]} />
       </>
     ),
   },

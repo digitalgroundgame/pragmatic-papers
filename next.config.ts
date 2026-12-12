@@ -5,7 +5,7 @@ import path from "path"
 import { fileURLToPath } from "url"
 
 import { withCloudflare } from "./src/cloudflare/withCloudflare"
-import { CARD_FONTS } from "./src/interactives/whip-count/cardFonts"
+import { CARD_FONTS } from "./src/app/(frontend)/cardFonts"
 
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
@@ -60,12 +60,12 @@ const NOT_EDGE_CACHED = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  // The seed reads src/docs/ to load the help docs (loadRepoDocs), which no import traces.
+  // Files read at runtime that no import traces: src/docs/ for the seed's help docs
+  // (loadRepoDocs), and the TTFs any next/og route draws with (loadCardFonts; next/og can't
+  // read woff2). Every route gets them, so a new card needs no line here; standalone output
+  // copies each file once.
   outputFileTracingIncludes: {
-    "/**": ["./src/docs/**/*"],
-    // A whip count's link preview reads its fonts' TTFs (next/og can't read woff2).
-    // Keys are picomatch globs, so the route's brackets are escaped.
-    "/next/whip-counts/\\[slug\\]/image": CARD_FONTS.map((font) => `./${font.file}`),
+    "/**": ["./src/docs/**/*", ...CARD_FONTS.map((font) => `./${font.file}`)],
   },
   // The CI image's build sets this (dockerfiles/PragmaticPapers.ci.Dockerfile): CI's Static
   // checks run `next typegen` and `tsc` on the same commit, which cover what next build's

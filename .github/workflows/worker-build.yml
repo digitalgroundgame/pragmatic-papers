@@ -38,7 +38,7 @@ env:
     gateway.wrangler.jsonc
     scripts/build-worker.mjs
     src/cloudflare
-    src/interactives/whip-count/cardFonts.ts
+    src/app/(frontend)/cardFonts.ts
     .github/workflows/worker-build.yml
 
 jobs:

@@ -4,7 +4,7 @@ import React from "react"
 import { queryInteractiveBySlug } from "@/interactives/load"
 import { profileKind } from "@/interactives/profiles"
 import { CARD_SIZE, WhipCountCard } from "@/interactives/whip-count/card"
-import { loadCardFonts } from "@/interactives/whip-count/cardFonts"
+import { loadCardFonts } from "@/app/(frontend)/cardFonts"
 import { loadWhipCount, whipCountUpdatedAt } from "@/interactives/whip-count/load"
 
 interface Args {

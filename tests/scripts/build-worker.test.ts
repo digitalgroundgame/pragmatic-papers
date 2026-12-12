@@ -12,7 +12,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { CARD_FONTS } from "@/interactives/whip-count/cardFonts"
+import { CARD_FONTS } from "@/app/(frontend)/cardFonts"
 
 const ROOT = resolve(__dirname, "../..")
 const SCRIPT = join(ROOT, "scripts/build-worker.mjs")
@@ -100,7 +100,7 @@ describe("worker-build.yml", () => {
     "wrangler.jsonc",
     "scripts/build-worker.mjs",
     "src/cloudflare",
-    "src/interactives/whip-count/cardFonts.ts",
+    "src/app/(frontend)/cardFonts.ts",
   ])("builds when a change touches %s", (path) => {
     expect(workerPaths).toContain(path)
   })

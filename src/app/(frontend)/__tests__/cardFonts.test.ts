@@ -31,7 +31,7 @@ const assets = (status = 200) => ({
   }),
 })
 
-describe("the link preview card's fonts", () => {
+describe("link preview cards' fonts", () => {
   afterEach(() => {
     delete global[CONTEXT]
     readFile.mockReset().mockImplementation(files.read)
@@ -45,6 +45,14 @@ describe("the link preview card's fonts", () => {
       expect(font.asset).toMatch(/^\/og-fonts\/[\w-]+\.ttf$/)
     }
     expect(new Set(CARD_FONTS.map((f) => f.asset)).size).toBe(CARD_FONTS.length)
+  })
+
+  it("serves only openly licensed fonts, never FKScreamer, whose licence allows a subset only", () => {
+    // These files are public on the Worker (`/og-fonts/...`).
+    for (const font of CARD_FONTS) {
+      expect(font.name).toMatch(/^(Geist|Libertinus Serif)$/)
+      expect(font.file).not.toMatch(/screamer|@digitalgroundgame\/fonts/i)
+    }
   })
 
   it("reads them from the packages on Coolify", async () => {

@@ -53,11 +53,14 @@ describe("claude-review.yml", () => {
     base?: string
     fork?: boolean
     bot?: boolean
+    /** For `edited`: the base the PR was on before, when the edit changed it. */
+    baseWas?: string
   }) => ({
     repository: "owner/repo",
     event: {
       action: event.action,
       label: event.label === undefined ? undefined : { name: event.label },
+      changes: event.baseWas === undefined ? {} : { base: { ref: { from: event.baseWas } } },
       pull_request: {
         number: 7,
         draft: event.draft ?? false,
@@ -70,10 +73,21 @@ describe("claude-review.yml", () => {
 
   const reviews = (event: Parameters<typeof pr>[0]) => Boolean(evaluate(condition, pr(event)))
 
-  it("listens for opened, ready_for_review and labeled pull_request events only", () => {
+  it("listens for opened, edited, ready_for_review and labeled pull_request events only", () => {
     expect(read("claude-review.yml")).toMatch(
-      /\non:\n {2}pull_request:\n {4}types: \[opened, ready_for_review, labeled\]\n\n/,
+      /\non:\n {2}pull_request:\n {4}types: \[opened, edited, ready_for_review, labeled\]\n\n/,
     )
+  })
+
+  it("reviews a person's PR when it's retargeted to dev, as a stacked PR is once its base merges", () => {
+    expect(reviews({ action: "edited", baseWas: "feature" })).toBe(true)
+  })
+
+  it("skips an edit to the title or description, and a retarget of a draft, a bot's PR or away from dev", () => {
+    expect(reviews({ action: "edited" })).toBe(false)
+    expect(reviews({ action: "edited", baseWas: "feature", draft: true })).toBe(false)
+    expect(reviews({ action: "edited", baseWas: "feature", bot: true })).toBe(false)
+    expect(reviews({ action: "edited", baseWas: "dev", base: "main" })).toBe(false)
   })
 
   it("reviews a PR a person opens ready for review", () => {
@@ -102,7 +116,7 @@ describe("claude-review.yml", () => {
     expect(reviews({ action: "ready_for_review", base: "main" })).toBe(false)
   })
 
-  it("never lets another label's run cancel a review in progress", () => {
+  it("never lets another label's run, or an edit to the description, cancel a review in progress", () => {
     const group = folded("claude-review.yml", /^ {2}group: >-$/)
     const key = (event: Parameters<typeof pr>[0]) =>
       group.replace(/\$\{\{([\s\S]*?)\}\}/g, (_, expression: string) =>
@@ -110,6 +124,8 @@ describe("claude-review.yml", () => {
       )
     expect(key({ action: "ready_for_review" })).toBe(key({ action: "labeled", label: "in review" }))
     expect(key({ action: "opened" })).toBe(key({ action: "labeled", label: "in review" }))
+    expect(key({ action: "edited", baseWas: "feature" })).toBe(key({ action: "ready_for_review" }))
+    expect(key({ action: "edited" })).not.toBe(key({ action: "ready_for_review" }))
     expect(key({ action: "labeled", label: "e2e" })).not.toBe(key({ action: "ready_for_review" }))
   })
 
@@ -199,16 +215,17 @@ describe("the code-review skill", () => {
     }
   })
 
-  it("lists exactly the commands CI's review is allowed to run", () => {
-    const allowed = [...read("claude-review.yml").matchAll(/Bash\(([^:)]+):\*\)/g)].map(
-      (match) => match[1],
-    )
-    const tools = skill.match(/^## Tools\n([\s\S]+?)^## /m)?.[1]
-    expect(tools, "no Tools section in SKILL.md").toBeDefined()
-    const listed = [...tools!.matchAll(/`((?:gh|git) [a-z ]+)`/g)].map((match) => match[1])
-    expect(allowed.length).toBeGreaterThan(0)
-    expect(listed.sort()).toEqual(allowed.sort())
-  })
+  it.each(["claude-review.yml", "claude.yml"])(
+    "lists exactly the commands %s allows a review to run",
+    (file) => {
+      const allowed = [...read(file).matchAll(/Bash\(([^:)]+):\*\)/g)].map((match) => match[1])
+      const tools = skill.match(/^## Tools\n([\s\S]+?)^## /m)?.[1]
+      expect(tools, "no Tools section in SKILL.md").toBeDefined()
+      const listed = [...tools!.matchAll(/`((?:gh|git) [a-z ]+)`/g)].map((match) => match[1])
+      expect(allowed.length).toBeGreaterThan(0)
+      expect(listed.sort()).toEqual(allowed.sort())
+    },
+  )
 
   it.each([
     [

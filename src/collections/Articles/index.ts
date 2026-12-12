@@ -1,3 +1,4 @@
+import { hideTrashFromReaders, trashOrAdmin } from "@/access/trash"
 import {
   canCreateArticle,
   canDeleteArticle,
@@ -78,10 +79,12 @@ import { setPublishedAtDefault } from "@/collections/Articles/hooks/setPublished
 
 export const Articles: CollectionConfig = {
   slug: "articles",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: canCreateArticle,
-    delete: canDeleteArticle,
-    read: isPublishedOrStaff,
+    delete: trashOrAdmin(canDeleteArticle),
+    read: hideTrashFromReaders(isPublishedOrStaff),
     update: isDraftOrEditor,
   },
   endpoints: [productionSearchEndpoint, cloneFromProductionEndpoint, ...articleStatsEndpoints],

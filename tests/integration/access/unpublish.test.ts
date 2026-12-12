@@ -235,8 +235,16 @@ describe("restoring a draft version of a live article", () => {
 })
 
 describe("deleting an article", () => {
+  // Deleting moves an article to the trash, an update with `deletedAt`.
   function remove(user: User, id: number) {
-    return payload.delete({ collection: "articles", id, overrideAccess: false, user, context: ctx })
+    return payload.update({
+      collection: "articles",
+      id,
+      overrideAccess: false,
+      user,
+      context: ctx,
+      data: { deletedAt: new Date().toISOString() },
+    })
   }
 
   it("is refused to the writer who created it while it's live", async () => {
@@ -254,7 +262,7 @@ describe("deleting an article", () => {
     await unpublish(editor, article.id)
 
     const deleted = await remove(writer, article.id)
-    expect(deleted.id).toBe(article.id)
+    expect(deleted.deletedAt).toBeTruthy()
   })
 
   it("is allowed to an editor while it's live", async () => {
@@ -262,6 +270,26 @@ describe("deleting an article", () => {
     const article = await liveArticle({})
 
     const deleted = await remove(editor, article.id)
+    expect(deleted.deletedAt).toBeTruthy()
+  })
+
+  it("for good is left to admins, even once it's in the trash", async () => {
+    const editor = await createUser("editor")
+    const admin = await createUser("admin")
+    const article = await liveArticle({})
+    await remove(editor, article.id)
+
+    const forGood = (user: User) =>
+      payload.delete({
+        collection: "articles",
+        id: article.id,
+        trash: true,
+        overrideAccess: false,
+        user,
+        context: ctx,
+      })
+    await expect(forGood(editor)).rejects.toBeInstanceOf(Forbidden)
+    const deleted = await forGood(admin)
     expect(deleted.id).toBe(article.id)
   })
 })

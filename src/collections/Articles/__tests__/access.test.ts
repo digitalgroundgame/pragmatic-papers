@@ -34,8 +34,17 @@ function conditionOf(name: string): Condition {
 const as = (role: string) => ({ user: { id: 1, roles: [role] } }) as never
 
 describe("Articles access", () => {
-  it("only editors take a live article down", () => {
-    expect(Articles.access?.delete).toBe(canDeleteArticle)
+  it("only editors take a live article down", async () => {
+    const del = Articles.access?.delete
+    if (!del) throw new Error("Articles has no delete access")
+    const writer = { req: { user: { id: 1, roles: ["writer"] } } } as never
+    const trashing = {
+      req: { user: { id: 1, roles: ["writer"] } },
+      data: { deletedAt: "2026-12-12T00:00:00.000Z" },
+    } as never
+    // Moving to the trash follows `canDeleteArticle`; deleting for good is for admins.
+    expect(await del(trashing)).toEqual(await canDeleteArticle(trashing))
+    expect(await del(writer)).toBe(false)
     expect(Articles.access?.update).toBe(isDraftOrEditor)
     expect(Articles.hooks?.beforeOperation).toContain(keepWritersOffLiveArticles)
   })

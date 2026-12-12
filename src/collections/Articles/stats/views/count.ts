@@ -9,13 +9,14 @@ const TABLE = sql.raw(`"${ARTICLE_VIEWS_TABLE}"`)
 
 /**
  * Adds one view to today's count for an article, if it's published. One statement: the
- * article check and the increment can't race, and a draft or deleted id adds nothing.
+ * article check and the increment can't race, and a draft, trashed or deleted id adds nothing.
  * Resolves whether it counted.
  */
 export async function recordView(payload: Payload, articleId: number): Promise<boolean> {
   const result = await payload.db.drizzle.execute<{ article_id: number }>(sql`
     INSERT INTO ${TABLE} (article_id, day, views)
-    SELECT id, ${TODAY}, 1 FROM articles WHERE id = ${articleId} AND _status = 'published'
+    SELECT id, ${TODAY}, 1 FROM articles
+     WHERE id = ${articleId} AND _status = 'published' AND deleted_at IS NULL
     ON CONFLICT (article_id, day) DO UPDATE SET views = ${TABLE}.views + 1
     RETURNING article_id
   `)

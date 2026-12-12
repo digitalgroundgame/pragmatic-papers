@@ -20,7 +20,7 @@ export function HeroPage({ article, topInset }: HeroPageProps): React.ReactNode 
     .filter(Boolean)
   const volume = article.volume
   const topicNames = (article.topics ?? [])
-    .map((t) => (typeof t === "object" && t.name ? t.name : ""))
+    .map((t) => (isResolved(t) && t.name ? t.name : ""))
     .filter(Boolean)
   const excerpt = article.meta?.description ?? null
 

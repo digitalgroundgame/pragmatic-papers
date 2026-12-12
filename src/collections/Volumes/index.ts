@@ -1,3 +1,4 @@
+import { hideTrashFromReaders, trashOrAdmin } from "@/access/trash"
 import type { CollectionConfig } from "payload"
 import { slugField } from "payload"
 
@@ -42,10 +43,12 @@ import { setDefaultSeoTitle } from "./hooks/seoTitle"
 
 export const Volumes: CollectionConfig = {
   slug: "volumes",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: editor,
-    delete: editor,
-    read: isPublishedOrStaff,
+    delete: trashOrAdmin(editor),
+    read: hideTrashFromReaders(isPublishedOrStaff),
     update: editor,
   },
   admin: {

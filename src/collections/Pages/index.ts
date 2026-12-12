@@ -1,3 +1,4 @@
+import { hideTrashFromReaders, trashOrAdmin } from "@/access/trash"
 import type { CollectionConfig } from "payload"
 
 import { isPublishedOrStaff } from "@/access/policies"
@@ -55,10 +56,12 @@ const LAYOUT_BLOCKS = [
 
 export const Pages: CollectionConfig<"pages"> = {
   slug: "pages",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: admin,
-    delete: deletePageAccess,
-    read: isPublishedOrStaff,
+    delete: trashOrAdmin(deletePageAccess),
+    read: hideTrashFromReaders(isPublishedOrStaff),
     update: admin,
   },
   // This config controls what's populated by default when a page is referenced

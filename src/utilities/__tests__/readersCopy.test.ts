@@ -125,13 +125,27 @@ describe("readersChange", () => {
     expect(change).toEqual({ before: null, after: published("a") })
   })
 
-  it("treats a row it can't read as one readers can't see", async () => {
-    const req = makeReq(vi.fn().mockRejectedValue(new Error("not found")))
+  it("treats a row it can't find (deleted or trashed) as one readers can't see", async () => {
+    const findByID = vi.fn().mockResolvedValue(null)
+    const req = makeReq(findByID)
     const change = await readersChange({
       collection: articles,
       doc: draft("a"),
       previousDoc: published("a"),
       req,
+    } as never)
+    expect(change).toEqual({ before: published("a"), after: null })
+    // A thrown NotFound would roll back the save's transaction.
+    expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ disableErrors: true }))
+  })
+
+  it("treats a trashed document as gone, though it keeps its status", async () => {
+    const findByID = vi.fn().mockResolvedValue(null)
+    const change = await readersChange({
+      collection: articles,
+      doc: { ...published("a"), deletedAt: "2026-12-12T00:00:00.000Z" },
+      previousDoc: published("a"),
+      req: makeReq(findByID),
     } as never)
     expect(change).toEqual({ before: published("a"), after: null })
   })

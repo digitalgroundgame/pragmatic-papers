@@ -113,12 +113,9 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     column: "max-w-3xl",
     desktop: { left: 272, width: 736 },
     breadcrumbs: "column",
-    h1: "60 / 72px",
+    h1: "36 / 48px",
     bottomGap: 14,
-    deviations: [
-      "The h1 is text-6xl lg:text-7xl, the largest title on the site.",
-      "space-y-3 between sections where other pages use space-y-6.",
-    ],
+    deviations: ["space-y-3 between sections where other pages use space-y-6."],
   },
   {
     route: "/[slug]",
@@ -235,7 +232,7 @@ export const PAGE_LAYOUTS: PageLayout[] = [
 export const SITE_WIDE_FINDINGS: string[] = [
   "No shared page shell. Each page sets its own width, padding and spacing, so the same column is written out by hand in six pages (mx-auto max-w-3xl … px-4) and the others each pick their own.",
   "The space between a page's last line and the footer ranges from none to 140px, because only Account and Interactive pad their own bottom; the rest end wherever their last element's margin does.",
-  "Four h1 sizes: 36 / 48px on coded pages, 48 / 56px from rich text, 60 / 72px on a volume, 32 / 36px in the docs.",
+  "Three h1 sizes: 36 / 48px on coded pages, 48 / 56px from rich text, 32 / 36px in the docs.",
   "Three content widths for a page's main text: max-w-xl (account), max-w-2xl (article and doc bodies) and max-w-3xl (everything else).",
   "Section spacing is space-y-3, space-y-6 or space-y-8 depending on the page, and Separators sit at my-6 or my-16.",
   "Two reds for errors: destructive (components) and error (the Banner block).",

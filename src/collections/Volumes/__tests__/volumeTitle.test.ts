@@ -1,0 +1,79 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest"
+
+import { defaultVolumeMetaTitle, volumeMetaTitle, volumeTitles } from "../volumeTitle"
+
+describe("volumeTitles", () => {
+  it("puts the number in the label and keeps a headline as the title", () => {
+    expect(volumeTitles({ volumeNumber: 56, title: "The Aftermath of a Blue Tsunami" })).toEqual({
+      label: "Volume LVI",
+      title: "The Aftermath of a Blue Tsunami",
+      full: "Volume LVI: The Aftermath of a Blue Tsunami",
+    })
+  })
+
+  it("keeps a list of the issue's stories as written", () => {
+    const title = "Ukraine • Trump's Executive Orders • Tariffs"
+    expect(volumeTitles({ volumeNumber: 1, title }).title).toBe(title)
+  })
+
+  it.each([
+    ["Volume LV: 8 days after the Election"],
+    ["volume lv - 8 days after the Election"],
+    ["Volume 55 — 8 days after the Election"],
+    ["Vol. LV | 8 days after the Election"],
+    ["  Volume LV:   8 days after the Election  "],
+  ])("drops a leading number the title repeats: %s", (title) => {
+    expect(volumeTitles({ volumeNumber: 55, title }).title).toBe("8 days after the Election")
+  })
+
+  it("leaves a title that starts with another volume's number", () => {
+    expect(volumeTitles({ volumeNumber: 5, title: "Volume LV revisited" }).title).toBe(
+      "Volume LV revisited",
+    )
+  })
+
+  it("doesn't take a word that only starts like the numeral", () => {
+    expect(volumeTitles({ volumeNumber: 4, title: "Volume IVory towers" }).title).toBe(
+      "Volume IVory towers",
+    )
+  })
+
+  it.each([[""], [undefined], ["Volume III"], ["Volume 3:"]])(
+    "has no title when nothing is left of %j",
+    (title) => {
+      expect(volumeTitles({ volumeNumber: 3, title })).toEqual({
+        label: "Volume III",
+        title: null,
+        full: "Volume III",
+      })
+    },
+  )
+})
+
+describe("volumeMetaTitle", () => {
+  const volume = { volumeNumber: 56, title: "The Aftermath of a Blue Tsunami" }
+
+  it("gives an unset SEO title the volume's title", () => {
+    expect(volumeMetaTitle({ ...volume, meta: {} })).toBe(
+      "Volume LVI: The Aftermath of a Blue Tsunami | The Pragmatic Papers",
+    )
+    expect(defaultVolumeMetaTitle(volume)).toBe(volumeMetaTitle(volume))
+  })
+
+  it("reads the old default as unset", () => {
+    expect(
+      volumeMetaTitle({ ...volume, meta: { title: "Volume LVI | The Pragmatic Papers" } }),
+    ).toBe("Volume LVI: The Aftermath of a Blue Tsunami | The Pragmatic Papers")
+  })
+
+  it("keeps an SEO title an editor wrote", () => {
+    expect(volumeMetaTitle({ ...volume, meta: { title: "Blue Tsunami" } })).toBe("Blue Tsunami")
+  })
+
+  it("falls back to the number when there's no title", () => {
+    expect(volumeMetaTitle({ volumeNumber: 3, title: "Volume III" })).toBe(
+      "Volume III | The Pragmatic Papers",
+    )
+  })
+})

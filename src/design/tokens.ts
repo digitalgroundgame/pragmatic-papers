@@ -199,12 +199,6 @@ export interface TypeStep {
 /** Headings as the site sets them: the base layer for plain h1–h3, and RichText's prose. */
 export const HEADING_SCALE: TypeStep[] = [
   {
-    label: "Volume title",
-    classes: "text-6xl lg:text-7xl",
-    size: "60 / 72px",
-    where: "/volumes/[slug] only",
-  },
-  {
     label: "Rich text h1",
     classes: "prose-lg md:prose-xl",
     size: "48 / 56px",

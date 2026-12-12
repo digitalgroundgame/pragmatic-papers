@@ -14,13 +14,15 @@ import { getSiteURL } from "@/utilities/getURL"
 import { queryVolumeBySlug } from "@/data/queries"
 import { isResolved } from "@/utilities/relationships"
 import { buildBreadcrumbJsonLd, buildVolumeJsonLd } from "@/utilities/structuredData"
-import { toRoman } from "@/utilities/toRoman"
+import { volumeMetaTitle, volumeTitles } from "@/collections/Volumes/volumeTitle"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
 import React from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { getPayloadClient } from "@/data/payload"
 import { PRERENDER_LIMIT } from "@/utilities/prerender"
+
+import { VolumeHeader } from "./VolumeHeader"
 
 // Prerendered from generateStaticParams; a slug published since the build is rendered on its
 // first request and cached the same way. Saving the volume, one of its articles or an author
@@ -54,7 +56,16 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const { slug = "" } = await paramsPromise
   const volume = await queryVolumeBySlug(slug)
 
-  return generateMeta({ doc: volume, canonicalPath: `/volumes/${slug}` })
+  const meta = await generateMeta({ doc: volume, canonicalPath: `/volumes/${slug}` })
+  if (!volume) return meta
+
+  const title = volumeMetaTitle(volume)
+  return {
+    ...meta,
+    title,
+    openGraph: { ...meta.openGraph, title },
+    twitter: { ...meta.twitter, title },
+  }
 }
 
 export default async function VolumePage({
@@ -67,10 +78,10 @@ export default async function VolumePage({
 
   if (!volume) return <PayloadRedirects url={url} />
 
-  const volumeTitle = `Volume ${toRoman(Number(volume.slug))}`
+  const { label, full } = volumeTitles(volume)
   const trail = [
     { name: "Volumes", path: "/volumes" },
-    { name: volumeTitle, path: url },
+    { name: label, path: url },
   ]
 
   const { publishedAt, editorsNote } = volume
@@ -97,7 +108,7 @@ export default async function VolumePage({
         <PayloadRedirects disableNotFound url={url} />
 
         {draft && <LivePreviewListener />}
-        <h1 className="text-6xl lg:text-7xl">Volume {toRoman(Number(volume.slug))}</h1>
+        <VolumeHeader volume={volume} />
         <div className="flex items-center gap-2">
           {publishedAt && (
             <HoverPrefetchLink
@@ -107,7 +118,7 @@ export default async function VolumePage({
               <time dateTime={publishedAt}>{formatLongDate(publishedAt)}</time>
             </HoverPrefetchLink>
           )}
-          <ShareButtons url={`${getSiteURL()}${url}`} title={volumeTitle} className="ml-auto" />
+          <ShareButtons url={`${getSiteURL()}${url}`} title={full} className="ml-auto" />
         </div>
         <RichText className="drop-cap" enableGutter={false} data={editorsNote} />
         <Separator className="my-6" />

@@ -72,7 +72,7 @@ export const Fonts: Story = {
 export const Headings: Story = {
   render: () => <HeadingScale />,
   play: async ({ canvasElement }) => {
-    expect(within(canvasElement).getAllByText("The Trolley Problem Revisited")).toHaveLength(6)
+    expect(within(canvasElement).getAllByText("The Trolley Problem Revisited")).toHaveLength(5)
   },
 }
 

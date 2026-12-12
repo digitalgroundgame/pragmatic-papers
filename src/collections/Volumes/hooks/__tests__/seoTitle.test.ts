@@ -7,8 +7,14 @@ import { setDefaultSeoTitle } from "../seoTitle"
 const run = (data: Partial<Volume>) => setDefaultSeoTitle({ data } as never) as Partial<Volume>
 
 describe("setDefaultSeoTitle", () => {
-  it("fills an empty meta title with the volume's Roman numeral", () => {
-    expect(run({ volumeNumber: 14, meta: {} }).meta?.title).toBe(
+  it("fills an empty meta title with the volume's Roman numeral and title", () => {
+    expect(run({ volumeNumber: 14, title: "Courts", meta: {} }).meta?.title).toBe(
+      "Volume XIV: Courts | The Pragmatic Papers",
+    )
+  })
+
+  it("fills it with the numeral alone when the title only repeats it", () => {
+    expect(run({ volumeNumber: 14, title: "Volume XIV", meta: {} }).meta?.title).toBe(
       "Volume XIV | The Pragmatic Papers",
     )
   })

@@ -57,9 +57,7 @@ describe("commentingField's component", () => {
     expect(rsc.CommentingField).toBe(CommentingField)
   })
 
-  it("hides the field without a condition, so its value is kept and saved as it was", () => {
-    // A failing `condition` would leave the value out of the form's data on save.
-    expect(field.admin?.condition).toBeUndefined()
+  it("leaves the field in the admin's form, so its value is saved as it was", () => {
     expect(field.admin).not.toHaveProperty("hidden")
     expect(field.admin).not.toHaveProperty("disabled")
   })

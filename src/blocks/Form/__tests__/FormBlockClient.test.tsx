@@ -149,6 +149,40 @@ describe("FormBlockClient", () => {
     }
   })
 
+  it("scopes the form's and fields' ids to the block", () => {
+    render(<FormBlockClient blockId="block-a" form={buildForm()} />)
+
+    expect(screen.getByLabelText(/^First name/)).toHaveAttribute("id", "block-a-firstName")
+    expect(screen.getByRole("button", { name: "Send it" }).closest("form")).toHaveAttribute(
+      "id",
+      "block-a-form",
+    )
+  })
+
+  it("keeps two copies of the same form on a page apart", async () => {
+    mockFetch({ status: 200 })
+    render(
+      <>
+        <FormBlockClient blockId="block-a" form={buildForm()} />
+        <FormBlockClient form={buildForm()} />
+      </>,
+    )
+
+    const ids = [...document.querySelectorAll("[id]")].map((element) => element.id)
+    expect(new Set(ids).size).toBe(ids.length)
+
+    const [first, second] = screen.getAllByLabelText(/^First name/)
+    expect(first?.closest("form")).not.toBe(second?.closest("form"))
+
+    // Failing only the first form marks only its controls.
+    const firstSubmit = screen.getAllByRole("button", { name: "Send it" })[0]
+    if (!firstSubmit) throw new Error("no submit button")
+    fireEvent.click(firstSubmit)
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2))
+    expect(first).toHaveAccessibleDescription("This field is required")
+    expect(second).not.toHaveAttribute("aria-invalid")
+  })
+
   it("posts the visitor's answers to the form-submissions endpoint", async () => {
     const fetchMock = mockFetch({ status: 200 })
     renderBlock()

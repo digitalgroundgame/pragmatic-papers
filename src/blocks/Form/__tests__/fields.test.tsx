@@ -11,7 +11,7 @@ import {
 
 import { Checkbox } from "../Checkbox"
 import { Email } from "../Email"
-import { Error as FieldError } from "../Error"
+import { FormField, FormIdScope, useFormField } from "../FormField"
 import { Number as NumberField } from "../Number"
 import { Text } from "../Text"
 import { Textarea } from "../Textarea"
@@ -247,72 +247,114 @@ describe("Checkbox", () => {
 
     await waitFor(() => expect(screen.getByText("This field is required")).toBeInTheDocument())
     expect(submitted).toHaveLength(0)
+    const box = screen.getByRole("checkbox", { name: /Accept the terms/ })
+    expect(box).toHaveAttribute("aria-invalid", "true")
+    expect(box).toHaveAccessibleDescription("This field is required")
   })
 })
 
-describe("Error", () => {
+describe("FormField", () => {
+  const EmailField = (): React.ReactNode => {
+    const field = useFormField("email")
+    return (
+      <FormField field={field} label="Email">
+        <input {...field.controlProps} />
+      </FormField>
+    )
+  }
+
+  const SetError = ({ message }: { message?: string }): null => {
+    const { setError } = useFormContext()
+    React.useEffect(() => {
+      setError("email", message ? { message } : { type: "required" })
+    }, [setError, message])
+    return null
+  }
+
+  const Harness = ({
+    message,
+    failed = true,
+  }: {
+    message?: string
+    failed?: boolean
+  }): React.ReactNode => {
+    const methods = useForm()
+    return (
+      <FormProvider {...methods}>
+        {failed && <SetError message={message} />}
+        <EmailField />
+      </FormProvider>
+    )
+  }
+
   it("prefers the message on the error over the generic fallback", async () => {
-    const SetError = (): null => {
-      const { setError } = useFormContext()
-      React.useEffect(() => {
-        setError("email", { message: "That address is already registered" })
-      }, [setError])
-      return null
-    }
-
-    const Harness = (): React.ReactNode => {
-      const methods = useForm()
-      return (
-        <FormProvider {...methods}>
-          <SetError />
-          <FieldError name="email" />
-        </FormProvider>
-      )
-    }
-
-    render(<Harness />)
+    render(<Harness message="That address is already registered" />)
 
     await waitFor(() =>
-      expect(screen.getByText("That address is already registered")).toBeInTheDocument(),
+      expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(
+        "That address is already registered",
+      ),
     )
   })
 
   it("falls back to the generic copy when the error carries no message", async () => {
-    const SetError = (): null => {
-      const { setError } = useFormContext()
-      React.useEffect(() => {
-        setError("email", { type: "required" })
-      }, [setError])
-      return null
-    }
-    const Harness = (): React.ReactNode => {
-      const methods = useForm()
-      return (
-        <FormProvider {...methods}>
-          <SetError />
-          <FieldError name="email" />
-        </FormProvider>
-      )
-    }
-
     render(<Harness />)
 
-    await waitFor(() => expect(screen.getByText("This field is required")).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("This field is required"),
+    )
+    expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByRole("group")).toHaveAttribute("data-invalid", "true")
   })
 
-  it("renders nothing while the field has no error", () => {
-    const Harness = (): React.ReactNode => {
+  it("shows no error and leaves the control unmarked while the field is valid", () => {
+    render(<Harness failed={false} />)
+
+    const input = screen.getByLabelText("Email")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(input).not.toHaveAttribute("aria-invalid")
+    expect(input).not.toHaveAttribute("aria-describedby")
+    expect(screen.getByRole("group")).not.toHaveAttribute("data-invalid")
+  })
+
+  it("prefixes the control's id with the form's scope", () => {
+    const Scoped = (): React.ReactNode => {
       const methods = useForm()
       return (
         <FormProvider {...methods}>
-          <FieldError name="email" />
+          <FormIdScope value="block-1">
+            <EmailField />
+          </FormIdScope>
         </FormProvider>
       )
     }
 
-    const { container } = render(<Harness />)
+    render(<Scoped />)
 
-    expect(container).toBeEmptyDOMElement()
+    expect(screen.getByLabelText("Email")).toHaveAttribute("id", "block-1-email")
+  })
+
+  it("constrains the field to its width", () => {
+    const Wide = (): React.ReactNode => {
+      const methods = useForm()
+      const Inner = (): React.ReactNode => {
+        const field = useFormField("email")
+        return (
+          <FormField field={field} label="Email" width={50}>
+            <input {...field.controlProps} />
+          </FormField>
+        )
+      }
+      return (
+        <FormProvider {...methods}>
+          <Inner />
+        </FormProvider>
+      )
+    }
+
+    render(<Wide />)
+
+    expect(screen.getByRole("group")).toHaveStyle({ maxWidth: "50%" })
   })
 })
 

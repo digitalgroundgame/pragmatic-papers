@@ -2,6 +2,7 @@ import type { Article } from "@/payload-types"
 import { getPayloadClient } from "@/data/payload"
 import { queryVolumesForArticles } from "@/data/queries"
 import { relationshipId } from "@/utilities/relationships"
+import { WEEK_MS } from "@/utilities/time"
 import type { FeedArticle, FeedArticleBatch } from "./types"
 
 const PAGE_SIZE = 8
@@ -12,6 +13,9 @@ const PAGE_SIZE = 8
  * offset anyone can ask for, whatever cursor they send.
  */
 export const MAX_FEED_PAGE = 50
+
+/** How old an article with no publish date counts as, so it sorts after every dated one. */
+export const UNDATED_AGE_MS = 365 * WEEK_MS
 
 // Mulberry32 PRNG so server-side shuffles are deterministic per seed.
 function mulberry32(seed: number): () => number {
@@ -42,11 +46,10 @@ export function rankFeed<T extends { publishedAt?: string | null }>(items: T[], 
   const rand = mulberry32(seed)
 
   const now = Date.now()
-  const WEEK = 7 * 24 * 60 * 60 * 1000
   const buckets = new Map<number, T[]>()
   for (const item of items) {
-    const t = item.publishedAt ? new Date(item.publishedAt).getTime() : now - 365 * WEEK
-    const bucket = Math.floor((now - t) / WEEK)
+    const t = item.publishedAt ? new Date(item.publishedAt).getTime() : now - UNDATED_AGE_MS
+    const bucket = Math.floor((now - t) / WEEK_MS)
     if (!buckets.has(bucket)) buckets.set(bucket, [])
     buckets.get(bucket)!.push(item)
   }

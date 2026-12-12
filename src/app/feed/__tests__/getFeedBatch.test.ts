@@ -9,7 +9,8 @@ vi.mock("@/data/queries", () => ({
   queryVolumesForArticles: (ids: number[]) => queryVolumesForArticles(ids),
 }))
 
-const { getFeedBatch, MAX_FEED_PAGE, rankFeed, withVolumes } = await import("../getFeedBatch")
+const { getFeedBatch, MAX_FEED_PAGE, rankFeed, UNDATED_AGE_MS, withVolumes } =
+  await import("../getFeedBatch")
 
 const DAY = 24 * 60 * 60 * 1000
 const daysAgo = (n: number): string => new Date(Date.now() - n * DAY).toISOString()
@@ -41,6 +42,18 @@ describe("rankFeed", () => {
       7,
     )
     expect(ranked.map((a) => a.id)).toEqual([3, 2, 1])
+  })
+
+  it("ranks undated articles after any dated one younger than UNDATED_AGE_MS", () => {
+    const almostUndated = new Date(Date.now() - UNDATED_AGE_MS + 8 * 24 * 60 * 60 * 1000)
+    const ranked = rankFeed(
+      [
+        { id: 1, publishedAt: null },
+        { id: 2, publishedAt: almostUndated.toISOString() },
+      ],
+      7,
+    )
+    expect(ranked.map((a) => a.id)).toEqual([2, 1])
   })
 
   it("is deterministic for a seed and shuffles within a week", () => {

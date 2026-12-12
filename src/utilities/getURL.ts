@@ -2,6 +2,9 @@
 // (which Next inlines into server code too), so one image can serve any host.
 // Browser code never needs it: getClientURL reads the page's own origin there.
 
+/** Production's public origin, for local tools that read the live site. */
+export const PRODUCTION_URL = "https://pragmaticpapers.com"
+
 /** This deployment's public origin, from `SERVER_URL`, without a trailing slash. */
 export const getSiteURL = (): string =>
   (process.env.SERVER_URL || "http://localhost:8000").replace(/\/+$/, "")

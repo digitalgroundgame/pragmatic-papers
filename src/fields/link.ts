@@ -130,6 +130,11 @@ export const link = ({
             label: label.label || "Label",
             admin: {
               ...label.admin,
+              components: {
+                // Fills in the picked document's title.
+                Field: "@/fields/LinkLabelField#LinkLabelField",
+                ...label.admin?.components,
+              },
             },
             hooks: { ...label.hooks },
             hasMany: false,

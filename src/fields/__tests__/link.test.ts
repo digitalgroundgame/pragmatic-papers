@@ -43,6 +43,10 @@ describe("link", () => {
     })
     expect(url).toMatchObject({ type: "text", label: "Custom URL", required: true })
     expect(label).toMatchObject({ type: "text", label: "Label", required: false })
+    // Picking a document fills the label with its title.
+    expect(label).toMatchObject({
+      admin: { components: { Field: "@/fields/LinkLabelField#LinkLabelField" } },
+    })
   })
 
   it("shows the reference or the URL depending on the link type", () => {

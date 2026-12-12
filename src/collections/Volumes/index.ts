@@ -83,6 +83,17 @@ export const Volumes: CollectionConfig = {
       required: true,
     },
     {
+      name: "cover",
+      type: "upload",
+      relationTo: "media",
+      label: "Cover",
+      admin: {
+        position: "sidebar",
+        description:
+          "The volume's cover art. It heads the volume's page, and is its share image when the SEO tab has none.",
+      },
+    },
+    {
       type: "tabs",
       tabs: [
         {

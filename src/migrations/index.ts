@@ -82,6 +82,7 @@ import * as migration_20261122_235342_untick_generate_slug from "./20261122_2353
 import * as migration_20261129_040231_topic_asides from "./20261129_040231_topic_asides"
 import * as migration_20261129_040631_site_pages from "./20261129_040631_site_pages"
 import * as migration_20261201_214919_topic_custom_aside from "./20261201_214919_topic_custom_aside"
+import * as migration_20261212_052435_volume_cover from "./20261212_052435_volume_cover"
 
 export const migrations = [
   {
@@ -503,5 +504,10 @@ export const migrations = [
     up: migration_20261201_214919_topic_custom_aside.up,
     down: migration_20261201_214919_topic_custom_aside.down,
     name: "20261201_214919_topic_custom_aside",
+  },
+  {
+    up: migration_20261212_052435_volume_cover.up,
+    down: migration_20261212_052435_volume_cover.down,
+    name: "20261212_052435_volume_cover",
   },
 ]

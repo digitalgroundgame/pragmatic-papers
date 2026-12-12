@@ -14,6 +14,7 @@ import { getSiteURL } from "@/utilities/getURL"
 import { queryVolumeBySlug } from "@/data/queries"
 import { isResolved } from "@/utilities/relationships"
 import { buildBreadcrumbJsonLd, buildVolumeJsonLd } from "@/utilities/structuredData"
+import { withCoverAsShareImage } from "@/collections/Volumes/shareImage"
 import { volumeMetaTitle, volumeTitles } from "@/collections/Volumes/volumeTitle"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
@@ -23,6 +24,7 @@ import { getPayloadClient } from "@/data/payload"
 import { PRERENDER_LIMIT } from "@/utilities/prerender"
 
 import { VolumeHeader } from "./VolumeHeader"
+import { VolumeLead } from "./VolumeLead"
 
 // Prerendered from generateStaticParams; a slug published since the build is rendered on its
 // first request and cached the same way. Saving the volume, one of its articles or an author
@@ -56,7 +58,10 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const { slug = "" } = await paramsPromise
   const volume = await queryVolumeBySlug(slug)
 
-  const meta = await generateMeta({ doc: volume, canonicalPath: `/volumes/${slug}` })
+  const meta = await generateMeta({
+    doc: volume && withCoverAsShareImage(volume),
+    canonicalPath: `/volumes/${slug}`,
+  })
   if (!volume) return meta
 
   const title = volumeMetaTitle(volume)
@@ -84,7 +89,7 @@ export default async function VolumePage({
     { name: label, path: url },
   ]
 
-  const { publishedAt, editorsNote } = volume
+  const { cover, publishedAt, editorsNote } = volume
 
   const articles = volume.articles?.filter(isResolved<Article>)
 
@@ -108,29 +113,32 @@ export default async function VolumePage({
         <PayloadRedirects disableNotFound url={url} />
 
         {draft && <LivePreviewListener />}
-        <VolumeHeader volume={volume} />
-        <div className="flex items-center gap-2">
-          {publishedAt && (
-            <HoverPrefetchLink
-              href={`/volumes/${volume.slug}`}
-              className="text-brand-text font-serif font-semibold underline-offset-4 hover:underline"
-            >
-              <time dateTime={publishedAt}>{formatLongDate(publishedAt)}</time>
-            </HoverPrefetchLink>
-          )}
-          <ShareButtons url={`${getSiteURL()}${url}`} title={full} className="ml-auto" />
-        </div>
-        <RichText className="drop-cap" enableGutter={false} data={editorsNote} />
+        <VolumeLead cover={cover}>
+          <VolumeHeader volume={volume} />
+          <div className="flex items-center gap-2">
+            {publishedAt && (
+              <HoverPrefetchLink
+                href={`/volumes/${volume.slug}`}
+                className="text-brand-text font-serif font-semibold underline-offset-4 hover:underline"
+              >
+                <time dateTime={publishedAt}>{formatLongDate(publishedAt)}</time>
+              </HoverPrefetchLink>
+            )}
+            <ShareButtons url={`${getSiteURL()}${url}`} title={full} className="ml-auto" />
+          </div>
+          <RichText className="drop-cap" enableGutter={false} data={editorsNote} />
+        </VolumeLead>
         <Separator className="my-6" />
         <section className="space-y-4">
           <h2>Articles in this Volume</h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            {/* The first row is in view on load, and its image is usually the page's largest paint. */}
+            {/* Without a cover, the first row is in view on load, and its image is usually the
+                page's largest paint. */}
             {articles?.map((article, index) => (
               <ArticleCard
                 key={article.id}
                 doc={article}
-                preload={index < 2}
+                preload={!cover && index < 2}
                 relationTo="articles"
               />
             ))}

@@ -49,7 +49,7 @@ export const SOURCES: Source[] = [
     drafts: true,
     titleField: "title",
     hasSlug: true,
-    fields: ["meta.image"],
+    fields: ["cover", "meta.image"],
     blockFields: ["editorsNote"],
   },
   {

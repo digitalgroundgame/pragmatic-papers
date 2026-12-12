@@ -39,6 +39,7 @@ import { pushToWebhooks } from "./hooks/pushToWebhooks"
 import { revalidateNavLinks, revalidateNavLinksDelete } from "@/hooks/revalidateNavLinks"
 import { revalidateArticle, revalidateDelete } from "./hooks/revalidateVolumes"
 import { setDefaultSeoTitle } from "./hooks/seoTitle"
+import { setCreatedBy } from "./hooks/setCreatedBy"
 
 export const Volumes: CollectionConfig = {
   slug: "volumes",
@@ -81,6 +82,17 @@ export const Volumes: CollectionConfig = {
         position: "sidebar",
       },
       required: true,
+    },
+    {
+      name: "cover",
+      type: "upload",
+      relationTo: "media",
+      label: "Cover",
+      admin: {
+        position: "sidebar",
+        description:
+          "The volume's cover art. It heads the volume's page, and is its share image when the SEO tab has none.",
+      },
     },
     {
       type: "tabs",
@@ -193,6 +205,19 @@ export const Volumes: CollectionConfig = {
         },
       },
     },
+    {
+      // The chief editor who creates a volume holds its byline.
+      name: "createdBy",
+      type: "relationship",
+      relationTo: "users",
+      access: {
+        update: () => false,
+      },
+      admin: {
+        readOnly: true,
+        hidden: true,
+      },
+    },
     slugField({
       useAsSlug: "volumeNumber",
       slugify: ({ valueToSlugify }) => String(valueToSlugify || ""),
@@ -202,7 +227,7 @@ export const Volumes: CollectionConfig = {
   hooks: {
     afterChange: [revalidateArticle, revalidateNavLinks, pushToWebhooks],
     afterDelete: [revalidateDelete, revalidateNavLinksDelete],
-    beforeChange: [rememberReadersCopy, setDefaultSeoTitle],
+    beforeChange: [rememberReadersCopy, setCreatedBy, setDefaultSeoTitle],
   },
   versions: {
     drafts: {

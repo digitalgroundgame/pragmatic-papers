@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, within } from "storybook/test"
 
-import RichText from "@/components/RichText"
 import { volumeFixture } from "@/stories/fixtures/docs"
 import { portraitImage } from "@/stories/fixtures/media"
 
@@ -15,12 +14,7 @@ const meta = {
   component: VolumeLead,
   args: {
     cover: portraitImage,
-    children: (
-      <>
-        <VolumeHeader volume={volume} />
-        <RichText className="drop-cap" enableGutter={false} data={volume.editorsNote} />
-      </>
-    ),
+    children: <VolumeHeader volume={volume} />,
   },
   decorators: [
     (Story) => (
@@ -34,7 +28,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Like a magazine: the cover on the left, the heading and editor's note beside it. */
+/** Like a magazine: the cover on the left, the heading beside it at the cover's foot. */
 export const WithCover: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -43,6 +37,7 @@ export const WithCover: Story = {
     await expect(cover.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     await expect(canvasElement.querySelector("[data-slot=volume-lead]")).toHaveClass(
       "md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
+      "md:items-end",
     )
   },
 }

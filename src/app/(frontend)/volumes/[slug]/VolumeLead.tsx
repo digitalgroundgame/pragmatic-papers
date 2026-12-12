@@ -7,8 +7,8 @@ import { cn } from "@/utilities/utils"
 
 /**
  * The top of a volume's page. With a cover it's laid out like a magazine's: the cover on the
- * left and the heading and editor's note beside it, stacked under the cover on a phone. Without
- * one, the heading and note run in a single column.
+ * left and the heading beside it, sitting at the cover's foot, stacked under the cover on a
+ * phone. The editor's note starts below, at full width. Without a cover, the heading is all.
  */
 export function VolumeLead({
   cover,
@@ -21,7 +21,9 @@ export function VolumeLead({
   return (
     <div
       data-slot="volume-lead"
-      className={cn(media && "grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-8")}
+      className={cn(
+        media && "grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-end md:gap-8",
+      )}
     >
       {media && (
         <Media

@@ -126,8 +126,8 @@ export default async function VolumePage({
             )}
             <ShareButtons url={`${getSiteURL()}${url}`} title={full} className="ml-auto" />
           </div>
-          <RichText className="drop-cap" enableGutter={false} data={editorsNote} />
         </VolumeLead>
+        <RichText className="drop-cap" enableGutter={false} data={editorsNote} />
         <Separator className="my-6" />
         <section className="space-y-4">
           <h2>Articles in this Volume</h2>

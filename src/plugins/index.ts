@@ -6,6 +6,8 @@ import { revalidateRedirects, revalidateRedirectsDelete } from "@/hooks/revalida
 import { docsPlugin } from "@/plugins/docs"
 import { docsNotifications } from "@/plugins/docs/notifications"
 import { notificationsPlugin } from "@/plugins/notifications"
+import { inboxSource } from "@/plugins/notifications/inbox"
+import { ARTICLE_PUBLISHED_TYPE } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
 import { toursPlugin } from "@/plugins/tours"
 import type { Article, Interactive, Page, Topic, User, Volume } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
@@ -407,7 +409,10 @@ export const plugins: Plugin[] = [
   ),
   docsPlugin({ enabled: pluginSwitch("docs") }),
   notificationsPlugin({
-    sources: [docsNotifications({ enabled: pluginSwitch("docs"), tours: pluginSwitch("tours") })],
+    sources: [
+      docsNotifications({ enabled: pluginSwitch("docs"), tours: pluginSwitch("tours") }),
+      inboxSource({ type: ARTICLE_PUBLISHED_TYPE }),
+    ],
     enabled: pluginSwitch("notifications"),
   }),
   toursPlugin({ enabled: pluginSwitch("tours") }),

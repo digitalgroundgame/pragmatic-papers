@@ -6,6 +6,7 @@ import { detectMathBlocks } from "@/collections/Articles/hooks/detectMathBlocks"
 import { generateBlockImages } from "@/collections/Articles/hooks/generateBlockImages"
 import { generateFootnotes } from "@/collections/Articles/hooks/generateFootnotes"
 import { grantAuthorsPublicProfile } from "@/collections/Articles/hooks/grantAuthorsPublicProfile"
+import { notifyAuthorsOnPublish } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
 import { populateMetaImageFromHero } from "@/collections/Articles/hooks/populateMetaImageFromHero"
 import { revalidateArticle } from "@/collections/Articles/hooks/revalidateArticle"
 import { setCreatedBy } from "@/collections/Articles/hooks/setCreatedBy"
@@ -25,12 +26,13 @@ describe("Articles hooks", () => {
     ])
   })
 
-  it("draws the feed's block images before revalidating, then grants public profiles", () => {
+  it("draws the feed's block images before revalidating, then grants public profiles and tells the authors", () => {
     expect(Articles.hooks?.afterChange).toEqual([
       generateBlockImages,
       revalidateArticle,
       revalidateNavLinks,
       grantAuthorsPublicProfile,
+      notifyAuthorsOnPublish,
     ])
   })
 

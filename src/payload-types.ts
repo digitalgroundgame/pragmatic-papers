@@ -186,6 +186,7 @@ export interface Config {
     forms: Form;
     'form-submissions': FormSubmission;
     docs: Doc;
+    'notification-inbox': NotificationInbox;
     comments: Comment;
     'comment-violations': CommentViolation;
     achievements: Achievement;
@@ -220,6 +221,7 @@ export interface Config {
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     docs: DocsSelect<false> | DocsSelect<true>;
+    'notification-inbox': NotificationInboxSelect<false> | NotificationInboxSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
     'comment-violations': CommentViolationsSelect<false> | CommentViolationsSelect<true>;
     achievements: AchievementsSelect<false> | AchievementsSelect<true>;
@@ -1671,6 +1673,22 @@ export interface Doc {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-inbox".
+ */
+export interface NotificationInbox {
+  id: number;
+  user?: (number | null) | User;
+  type: string;
+  key: string;
+  title: string;
+  summary?: string | null;
+  href: string;
+  date: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Hide a comment to take it off the page and count it against its author; replies to it stay. Publish a held or hidden one to restore it and reverse its violation. Deleting a comment deletes its replies too.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1908,6 +1926,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'docs';
         value: number | Doc;
+      } | null)
+    | ({
+        relationTo: 'notification-inbox';
+        value: number | NotificationInbox;
       } | null)
     | ({
         relationTo: 'comments';
@@ -2796,6 +2818,21 @@ export interface DocsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-inbox_select".
+ */
+export interface NotificationInboxSelect<T extends boolean = true> {
+  user?: T;
+  type?: T;
+  key?: T;
+  title?: T;
+  summary?: T;
+  href?: T;
+  date?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

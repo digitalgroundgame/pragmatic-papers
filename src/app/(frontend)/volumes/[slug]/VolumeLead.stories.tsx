@@ -36,7 +36,7 @@ export const WithCover: Story = {
     const heading = canvas.getByRole("heading", { level: 1 })
     await expect(cover.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     await expect(canvasElement.querySelector("[data-slot=volume-lead]")).toHaveClass(
-      "md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
+      "md:grid-cols-2",
       "md:items-end",
     )
   },

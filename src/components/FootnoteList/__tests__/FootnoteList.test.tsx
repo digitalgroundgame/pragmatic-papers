@@ -32,6 +32,13 @@ describe("FootnoteList", () => {
     expect(note(PREVIEW_COUNT + 2)).toBeVisible()
   })
 
+  it("collapses from six sources, the preview's three plus three more", () => {
+    render(<FootnoteList footnotes={footnotes(6)} />)
+    expect(trigger()).toHaveTextContent("Show all 6 sources")
+    expect(note(3)).toBeVisible()
+    expect(note(4)).not.toBeVisible()
+  })
+
   it("previews the first sources and keeps the rest in the page, hidden", () => {
     render(<FootnoteList footnotes={footnotes(12)} />)
     expect(note(PREVIEW_COUNT)).toBeVisible()

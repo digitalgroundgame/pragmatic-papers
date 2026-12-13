@@ -7,7 +7,7 @@ import React from "react"
 import { FootnoteListMore } from "./FootnoteListMore"
 
 /** Sources shown before the "Show all" button. */
-export const PREVIEW_COUNT = 5
+export const PREVIEW_COUNT = 3
 /** The fewest sources worth hiding: a shorter rest is shown with the preview. */
 const MIN_HIDDEN = 3
 

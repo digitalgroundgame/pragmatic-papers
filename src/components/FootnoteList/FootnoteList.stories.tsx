@@ -83,7 +83,7 @@ export const LongLinkOnMobile: Story = {
   },
 }
 
-// Past the first five, the sources wait behind a toggle; they stay in the page, so a
+// Past the first three, the sources wait behind a toggle; they stay in the page, so a
 // link to one opens the list.
 export const LongList: Story = {
   args: { footnotes: manyFootnotes },
@@ -91,8 +91,8 @@ export const LongList: Story = {
     const canvas = within(canvasElement)
     const toggle = canvas.getByRole("button", { name: "Show all 12 sources" })
     await expect(toggle).toHaveAttribute("aria-expanded", "false")
-    await expect(canvasElement.querySelector("#footnote-5")).toBeVisible()
-    await expect(canvasElement.querySelector("#footnote-6")).not.toBeVisible()
+    await expect(canvasElement.querySelector("#footnote-3")).toBeVisible()
+    await expect(canvasElement.querySelector("#footnote-4")).not.toBeVisible()
 
     await userEvent.click(toggle)
     await expect(toggle).toHaveAttribute("aria-expanded", "true")

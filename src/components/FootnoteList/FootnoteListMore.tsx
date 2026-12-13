@@ -69,7 +69,7 @@ export function FootnoteListMore({ total, children }: FootnoteListMoreProps): Re
         aria-hidden
         data-slot="footnote-list-fade"
         className={cn(
-          "to-background pointer-events-none relative -mt-20 h-20 bg-linear-to-b from-transparent transition-opacity duration-200 motion-reduce:transition-none",
+          "to-background pointer-events-none relative -mt-12 h-12 bg-linear-to-b from-transparent transition-opacity duration-200 motion-reduce:transition-none",
           open && "opacity-0",
         )}
       />

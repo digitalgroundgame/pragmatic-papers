@@ -61,6 +61,20 @@ describe("FootnoteList", () => {
     expect(trigger()).toHaveAttribute("aria-expanded", "false")
   })
 
+  it("fades the preview out only while the rest are hidden", () => {
+    const { container } = render(<FootnoteList footnotes={footnotes(12)} />)
+    const fade = container.querySelector("[data-slot='footnote-list-fade']")
+    expect(fade).toHaveAttribute("aria-hidden", "true")
+    expect(fade).not.toHaveClass("opacity-0")
+    fireEvent.click(trigger())
+    expect(fade).toHaveClass("opacity-0")
+  })
+
+  it("draws no fade under a short list", () => {
+    const { container } = render(<FootnoteList footnotes={footnotes(PREVIEW_COUNT + 2)} />)
+    expect(container.querySelector("[data-slot='footnote-list-fade']")).not.toBeInTheDocument()
+  })
+
   it("opens when a link in the text points at a hidden source", () => {
     render(
       <>

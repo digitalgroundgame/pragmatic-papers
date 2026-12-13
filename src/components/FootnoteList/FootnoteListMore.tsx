@@ -6,6 +6,8 @@ import { ChevronDownIcon } from "lucide-react"
 import React, { useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 
+import { cn } from "@/utilities/utils"
+
 interface FootnoteListMoreProps {
   /** How many sources the list holds in all, for the trigger's label. */
   total: number
@@ -60,7 +62,16 @@ export function FootnoteListMore({ total, children }: FootnoteListMoreProps): Re
   }, [])
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen}>
+    <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col">
+      {/* Fades the last previewed sources into the page while the rest are hidden. */}
+      <div
+        aria-hidden
+        data-slot="footnote-list-fade"
+        className={cn(
+          "to-background pointer-events-none relative -mt-20 h-20 bg-linear-to-b from-transparent transition-opacity duration-200 motion-reduce:transition-none",
+          open && "opacity-0",
+        )}
+      />
       <CollapsibleContent
         ref={panelRef}
         hiddenUntilFound
@@ -68,7 +79,9 @@ export function FootnoteListMore({ total, children }: FootnoteListMoreProps): Re
       >
         {children}
       </CollapsibleContent>
-      <CollapsibleTrigger render={<Button variant="outline" size="sm" className="mt-3" />}>
+      <CollapsibleTrigger
+        render={<Button variant="outline" size="sm" className="mt-3 self-center" />}
+      >
         {open ? "Show fewer sources" : `Show all ${total} sources`}
         <ChevronDownIcon
           aria-hidden

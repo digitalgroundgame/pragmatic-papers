@@ -331,7 +331,7 @@ describe("FormField", () => {
 
     render(<Scoped />)
 
-    expect(screen.getByLabelText("Email")).toHaveAttribute("id", "block-1-email")
+    expect(screen.getByLabelText("Email")).toHaveAttribute("id", "block-1-field-email")
   })
 
   it("constrains the field to its width", () => {

@@ -119,7 +119,7 @@ export const TwoFormsOnOnePage: Story = {
     await waitFor(() => expect(canvas.getAllByRole("alert")).toHaveLength(4))
 
     const [first, second] = canvas.getAllByLabelText(/^Name/)
-    await expect(first).toHaveAttribute("id", "first-block-name")
+    await expect(first).toHaveAttribute("id", "first-block-field-name")
     await expect(first).toHaveAccessibleDescription("This field is required")
     await expect(second).not.toHaveAttribute("aria-invalid")
 

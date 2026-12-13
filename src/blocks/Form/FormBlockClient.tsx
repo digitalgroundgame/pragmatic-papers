@@ -39,7 +39,7 @@ export const FormBlockClient: React.FC<FormBlockClientProps> = ({
   const router = useRouter()
   const ownScope = useId()
   const scope = blockId || ownScope
-  const formId = `${scope}-form`
+  const formId = scope
   const formMethods = useForm()
 
   const { control, handleSubmit, register } = formMethods

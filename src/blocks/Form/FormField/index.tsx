@@ -30,8 +30,11 @@ export const useFormField = (name: string): FormFieldIds => {
     formState: { errors },
   } = useFormContext()
 
-  const controlId = `${scope ?? ownScope}-${name}`
-  const errorId = `${controlId}-error`
+  // `field-` and `error-` keep every id distinct from the form's own (the bare
+  // scope) and from each other, whatever names an editor gives the fields.
+  const prefix = scope ?? ownScope
+  const controlId = `${prefix}-field-${name}`
+  const errorId = `${prefix}-error-${name}`
   const fieldError = errors[name]
   const error = fieldError
     ? (fieldError.message as string | undefined) || "This field is required"

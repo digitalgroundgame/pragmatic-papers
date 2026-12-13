@@ -12,9 +12,16 @@ import { cn } from "@/utilities/utils"
 interface FootnoteListMoreProps {
   /** How many sources the list holds in all, for the trigger's label. */
   total: number
-  /** The rest of the list, rendered on the server. */
-  children: React.ReactNode
+  /** The sources shown while closed, rendered on the server. Those marked
+   * `data-preview="wide"` are hidden on phones until the list opens. */
+  preview: React.ReactNode
+  /** The sources hidden at every width, rendered on the server. Without them, wide
+   * screens show the whole preview and need no toggle. */
+  rest?: React.ReactNode
 }
+
+/** Tailwind's `md` breakpoint, where the wide preview starts. */
+const WIDE = "(min-width: 48rem)"
 
 function hashTarget(hash: string): HTMLElement | null {
   const id = decodeURIComponent(hash.slice(1))
@@ -22,16 +29,23 @@ function hashTarget(hash: string): HTMLElement | null {
 }
 
 /**
- * The sources past the preview, closed until the reader asks for them. They stay in the
- * page while closed (`hidden="until-found"`), so find in page and a link to one of them
- * (a footnote's `[n]` in the text, or a URL ending in `#footnote-n`) open the list.
+ * A long source list, previewed until the reader asks for the rest. The hidden sources
+ * stay in the page: the panel's are `hidden="until-found"`, so find in page reaches them,
+ * and a link to any hidden one (a footnote's `[n]` in the text, or a URL ending in
+ * `#footnote-n`) opens the list.
  */
-export function FootnoteListMore({ total, children }: FootnoteListMoreProps): React.ReactElement {
+export function FootnoteListMore({
+  total,
+  preview,
+  rest,
+}: FootnoteListMoreProps): React.ReactElement {
   const [open, setOpen] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
 
   const holds = (target: HTMLElement | null): target is HTMLElement =>
-    !!target && !!panelRef.current?.contains(target)
+    !!target &&
+    (!!panelRef.current?.contains(target) ||
+      (!!target.closest("[data-preview='wide']") && !window.matchMedia(WIDE).matches))
 
   // Chromium opens the panel on its own (`beforematch`); other browsers need this.
   const openFor = useEffectEvent((hash: string, scroll: boolean) => {
@@ -62,8 +76,12 @@ export function FootnoteListMore({ total, children }: FootnoteListMoreProps): Re
     }
   }, [])
 
+  // With nothing past the wide preview, only phones have sources to reveal.
+  const phonesOnly = !rest && "md:hidden"
+
   return (
-    <Collapsible open={open} onOpenChange={setOpen}>
+    <Collapsible open={open} onOpenChange={setOpen} className="group/sources">
+      {preview}
       {/* Fades the last previewed sources into the page while the rest are hidden. */}
       <div
         aria-hidden
@@ -71,17 +89,20 @@ export function FootnoteListMore({ total, children }: FootnoteListMoreProps): Re
         className={cn(
           "to-background pointer-events-none relative -mt-12 h-12 bg-linear-to-b from-transparent transition-opacity duration-200 motion-reduce:transition-none",
           open && "opacity-0",
+          phonesOnly,
         )}
       />
-      <CollapsibleContent
-        ref={panelRef}
-        hiddenUntilFound
-        className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
-      >
-        {children}
-      </CollapsibleContent>
+      {rest && (
+        <CollapsibleContent
+          ref={panelRef}
+          hiddenUntilFound
+          className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
+        >
+          {rest}
+        </CollapsibleContent>
+      )}
       {/* The button sits on a rule that closes the list, preview and rest alike. */}
-      <div className="relative mt-3 flex justify-center">
+      <div className={cn("relative mt-3 flex justify-center", phonesOnly)}>
         <Separator className="absolute inset-x-0 top-1/2" />
         <CollapsibleTrigger
           render={<Button variant="outline" size="sm" className="bg-background relative" />}

@@ -83,16 +83,16 @@ export const LongLinkOnMobile: Story = {
   },
 }
 
-// Past the first three, the sources wait behind a toggle; they stay in the page, so a
-// link to one opens the list.
+// Past the first six (four on phones), the sources wait behind a toggle; they stay in
+// the page, so a link to one opens the list.
 export const LongList: Story = {
   args: { footnotes: manyFootnotes },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const toggle = canvas.getByRole("button", { name: "Show all 12 sources" })
     await expect(toggle).toHaveAttribute("aria-expanded", "false")
-    await expect(canvasElement.querySelector("#footnote-3")).toBeVisible()
-    await expect(canvasElement.querySelector("#footnote-4")).not.toBeVisible()
+    await expect(canvasElement.querySelector("#footnote-6")).toBeVisible()
+    await expect(canvasElement.querySelector("#footnote-7")).not.toBeVisible()
 
     await userEvent.click(toggle)
     await expect(toggle).toHaveAttribute("aria-expanded", "true")
@@ -131,5 +131,29 @@ export const LongListOpenedFromText: Story = {
       "true",
     )
     await waitFor(() => expect(canvasElement.querySelector("#footnote-9")).toBeVisible())
+  },
+}
+
+export const LongListOnPhone: Story = {
+  args: { footnotes: manyFootnotes },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const toggle = within(canvasElement).getByRole("button", { name: "Show all 12 sources" })
+    await expect(canvasElement.querySelector("#footnote-4")).toBeVisible()
+    await expect(canvasElement.querySelector("#footnote-5")).not.toBeVisible()
+
+    await userEvent.click(toggle)
+    await waitFor(() => expect(canvasElement.querySelector("#footnote-5")).toBeVisible())
+    await expect(canvasElement.querySelector("#footnote-12")).toBeVisible()
+  },
+}
+
+// Seven sources: wider screens show them all, so only phones get the toggle.
+export const ShortForWideScreens: Story = {
+  args: { footnotes: manyFootnotes.slice(0, 7) },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("#footnote-7")).toBeVisible()
+    // display: none leaves it out of the accessibility tree.
+    await expect(within(canvasElement).queryByRole("button")).not.toBeInTheDocument()
   },
 }

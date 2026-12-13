@@ -32,7 +32,7 @@ import { generateBlockImages } from "@/collections/Articles/hooks/generateBlockI
 import { trimSubstackUrl, validateSubstackUrl } from "@/collections/Articles/substackUrl"
 import { generateFootnotes } from "@/collections/Articles/hooks/generateFootnotes"
 import { populateMetaImageFromHero } from "@/collections/Articles/hooks/populateMetaImageFromHero"
-import { keepWritersOffLiveArticles } from "@/collections/Articles/hooks/keepWritersOffLiveArticles"
+import { onlyEditorsChangeLiveArticles } from "@/collections/Articles/hooks/onlyEditorsChangeLiveArticles"
 import { removeFromRankings } from "@/collections/Articles/hooks/removeFromRankings"
 import { revalidateArticle, revalidateDelete } from "@/collections/Articles/hooks/revalidateArticle"
 import { setContentUpdatedAt } from "@/collections/Articles/hooks/setContentUpdatedAt"
@@ -388,7 +388,7 @@ export const Articles: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeOperation: [keepWritersOffLiveArticles],
+    beforeOperation: [onlyEditorsChangeLiveArticles],
     beforeChange: [
       rememberReadersCopy,
       setCreatedBy,

@@ -3018,6 +3018,12 @@ export interface SiteSetting {
      */
     tableOfContents?: boolean | null;
   };
+  articles: {
+    /**
+     * How a footnote's marker reads in an article's text. The Sources list below the article shows plain numbers either way, and feeds keep [1].
+     */
+    footnoteMarkers: 'brackets' | 'number' | 'parens';
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3268,6 +3274,11 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         tours?: T;
         sso?: T;
         tableOfContents?: T;
+      };
+  articles?:
+    | T
+    | {
+        footnoteMarkers?: T;
       };
   updatedAt?: T;
   createdAt?: T;

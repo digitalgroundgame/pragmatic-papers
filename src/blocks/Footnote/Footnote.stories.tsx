@@ -32,7 +32,7 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
-    const link = within(canvasElement).getByRole("link", { name: `[${args.index}]` })
+    const link = within(canvasElement).getByRole("link", { name: `Footnote ${args.index}` })
     await expect(link).toHaveAttribute("href", `#footnote-${args.index}`)
     await expect(link).toHaveAccessibleDescription(args.note!)
   },
@@ -59,5 +59,41 @@ export const Feed: Story = {
       "href",
       "https://example.com/certified-results",
     )
+  },
+}
+
+/**
+ * The Settings global's "Footnote markers" (the layout puts it on <body>): square
+ * brackets, the default, parentheses, or the number alone.
+ */
+export const Markers: Story = {
+  render: (args) => (
+    <div className="space-y-2 font-serif text-lg">
+      {(["brackets", "parens", "number"] as const).map((markers) => (
+        <p key={markers} data-footnote-markers={markers} data-testid={markers}>
+          {markers}: a ballot
+          <FootnoteBlock {...args} /> cast.
+        </p>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement, args }) => {
+    const link = (markers: string) =>
+      within(within(canvasElement).getByTestId(markers)).getByRole("link")
+    const drawn = (markers: string, pseudo: "::before" | "::after") =>
+      getComputedStyle(link(markers), pseudo).content
+    await expect(drawn("brackets", "::before")).toBe('"["')
+    await expect(drawn("brackets", "::after")).toBe('"]"')
+    await expect(drawn("parens", "::before")).toBe('"("')
+    await expect(drawn("number", "::before")).toBe("none")
+    await expect(link("number")).toHaveTextContent(String(args.index))
+  },
+}
+
+/** A source cited again gets its own anchor, lettered like its link back from the list. */
+export const RepeatCitation: Story = {
+  args: { citationId: "footnote-ref-3b" },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("sup")).toHaveAttribute("id", "footnote-ref-3b")
   },
 }

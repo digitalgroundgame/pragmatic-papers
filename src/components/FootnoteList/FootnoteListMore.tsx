@@ -104,13 +104,11 @@ export function FootnoteListMore({
       {/* The button sits on a rule that closes the list, preview and rest alike. */}
       <div className={cn("relative mt-3 flex justify-center", phonesOnly)}>
         <Separator className="absolute inset-x-0 top-1/2" />
-        <CollapsibleTrigger
-          render={<Button variant="outline" size="sm" className="bg-background relative" />}
-        >
+        <CollapsibleTrigger render={<Button variant="branded" size="sm" className="relative" />}>
           {open ? "Show fewer sources" : `Show all ${total} sources`}
           <ChevronDownIcon
             aria-hidden
-            className="transition-transform group-aria-expanded/button:rotate-180 motion-reduce:transition-none"
+            className="transition-transform group-hover/button:translate-y-0.5 group-aria-expanded/button:rotate-180 group-aria-expanded/button:group-hover/button:-translate-y-0.5 motion-reduce:transition-none"
           />
         </CollapsibleTrigger>
       </div>

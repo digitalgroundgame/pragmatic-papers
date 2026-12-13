@@ -544,3 +544,21 @@
     animation: none;
   }
 }
+
+/*
+  The source a reader jumps to, between a footnote's [n] in the text and its entry under
+  Sources (src/components/FootnoteList), lights up in the brand tint and fades out, so the
+  eye finds where it landed. `motion-safe:` keeps it off for reduced motion.
+*/
+@theme {
+  --animate-source-flash: source-flash 2s ease-out;
+
+  @keyframes source-flash {
+    from {
+      background-color: color-mix(in oklch, var(--brand) 20%, transparent);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
+}

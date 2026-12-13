@@ -7,8 +7,20 @@ const manyFootnotes = Array.from({ length: 12 }, (_, i) => ({
   index: i + 1,
   note: `Senate roll call vote ${101 + i}, 119th Congress, first session.`,
   attributionEnabled: i % 3 === 0,
-  link: { type: "custom" as const, url: `https://example.com/votes/${101 + i}` },
+  link: { type: "custom" as const, url: `https://www.senate.gov/votes/${101 + i}` },
 }))
+
+// Source 1 is cited three times in the text, source 4 twice, the rest once.
+const manyCitations = Object.fromEntries(
+  manyFootnotes.map(({ index }) => [
+    index,
+    index === 1
+      ? ["footnote-ref-1", "footnote-ref-1b", "footnote-ref-1c"]
+      : index === 4
+        ? ["footnote-ref-4", "footnote-ref-4b"]
+        : [`footnote-ref-${index}`],
+  ]),
+)
 
 const meta = {
   title: "Components/FootnoteList",
@@ -86,7 +98,7 @@ export const LongLinkOnMobile: Story = {
 // Past the first six (four on phones), the sources wait behind a toggle; they stay in
 // the page, so a link to one opens the list.
 export const LongList: Story = {
-  args: { footnotes: manyFootnotes },
+  args: { footnotes: manyFootnotes, citations: manyCitations },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const toggle = canvas.getByRole("button", { name: "Show all 12 sources" })
@@ -135,7 +147,7 @@ export const LongListOpenedFromText: Story = {
 }
 
 export const LongListOnPhone: Story = {
-  args: { footnotes: manyFootnotes },
+  args: { footnotes: manyFootnotes, citations: manyCitations },
   globals: { viewport: { value: "mobile1", isRotated: false } },
   play: async ({ canvasElement }) => {
     const toggle = within(canvasElement).getByRole("button", { name: "Show all 12 sources" })
@@ -144,7 +156,7 @@ export const LongListOnPhone: Story = {
 
     await userEvent.click(toggle)
     await waitFor(() => expect(canvasElement.querySelector("#footnote-5")).toBeVisible())
-    await expect(canvasElement.querySelector("#footnote-12")).toBeVisible()
+    await waitFor(() => expect(canvasElement.querySelector("#footnote-12")).toBeVisible())
   },
 }
 
@@ -155,5 +167,21 @@ export const ShortForWideScreens: Story = {
     await expect(canvasElement.querySelector("#footnote-7")).toBeVisible()
     // display: none leaves it out of the accessibility tree.
     await expect(within(canvasElement).queryByRole("button")).not.toBeInTheDocument()
+  },
+}
+
+// Each source's number goes back to where it's cited; one cited more than once gets a
+// letter per citation.
+export const LinksBack: Story = {
+  args: { footnotes: manyFootnotes.slice(0, 5), citations: manyCitations },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole("link", { name: "Back to footnote 2 in the text" }),
+    ).toHaveAttribute("href", "#footnote-ref-2")
+    await expect(
+      canvas.getByRole("link", { name: "Back to citation c of footnote 1" }),
+    ).toHaveAttribute("href", "#footnote-ref-1c")
+    await expect(canvas.getAllByRole("link", { name: "senate.gov" })).toHaveLength(2)
   },
 }

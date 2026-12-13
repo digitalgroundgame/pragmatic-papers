@@ -145,3 +145,78 @@ describe("FootnoteList", () => {
     expect(scrollIntoView.mock.contexts[0]).toBe(note(7))
   })
 })
+
+describe("FootnoteList — links back to the text", () => {
+  const citations = {
+    1: ["footnote-ref-1", "footnote-ref-1b", "footnote-ref-1c"],
+    2: ["footnote-ref-2"],
+  }
+
+  it("links a source's number to its first citation", () => {
+    render(<FootnoteList footnotes={footnotes(3)} citations={citations} />)
+    expect(screen.getByRole("link", { name: "Back to footnote 2 in the text" })).toHaveAttribute(
+      "href",
+      "#footnote-ref-2",
+    )
+    // Source 3 is never cited, so its number links nowhere.
+    expect(
+      screen.queryByRole("link", { name: "Back to footnote 3 in the text" }),
+    ).not.toBeInTheDocument()
+    expect(item(3)).toHaveTextContent(/^3/)
+  })
+
+  it("letters each citation of a source cited more than once", () => {
+    render(<FootnoteList footnotes={footnotes(3)} citations={citations} />)
+    const letters = ["a", "b", "c"].map((letter) =>
+      screen.getByRole("link", { name: `Back to citation ${letter} of footnote 1` }),
+    )
+    expect(letters.map((link) => link.getAttribute("href"))).toEqual([
+      "#footnote-ref-1",
+      "#footnote-ref-1b",
+      "#footnote-ref-1c",
+    ])
+    expect(
+      screen.queryByRole("link", { name: /Back to citation . of footnote 2/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it("sends the number back to the citation the reader came from", () => {
+    render(
+      <>
+        <sup id="footnote-ref-1b">
+          <a href="#footnote-1">1</a>
+        </sup>
+        <FootnoteList footnotes={footnotes(3)} citations={citations} />
+      </>,
+    )
+    const back = screen.getByRole<HTMLAnchorElement>("link", {
+      name: "Back to footnote 1 in the text",
+    })
+    fireEvent.click(back)
+    expect(back.hash).toBe("#footnote-ref-1")
+
+    fireEvent.click(screen.getByRole("link", { name: "1" }))
+    fireEvent.click(back)
+    expect(back.hash).toBe("#footnote-ref-1b")
+  })
+})
+
+describe("FootnoteList — source links", () => {
+  it("names the site a source links to, with the full address on hover", () => {
+    render(
+      <FootnoteList
+        footnotes={[
+          {
+            index: 1,
+            note: "Roll call.",
+            attributionEnabled: true,
+            link: { type: "custom", url: "https://www.senate.gov/legislative/votes.htm" },
+          },
+        ]}
+      />,
+    )
+    const link = screen.getByRole("link", { name: "senate.gov" })
+    expect(link).toHaveAttribute("href", "https://www.senate.gov/legislative/votes.htm")
+    expect(link).toHaveAttribute("title", "https://www.senate.gov/legislative/votes.htm")
+  })
+})

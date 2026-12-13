@@ -118,6 +118,29 @@ export const SiteSettings: GlobalConfig = {
         }),
       ],
     },
+    {
+      name: "articles",
+      type: "group",
+      label: "Articles",
+      fields: [
+        {
+          name: "footnoteMarkers",
+          label: "Footnote markers",
+          type: "select",
+          required: true,
+          defaultValue: "brackets",
+          options: [
+            { label: "[1] (square brackets)", value: "brackets" },
+            { label: "1 (number only)", value: "number" },
+            { label: "(1) (parentheses)", value: "parens" },
+          ],
+          admin: {
+            description:
+              "How a footnote's marker reads in an article's text. The Sources list below the article shows plain numbers either way, and feeds keep [1].",
+          },
+        },
+      ],
+    },
   ],
   hooks: {
     afterChange: [revalidateSiteSettings],

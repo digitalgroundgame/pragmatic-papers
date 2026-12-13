@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { Separator } from "@/components/ui/separator"
 import { ChevronDownIcon } from "lucide-react"
 import React, { useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
@@ -62,7 +63,7 @@ export function FootnoteListMore({ total, children }: FootnoteListMoreProps): Re
   }, [])
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col">
+    <Collapsible open={open} onOpenChange={setOpen}>
       {/* Fades the last previewed sources into the page while the rest are hidden. */}
       <div
         aria-hidden
@@ -79,15 +80,19 @@ export function FootnoteListMore({ total, children }: FootnoteListMoreProps): Re
       >
         {children}
       </CollapsibleContent>
-      <CollapsibleTrigger
-        render={<Button variant="outline" size="sm" className="mt-3 self-center" />}
-      >
-        {open ? "Show fewer sources" : `Show all ${total} sources`}
-        <ChevronDownIcon
-          aria-hidden
-          className="transition-transform group-aria-expanded/button:rotate-180 motion-reduce:transition-none"
-        />
-      </CollapsibleTrigger>
+      {/* The button sits on a rule that closes the list, preview and rest alike. */}
+      <div className="relative mt-3 flex justify-center">
+        <Separator className="absolute inset-x-0 top-1/2" />
+        <CollapsibleTrigger
+          render={<Button variant="outline" size="sm" className="bg-background relative" />}
+        >
+          {open ? "Show fewer sources" : `Show all ${total} sources`}
+          <ChevronDownIcon
+            aria-hidden
+            className="transition-transform group-aria-expanded/button:rotate-180 motion-reduce:transition-none"
+          />
+        </CollapsibleTrigger>
+      </div>
     </Collapsible>
   )
 }

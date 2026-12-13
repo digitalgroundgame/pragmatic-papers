@@ -145,15 +145,15 @@ Use managed PostgreSQL service (AWS RDS, Supabase, Neon, etc.) for all deploymen
 
 ### Our Coolify setup
 
-| Coolify application | Deploys                | `BUILD_ENV`  | Built by                               |
-| ------------------- | ---------------------- | ------------ | -------------------------------------- |
-| **staging**         | The `dev` branch       | `staging`    | Coolify's build server                 |
-| **preview**         | Each PR, at `pr-<n>.…` | `preview`    | GitHub Actions; a **Docker Image** app |
-| **production**      | The `main` branch      | `production` | Coolify's build server                 |
+| Coolify application | Deploys                | `BUILD_ENV`  | Built by                                                        |
+| ------------------- | ---------------------- | ------------ | --------------------------------------------------------------- |
+| **staging**         | The `dev` branch       | `staging`    | Coolify's build server, or GitHub Actions once switched (below) |
+| **preview**         | Each PR, at `pr-<n>.…` | `preview`    | GitHub Actions; a **Docker Image** app                          |
+| **production**      | The `main` branch      | `production` | Coolify's build server, or GitHub Actions once switched (below) |
 
 - **staging** deploys `dev`, not the live site. Its own preview deployments are off: the **preview** app serves the `pr-<n>` hostnames (see [Previews built in GitHub Actions](#previews-built-in-github-actions)).
 - **Two servers run them:** `dev-worker` runs staging and the previews, and hosts the `docker-registry` service staging's images are pulled from; `prod-worker` runs production, apparently pulling from the same registry.
-- **Staging and production build on one Coolify build server, one build at a time**, so a `dev` deploy can delay a `main` deploy behind it. The build caches below (`/pnpm`, `/nextjs`) are shared by both. The build server has 8 GB of RAM and a build peaks at ~4.6 GB, so two concurrent builds wouldn't fit. Keep that headroom in mind before adding build steps or dependencies that raise build memory. Previews never use it: they build on GitHub runners.
+- **Staging and production build on one Coolify build server, one build at a time**, so a `dev` deploy can delay a `main` deploy behind it. The build caches below (`/pnpm`, `/nextjs`) are shared by both. The build server has 8 GB of RAM and a build peaks at ~4.6 GB, so two concurrent builds wouldn't fit. Keep that headroom in mind before adding build steps or dependencies that raise build memory. Previews never use it: they build on GitHub runners. Staging and production stop using it too once each is switched to an image built in GitHub Actions (see [Staging and production built in GitHub Actions](#staging-and-production-built-in-github-actions)); with both switched, the build server can be turned off.
 - **Production's database is Supabase (Micro compute), reached through its session-mode pooler** (`*.pooler.supabase.com:5432`). Every client holds a real Postgres connection, and the pooler refuses clients past its **Connection pool size** (Supabase: Database → Settings; Micro defaults to 15 of its 60 connections, raised to 40). A production build connects while the live container keeps its own: `next build` prerenders every article and volume in 3 workers, each with its own pool, which `src/payload.config.ts` caps at 3 connections during the build. A build that runs out fails on its first page with `EMAXCONNSESSION max clients reached in session mode`, after `payload migrate` has already run, so the old container keeps serving against the migrated database.
 - **Previews only deploy PRs from people with access to the repo**: same-repo PRs not opened by a bot, whose branch only someone with write access could have pushed (the "Detect E2E changes" job in `playwright.yml` plans previews). The author's `author_association` isn't checked: it says CONTRIBUTOR for an org member whose membership is private. Keep it that way: a preview runs on dev-worker beside staging, with staging's media mounted read-write.
 
@@ -418,6 +418,39 @@ In GitHub (**Settings → Secrets and variables → Actions**):
 `GH_FONT_READ`, `COOLIFY_API_TOKEN`, `COOLIFY_DASHBOARD_URL` and `PREVIEW_URL_TEMPLATE` are shared with the workflows above.
 
 **Falling back to Coolify-built previews.** Clear `COOLIFY_PREVIEW_IMAGE_APP_UUID` and turn staging's preview deployments on: `playwright.yml`'s "Deploy preview" follows its builds instead of deploying the image, and `preview-image.yml` only marks a closed PR's Deployments inactive. To return, set the variable, then turn staging's preview deployments off and delete its running previews: the two apps would claim the same `pr-<n>` hostnames. Either way each PR's next push redeploys it on the other app, which names databases the same way, so a preview keeps its data.
+
+### Staging and production built in GitHub Actions
+
+`.github/workflows/deploy-image.yml` does for staging and production what `playwright.yml` does for previews: each push to `dev` or `main` builds `PragmaticPapers.ci.Dockerfile` on a GitHub runner (`.github/actions/build-app-image`, with `BUILD_ENV` set to `staging` or `production`), pushes it to GHCR as `ghcr.io/digitalgroundgame/pragmatic-papers-<staging|production>:<branch>-<commit>`, sets that tag on the environment's **Docker Image** app in Coolify and deploys it (`scripts/coolify-image-deploy.ts`), then waits for Coolify to report the deploy finished or failed. Nothing builds on Coolify's build server. Each environment has its own switch, `COOLIFY_STAGING_IMAGE_APP_UUID` and `COOLIFY_PRODUCTION_IMAGE_APP_UUID`; with one cleared, the workflow skips that environment and its old app can build on push again.
+
+**What changes against a Coolify build.** The steps a Coolify build does against the database move to container start, as for previews ([Where each step runs](#previews-built-in-github-actions)), minus the preview-only ones (`start.sh` names and copies a database only for `BUILD_ENV=preview` with `COPY_SOURCE_DATABASE=true`):
+
+- **Migrations** run when Payload starts in the new container (`prodMigrations`, because the image sets `BUILT_WITHOUT_DATABASE=true`), before its health check passes. Coolify's rolling update keeps the old container serving meanwhile, as it does while a Coolify build migrates. Payload runs each migration in its own transaction and exits the server when one fails (`@payloadcms/drizzle`'s `migrate`), so the failed one rolls back, the health check fails and the old container keeps serving; migrations before it in the same deploy stay applied, as with a Coolify build.
+- **Prerendered pages** come from an empty database, and `start.sh` throws them away (`/next/revalidate-all`) once the server answers. Coolify can route traffic to the new container a few seconds before that call returns, so staging's first readers in that window can get an empty page; on production the public site is the Worker, which reads the database itself.
+- **Deploy seeding** (starter pages and achievements) still happens in `/next/revalidate-all`, from the one Coolify app per database, as before.
+- **`/next/version`** reads `IMAGE_COMMIT`, which the image carries, because Coolify sets `SOURCE_COMMIT=HEAD` on a Docker Image app's container. `deployments.yml` keeps marking each push's Deployment live from it.
+- **Sentry source maps** upload only when the repo has the `SENTRY_UPLOAD_TOKEN` secret (a token with `org:ci`, like the `SENTRY_AUTH_TOKEN` build variable the Coolify apps have). Without it, errors still report under the commit's release, with minified stack traces.
+- **Coolify's own variables.** A Docker Image app only has runtime variables. `BUILD_ENV` is built into the image; `SERVER_URL` is read at runtime and also passed to the build (production's canonical URL, or `SHOWCASE_STAGING_URL` for staging), because `next.config.ts` fixes `next/image`'s list of hosts when it builds.
+
+**Setup.** Do staging first and let it run for a while; production after a release has gone through it. In GitHub (**Settings → Secrets and variables → Actions**):
+
+1. `COOLIFY_API_TOKEN` needs `read`, `write` and `deploy`, as previews already use. If it's limited to some projects or environments, add staging's and production's.
+2. Optional: the secret `SENTRY_UPLOAD_TOKEN`, the value of the Coolify apps' `SENTRY_AUTH_TOKEN` build variable.
+3. `SHOWCASE_STAGING_URL` must be staging's URL (it already is, for showcases and `deployments.yml`).
+
+In Coolify, for each environment:
+
+1. **Let the server pull from GHCR.** dev-worker is already logged in for previews. On prod-worker, as the user Coolify connects with: `docker login ghcr.io` with a GitHub token that has `read:packages`. The packages are created on the first push; if they come out private, that login has to be able to read them.
+2. **Create a Docker Image app** in the same project and environment as the current app, on the same server and destination, with image `ghcr.io/digitalgroundgame/pragmatic-papers-staging` (or `-production`) and any tag (e.g. `unused`): the workflow sets the tag on each deploy. Don't give it a domain yet. Then, as for the preview app:
+   - **Exposed port** `3000`.
+   - **Healthcheck on**: GET `/api/users/me` on port `3000`, host `127.0.0.1`, expecting `200`, start period `300` seconds (migrations run before it passes).
+   - **Variables**: copy the current app's, all as runtime variables (`DATABASE_URI`, `PAYLOAD_SECRET`, `SERVER_URL`, `USE_LOCAL_STORAGE`, the S3 and Supabase ones on production, `SENTRY_DSN`, `TURNSTILE_SITE_KEY`, `GOOGLE_ANALYTICS_ID`, the integrations' keys and the rest). Build-only ones (`SENTRY_AUTH_TOKEN`) aren't needed. While both apps exist, a changed value has to be changed in both.
+   - **Staging only, media**: a **Directory mount** from the current app's media folder, `/data/coolify/applications/<current staging uuid>/public/media`, to `/app/public/media`, so uploads stay where the preview app's `/staging-media` mount reads them. The warnings in step 1 of [Previews built in GitHub Actions](#previews-built-in-github-actions) apply word for word: copy the folder first, double-check the mount type, and add a backup schedule straight away. Production stores media in S3 and needs no mount.
+3. **Turn Auto Deploy off on the current app**, so a push no longer builds it.
+4. **Set the switch** (`COOLIFY_STAGING_IMAGE_APP_UUID` or `COOLIFY_PRODUCTION_IMAGE_APP_UUID`, the new app's UUID) and run **Deploy image** on the branch (Actions → Deploy image → Run workflow), or push. The run fails if Coolify's deploy does; its log is under the new app's Deployments.
+5. **Move the domain.** Stop the current app, remove its domain, add the domain to the new app and redeploy it (Coolify applies a domain on deploy). Readers get an error for a minute or two: on production that's only the admin and API on Coolify, since the public site is the Worker.
+
+**Falling back to Coolify building.** Clear the switch, stop the Docker Image app and take its domain off, put the domain back on the old app, turn its Auto Deploy back on and deploy it. Staging's media never moved, so nothing else changes. Once both environments have run from GitHub-built images for a few weeks, delete the old apps and turn off the build server.
 
 ### Dropping closed PRs' preview databases
 

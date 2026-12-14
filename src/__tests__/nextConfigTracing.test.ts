@@ -2,14 +2,14 @@
 import { describe, expect, it } from "vitest"
 
 import nextConfig from "../../next.config"
-import { CARD_FONTS } from "../app/(frontend)/cardFonts"
+import { OG_FONTS } from "../app/(frontend)/ogFonts"
 
 describe("outputFileTracingIncludes", () => {
   it("copies the link preview card's fonts for every route, so a new next/og route needs no line", () => {
     // `/**` matches every route's path; a key naming one route would leave the next card
     // without its fonts on Coolify.
     expect(nextConfig.outputFileTracingIncludes?.["/**"]).toEqual(
-      expect.arrayContaining(CARD_FONTS.map((font) => `./${font.file}`)),
+      expect.arrayContaining(OG_FONTS.map((font) => `./${font.file}`)),
     )
     const elsewhere = Object.entries(nextConfig.outputFileTracingIncludes ?? {})
       .filter(([glob]) => glob !== "/**")

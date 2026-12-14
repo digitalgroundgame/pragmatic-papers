@@ -15,7 +15,7 @@ vi.mock("node:fs/promises", async (original) => {
   return { ...actual, readFile }
 })
 
-const { CARD_FONTS, loadCardFonts } = await import("../cardFonts")
+const { OG_FONTS, loadOgFonts } = await import("../ogFonts")
 
 const CONTEXT = Symbol.for("__cloudflare-context__")
 const global = globalThis as Record<symbol, unknown>
@@ -24,7 +24,7 @@ const global = globalThis as Record<symbol, unknown>
 const assets = (status = 200) => ({
   fetch: vi.fn(async (input: Request | URL | string) => {
     const path = new URL(input instanceof Request ? input.url : input).pathname
-    const font = CARD_FONTS.find((f) => f.asset === path)
+    const font = OG_FONTS.find((f) => f.asset === path)
     return font && status === 200
       ? new Response(readFileSync(font.file))
       : new Response(null, { status: font ? status : 404 })
@@ -38,25 +38,25 @@ describe("link preview cards' fonts", () => {
   })
 
   it("names TTFs the packages ship, each at its own path in the Worker's assets", () => {
-    for (const font of CARD_FONTS) {
+    for (const font of OG_FONTS) {
       expect(existsSync(font.file), font.file).toBe(true)
       // A TrueType font starts 00 01 00 00.
       expect(readFileSync(font.file).readUInt32BE(0), font.file).toBe(0x00010000)
       expect(font.asset).toMatch(/^\/og-fonts\/[\w-]+\.ttf$/)
     }
-    expect(new Set(CARD_FONTS.map((f) => f.asset)).size).toBe(CARD_FONTS.length)
+    expect(new Set(OG_FONTS.map((f) => f.asset)).size).toBe(OG_FONTS.length)
   })
 
   it("serves only openly licensed fonts, never FKScreamer, whose licence allows a subset only", () => {
     // These files are public on the Worker (`/og-fonts/...`).
-    for (const font of CARD_FONTS) {
+    for (const font of OG_FONTS) {
       expect(font.name).toMatch(/^(Geist|Libertinus Serif)$/)
       expect(font.file).not.toMatch(/screamer|@digitalgroundgame\/fonts/i)
     }
   })
 
   it("reads them from the packages on Coolify", async () => {
-    const fonts = await loadCardFonts()
+    const fonts = await loadOgFonts()
     expect(fonts?.map((f) => `${f.name} ${f.weight}`)).toEqual([
       "Geist 400",
       "Geist 600",
@@ -70,10 +70,10 @@ describe("link preview cards' fonts", () => {
     readFile.mockRejectedValue(new Error("ENOENT"))
     const worker = assets()
     global[CONTEXT] = { env: { ASSETS: worker } }
-    const fonts = await loadCardFonts()
-    expect(worker.fetch).toHaveBeenCalledTimes(CARD_FONTS.length)
+    const fonts = await loadOgFonts()
+    expect(worker.fetch).toHaveBeenCalledTimes(OG_FONTS.length)
     expect(fonts?.map((f) => f.data.byteLength)).toEqual(
-      CARD_FONTS.map((f) => readFileSync(f.file).byteLength),
+      OG_FONTS.map((f) => readFileSync(f.file).byteLength),
     )
   })
 
@@ -88,8 +88,8 @@ describe("link preview cards' fonts", () => {
 
   it("leaves next/og its own font when neither has them", async () => {
     readFile.mockRejectedValue(new Error("ENOENT"))
-    expect(await loadCardFonts()).toBeUndefined()
+    expect(await loadOgFonts()).toBeUndefined()
     global[CONTEXT] = { env: { ASSETS: assets(404) } }
-    expect(await loadCardFonts()).toBeUndefined()
+    expect(await loadOgFonts()).toBeUndefined()
   })
 })

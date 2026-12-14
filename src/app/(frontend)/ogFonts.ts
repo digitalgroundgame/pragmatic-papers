@@ -1,12 +1,12 @@
 /**
- * The site's fonts for link preview cards: any `next/og` route passes `loadCardFonts()` as its
+ * The site's fonts for link preview cards: any `next/og` route passes `loadOgFonts()` as its
  * `fonts`, on Coolify and on the Worker alike, with no build or config change of its own.
  */
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
 /** A font a link preview card draws with, as `next/og` takes it. */
-export interface CardFont {
+export interface OgFont {
   name: string
   data: ArrayBuffer
   weight: 400 | 600 | 700
@@ -22,7 +22,7 @@ export interface CardFont {
  * `outputFileTracingIncludes` copies into every route of the Coolify build. The Worker has no
  * files to read, so `pnpm build:worker` copies each into its static assets at `asset` instead.
  */
-export const CARD_FONTS = [
+export const OG_FONTS = [
   {
     name: "Geist",
     weight: 400,
@@ -49,7 +49,7 @@ export const CARD_FONTS = [
   },
 ] as const satisfies readonly {
   name: string
-  weight: CardFont["weight"]
+  weight: OgFont["weight"]
   file: string
   asset: string
 }[]
@@ -85,10 +85,10 @@ const fromAssets = async (assets: Assets, path: string): Promise<ArrayBuffer> =>
  * Undefined when neither has them, and `next/og` then draws everything in its own Geist
  * Regular.
  */
-export async function loadCardFonts(): Promise<CardFont[] | undefined> {
-  const load = async (read: (font: (typeof CARD_FONTS)[number]) => Promise<ArrayBuffer>) =>
+export async function loadOgFonts(): Promise<OgFont[] | undefined> {
+  const load = async (read: (font: (typeof OG_FONTS)[number]) => Promise<ArrayBuffer>) =>
     Promise.all(
-      CARD_FONTS.map(async (font) => ({
+      OG_FONTS.map(async (font) => ({
         name: font.name,
         weight: font.weight,
         data: await read(font),

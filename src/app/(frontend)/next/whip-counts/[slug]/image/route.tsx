@@ -4,7 +4,7 @@ import React from "react"
 import { queryInteractiveBySlug } from "@/interactives/load"
 import { profileKind } from "@/interactives/profiles"
 import { CARD_SIZE, WhipCountCard } from "@/interactives/whip-count/card"
-import { loadCardFonts } from "@/app/(frontend)/cardFonts"
+import { loadOgFonts } from "@/app/(frontend)/ogFonts"
 import { loadWhipCount, whipCountUpdatedAt } from "@/interactives/whip-count/load"
 
 interface Args {
@@ -35,7 +35,7 @@ export async function GET(_request: Request, { params }: Args): Promise<Response
     />,
     {
       ...CARD_SIZE,
-      fonts: await loadCardFonts(),
+      fonts: await loadOgFonts(),
       headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" },
     },
   )

@@ -3,7 +3,7 @@ import type { Condition, Field } from "payload"
 import { describe, expect, it } from "vitest"
 
 import { canDeleteArticle, isDraftOrEditor } from "@/access/policies"
-import { keepWritersOffLiveArticles } from "@/collections/Articles/hooks/keepWritersOffLiveArticles"
+import { onlyEditorsChangeLiveArticles } from "@/collections/Articles/hooks/onlyEditorsChangeLiveArticles"
 import { Articles } from "../index"
 
 /** Finds a field by name anywhere in the config, through tabs, rows and groups. */
@@ -46,7 +46,7 @@ describe("Articles access", () => {
     expect(await del(trashing)).toEqual(await canDeleteArticle(trashing))
     expect(await del(writer)).toBe(false)
     expect(Articles.access?.update).toBe(isDraftOrEditor)
-    expect(Articles.hooks?.beforeOperation).toContain(keepWritersOffLiveArticles)
+    expect(Articles.hooks?.beforeOperation).toContain(onlyEditorsChangeLiveArticles)
   })
 
   it("shows Syndicate to Substack to editors only", () => {

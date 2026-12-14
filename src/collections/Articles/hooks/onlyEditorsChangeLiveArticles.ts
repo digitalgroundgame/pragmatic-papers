@@ -61,7 +61,7 @@ const isTrashOrRestore = (data: TrashData | undefined, trash: boolean | undefine
  * latest version, which an autosave makes a draft. A copy takes its source's `_status`, which `canCreateArticle` can't
  * see (it's handed the request's data, not the source), so a writer's copy is saved as a draft.
  */
-export const keepWritersOffLiveArticles: CollectionBeforeOperationHook = async ({
+export const onlyEditorsChangeLiveArticles: CollectionBeforeOperationHook = async ({
   args,
   operation,
   req,

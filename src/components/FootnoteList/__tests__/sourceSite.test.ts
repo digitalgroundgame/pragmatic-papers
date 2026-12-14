@@ -11,4 +11,9 @@ describe("sourceSite", () => {
   it("reads a path on this site as this site", () => {
     expect(sourceSite("/articles/a-story")).toBe(new URL(window.location.href).hostname)
   })
+
+  it("shows what was typed when there's no host to show", () => {
+    expect(sourceSite("www.senate.gov/votes/123")).toBe("www.senate.gov/votes/123")
+    expect(sourceSite("mailto:tips@example.com")).toBe("mailto:tips@example.com")
+  })
 })

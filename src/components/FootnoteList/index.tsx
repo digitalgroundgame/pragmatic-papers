@@ -32,7 +32,10 @@ type Footnote = NonNullable<FootnotesField>[number]
 /** The site a source link points to, `senate.gov` for `https://www.senate.gov/…`. */
 export function sourceSite(href: string): string {
   try {
-    return new URL(href, getClientURL()).hostname.replace(/^www\./, "")
+    // Only site paths resolve against this site: `www.x.org/…` typed without a scheme isn't ours.
+    const url = new URL(href, href.startsWith("/") ? getClientURL() : undefined)
+    // `mailto:` and `tel:` have no host, so show what the editor typed.
+    return url.hostname.replace(/^www\./, "") || href
   } catch {
     return href
   }

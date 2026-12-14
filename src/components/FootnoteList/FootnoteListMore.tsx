@@ -57,7 +57,8 @@ export function FootnoteListMore({
   })
 
   useEffect(() => {
-    openFor(window.location.hash, true)
+    // flushSync can't flush inside an effect, so open for the page's hash once React is done.
+    queueMicrotask(() => openFor(window.location.hash, true))
 
     const onHashChange = (): void => openFor(window.location.hash, true)
     // Capture runs before the link's own navigation, which then scrolls to the opened

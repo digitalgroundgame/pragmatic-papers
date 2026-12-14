@@ -128,9 +128,15 @@ describe("FootnoteList", () => {
     expect(trigger()).toHaveAttribute("aria-expanded", "false")
   })
 
-  it("opens when the page loads at a hidden source's anchor", () => {
+  it("opens when the page loads at a hidden source's anchor, before scrolling to it", async () => {
     window.history.replaceState(null, "", "/#footnote-11")
+    const expandedWhenScrolled: (string | null)[] = []
+    scrollIntoView.mockImplementation(() => {
+      expandedWhenScrolled.push(trigger().getAttribute("aria-expanded"))
+    })
     render(<FootnoteList footnotes={footnotes(LONG)} />)
+    await act(() => Promise.resolve())
+    expect(expandedWhenScrolled).toEqual(["true"])
     expect(trigger()).toHaveAttribute("aria-expanded", "true")
     expect(scrollIntoView).toHaveBeenCalledOnce()
     expect(scrollIntoView.mock.contexts[0]).toBe(note(11))

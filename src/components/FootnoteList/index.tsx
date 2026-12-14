@@ -10,6 +10,7 @@ import { ArrowUpRightIcon } from "lucide-react"
 import { BacklinkMemory } from "./BacklinkMemory"
 import { citationLetter, type Citations } from "./citations"
 import { FootnoteListMore } from "./FootnoteListMore"
+import { SourceTooltip } from "./SourceTooltip"
 
 export { stampCitations, type Citations } from "./citations"
 
@@ -45,8 +46,7 @@ interface FootnoteItemProps extends Footnote {
   reveal?: number
 }
 
-const badgeClassName =
-  "border-brand/40 text-brand-text hover:border-brand hover:bg-brand/5 absolute top-1.5 left-0 border inline-flex h-5 min-w-6 items-center justify-center rounded-sm px-1 font-sans text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none"
+const numberClassName = "text-brand-text font-sans font-semibold tabular-nums"
 
 const FootnoteItem: React.FC<FootnoteItemProps> = ({
   index,
@@ -63,7 +63,7 @@ const FootnoteItem: React.FC<FootnoteItemProps> = ({
     <li
       data-preview={wideOnly ? "wide" : undefined}
       className={cn(
-        "motion-safe:has-[span:target]:animate-source-flash relative rounded-xs py-0.5 pl-10",
+        "motion-safe:has-[span:target]:animate-source-flash rounded-xs py-0.5",
         wideOnly && "max-md:hidden max-md:group-data-open/sources:block",
         reveal !== undefined &&
           "motion-safe:group-data-open/sources:animate-in motion-safe:group-data-open/sources:fade-in motion-safe:group-data-open/sources:slide-in-from-top-1 fill-mode-both",
@@ -77,13 +77,13 @@ const FootnoteItem: React.FC<FootnoteItemProps> = ({
           href={`#${citedAt[0]}`}
           data-backlink={index}
           aria-label={`Back to footnote ${index} in the text`}
-          className={badgeClassName}
+          className={cn(numberClassName, "hover:underline")}
         >
           {index}
         </a>
       ) : (
-        <span className={badgeClassName}>{index}</span>
-      )}
+        <span className={numberClassName}>{index}</span>
+      )}{" "}
       {citedAt.length > 1 && (
         <sup className="mr-1.5 space-x-1 font-mono text-xs font-semibold">
           {citedAt.map((id, i) => (
@@ -102,17 +102,18 @@ const FootnoteItem: React.FC<FootnoteItemProps> = ({
         {note}
       </span>
       {attributionEnabled && href && (
-        <CMSLink
-          link={link}
-          title={href}
-          className="group/chip bg-muted text-foreground hover:bg-accent inline-flex items-center gap-0.5 rounded-sm px-1.5 align-baseline font-sans text-sm transition-colors motion-reduce:transition-none"
-        >
-          {sourceSite(href)}
-          <ArrowUpRightIcon
-            aria-hidden
-            className="text-brand-text size-3.5 transition-transform group-hover/chip:translate-x-px group-hover/chip:-translate-y-px motion-reduce:transition-none"
-          />
-        </CMSLink>
+        <SourceTooltip href={href}>
+          <CMSLink
+            link={link}
+            className="group/chip bg-muted text-foreground hover:bg-accent inline-flex items-center gap-0.5 rounded-sm px-1.5 align-baseline font-sans text-sm transition-colors motion-reduce:transition-none"
+          >
+            {sourceSite(href)}
+            <ArrowUpRightIcon
+              aria-hidden
+              className="text-brand-text size-3.5 transition-transform group-hover/chip:translate-x-px group-hover/chip:-translate-y-px motion-reduce:transition-none"
+            />
+          </CMSLink>
+        </SourceTooltip>
       )}
     </li>
   )

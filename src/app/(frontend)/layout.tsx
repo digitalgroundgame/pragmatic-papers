@@ -1,7 +1,6 @@
 import { AdminBar, AdminBarHint } from "@/components/AdminBar"
 import { BetaFeaturesProvider } from "@/components/BetaBadge"
 import { getBetaFeatures } from "@/data/betaFeatures"
-import { getGlobal } from "@/data/globals"
 import { Footer } from "@/Footer/Component"
 import { Header } from "@/Header/Component"
 import { sentryHtmlAttributes } from "@/sentryConfig"
@@ -21,7 +20,6 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }): Promise<React.ReactElement> {
-  const settings = await getGlobal("site-settings")
   return (
     <html
       className={fontVariables}
@@ -37,11 +35,7 @@ export default async function RootLayout({
         <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
         <link href="/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180" />
       </head>
-      <body
-        className="flex min-h-screen flex-col"
-        // Footnote markers draw their brackets from this (src/blocks/Footnote/Component.tsx).
-        data-footnote-markers={settings.articles?.footnoteMarkers ?? "brackets"}
-      >
+      <body className="flex min-h-screen flex-col">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

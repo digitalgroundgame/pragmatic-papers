@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { FootnoteList, MIN_HIDDEN, PREVIEW_NARROW, PREVIEW_WIDE } from ".."
+import { SOURCE_TOOLTIP_DELAY } from "../SourceTooltip"
 
 const footnotes = (count: number) =>
   Array.from({ length: count }, (_, i) => ({
@@ -202,7 +203,7 @@ describe("FootnoteList — links back to the text", () => {
 })
 
 describe("FootnoteList — source links", () => {
-  it("names the site a source links to, with the full address on hover", () => {
+  it("names the site a source links to, with the full address after a long hover", async () => {
     render(
       <FootnoteList
         footnotes={[
@@ -217,6 +218,27 @@ describe("FootnoteList — source links", () => {
     )
     const link = screen.getByRole("link", { name: "senate.gov" })
     expect(link).toHaveAttribute("href", "https://www.senate.gov/legislative/votes.htm")
-    expect(link).toHaveAttribute("title", "https://www.senate.gov/legislative/votes.htm")
+    expect(link).not.toHaveAttribute("title")
+
+    vi.useFakeTimers()
+    try {
+      // The trigger is the span around the chip.
+      const chip = link.parentElement!
+      fireEvent.pointerEnter(chip, { pointerType: "mouse" })
+      fireEvent.mouseEnter(chip)
+      fireEvent.mouseMove(chip)
+      await act(async () => {
+        vi.advanceTimersByTime(SOURCE_TOOLTIP_DELAY - 100)
+      })
+      expect(
+        screen.queryByText("https://www.senate.gov/legislative/votes.htm"),
+      ).not.toBeInTheDocument()
+      await act(async () => {
+        vi.advanceTimersByTime(200)
+      })
+      expect(screen.getByText("https://www.senate.gov/legislative/votes.htm")).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

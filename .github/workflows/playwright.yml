@@ -221,11 +221,6 @@ jobs:
             scripts/pr-description.ts
           sparse-checkout-cone-mode: false
 
-      # Node 24 runs the TypeScript script directly; no install needed.
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24.x"
-
       # A PR closed while this run was building has had its preview removed
       # (preview-image.yml); deploying now would bring it back.
       - name: Check the PR is still open
@@ -235,10 +230,12 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: echo "state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .state)" >> "$GITHUB_OUTPUT"
 
+      # github-script brings an authenticated Octokit and runs on Node 24, which imports
+      # the script's TypeScript as it is, so the job installs nothing.
       - name: Deploy to Coolify and mirror its status
         if: steps.open.outputs.state == 'open'
+        uses: actions/github-script@v9
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -250,7 +247,11 @@ jobs:
           # this push (not one queued before it) instead of deploying an image.
           EVENT_AT: ${{ github.event.pull_request.updated_at }}
           TAG: ${{ needs.changes.outputs.tag }}
-        run: node scripts/preview-deployment.ts deploy ${TAG:+"$TAG"}
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/preview-deployment.ts`)
+            const args = process.env.TAG ? ["deploy", process.env.TAG] : ["deploy"]
+            process.exitCode = await run({ github, args })
 
   # Doesn't wait for "Build image": it pulls its container, installs and seeds
   # while the image builds, then waits for it (scripts/wait-for-app-image.sh).

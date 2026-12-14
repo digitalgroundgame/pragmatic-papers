@@ -132,21 +132,20 @@ jobs:
             scripts/pr-description.ts
           sparse-checkout-cone-mode: false
 
-      # Node 24 runs the TypeScript script directly; no install needed.
-      - uses: actions/setup-node@v7
-        if: steps.showcase.outputs.sync
-        with:
-          node-version: "24.x"
-
+      # github-script brings an authenticated Octokit and runs on Node 24, which imports
+      # the script's TypeScript as it is, so the job installs nothing.
       - name: Sync the showcase label and the Showcase line
         id: sync
         if: steps.showcase.outputs.sync
+        uses: actions/github-script@v9
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           ACTION: ${{ github.event.action }}
           HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'showcase') }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-        run: node scripts/showcase-pr.ts sync
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/showcase-pr.ts`)
+            process.exitCode = await run({ github, args: ["sync"] })
 
       # From the default branch, as showcase.yml's workflow_run trigger runs:
       # it checks out the PR's code itself, only for this repository's PRs.

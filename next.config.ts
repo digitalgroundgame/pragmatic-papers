@@ -72,6 +72,10 @@ const nextConfig: NextConfig = {
   // own pass (~25 s) checks, route types included.
   // Coolify's builds and local builds still type-check.
   typescript: { ignoreBuildErrors: process.env.SKIP_BUILD_TYPE_CHECK === "true" },
+  // Memoizes components and hooks at build time, so they don't need useMemo or useCallback.
+  // A component the compiler can't handle is left as written; `pnpm test:unit` lists which
+  // (src/__tests__/reactCompiler.test.ts). Storybook and Vitest run the same Babel plugin.
+  reactCompiler: true,
   // Temporarily required on Windows until Next.js fixes Turbopack Sass resolution.
   // See: https://github.com/vercel/next.js/issues/86431
   sassOptions: {
@@ -110,7 +114,7 @@ const nextConfig: NextConfig = {
       // snapshot carries the researcher's feed as one JSON field on that form — 1.3 MB for
       // the federal judiciary today, and it only grows. Next's default limit is 1 MB, so
       // unpublishing a snapshot failed with "Body exceeded 1 MB limit". The field never
-      // needs to be in that form at all (issue #905), but the limit is what stands between
+      // needs to be in that form at all (tracked in #905), but the limit is what stands between
       // an editor and a broken publish button today.
       //
       // There is no per-action override for this in Next — `bodySizeLimit` is one number

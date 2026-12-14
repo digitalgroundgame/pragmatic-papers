@@ -14,6 +14,7 @@ import {
 
 import type { User } from "@/payload-types"
 import { createArticle } from "@/endpoints/seed/articles"
+import { seedLocalPage } from "@/endpoints/seed/pages"
 import { createCodeBlocksArticle } from "@/endpoints/seed/features/code-blocks"
 import { createFootnotesArticle } from "@/endpoints/seed/features/footnotes"
 import { createSocialEmbedArticle } from "@/endpoints/seed/features/social-embeds"
@@ -380,14 +381,11 @@ export async function main(): Promise<void> {
     // A full-width Merch carousel ("Support The Papers") follows the grid so
     // merch.spec.ts has a deterministic block to exercise; autoplay stays off
     // so the carousel never moves under the test.
-    await payload.create({
-      collection: "pages",
-      context: ctx,
-      data: {
+    await seedLocalPage(
+      payload,
+      {
         title: "Home",
         slug: "home",
-        _status: "published",
-        publishedAt: new Date().toISOString(),
         hero: { type: "none" },
         layout: [
           {
@@ -420,7 +418,8 @@ export async function main(): Promise<void> {
           },
         ],
       },
-    })
+      ctx,
+    )
 
     await payload.updateGlobal({
       slug: "header",

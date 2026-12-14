@@ -42,6 +42,7 @@ import { TableOfContentsCheckbox as TableOfContentsCheckbox_679ff03e93c2593eb933
 import { SubstackImportUrl as SubstackImportUrl_1c3253008a5f10553f86efb4b10e0c79 } from '@/collections/Articles/components/SubstackImportUrl'
 import { CloneFromProduction as CloneFromProduction_0daa172d9e9e4412dde3157655d5106a } from '@/collections/Articles/components/CloneFromProduction'
 import { ScheduleNewsletterButton as ScheduleNewsletterButton_a66b86b65dab65173a5cdf3751fad59f } from '@/collections/Volumes/components/ScheduleNewsletterButton'
+import { AsideSource as AsideSource_0b8f365c0aedaae472adbc6f12f3a88b } from '@/collections/Topics/components/AsideSource'
 import { BlurDataURLField as BlurDataURLField_3bf98f0d72a9b7fcf13045923bb48189 } from '@/collections/Media/components/BlurDataURLField'
 import { NarratorField as NarratorField_ac420e631edc2776947f590c2e50edcc } from '@/collections/Media/components/NarratorField'
 import { DurationField as DurationField_eac2b3e17fa524aff4add76374d4c8eb } from '@/collections/Media/components/DurationField'
@@ -69,6 +70,7 @@ import { NewsletterView as NewsletterView_bb918406547ab798cea1ede5dc83eb82 } fro
 import { PluginsField as PluginsField_db2d2f585e60eb9bedffbd7fa7993815 } from '@/globals/Plugins/components/PluginsField'
 import { NoField as NoField_6b183700acd4c34045544bc38d059ef4 } from '@/globals/Plugins/components/NoField'
 import { RunNowField as RunNowField_a9d86fb0496ebd76a3dd880c805864b5 } from '@/globals/ArticleRecommendations/components/RunNowField'
+import { PanelBlockLabel as PanelBlockLabel_cf30a2526c277c400e61b99ba89a81d8 } from '@/blocks/Panel/BlockLabel'
 import { AdminAvatar as AdminAvatar_7be6553aa96e662e742b516022263c1c } from '@/collections/Users/components/AdminAvatar'
 import { PaperIconAdmin as PaperIconAdmin_de5f3b464da8d97ce80441fdb9ee9751 } from '@/components/Logo/icons/PaperIcon'
 import { LogomarkIcon as LogomarkIcon_715cf00332be8c15b8f2b121ec0215b0 } from '@/components/Logo/icons/LogomarkIcon'
@@ -129,6 +131,7 @@ export const importMap = {
   "@/collections/Articles/components/SubstackImportUrl#SubstackImportUrl": SubstackImportUrl_1c3253008a5f10553f86efb4b10e0c79,
   "@/collections/Articles/components/CloneFromProduction#CloneFromProduction": CloneFromProduction_0daa172d9e9e4412dde3157655d5106a,
   "@/collections/Volumes/components/ScheduleNewsletterButton#ScheduleNewsletterButton": ScheduleNewsletterButton_a66b86b65dab65173a5cdf3751fad59f,
+  "@/collections/Topics/components/AsideSource#AsideSource": AsideSource_0b8f365c0aedaae472adbc6f12f3a88b,
   "@/collections/Media/components/BlurDataURLField#BlurDataURLField": BlurDataURLField_3bf98f0d72a9b7fcf13045923bb48189,
   "@/collections/Media/components/NarratorField#NarratorField": NarratorField_ac420e631edc2776947f590c2e50edcc,
   "@/collections/Media/components/DurationField#DurationField": DurationField_eac2b3e17fa524aff4add76374d4c8eb,
@@ -156,6 +159,7 @@ export const importMap = {
   "@/globals/Plugins/components/PluginsField#PluginsField": PluginsField_db2d2f585e60eb9bedffbd7fa7993815,
   "@/globals/Plugins/components/NoField#NoField": NoField_6b183700acd4c34045544bc38d059ef4,
   "@/globals/ArticleRecommendations/components/RunNowField#RunNowField": RunNowField_a9d86fb0496ebd76a3dd880c805864b5,
+  "@/blocks/Panel/BlockLabel#PanelBlockLabel": PanelBlockLabel_cf30a2526c277c400e61b99ba89a81d8,
   "@/collections/Users/components/AdminAvatar#AdminAvatar": AdminAvatar_7be6553aa96e662e742b516022263c1c,
   "@/components/Logo/icons/PaperIcon#PaperIconAdmin": PaperIconAdmin_de5f3b464da8d97ce80441fdb9ee9751,
   "@/components/Logo/icons/LogomarkIcon#LogomarkIcon": LogomarkIcon_715cf00332be8c15b8f2b121ec0215b0,

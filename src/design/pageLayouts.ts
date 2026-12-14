@@ -29,35 +29,37 @@ export interface PageLayout {
 }
 
 /**
- * The pattern most pages follow, which the deviations are measured against: breadcrumbs, then
- * a `mx-auto max-w-3xl space-y-6 px-4` column (text from x=272 to 1008 at 1280px) with a 36 /
- * 48px h1, a muted text-sm description under it, and sections split by Separators.
+ * The pattern pages move to, which the deviations are measured against: breadcrumbs, then the
+ * page shell (`PageShell`, the full container: x=16 to 1264 at 1280px) with a 36 / 48px h1 and
+ * a muted line under it (`PageHeader`), a listing beside its aside (`WithAside`) and running
+ * text in a `ReadingColumn`. Pages still on the older `mx-auto max-w-3xl space-y-6 px-4`
+ * column (272 to 1008) differ from it until they move.
  */
-export const COMMON_PATTERN = "mx-auto max-w-3xl space-y-6 px-4"
+export const COMMON_PATTERN = "<PageShell"
 
 export const PAGE_LAYOUTS: PageLayout[] = [
   {
     route: "/topics",
     name: "Topics",
     source: "src/app/(frontend)/topics/page.tsx",
-    wrapper: "mx-auto max-w-3xl space-y-6 px-4",
-    column: "max-w-3xl",
-    desktop: { left: 272, width: 736 },
+    wrapper: "<PageShell",
+    column: "container",
+    desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
     h1: "36 / 48px",
-    bottomGap: 92,
+    bottomGap: 104,
     deviations: [],
   },
   {
     route: "/topics/[slug]",
     name: "Topic",
     source: "src/app/(frontend)/topics/[slug]/page.tsx",
-    wrapper: "mx-auto max-w-3xl space-y-6 px-4",
-    column: "max-w-3xl",
-    desktop: { left: 272, width: 736 },
+    wrapper: "<PageShell",
+    column: "container",
+    desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
     h1: "36 / 48px",
-    bottomGap: 55,
+    bottomGap: 119,
     deviations: [],
   },
   {
@@ -95,17 +97,13 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     route: "/search",
     name: "Search",
     source: "src/app/(frontend)/search/page.tsx",
-    wrapper: "mx-auto max-w-3xl space-y-6 px-4",
-    column: "max-w-3xl",
-    desktop: { left: 272, width: 736 },
+    wrapper: "<PageShell",
+    column: "container",
+    desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
     h1: "36 / 48px",
-    bottomGap: 43,
-    deviations: [
-      "The column is a second <main> inside the layout's <main>, so the page has two main landmarks.",
-      "The search field and button are hand-styled <input> and <button> (h-10, rounded-md) rather than the Input and Button components (h-8, rounded-sm), so they're taller and rounder than every other control.",
-      "A search with no results says “Search produced no results.” twice.",
-    ],
+    bottomGap: 107,
+    deviations: ["A search with no results says “Search produced no results.” twice."],
   },
   {
     route: "/volumes/[slug]",

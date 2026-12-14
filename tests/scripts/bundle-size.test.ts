@@ -346,7 +346,7 @@ describe("main", () => {
 
     expect(await main([])).toBe(0)
     expect(postPrReportSection).toHaveBeenCalledWith(
-      { repo: "owner/repo", prNumber: 7, token: "t0ken" },
+      { github: expect.anything(), repo: "owner/repo", prNumber: 7 },
       "bundle-size",
       expect.stringContaining("<details><summary><strong>Bundle size</strong>: no measurement"),
     )

@@ -22,8 +22,11 @@ const mockDestroy = vi.fn()
 const mockCreate = vi.fn()
 const mockUpdateGlobal = vi.fn()
 const mockExecute = vi.fn()
+const mockFind = vi.fn()
 const mockPayload = {
   create: mockCreate,
+  // The home page goes through seedLocalPage, which looks its slug up first.
+  find: mockFind,
   updateGlobal: mockUpdateGlobal,
   db: { destroy: mockDestroy, drizzle: { execute: mockExecute } },
 }
@@ -98,6 +101,7 @@ const { main } = await import("../../scripts/seed-e2e")
 beforeEach(() => {
   vi.clearAllMocks()
   mockCreate.mockResolvedValue(mockVolume)
+  mockFind.mockResolvedValue({ docs: [] })
 })
 
 describe("seed-e2e main()", () => {

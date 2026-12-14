@@ -3,7 +3,7 @@ title: Build a page from blocks
 navTitle: Page blocks
 summary: "Pages are stacked from blocks: text columns, calls to action, media, volume lists, article grids and more. Here's what each is for."
 publishedAt: 2025-06-26
-revisedAt: 2026-10-18
+revisedAt: 2026-12-06
 heroImage: page-blocks-hero.webp
 heroAlt: A Call to Action block inviting readers to get every volume in their inbox
 audience: [admin]
@@ -21,7 +21,15 @@ A page under **Pages** has a **Hero** tab for the top of the page and a **Conten
 - **Timeline**: dated events ([more](/docs/writing/blocks/timeline-block)).
 - **Merch**: products from the store ([more](/docs/editing/pages-and-volumes/merch-block)).
 - **Feed list**: the site's RSS feeds or its sitemaps, each with its address. The links keep themselves up to date; you write only the heading and introduction. The **Feeds and sitemaps** page (`/feeds`, linked from the footer) is made of two of these, one for the feeds and one for the sitemaps.
+- **Topics list**: every topic, as tiles with their article counts. The **Topics** page (`/topics`) is made of it.
 - **Contributors** and **Newsletter Signup** each have their own doc.
+
+## The site's own pages
+
+The **Topics** and **Articles** pages belong to routes of the site, which find them by the **Site page** in the sidebar. Their address is fixed and they can't be deleted, but you edit them like any other page, plus a tab or two:
+
+- **Aside** (Topics page): the panels beside the list of topics, like Most read or Latest volume. Add a Panel for each, drag them into order, and give one a heading of your own if you like. Leave it empty for none.
+- **Template** (both): what every page in the section shows. On the Topics page, the panels beside each topic's articles, unless a topic has its own ([more](/docs/writing/articles/topics)); leave it empty for none. On the Articles page, the panels at the end of every article, beside the recommended articles. A deploy creates the Articles page as an unpublished draft whose template holds Most read this week, Latest volume and Browse topics, and articles end with those until it is published.
 
 ## Before publishing
 

@@ -12,6 +12,8 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs"
 import { relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+import { Octokit } from "@octokit/rest"
+
 import { blue, gray, green, yellow } from "./ansi.mjs"
 import { postPrReportSection } from "./pr-report"
 
@@ -254,24 +256,18 @@ export async function fetchChangedFiles({
   prNumber: number
   token: string | undefined
 }): Promise<Record<string, Set<number>>> {
-  const headers: Record<string, string> = {
-    Accept: "application/vnd.github+json",
-    "User-Agent": "coverage-report-script",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  }
+  const [owner = "", name = ""] = (repo ?? "").split("/")
+  const github = new Octokit({ auth: token })
+  const files = await github.paginate(github.rest.pulls.listFiles, {
+    owner,
+    repo: name,
+    pull_number: prNumber,
+    per_page: 100,
+  })
   const byFile: Record<string, Set<number>> = {}
-  for (let page = 1; ; page++) {
-    const res = await fetch(
-      `https://api.github.com/repos/${repo}/pulls/${prNumber}/files?per_page=100&page=${page}`,
-      { headers },
-    )
-    if (!res.ok) throw new Error(`GitHub API ${res.status}: ${await res.text()}`)
-    const files = (await res.json()) as { status: string; patch?: string; filename: string }[]
-    for (const f of files) {
-      if (f.status === "removed" || !f.patch) continue
-      byFile[f.filename] = parseAddedLines(f.patch)
-    }
-    if (files.length < 100) break
+  for (const f of files) {
+    if (f.status === "removed" || !f.patch) continue
+    byFile[f.filename] = parseAddedLines(f.patch)
   }
   return byFile
 }
@@ -610,7 +606,8 @@ export async function main(): Promise<void> {
   }
   if (token && repo) {
     try {
-      await postPrReportSection({ repo, prNumber, token }, "coverage", report)
+      const github = new Octokit({ auth: token })
+      await postPrReportSection({ github, repo, prNumber }, "coverage", report)
     } catch (err) {
       console.warn(`${yellow("⚠")} Could not post PR comment: ${(err as Error).message}`)
     }

@@ -90,23 +90,23 @@ jobs:
             scripts/pr-description.ts
           sparse-checkout-cone-mode: false
 
-      - uses: actions/setup-node@v7
-        if: github.event_name != 'workflow_dispatch' || inputs.target != 'staging'
-        with:
-          node-version: "24.x"
-
       # A PR run reads the PR fresh, so the code and description are current
-      # even when the triggering event is stale.
+      # even when the triggering event is stale. github-script brings an
+      # authenticated Octokit and runs on Node 24, which imports the script's
+      # TypeScript as it is, so this needs no install.
       - name: Resolve the PR
         id: pr
         if: github.event_name != 'workflow_dispatch' || inputs.target != 'staging'
+        uses: actions/github-script@v9
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || inputs.target }}
           # Named slugs push whatever the preview's state; none waits for it.
           MANUAL: ${{ github.event_name == 'workflow_dispatch' && inputs.slugs != '' }}
           DESCRIPTION_FILE: ${{ runner.temp }}/description.md
-        run: node scripts/showcase-pr.ts resolve
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/showcase-pr.ts`)
+            process.exitCode = await run({ github, args: ["resolve"] })
 
       - uses: actions/checkout@v7
         if: steps.pr.outputs.skip != 'true'
@@ -158,8 +158,11 @@ jobs:
 
       - name: List the links in the description
         if: steps.pr.outputs.number && steps.pr.outputs.skip != 'true'
+        uses: actions/github-script@v9
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           LINKS_FILE: ${{ runner.temp }}/links.md
-        run: node scripts/showcase-pr.ts link
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/showcase-pr.ts`)
+            process.exitCode = await run({ github, args: ["link"] })

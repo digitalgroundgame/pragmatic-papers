@@ -165,7 +165,9 @@ export interface Config {
   auth: {
     users: UserAuthOperations;
   };
-  blocks: {};
+  blocks: {
+    panel: PanelBlock;
+  };
   collections: {
     articles: Article;
     volumes: Volume;
@@ -291,6 +293,23 @@ export interface UserAuthOperations {
     email: string;
     password: string;
   };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PanelBlock".
+ */
+export interface PanelBlock {
+  /**
+   * What the panel lists. The site keeps it current. A panel with nothing to show (no views this week, a topic with no other topics) is left out.
+   */
+  source: 'mostRead' | 'latestVolume' | 'topics' | 'relatedTopics' | 'contributors' | 'searchTips';
+  /**
+   * Leave empty for the panel's usual heading.
+   */
+  title?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'panel';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -427,7 +446,18 @@ export interface Page {
     | VolumeView
     | FormBlock
     | FeedsListBlock
+    | TopicsListBlock
   )[];
+  aside?: PanelBlock[] | null;
+  /**
+   * What every page in this section shows, beyond its own content.
+   */
+  template?: {
+    /**
+     * The section's pages show these. On the Topics page: beside each topic's articles, unless the topic has its own. Leave it empty for no panels. On the Articles page: at the end of each article, beside the recommended articles (until it's published, the usual panels).
+     */
+    aside?: PanelBlock[] | null;
+  };
   meta?: {
     title?: string | null;
     /**
@@ -437,6 +467,10 @@ export interface Page {
     description?: string | null;
   };
   publishedAt?: string | null;
+  /**
+   * A page of the site's own: a route finds it by this key, so its address is fixed and it can't be deleted.
+   */
+  key?: ('topics' | 'articles') | null;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -1226,6 +1260,19 @@ export interface FeedsListBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TopicsListBlock".
+ */
+export interface TopicsListBlock {
+  /**
+   * Shown in place of the list while there are no topics.
+   */
+  emptyMessage?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'topicsList';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "topics".
  */
 export interface Topic {
@@ -1235,6 +1282,11 @@ export interface Topic {
    * Optional description for this topic
    */
   description?: string | null;
+  customAside?: boolean | null;
+  /**
+   * Panels beside this topic's articles. Leave empty for none.
+   */
+  aside?: PanelBlock[] | null;
   meta?: {
     title?: string | null;
     /**
@@ -2007,6 +2059,8 @@ export interface VolumesSelect<T extends boolean = true> {
 export interface TopicsSelect<T extends boolean = true> {
   name?: T;
   description?: T;
+  customAside?: T;
+  aside?: T | {};
   meta?:
     | T
     | {
@@ -2146,6 +2200,13 @@ export interface PagesSelect<T extends boolean = true> {
         volumeView?: T | VolumeViewSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
         feedsList?: T | FeedsListBlockSelect<T>;
+        topicsList?: T | TopicsListBlockSelect<T>;
+      };
+  aside?: T | {};
+  template?:
+    | T
+    | {
+        aside?: T | {};
       };
   meta?:
     | T
@@ -2155,6 +2216,7 @@ export interface PagesSelect<T extends boolean = true> {
         description?: T;
       };
   publishedAt?: T;
+  key?: T;
   generateSlug?: T;
   slug?: T;
   updatedAt?: T;
@@ -2320,6 +2382,15 @@ export interface FeedsListBlockSelect<T extends boolean = true> {
   list?: T;
   title?: T;
   description?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TopicsListBlock_select".
+ */
+export interface TopicsListBlockSelect<T extends boolean = true> {
+  emptyMessage?: T;
   id?: T;
   blockName?: T;
 }

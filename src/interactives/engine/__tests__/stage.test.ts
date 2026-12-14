@@ -724,10 +724,6 @@ describe("drilling in and out", () => {
   })
 
   it("doesn't leave the region just drilled into glowing as hovered in its own gutter block", async () => {
-    // A stale `hovered` id, read back by `setSelected`'s `highlightBlocks` call on the newly
-    // created local layer, used to light up whichever block shared it there — the parent's own
-    // gutter block on every single drill-in, since that block's id is always the one just
-    // hovered and clicked to get here.
     const { stage, west, layersHost } = ctx
     west.dispatchEvent(pointer("pointerover", { clientX: 5, clientY: 5 }))
     await stage.drillIn("west", westAsset)

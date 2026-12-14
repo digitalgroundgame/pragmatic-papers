@@ -22,6 +22,13 @@ function folded(file: string, start: RegExp): string {
   return body.join(" ")
 }
 
+/** The jq regex review-ack.yml picks a review summary with, unescaped. */
+function summary(): RegExp {
+  const quoted = read("review-ack.yml").match(/test\("(.+?)"\)\)/)?.[1]
+  expect(quoted, "no summary regex in review-ack.yml").toBeDefined()
+  return new RegExp(quoted!.replace(/\\\\/g, "\\"))
+}
+
 /**
  * Evaluates a GitHub expression against a `github` context, by turning the
  * handful of forms these workflows use into JavaScript. A missing property is
@@ -45,6 +52,7 @@ describe("claude-review.yml", () => {
     draft?: boolean
     base?: string
     fork?: boolean
+    bot?: boolean
   }) => ({
     repository: "owner/repo",
     event: {
@@ -53,6 +61,7 @@ describe("claude-review.yml", () => {
       pull_request: {
         number: 7,
         draft: event.draft ?? false,
+        user: { type: event.bot ? "Bot" : "User" },
         base: { ref: event.base ?? "dev" },
         head: { repo: { full_name: event.fork ? "someone/repo" : "owner/repo" } },
       },
@@ -61,10 +70,30 @@ describe("claude-review.yml", () => {
 
   const reviews = (event: Parameters<typeof pr>[0]) => Boolean(evaluate(condition, pr(event)))
 
-  it("listens for ready_for_review and labeled pull_request events only", () => {
+  it("listens for opened, ready_for_review and labeled pull_request events only", () => {
     expect(read("claude-review.yml")).toMatch(
-      /\non:\n {2}pull_request:\n {4}types: \[ready_for_review, labeled\]\n\n/,
+      /\non:\n {2}pull_request:\n {4}types: \[opened, ready_for_review, labeled\]\n\n/,
     )
+  })
+
+  it("only listens for events the action's track_progress supports", () => {
+    const supported = ["opened", "synchronize", "ready_for_review", "reopened", "labeled"]
+    const types = read("claude-review.yml")
+      .match(/\n {4}types: \[(.+)\]\n/)?.[1]
+      ?.split(", ")
+    expect(types).toBeDefined()
+    for (const type of types!) expect(supported).toContain(type)
+  })
+
+  it("reviews a PR a person opens ready for review", () => {
+    expect(reviews({ action: "opened" })).toBe(true)
+  })
+
+  it("waits for a draft, a bot's PR or a fork to be asked", () => {
+    expect(reviews({ action: "opened", draft: true })).toBe(false)
+    expect(reviews({ action: "opened", bot: true })).toBe(false)
+    expect(reviews({ action: "opened", fork: true })).toBe(false)
+    expect(reviews({ action: "labeled", label: "in review", bot: true })).toBe(true)
   })
 
   it("reviews a PR into dev when it goes from draft to ready", () => {
@@ -89,6 +118,7 @@ describe("claude-review.yml", () => {
         String(evaluate(expression, { ...pr(event), run_id: "123" })),
       )
     expect(key({ action: "ready_for_review" })).toBe(key({ action: "labeled", label: "in review" }))
+    expect(key({ action: "opened" })).toBe(key({ action: "labeled", label: "in review" }))
     expect(key({ action: "labeled", label: "e2e" })).not.toBe(key({ action: "ready_for_review" }))
   })
 
@@ -102,12 +132,6 @@ describe("claude-review.yml", () => {
 })
 
 describe("the review in the action's progress comment", () => {
-  /** The jq regex review-ack.yml picks a review summary with, unescaped. */
-  const summary = () => {
-    const quoted = read("review-ack.yml").match(/test\("(.+?)"\)\)/)?.[1]
-    expect(quoted, "no summary regex in review-ack.yml").toBeDefined()
-    return new RegExp(quoted!.replace(/\\\\/g, "\\"))
-  }
   const sha = "a".repeat(40)
   // The shape of the action's final progress comment (comment-logic.ts): its
   // header, a rule, then the body Claude wrote.
@@ -164,6 +188,54 @@ describe("the review in the action's progress comment", () => {
     const workflow = read("claude-review.yml")
     expect(workflow).toContain("\\[claude-review\\]: #sha=$HEAD_SHA&verdict=[a-z]*")
     expect(workflow).toContain("fromJSON(steps.review.outputs.structured_output).verdict")
+  })
+})
+
+describe("the code-review skill", () => {
+  const skill = readFileSync(join(ROOT, ".claude/skills/code-review/SKILL.md"), "utf8")
+  const sha = "b".repeat(40)
+
+  it("hunts for correctness bugs, since it replaces the built-in /code-review", () => {
+    expect(skill).toMatch(/^## Step \d+ — Correctness bugs/m)
+    expect(skill).not.toContain("correctness-in-isolation")
+  })
+
+  it("numbers its steps in order, so cross-references hold", () => {
+    const steps = [...skill.matchAll(/^## Step (\d+)/gm)].map((match) => Number(match[1]))
+    expect(steps).toEqual(steps.map((_, index) => index))
+    for (const [, step] of skill.matchAll(/\bStep (\d+)\b/g)) {
+      expect(steps).toContain(Number(step))
+    }
+  })
+
+  it.each(["claude-review.yml", "claude.yml"])(
+    "lists exactly the commands %s allows a review to run",
+    (file) => {
+      const allowed = [...read(file).matchAll(/Bash\(([^:)]+):\*\)/g)].map((match) => match[1])
+      const tools = skill.match(/^## Tools\n([\s\S]+?)^## /m)?.[1]
+      expect(tools, "no Tools section in SKILL.md").toBeDefined()
+      const listed = [...tools!.matchAll(/`((?:gh|git) [a-z ]+)`/g)].map((match) => match[1])
+      expect(allowed.length).toBeGreaterThan(0)
+      expect(listed.sort()).toEqual(allowed.sort())
+    },
+  )
+
+  it.each([
+    [
+      "the local summary's hidden marker",
+      /<!-- claude-review sha=<sha> verdict=<pass\|blocker> -->/,
+    ],
+    [
+      "the progress comment's link reference",
+      /\[claude-review\]: #sha=<sha>&verdict=<pass\|blocker>/,
+    ],
+  ])("writes %s in the form review-ack.yml counts", (_, pattern) => {
+    const template = skill.match(pattern)?.[0]
+    expect(template, `no ${pattern} in SKILL.md`).toBeDefined()
+    for (const verdict of ["pass", "blocker"]) {
+      const marker = template!.replace("<sha>", sha).replace("<pass|blocker>", verdict)
+      expect(`## Code Review\n\n${marker}`).toMatch(summary())
+    }
   })
 })
 

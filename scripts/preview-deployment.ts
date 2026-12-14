@@ -2,14 +2,15 @@
  * Deploys a PR's preview on Coolify and mirrors it into a GitHub Deployment, so the PR
  * shows the preview's state and a "View deployment" link to it. Coolify never tells
  * GitHub about previews itself: it only posts a PR comment
- * (https://github.com/coollabsio/coolify/issues/9583). Runs under plain Node 24.
+ * (https://github.com/coollabsio/coolify/issues/9583). Runs through actions/github-script,
+ * which hands it an authenticated Octokit (no install needed).
  *
  * Previews run on Coolify's **preview** app, a "Docker Image" application that never
  * builds anything itself. .github/workflows/playwright.yml builds the image and deploys
  * it, and .github/workflows/preview-image.yml removes it when the PR closes:
  *
- *   node scripts/preview-deployment.ts deploy <image-tag>   # deploy that image as the PR's preview
- *   node scripts/preview-deployment.ts close --delete-preview
+ *   run({ github, args: ["deploy", "<image-tag>"] })   # deploy that image as the PR's preview
+ *   run({ github, args: ["close", "--delete-preview"] })
  *
  * `deploy <image-tag>` asks Coolify to deploy the tag as PR n's preview (creating the
  * preview on its first deploy), then follows that deployment, not the newest one it
@@ -21,8 +22,8 @@
  * (dockerfiles/README.md, "Falling back to Coolify-built previews"), is followed by the
  * same two workflows, without an image:
  *
- *   node scripts/preview-deployment.ts deploy   # PR opened, reopened or pushed
- *   node scripts/preview-deployment.ts close    # PR closed or merged
+ *   run({ github, args: ["deploy"] })   # PR opened, reopened or pushed
+ *   run({ github, args: ["close"] })    # PR closed or merged
  *
  * There `deploy` waits for Coolify to queue a preview for the PR's head commit, then
  * creates a Deployment for the PR's branch in the "Preview" environment and copies
@@ -39,8 +40,12 @@
  * the top of the PR's description, so reviewers needn't scroll down to the
  * Deployments box; `close` removes it. The line and the other blocks CI keeps
  * there are described in scripts/pr-description.ts. A failed edit is only a warning.
+ *
+ * `node scripts/preview-deployment.ts <command>` runs it locally, with GITHUB_TOKEN.
  */
 import { pathToFileURL } from "node:url"
+
+import type { Octokit } from "@octokit/rest"
 
 import { type PrTarget, setPrLink } from "./pr-description.ts"
 
@@ -49,7 +54,6 @@ export const DEFAULT_PREVIEW_URL_TEMPLATE = "https://pr-{{pr_id}}.pragmaticpaper
 
 export interface Config {
   repo: string
-  githubToken: string
   pr: number
   headRef: string
   headSha: string
@@ -82,9 +86,12 @@ export interface CoolifyDeployment {
 /** The workflow's env; not NodeJS.ProcessEnv, which the app's typings narrow. */
 export type Env = Record<string, string | undefined>
 
-export type GithubState = "queued" | "in_progress" | "success" | "failure" | "error" | "inactive"
+export type GithubState =
+  "pending" | "queued" | "in_progress" | "success" | "failure" | "error" | "inactive"
 
 export interface Deps {
+  github: Octokit
+  /** For Coolify and the preview itself. */
   fetch: typeof fetch
   sleep: (ms: number) => Promise<void>
   now: () => number
@@ -182,7 +189,6 @@ export function readConfig(env: Env): Config | null {
 
   return {
     repo: required("GITHUB_REPOSITORY"),
-    githubToken: required("GITHUB_TOKEN"),
     pr,
     headRef: required("HEAD_REF"),
     headSha: required("HEAD_SHA"),
@@ -211,13 +217,12 @@ export class FatalHttpError extends Error {
 async function request<T>(
   deps: Pick<Deps, "fetch">,
   url: string,
-  init: RequestInit & { token: string; github?: boolean },
+  init: RequestInit & { token: string },
 ): Promise<T> {
   const headers: Record<string, string> = {
-    Accept: init.github ? "application/vnd.github+json" : "application/json",
+    Accept: "application/json",
     Authorization: `Bearer ${init.token}`,
   }
-  if (init.github) headers["X-GitHub-Api-Version"] = "2022-11-28"
   if (init.body) headers["Content-Type"] = "application/json"
 
   const res = await deps.fetch(url, { method: init.method, body: init.body, headers })
@@ -244,19 +249,14 @@ export interface GithubApi {
   latestState: (id: number) => Promise<GithubState | undefined>
 }
 
-export function github(deps: Deps, config: Config): GithubApi {
-  const base = `https://api.github.com/repos/${config.repo}`
-  const call = <T>(path: string, method = "GET", body?: unknown) =>
-    request<T>(deps, `${base}${path}`, {
-      method,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      token: config.githubToken,
-      github: true,
-    })
+export function githubApi({ github: octokit }: Pick<Deps, "github">, config: Config): GithubApi {
+  const [owner = "", repo = ""] = config.repo.split("/")
+  const at = { owner, repo }
 
   return {
-    createDeployment: (description: string) =>
-      call<{ id: number; sha: string }>("/deployments", "POST", {
+    createDeployment: async (description: string) => {
+      const { data } = await octokit.rest.repos.createDeployment({
+        ...at,
         ref: config.headRef,
         environment: ENVIRONMENT,
         description,
@@ -266,39 +266,52 @@ export function github(deps: Deps, config: Config): GithubApi {
         transient_environment: true,
         production_environment: false,
         payload: { pr: config.pr },
-      }),
+      })
+      // A 202 (merging the base branch in) has no Deployment; auto_merge is off, so it's unexpected.
+      if (!("id" in data)) throw new Error(`GitHub created no Deployment: ${data.message ?? ""}`)
+      return { id: data.id, sha: data.sha }
+    },
     setStatus: (id, status) =>
-      call<unknown>(`/deployments/${id}/statuses`, "POST", {
+      octokit.rest.repos.createDeploymentStatus({
+        ...at,
+        deployment_id: id,
         ...status,
         environment: ENVIRONMENT,
         // Deployments are transient, and other PRs share the environment:
         // this PR's older ones are marked inactive by hand instead.
         auto_inactive: false,
       }),
-    listDeployments: () =>
-      call<{ id: number }[]>(
-        `/deployments?environment=${encodeURIComponent(ENVIRONMENT)}&ref=${encodeURIComponent(config.headRef)}&per_page=100`,
-      ),
+    listDeployments: async () =>
+      (
+        await octokit.rest.repos.listDeployments({
+          ...at,
+          environment: ENVIRONMENT,
+          ref: config.headRef,
+          per_page: 100,
+        })
+      ).data,
     latestState: async (id: number) => {
-      const statuses = await call<{ state: GithubState }[]>(
-        `/deployments/${id}/statuses?per_page=1`,
-      )
-      return statuses[0]?.state
+      const { data } = await octokit.rest.repos.listDeploymentStatuses({
+        ...at,
+        deployment_id: id,
+        per_page: 1,
+      })
+      return data[0]?.state
     },
   }
 }
 
-const defaultDeps: Deps = {
+const defaultDeps: Omit<Deps, "github"> = {
   fetch: (...args) => fetch(...args),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now: () => Date.now(),
   log: (message) => process.stdout.write(`${message}\n`),
 }
 
-const prTarget = (config: Config): PrTarget => ({
+const prTarget = (deps: Deps, config: Config): PrTarget => ({
+  github: deps.github,
   repo: config.repo,
   prNumber: config.pr,
-  token: config.githubToken,
 })
 
 export interface CoolifyApi {
@@ -366,7 +379,7 @@ export function coolify(deps: Deps, config: Config): CoolifyApi {
 
 /** Marks every preview Deployment for the PR's branch inactive, except `keep`. */
 export async function deactivate(deps: Deps, config: Config, keep?: number): Promise<number> {
-  const gh = github(deps, config)
+  const gh = githubApi(deps, config)
   let count = 0
   for (const { id } of await gh.listDeployments()) {
     if (id === keep) continue
@@ -425,7 +438,7 @@ export async function deploy(
     return
   }
 
-  const gh = github(deps, config)
+  const gh = githubApi(deps, config)
   const deployment = await gh.createDeployment(`Coolify preview for PR #${config.pr}`)
   if (deployment.sha !== config.headSha) {
     // The branch moved on between the push and now; the newer push's run owns it.
@@ -460,7 +473,7 @@ export async function deploy(
         const n = await deactivate(deps, config, deployment.id)
         if (n) deps.log(`Marked ${n} older preview deployment(s) inactive.`)
         await setPrLink(
-          prTarget(config),
+          prTarget(deps, config),
           "Preview",
           previewLink(environmentUrl, config.headSha),
           deps,
@@ -519,7 +532,7 @@ export async function close(
   }
   const n = await deactivate(deps, config)
   deps.log(`Marked ${n} preview deployment(s) for PR #${config.pr} inactive.`)
-  await setPrLink(prTarget(config), "Preview", null, deps)
+  await setPrLink(prTarget(deps, config), "Preview", null, deps)
   if (!deletePreview) return
 
   // Coolify can accept the delete, or say it has no such preview, and leave the container
@@ -539,11 +552,7 @@ export async function close(
   deps.log(`PR #${config.pr}'s preview no longer answers at ${url}.`)
 }
 
-export async function main(
-  argv: string[],
-  env: Env = process.env,
-  deps: Deps = defaultDeps,
-): Promise<number> {
+export async function main(argv: string[], env: Env, deps: Deps): Promise<number> {
   const [mode, arg] = argv
   const options: ImageOptions | null =
     mode === "deploy" && !arg?.startsWith("-")
@@ -552,9 +561,7 @@ export async function main(
         ? { deletePreview: arg === "--delete-preview" }
         : null
   if (!options) {
-    deps.log(
-      "Usage: node scripts/preview-deployment.ts deploy [image-tag] | close [--delete-preview]",
-    )
+    deps.log("Usage: preview-deployment.ts deploy [image-tag] | close [--delete-preview]")
     return 2
   }
   try {
@@ -573,6 +580,12 @@ export async function main(
   }
 }
 
+/** The github-script entry point; returns the exit code. */
+export const run = ({ github, args }: { github: Octokit; args: string[] }): Promise<number> =>
+  main(args, process.env, { ...defaultDeps, github })
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = await main(process.argv.slice(2))
+  const { Octokit } = await import("@octokit/rest")
+  const github = new Octokit({ auth: process.env.GITHUB_TOKEN })
+  process.exitCode = await run({ github, args: process.argv.slice(2) })
 }

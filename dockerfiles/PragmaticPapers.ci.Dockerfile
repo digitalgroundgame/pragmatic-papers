@@ -14,8 +14,9 @@
 #     (/next/revalidate-all), so every route renders from the real one.
 #
 # The same file builds staging's and production's images when deploy-image.yml is
-# switched on for them (BUILD_ENV=staging or production): start.sh skips the preview
-# steps there, and Payload migrates their own database when it starts.
+# switched on for them (BUILD_ENV=staging or production), which their Coolify apps pull
+# through dockerfiles/ghcr/: start.sh skips the preview steps there, and Payload
+# migrates their own database when it starts.
 #
 # It stays a separate file while Coolify can still build staging and production from the
 # other one (the fallback): Coolify injects its variables into every RUN that has no

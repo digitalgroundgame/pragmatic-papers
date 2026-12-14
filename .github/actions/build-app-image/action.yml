@@ -17,7 +17,7 @@ inputs:
     description: "The commit the image is built from (Sentry release, image label)"
     required: true
   push-tag:
-    description: "Full image reference to push to GHCR, e.g. ghcr.io/org/repo:tag. Empty: don't push."
+    description: "Full image references to push to GHCR, one per line, e.g. ghcr.io/org/repo:tag. Empty: don't push."
     required: false
     default: ""
   registry-token:
@@ -177,7 +177,9 @@ runs:
       if: inputs.push-tag != ''
       shell: bash
       env:
-        TAG: ${{ inputs.push-tag }}
+        TAGS: ${{ inputs.push-tag }}
       run: |
         docker load -i "$RUNNER_TEMP/app-image.tar"
-        docker push "$TAG"
+        while read -r tag; do
+          if [ -n "$tag" ]; then docker push "$tag"; fi
+        done <<< "$TAGS"

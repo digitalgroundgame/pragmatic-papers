@@ -1,19 +1,20 @@
 # Staging and production built in GitHub Actions: each push to `dev` (staging) or
 # `main` (production) builds dockerfiles/PragmaticPapers.ci.Dockerfile on a GitHub
-# runner, pushes it to GHCR, and has that environment's Coolify app (a Docker Image
-# application) run it, as previews already do. Coolify's build server then builds
-# nothing.
+# runner, pushes it to GHCR, and has that environment's existing Coolify app deploy
+# it. The app's Dockerfile is then dockerfiles/ghcr/<environment>.Dockerfile, a FROM
+# line that Coolify's "build" only pulls, on the app's own server: Coolify's build
+# server builds nothing.
 #
 # Each environment has its own switch, so either can fall back to Coolify building it:
-#   - variable COOLIFY_STAGING_IMAGE_APP_UUID     the staging Docker Image app
-#   - variable COOLIFY_PRODUCTION_IMAGE_APP_UUID  the production Docker Image app
-# Cleared, this skips that environment, and its old Coolify app builds on push again
-# once its Auto Deploy is back on (dockerfiles/README.md, "Staging and production built
-# in GitHub Actions").
+#   - variable COOLIFY_STAGING_GHCR_APP_UUID     the staging app's UUID
+#   - variable COOLIFY_PRODUCTION_GHCR_APP_UUID  the production app's UUID
+# Cleared, this skips that environment; point its app back at
+# PragmaticPapers.Dockerfile and turn its Auto Deploy back on (dockerfiles/README.md,
+# "Staging and production built in GitHub Actions").
 #
 # SETUP (Settings → Secrets and variables → Actions), besides the two switches:
-#   - secret   COOLIFY_API_TOKEN       `read`, `write` (sets the app's image tag) and
-#                                      `deploy`, shared with the preview workflows
+#   - secret   COOLIFY_API_TOKEN       `read` and `deploy`, shared with the preview
+#                                      workflows
 #   - variable COOLIFY_DASHBOARD_URL   shared with the preview workflows
 #   - variable SHOWCASE_STAGING_URL    staging's SERVER_URL, for next/image's host list
 #   - secret   SENTRY_UPLOAD_TOKEN     optional: a Sentry token with `org:ci`, to upload
@@ -41,10 +42,10 @@ jobs:
   deploy:
     name: Build and deploy ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     if: >-
-      (github.ref_name == 'dev' && vars.COOLIFY_STAGING_IMAGE_APP_UUID != '') ||
-      (github.ref_name == 'main' && vars.COOLIFY_PRODUCTION_IMAGE_APP_UUID != '')
+      (github.ref_name == 'dev' && vars.COOLIFY_STAGING_GHCR_APP_UUID != '') ||
+      (github.ref_name == 'main' && vars.COOLIFY_PRODUCTION_GHCR_APP_UUID != '')
     runs-on: ubuntu-latest
-    # The build takes ~10 min; Coolify's deploy up to 30 (scripts/coolify-image-deploy.ts).
+    # The build takes ~10 min; Coolify's pull and deploy up to 30 (scripts/coolify-image-deploy.ts).
     timeout-minutes: 50
     permissions:
       contents: read
@@ -76,8 +77,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # One package per environment, since BUILD_ENV is built in; the tag names the
-      # commit, so Coolify's rollback list and restarts stay on a known image.
+      # One package per environment, since BUILD_ENV is built in. The commit's tag keeps
+      # every build findable; the branch's tag is the one dockerfiles/ghcr/ pulls.
       - name: Name the image
         id: image
         env:
@@ -94,7 +95,9 @@ jobs:
           build-env: ${{ env.TARGET }}
           server-url: ${{ github.ref_name == 'main' && 'https://pragmaticpapers.com' || vars.SHOWCASE_STAGING_URL }}
           sentry-auth-token: ${{ secrets.SENTRY_UPLOAD_TOKEN }}
-          push-tag: ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
+          push-tag: |
+            ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
+            ${{ steps.image.outputs.name }}:${{ github.ref_name }}
           registry-token: ${{ github.token }}
           save-artifact: "false"
 
@@ -104,9 +107,8 @@ jobs:
         env:
           COOLIFY_DASHBOARD_URL: ${{ vars.COOLIFY_DASHBOARD_URL }}
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
-          COOLIFY_APP_UUID: ${{ github.ref_name == 'main' && vars.COOLIFY_PRODUCTION_IMAGE_APP_UUID || vars.COOLIFY_STAGING_IMAGE_APP_UUID }}
-          TAG: ${{ steps.image.outputs.tag }}
+          COOLIFY_APP_UUID: ${{ github.ref_name == 'main' && vars.COOLIFY_PRODUCTION_GHCR_APP_UUID || vars.COOLIFY_STAGING_GHCR_APP_UUID }}
         with:
           script: |
             const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/coolify-image-deploy.ts`)
-            process.exitCode = await run({ github, args: [process.env.TAG] })
+            process.exitCode = await run({ github, args: [] })

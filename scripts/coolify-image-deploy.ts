@@ -1,14 +1,16 @@
 /**
- * Deploys an image GitHub Actions built to one of Coolify's Docker Image apps, staging or
- * production, and waits for Coolify to finish. .github/workflows/deploy-image.yml runs it
- * through actions/github-script (Node 24, no install) once the image is in GHCR:
+ * Has staging's or production's Coolify app deploy the image GitHub Actions just pushed,
+ * and waits for Coolify to finish. .github/workflows/deploy-image.yml runs it through
+ * actions/github-script (Node 24, no install) once the image is in GHCR:
  *
- *   run({ args: ["<image-tag>"] })
+ *   run({ args: [] })
  *
- * Coolify's deploy request only takes an image tag for a PR's preview, so the app's own
- * tag is set first (`PATCH /applications/{uuid}`, needs `write`), then deployed
- * (`POST /deploy?uuid=…`, needs `deploy`). Each image keeps its own tag, the commit, so
- * Coolify's rollback list and a restart both stay on a known image.
+ * The app is the existing Dockerfile app, pointed at dockerfiles/ghcr/<environment>.Dockerfile:
+ * a FROM line naming the branch's tag in GHCR. Coolify builds Dockerfile apps with
+ * `--pull`, so its build is a pull of the image the workflow pushed. The deploy request
+ * (`POST /deploy?uuid=…&force=true`, needs `deploy`) forces that build: otherwise Coolify
+ * skips it when it already has an image for the commit, such as the one it built itself
+ * before the app was switched.
  *
  * It then follows that deployment until Coolify reports it finished (the new container
  * passed its health check, so Payload has migrated) or failed (the old container keeps
@@ -56,9 +58,6 @@ const FINAL: Record<string, boolean> = {
   "cancelled-by-user": false,
 }
 
-/** An image tag Coolify and Docker accept: what deploy-image.yml pushes. */
-export const TAG_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/
-
 /** HTTP 4xx other than rate limits: retrying won't help. */
 export class FatalHttpError extends Error {
   // A plain field, not a constructor parameter property: Node's type stripping rejects those.
@@ -84,25 +83,18 @@ export function readConfig(env: Env): Config | null {
 }
 
 export interface CoolifyApi {
-  setTag: (tag: string) => Promise<unknown>
-  /** Queues the app's deployment and returns its UUID. */
+  /** Queues the app's deployment, forcing its build, and returns the deployment's UUID. */
   deploy: () => Promise<string>
   /** The deployment's status; undefined while Coolify can't read it yet. */
   status: (uuid: string) => Promise<string | undefined>
 }
 
 export function coolify(deps: Pick<Deps, "fetch">, config: Config): CoolifyApi {
-  const call = async <T>(path: string, method = "GET", body?: unknown): Promise<T> => {
+  const call = async <T>(path: string, method = "GET"): Promise<T> => {
     const url = `${config.coolifyUrl}/api/v1${path}`
-    const headers: Record<string, string> = {
-      Accept: "application/json",
-      Authorization: `Bearer ${config.coolifyToken}`,
-    }
-    if (body !== undefined) headers["Content-Type"] = "application/json"
     const res = await deps.fetch(url, {
       method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { Accept: "application/json", Authorization: `Bearer ${config.coolifyToken}` },
     })
     if (!res.ok) {
       const message = `${method} ${path} → ${res.status}: ${(await res.text()).slice(0, 500)}`
@@ -112,13 +104,10 @@ export function coolify(deps: Pick<Deps, "fetch">, config: Config): CoolifyApi {
     }
     return (await res.json()) as T
   }
-  const app = encodeURIComponent(config.appUuid)
 
   return {
-    setTag: (tag: string) =>
-      call<unknown>(`/applications/${app}`, "PATCH", { docker_registry_image_tag: tag }),
     deploy: async () => {
-      const query = new URLSearchParams({ uuid: config.appUuid })
+      const query = new URLSearchParams({ uuid: config.appUuid, force: "true" })
       const body = await call<{ deployments?: { message?: string; deployment_uuid?: string }[] }>(
         `/deploy?${query}`,
         "POST",
@@ -145,12 +134,9 @@ export function coolify(deps: Pick<Deps, "fetch">, config: Config): CoolifyApi {
 export async function deployImage(
   deps: Deps,
   config: Config,
-  tag: string,
   timing: Timing = TIMING,
 ): Promise<void> {
   const api = coolify(deps, config)
-  await api.setTag(tag)
-  deps.log(`Set ${config.target}'s image tag to ${tag}.`)
   const uuid = await api.deploy()
   deps.log(`Coolify queued deployment ${uuid}.`)
 
@@ -171,13 +157,13 @@ export async function deployImage(
     if (status && status in FINAL) {
       if (FINAL[status]) return
       throw new Error(
-        `Coolify's deployment of ${tag} to ${config.target} ended ${status}; the previous ` +
+        `Coolify's deployment to ${config.target} ended ${status}; the previous ` +
           "container keeps serving. Its log is under the app's Deployments in Coolify.",
       )
     }
     if (deps.now() + timing.pollMs > deadline) {
       throw new Error(
-        `Coolify's deployment of ${tag} to ${config.target} hadn't finished after ` +
+        `Coolify's deployment to ${config.target} hadn't finished after ` +
           `${timing.timeoutMs / 60_000} min (last status: ${last ?? "unknown"}).`,
       )
     }
@@ -193,9 +179,8 @@ const defaultDeps: Deps = {
 }
 
 export async function main(argv: string[], env: Env, deps: Deps, timing = TIMING): Promise<number> {
-  const [tag] = argv
-  if (!tag || argv.length !== 1 || !TAG_PATTERN.test(tag)) {
-    deps.log("Usage: coolify-image-deploy.ts <image-tag>")
+  if (argv.length > 0) {
+    deps.log("Usage: coolify-image-deploy.ts (no arguments; configured by its environment)")
     return 2
   }
   const config = readConfig(env)
@@ -206,8 +191,8 @@ export async function main(argv: string[], env: Env, deps: Deps, timing = TIMING
     return 0
   }
   try {
-    await deployImage(deps, config, tag, timing)
-    deps.log(`${tag} is live on ${config.target}.`)
+    await deployImage(deps, config, timing)
+    deps.log(`The new image is live on ${config.target}.`)
     return 0
   } catch (err) {
     deps.log(`::error::${(err as Error).message}`)

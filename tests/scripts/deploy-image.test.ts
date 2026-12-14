@@ -26,16 +26,16 @@ function evaluate(expression: string, ref: string, vars: Record<string, string>)
 }
 
 const BOTH = {
-  COOLIFY_STAGING_IMAGE_APP_UUID: "staging-uuid",
-  COOLIFY_PRODUCTION_IMAGE_APP_UUID: "production-uuid",
+  COOLIFY_STAGING_GHCR_APP_UUID: "staging-uuid",
+  COOLIFY_PRODUCTION_GHCR_APP_UUID: "production-uuid",
 }
 
 describe("deploy-image.yml", () => {
   it.each([
     ["dev", BOTH, true],
     ["main", BOTH, true],
-    ["dev", { COOLIFY_PRODUCTION_IMAGE_APP_UUID: "production-uuid" }, false],
-    ["main", { COOLIFY_STAGING_IMAGE_APP_UUID: "staging-uuid" }, false],
+    ["dev", { COOLIFY_PRODUCTION_GHCR_APP_UUID: "production-uuid" }, false],
+    ["main", { COOLIFY_STAGING_GHCR_APP_UUID: "staging-uuid" }, false],
     ["feat/x", BOTH, false],
   ])("on %s with %j runs: %s", (ref, vars, runs) => {
     expect(Boolean(evaluate(job().if, ref, vars))).toBe(runs)
@@ -52,6 +52,24 @@ describe("deploy-image.yml", () => {
     const build = steps.find((step) => step.uses === "./.github/actions/build-app-image")!
     expect(build.with!["build-env"]).toBe("${{ env.TARGET }}")
     expect(build.with!["save-artifact"]).toBe("false")
+  })
+
+  it.each([
+    ["dev", "staging"],
+    ["main", "production"],
+  ])("pushes %s's tag, the one dockerfiles/ghcr/%s.Dockerfile pulls", (ref, target) => {
+    const build = job().steps.find((step) => step.uses === "./.github/actions/build-app-image")!
+    const pushed = build.with!["push-tag"]!.trim().split("\n")
+    expect(pushed).toHaveLength(2)
+    expect(pushed[1]).toBe("${{ steps.image.outputs.name }}:${{ github.ref_name }}")
+    const name = `ghcr.io/digitalgroundgame/pragmatic-papers-${target}`
+    const dockerfile = readFileSync(
+      resolve(__dirname, `../../dockerfiles/ghcr/${target}.Dockerfile`),
+      "utf8",
+    )
+    expect(dockerfile).toMatch(new RegExp(`^FROM ${name}:${ref}$`, "m"))
+    // Coolify reads a Dockerfile app's health check from the file itself.
+    expect(dockerfile).toMatch(/^HEALTHCHECK .*--start-period=300s/m)
   })
 
   it("builds production against its canonical URL and staging against its own", () => {

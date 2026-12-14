@@ -1,9 +1,8 @@
-import { hideTrashFromReaders, trashOrAdmin } from "@/access/trash"
 import {
   canCreateArticle,
-  canDeleteArticle,
+  deleteArticleAccess,
   isDraftOrEditor,
-  isPublishedOrStaff,
+  readPublishedOrStaff,
 } from "@/access/policies"
 import { editorFieldLevel, shownToEditors } from "@/access/fields"
 import { AUTHOR_ROLES } from "@/access/roles"
@@ -83,8 +82,8 @@ export const Articles: CollectionConfig = {
   trash: true,
   access: {
     create: canCreateArticle,
-    delete: trashOrAdmin(canDeleteArticle),
-    read: hideTrashFromReaders(isPublishedOrStaff),
+    delete: deleteArticleAccess,
+    read: readPublishedOrStaff,
     update: isDraftOrEditor,
   },
   endpoints: [productionSearchEndpoint, cloneFromProductionEndpoint, ...articleStatsEndpoints],

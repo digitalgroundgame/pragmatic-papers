@@ -1,6 +1,8 @@
 import type { Access, FieldAccess, Where } from "payload"
 import { relationshipId } from "@/utilities/relationships"
+import { anyone, editor } from "./collections"
 import { hasRoleOrAdmin, isAdmin, isEditor, isStaff, STAFF_ROLES } from "./roles"
+import { hideTrashFromReaders, trashOrAdmin } from "./trash"
 
 /**
  * Access Control Policies
@@ -182,3 +184,24 @@ export const isPublishedOrStaff: Access = ({ req: { user } }) => {
     },
   }
 }
+
+/*
+ * Access for collections with `trash: true` (`./trash`): deleting moves a document to the
+ * trash under the collection's own rule, deleting for good is left to admins and chief
+ * editors, and readers never see what's in the trash.
+ */
+
+/** Articles: a writer trashes their own article while it isn't live, an editor any. */
+export const deleteArticleAccess: Access = trashOrAdmin(canDeleteArticle)
+
+/** Volumes and topics: editors trash them. */
+export const deleteByEditorAccess: Access = trashOrAdmin(editor)
+
+/** Media: whoever uploaded it trashes it, and editors any. */
+export const deleteMediaAccess: Access = trashOrAdmin(isCreatedByOrEditor)
+
+/** Articles, volumes and pages: readers see what's published and out of the trash. */
+export const readPublishedOrStaff: Access = hideTrashFromReaders(isPublishedOrStaff)
+
+/** Media and topics: readers see anything out of the trash. */
+export const readUntrashed: Access = hideTrashFromReaders(anyone)

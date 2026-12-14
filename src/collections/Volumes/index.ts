@@ -1,4 +1,3 @@
-import { hideTrashFromReaders, trashOrAdmin } from "@/access/trash"
 import type { CollectionConfig } from "payload"
 import { slugField } from "payload"
 
@@ -22,7 +21,7 @@ import { Code } from "@/blocks/Code/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { SquiggleRule } from "@/blocks/SquiggleRule/config"
 
-import { isPublishedOrStaff } from "@/access/policies"
+import { deleteByEditorAccess, readPublishedOrStaff } from "@/access/policies"
 
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 import { rememberReadersCopy } from "@/utilities/readersCopy"
@@ -47,8 +46,8 @@ export const Volumes: CollectionConfig = {
   trash: true,
   access: {
     create: editor,
-    delete: trashOrAdmin(editor),
-    read: hideTrashFromReaders(isPublishedOrStaff),
+    delete: deleteByEditorAccess,
+    read: readPublishedOrStaff,
     update: editor,
   },
   admin: {

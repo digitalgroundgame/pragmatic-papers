@@ -1,7 +1,6 @@
-import { hideTrashFromReaders, trashOrAdmin } from "@/access/trash"
 import type { CollectionConfig } from "payload"
 
-import { isPublishedOrStaff } from "@/access/policies"
+import { readPublishedOrStaff } from "@/access/policies"
 import { CollectionGrid } from "@/blocks/CollectionGrid/config"
 import { CallToAction } from "@/blocks/CallToAction/config"
 import { Content } from "@/blocks/Content/config"
@@ -60,8 +59,8 @@ export const Pages: CollectionConfig<"pages"> = {
   trash: true,
   access: {
     create: admin,
-    delete: trashOrAdmin(deletePageAccess),
-    read: hideTrashFromReaders(isPublishedOrStaff),
+    delete: deletePageAccess,
+    read: readPublishedOrStaff,
     update: admin,
   },
   // This config controls what's populated by default when a page is referenced

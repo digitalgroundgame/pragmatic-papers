@@ -2,7 +2,7 @@
 import type { Condition, Field } from "payload"
 import { describe, expect, it } from "vitest"
 
-import { canDeleteArticle, isDraftOrEditor } from "@/access/policies"
+import { deleteArticleAccess, isDraftOrEditor } from "@/access/policies"
 import { onlyEditorsChangeLiveArticles } from "@/collections/Articles/hooks/onlyEditorsChangeLiveArticles"
 import { Articles } from "../index"
 
@@ -34,17 +34,8 @@ function conditionOf(name: string): Condition {
 const as = (role: string) => ({ user: { id: 1, roles: [role] } }) as never
 
 describe("Articles access", () => {
-  it("only editors take a live article down", async () => {
-    const del = Articles.access?.delete
-    if (!del) throw new Error("Articles has no delete access")
-    const writer = { req: { user: { id: 1, roles: ["writer"] } } } as never
-    const trashing = {
-      req: { user: { id: 1, roles: ["writer"] } },
-      data: { deletedAt: "2026-12-12T00:00:00.000Z" },
-    } as never
-    // Moving to the trash follows `canDeleteArticle`; deleting for good is for admins.
-    expect(await del(trashing)).toEqual(await canDeleteArticle(trashing))
-    expect(await del(writer)).toBe(false)
+  it("only editors take a live article down", () => {
+    expect(Articles.access?.delete).toBe(deleteArticleAccess)
     expect(Articles.access?.update).toBe(isDraftOrEditor)
     expect(Articles.hooks?.beforeOperation).toContain(onlyEditorsChangeLiveArticles)
   })

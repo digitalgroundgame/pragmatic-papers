@@ -3,10 +3,15 @@ import {
   canChooseArticleCommenting,
   canCreateArticle,
   canDeleteArticle,
+  deleteArticleAccess,
+  deleteByEditorAccess,
+  deleteMediaAccess,
   isSelfOrAdmin,
   isCreatedByOrEditor,
   isDraftOrEditor,
   isPublishedOrStaff,
+  readPublishedOrStaff,
+  readUntrashed,
   readUsers,
 } from "../policies"
 import type { User } from "@/payload-types"
@@ -279,5 +284,40 @@ describe("canChooseArticleCommenting", () => {
       false,
     )
     expect(await choose(makeUser("editor"), { createdBy: 5 }, { _status: "published" })).toBe(true)
+  })
+})
+
+describe("access for collections with a trash", () => {
+  const args = (role: string | null, data?: Record<string, unknown>) =>
+    ({ req: { user: role ? { id: 1, roles: [role] } : null }, data }) as never
+  const trashing = { deletedAt: "2026-12-12T00:00:00.000Z" }
+
+  it("lets the collection's own rule move a document to the trash", async () => {
+    expect(await deleteArticleAccess(args("writer", trashing))).toEqual(
+      await canDeleteArticle(args("writer", trashing)),
+    )
+    expect(await deleteByEditorAccess(args("editor", trashing))).toBe(true)
+    expect(await deleteByEditorAccess(args("writer", trashing))).toBe(false)
+    expect(await deleteMediaAccess(args("writer", trashing))).toEqual({
+      createdBy: { equals: 1 },
+    })
+  })
+
+  it("leaves deleting for good to admins and chief editors", async () => {
+    for (const policy of [deleteArticleAccess, deleteByEditorAccess, deleteMediaAccess]) {
+      expect(await policy(args("editor"))).toBe(false)
+      expect(await policy(args("admin"))).toBe(true)
+      expect(await policy(args("chief-editor"))).toBe(true)
+    }
+  })
+
+  it("keeps readers out of the trash, and staff in it", async () => {
+    const notTrashed = { deletedAt: { exists: false } }
+    expect(await readPublishedOrStaff(args(null))).toEqual({
+      and: [{ _status: { equals: "published" } }, notTrashed],
+    })
+    expect(await readUntrashed(args(null))).toEqual(notTrashed)
+    expect(await readPublishedOrStaff(args("writer"))).toBe(true)
+    expect(await readUntrashed(args("narrator"))).toBe(true)
   })
 })

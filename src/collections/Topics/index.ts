@@ -1,5 +1,5 @@
-import { hideTrashFromReaders, trashOrAdmin } from "@/access/trash"
-import { anyone, editor, writerOrEditor } from "@/access/collections"
+import { deleteByEditorAccess, readUntrashed } from "@/access/policies"
+import { editor, writerOrEditor } from "@/access/collections"
 import {
   MetaDescriptionField,
   MetaImageField,
@@ -24,8 +24,8 @@ export const Topics: CollectionConfig = {
   trash: true,
   access: {
     create: writerOrEditor,
-    delete: trashOrAdmin(editor),
-    read: hideTrashFromReaders(anyone),
+    delete: deleteByEditorAccess,
+    read: readUntrashed,
     update: editor,
   },
   admin: {

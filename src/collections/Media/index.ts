@@ -1,4 +1,3 @@
-import { hideTrashFromReaders, trashOrAdmin } from "@/access/trash"
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload"
 import {
   protectPublishedMedia,
@@ -13,8 +12,8 @@ import {
 import path from "path"
 import { fileURLToPath } from "url"
 
-import { anyone, staff } from "@/access/collections"
-import { isCreatedByOrEditor } from "@/access/policies"
+import { staff } from "@/access/collections"
+import { deleteMediaAccess, isCreatedByOrEditor, readUntrashed } from "@/access/policies"
 
 import type { Media as MediaType } from "@/payload-types"
 import { regenerateBlurHandler } from "./endpoints/regenerateBlur"
@@ -63,8 +62,8 @@ export const Media: CollectionConfig = {
   ],
   access: {
     create: staff,
-    delete: trashOrAdmin(isCreatedByOrEditor),
-    read: hideTrashFromReaders(anyone),
+    delete: deleteMediaAccess,
+    read: readUntrashed,
     update: isCreatedByOrEditor,
   },
   admin: {

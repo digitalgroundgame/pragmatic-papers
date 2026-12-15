@@ -2,7 +2,7 @@
 // (which Next inlines into server code too), so one image can serve any host.
 // Browser code never needs it: getClientURL reads the page's own origin there.
 
-/** Production's public origin, for local tools that read the live site. */
+/** Production's public origin: staging and previews clone from it, local tools read it. */
 export const PRODUCTION_URL = "https://pragmaticpapers.com"
 
 /** This deployment's public origin, from `SERVER_URL`, without a trailing slash. */

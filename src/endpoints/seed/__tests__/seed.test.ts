@@ -153,7 +153,7 @@ describe("seed", () => {
     )
     expect(siteSettings?.data).toEqual({
       experiments: {
-        feed: true,
+        newsreel: true,
         interactives: true,
         tableOfContents: true,
       },

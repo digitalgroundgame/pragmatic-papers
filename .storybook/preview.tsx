@@ -42,8 +42,7 @@ const preview: Preview = {
   parameters: {
     layout: "padded",
     options: {
-      // The design guide (src/design) first, its pages in reading order; the rest A–Z. The
-      // reading feed is an early mockup, so its section goes below the rest.
+      // The design guide (src/design) first, its pages in reading order; the rest A–Z.
       storySort: {
         order: [
           "Design guide",
@@ -58,7 +57,6 @@ const preview: Preview = {
             "Specimens",
           ],
           "*",
-          "Feed",
         ],
       },
     },

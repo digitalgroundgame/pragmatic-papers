@@ -212,7 +212,11 @@ export function Reel({
       className="absolute inset-0"
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
+      // Only keyboard focus holds it: browsers also focus a button that's clicked, which would
+      // leave Play, Previous or Next holding the reel they just started.
+      onFocus={(e) => {
+        if (e.target.matches(":focus-visible")) setFocused(true)
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false)
       }}

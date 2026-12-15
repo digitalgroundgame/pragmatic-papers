@@ -103,6 +103,14 @@ afterEach(() => {
 const renderReel = (orientation: "vertical" | "horizontal" = "vertical") =>
   render(<Reel slides={slides} currentArticleSlug="current" orientation={orientation} />)
 
+/** Says whether `:focus-visible` matches `el`, which jsdom never works out itself. */
+function keyboardFocus(el: Element, visible: boolean): void {
+  const matches = el.matches.bind(el)
+  vi.spyOn(el, "matches").mockImplementation((selector) =>
+    selector === ":focus-visible" ? visible : matches(selector),
+  )
+}
+
 const segment = (n: number) => screen.getByRole("button", { name: new RegExp(`^Show ${n} of 5`) })
 
 describe("Reel", () => {
@@ -151,12 +159,22 @@ describe("Reel", () => {
     expect(timer.last.playing).toBe(false)
     fireEvent.pointerLeave(region)
     expect(timer.last.playing).toBe(true)
+    // Keyboard focus, which `:focus-visible` matches (jsdom never does).
+    keyboardFocus(segment(2), true)
     fireEvent.focus(segment(2))
     expect(timer.last.playing).toBe(false)
     // Focus moving within the reel keeps it held; leaving it lets it play.
     fireEvent.blur(segment(2), { relatedTarget: segment(3) })
     expect(timer.last.playing).toBe(false)
     fireEvent.blur(segment(3), { relatedTarget: document.body })
+    expect(timer.last.playing).toBe(true)
+  })
+
+  it("isn't held by the focus a click leaves on its buttons", () => {
+    renderReel()
+    const next = screen.getByRole("button", { name: "Next article" })
+    keyboardFocus(next, false)
+    fireEvent.focus(next)
     expect(timer.last.playing).toBe(true)
   })
 

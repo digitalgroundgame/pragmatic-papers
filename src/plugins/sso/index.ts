@@ -7,6 +7,7 @@ import { accountEndpoints } from "./endpoints/account"
 import { authEndpoints } from "./endpoints/auth"
 import { linkEndpoints } from "./endpoints/links"
 import { endSsoSession } from "./hooks/endSsoSession"
+import { noResetEmailForMembers } from "./hooks/noResetEmailForMembers"
 import { onlyPayloadUsers } from "./hooks/onlyPayloadUsers"
 import { resolveSsoConfig } from "./session"
 import { ssoStrategy } from "./strategy"
@@ -166,6 +167,10 @@ export const ssoPlugin = registerPlugin<SsoPluginConfig>({
           auth: { ...auth, strategies: [...(auth.strategies ?? []), ssoStrategy(sso)] },
           hooks: {
             ...collection.hooks,
+            beforeOperation: [
+              ...(collection.hooks?.beforeOperation ?? []),
+              noResetEmailForMembers(sso),
+            ],
             beforeLogin: [...(collection.hooks?.beforeLogin ?? []), onlyPayloadUsers(sso)],
             afterLogout: [...(collection.hooks?.afterLogout ?? []), endSsoSession(sso)],
           },

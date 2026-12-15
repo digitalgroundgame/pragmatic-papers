@@ -9,6 +9,7 @@ import { payloadUserCookiePlugin } from "./payloadUserCookie"
 import { pictureURL, rememberPicture, savePicture } from "./pictures"
 import { isPlaceholderEmail, PLACEHOLDER_EMAIL_DOMAIN, placeholderEmail } from "./placeholderEmail"
 import type { ResolvedSsoConfig, SsoProviderId } from "./types"
+import { sendVerificationEmail } from "./verificationEmail"
 
 type Pool = PostgresAdapter["pool"]
 
@@ -214,6 +215,15 @@ function createAuth(betterAuth: typeof BetterAuth, payload: Payload, config: Res
         // account, so its address needn't match theirs (Destiny.gg's has none at all).
         allowDifferentEmails: true,
       },
+    },
+    // Verification links go out through Payload's email adapter. Nothing sends one yet: a
+    // provider vouches for every address a sign-up brings, and the endpoints that ask for
+    // and follow a link stay in `DISABLED_PATHS` until the account page can add an address.
+    emailVerification: {
+      sendOnSignUp: false,
+      sendOnSignIn: false,
+      sendVerificationEmail: ({ user, url }) =>
+        sendVerificationEmail(payload, { email: user.email, url }),
     },
     verification: {
       modelName: TABLES.verification,

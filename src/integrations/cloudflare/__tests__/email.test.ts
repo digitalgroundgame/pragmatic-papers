@@ -82,6 +82,7 @@ describe("cloudflareEmail", () => {
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({ Authorization: "Bearer secret-token" }),
+        signal: expect.any(AbortSignal),
       }),
     )
     const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]

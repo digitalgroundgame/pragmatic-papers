@@ -42,6 +42,12 @@ export interface CloudflareEmailOptions {
 
 const API = "https://api.cloudflare.com/client/v4"
 
+/**
+ * How long a send may take. Payload's forgot-password sends inside its database transaction,
+ * so a stalled request would hold a pooled connection and the user's row until it gave up.
+ */
+export const SEND_TIMEOUT_MS = 10_000
+
 interface SendEnvelope {
   success?: boolean
   errors?: { code?: number; message?: string }[]
@@ -110,6 +116,7 @@ export function cloudflareEmail({
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
           body: JSON.stringify({
             to: addresses(message.to),
             cc: addresses(message.cc),

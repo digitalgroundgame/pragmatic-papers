@@ -30,8 +30,8 @@ import { VolumeHeader } from "./VolumeHeader"
 import { VolumeLead } from "./VolumeLead"
 
 // Prerendered from generateStaticParams; a slug published since the build is rendered on its
-// first request and cached the same way. Saving the volume, one of its articles or an author
-// revalidates it. The hour is a backstop for what changes without any of those.
+// first request and cached the same way. Saving the volume, one of its articles, an author or the
+// volume's creator revalidates it. The hour is a backstop for what changes without any of those.
 export const revalidate = 3600
 
 export async function generateStaticParams(): Promise<{ slug: string | null | undefined }[]> {

@@ -233,7 +233,7 @@ export const PAGE_LAYOUTS: PageLayout[] = [
 
 /** Things every page differs on, which no single entry above shows. */
 export const SITE_WIDE_FINDINGS: string[] = [
-  "No shared page shell. Each page sets its own width, padding and spacing, so the same column is written out by hand in five pages (mx-auto max-w-3xl … px-4) and the others each pick their own.",
+  "Not every page is on the shared page shell yet. The rest set their own width, padding and spacing, so the same column is written out by hand in two pages (mx-auto max-w-3xl … px-4) and the others each pick their own.",
   "The space between a page's last line and the footer ranges from none to 140px, because only Account and Interactive pad their own bottom; the rest end wherever their last element's margin does.",
   "Four h1 sizes: 36 / 48px on coded pages, 48 / 56px from rich text, 48 / 60px on a volume, 32 / 36px in the docs.",
   "Three content widths for a page's main text: max-w-xl (account), max-w-2xl (article and doc bodies) and max-w-3xl (everything else).",

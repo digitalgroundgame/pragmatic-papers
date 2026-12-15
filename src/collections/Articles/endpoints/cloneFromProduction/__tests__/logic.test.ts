@@ -11,7 +11,7 @@ vi.mock("@/endpoints/seed/media", () => ({
 
 import { createMediaFromURL } from "@/endpoints/seed/media"
 
-import { ArticleNotFoundError, cloneArticleFromProduction } from "../logic"
+import { cloneArticleFromProduction } from "../logic"
 import { productionUrl } from "../source"
 
 type Row = Record<string, unknown> & { id: number }
@@ -127,77 +127,15 @@ function fakeProduction({
   })
 }
 
+// The everyday clone (an article with its authors, topics, images and volume, cloned twice, and a
+// slug production lacks) runs against a real database in
+// tests/integration/cloneFromProduction.test.ts. These are the edge cases.
 describe("cloneArticleFromProduction", () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
   afterEach(() => {
     vi.unstubAllGlobals()
-  })
-
-  it("creates the article with its authors, topics, images and volume", async () => {
-    const source = article({
-      id: 1,
-      slug: "housing",
-      authors: [author(10, "jane")],
-      topics: [{ id: 7, name: "Housing", slug: "housing-topic", description: null, meta: {} }],
-      heroImage: image(20),
-      createdBy: author(10, "jane"),
-    })
-    vi.stubGlobal(
-      "fetch",
-      fakeProduction({
-        articles: [source],
-        volumes: [
-          {
-            id: 55,
-            title: "Volume XLIX",
-            volumeNumber: 49,
-            description: "Vol desc",
-            slug: "49",
-            articles: [1],
-            publishedAt: "2026-05-01T00:00:00.000Z",
-          },
-        ],
-      }),
-    )
-    const payload = fakePayload()
-
-    const result = await cloneArticleFromProduction(payload as never, "housing")
-
-    const [created] = payload.db.articles!
-    expect(result).toMatchObject({ id: created!.id, slug: "housing", title: "Title housing" })
-    expect(result.created).toEqual({ articles: 1, users: 1, media: 2, topics: 1, volumes: 1 })
-
-    const [user] = payload.db.users!
-    const [topic] = payload.db.topics!
-    const hero = payload.db.media!.find((m) => m.url === "https://cdn.example.com/img-20.webp")
-    expect(created).toMatchObject({
-      generateSlug: false,
-      _status: "published",
-      publishedAt: "2026-05-01T00:00:00.000Z",
-      authors: [user!.id],
-      createdBy: user!.id,
-      topics: [topic!.id],
-      heroImage: hero!.id,
-      meta: { description: "desc" },
-    })
-    expect(payload.db.volumes![0]).toMatchObject({ volumeNumber: 49, articles: [created!.id] })
-  })
-
-  it("gives cloned authors a writer role and a password nobody knows", async () => {
-    vi.stubGlobal(
-      "fetch",
-      fakeProduction({ articles: [article({ id: 1, slug: "a", authors: [author(10, "jane")] })] }),
-    )
-    const payload = fakePayload()
-
-    await cloneArticleFromProduction(payload as never, "a")
-
-    const [user] = payload.db.users!
-    expect(user).toMatchObject({ slug: "jane", roles: ["writer"], email: "jane@example.com" })
-    expect(user!.password).toEqual(expect.any(String))
-    expect((user!.password as string).length).toBeGreaterThanOrEqual(32)
   })
 
   it("makes a cloned narrator a narrator, and skips local users who can't fill the role", async () => {
@@ -242,47 +180,6 @@ describe("cloneArticleFromProduction", () => {
     expect(first.fields.id).toMatch(/^[0-9a-f]{24}$/)
     expect(first.fields.id).not.toBe("prod-1")
     expect(second.fields.sourceId).toBe(first.fields.id)
-  })
-
-  it("increments the slug when the article is already here", async () => {
-    vi.stubGlobal("fetch", fakeProduction({ articles: [article({ id: 1, slug: "housing" })] }))
-    const payload = fakePayload({
-      articles: [
-        { id: 1, slug: "housing" },
-        { id: 2, slug: "housing-1" },
-      ],
-    })
-
-    const result = await cloneArticleFromProduction(payload as never, "housing")
-
-    expect(result.slug).toBe("housing-2")
-  })
-
-  it("reuses authors, topics and volumes that already exist here", async () => {
-    const source = article({
-      id: 1,
-      slug: "a",
-      authors: [author(10, "jane")],
-      topics: [{ id: 7, name: "Housing", slug: "prod-housing", meta: {} }],
-    })
-    vi.stubGlobal(
-      "fetch",
-      fakeProduction({
-        articles: [source],
-        volumes: [{ id: 55, volumeNumber: 49, slug: "49-prod", articles: [1] }],
-      }),
-    )
-    const payload = fakePayload({
-      users: [{ id: 1, slug: "jane", roles: ["writer"] }],
-      topics: [{ id: 2, name: "Housing", slug: "local-housing" }],
-      volumes: [{ id: 3, volumeNumber: 49, slug: "49", articles: [77] }],
-    })
-
-    const result = await cloneArticleFromProduction(payload as never, "a")
-
-    expect(result.created).toEqual({ articles: 1 })
-    expect(payload.db.articles![0]).toMatchObject({ authors: [1], topics: [2] })
-    expect(payload.db.volumes![0]!.articles).toEqual([77, result.id])
   })
 
   it("points rich-text references at local copies", async () => {
@@ -602,14 +499,6 @@ describe("cloneArticleFromProduction", () => {
     expect(payload.logger.warn).toHaveBeenCalledWith(
       { err: expect.objectContaining({ message: "The following articles are not published" }) },
       "[clone] Could not add a to its volume",
-    )
-  })
-
-  it("throws ArticleNotFoundError for a slug production doesn't have", async () => {
-    vi.stubGlobal("fetch", fakeProduction({}))
-
-    await expect(cloneArticleFromProduction(fakePayload() as never, "nope")).rejects.toThrow(
-      ArticleNotFoundError,
     )
   })
 })

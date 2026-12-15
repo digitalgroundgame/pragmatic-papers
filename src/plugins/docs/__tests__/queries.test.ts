@@ -31,48 +31,23 @@ beforeEach(() => {
   find.mockResolvedValue({ docs: [doc] })
 })
 
-describe("queryPublishedDocs", () => {
-  it("lists published docs newest first, as the reader sees them, without content", async () => {
+// What the queries return, published or draft, runs against a real database in
+// tests/integration/docsQueries.test.ts. This is how they're cached, which needs a Next request.
+describe("caching", () => {
+  it("caches the published docs under the docs tag", async () => {
     await expect(queryPublishedDocs()).resolves.toEqual([doc])
-    expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({
-        collection: "docs",
-        draft: false,
-        overrideAccess: false,
-        sort: "-publishedAt",
-        // Every doc: the tree is built from this list.
-        limit: 0,
-        select: expect.not.objectContaining({ content: true }),
-      }),
-    )
     expect(cached).toHaveBeenCalledWith(["docs-published"], ["docs"])
   })
-})
 
-describe("queryDocBySlug", () => {
-  it("reads the published doc, cached by slug", async () => {
+  it("caches a published doc by its slug", async () => {
     await expect(queryDocBySlug("unsplash-photos")).resolves.toEqual(doc)
-    expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({
-        draft: false,
-        overrideAccess: false,
-        where: { slug: { equals: "unsplash-photos" } },
-      }),
-    )
     expect(cached).toHaveBeenCalledWith(["doc", "unsplash-photos"], ["docs"])
   })
 
-  it("reads the latest draft, uncached, in a draft preview", async () => {
+  it("leaves a draft preview uncached", async () => {
     draft.isEnabled = true
     await queryDocBySlug("unsplash-photos")
-    expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({ draft: true, overrideAccess: true }),
-    )
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({ draft: true }))
     expect(cached).not.toHaveBeenCalled()
-  })
-
-  it("is null for a slug no doc has", async () => {
-    find.mockResolvedValue({ docs: [] })
-    await expect(queryDocBySlug("nope")).resolves.toBeNull()
   })
 })

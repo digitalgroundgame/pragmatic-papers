@@ -71,7 +71,25 @@ export const Everything: Story = {
     for (const link of links) {
       for (const title of inReel) await expect(link).not.toHaveTextContent(title)
     }
-    await expect(canvas.getByRole("complementary", { name: "More to read" })).toBeInTheDocument()
+    // Three columns, in reading order: reel, Recommended, panels.
+    const aside = canvas.getByRole("complementary", { name: "More to read" })
+    const [r, m, a] = [reel, recommended, aside].map((el) => el.getBoundingClientRect())
+    await expect(r!.right).toBeLessThanOrEqual(m!.left)
+    await expect(m!.right).toBeLessThanOrEqual(a!.left)
+    await expect(Math.abs(r!.top - a!.top)).toBeLessThan(80)
+  },
+}
+
+export const Phone: Story = {
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const reel = await canvas.findByRole("region", { name: "Articles to read next" })
+    const recommended = canvas.getByRole("region", { name: "Recommended articles" })
+    const aside = canvas.getByRole("complementary", { name: "More to read" })
+    const [r, m, a] = [reel, recommended, aside].map((el) => el.getBoundingClientRect())
+    await expect(r!.bottom).toBeLessThanOrEqual(m!.top)
+    await expect(m!.bottom).toBeLessThanOrEqual(a!.top)
   },
 }
 
@@ -79,6 +97,18 @@ export const WithoutNewsreel: Story = {
   args: {
     reel: null,
     recommended: <RecommendedArticles currentArticleSlug={current} className="" />,
+  },
+}
+
+export const WithoutPanels: Story = {
+  args: { panels: null },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const reel = await canvas.findByRole("region", { name: "Articles to read next" })
+    const recommended = canvas.getByRole("region", { name: "Recommended articles" })
+    await expect(reel.getBoundingClientRect().right).toBeLessThanOrEqual(
+      recommended.getBoundingClientRect().left,
+    )
   },
 }
 

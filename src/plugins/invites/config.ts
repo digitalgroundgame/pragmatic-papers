@@ -12,6 +12,7 @@ export const resolveInvitesConfig = (options: InvitesPluginConfig): ResolvedInvi
   usersSlug: "users" as CollectionSlug,
   rolesField: "roles",
   expiryDays: 7,
+  maxExpiryDays: 30,
   adminGroup: "System",
   siteName: "the site",
   currentUser: async (req) => (req.user as never) ?? null,

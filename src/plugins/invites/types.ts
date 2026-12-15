@@ -39,6 +39,8 @@ export interface InvitesPluginConfig extends SitePluginOptions {
   baseURL: () => string
   /** How long a new invite lasts. Default 7 days. */
   expiryDays?: number
+  /** The longest anyone can make an invite last. Default 30 days. */
+  maxExpiryDays?: number
   /** The admin sidebar group. Default `System`. */
   adminGroup?: string
   /** The site's name, in the invite page's heading. */

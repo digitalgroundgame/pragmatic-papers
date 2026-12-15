@@ -12,6 +12,8 @@ import { resolveInvitesConfig } from "../config"
 import type { InvitesPluginConfig, InviteUser } from "../types"
 
 const RANK: Record<string, number> = { admin: 3, editor: 2, writer: 1, narrator: 1 }
+const isChief = (user: InviteUser | null | undefined) =>
+  ((user?.roles as string[] | undefined) ?? []).includes("chief")
 const top = (user: InviteUser | null | undefined) =>
   Math.max(0, ...((user?.roles as string[] | undefined) ?? []).map((r) => RANK[r] ?? 0))
 
@@ -23,8 +25,12 @@ const options: InvitesPluginConfig = {
   ],
   // Like the site's: admins up to their own role, editors below theirs.
   canInvite: (user, role) =>
-    top(user) === 3 ? RANK[role]! <= 3 : top(user) === 2 && RANK[role]! < 2,
-  isManager: (user) => top(user) === 3,
+    isChief(user)
+      ? RANK[role]! <= 2
+      : top(user) === 3
+        ? RANK[role]! <= 3
+        : top(user) === 2 && RANK[role]! < 2,
+  isManager: (user) => top(user) === 3 || isChief(user),
   baseURL: () => "https://example.com/",
 }
 
@@ -35,6 +41,8 @@ const fieldNamed = (name: string) =>
   collection.fields.find((field: Field) => "name" in field && field.name === name)!
 
 const admin = { id: 1, roles: ["admin"] }
+/** A manager who can't invite to every role, like a chief editor. */
+const chief = { id: 4, roles: ["chief"] }
 const editor = { id: 2, roles: ["editor"] }
 const writer = { id: 3, roles: ["writer"] }
 
@@ -62,6 +70,12 @@ describe("invites collection access", () => {
       expect(access(rule, null)).toBe(false)
     },
   )
+
+  it("shows a manager others' invites only for roles they can invite to", () => {
+    expect(access("update", chief)).toEqual({
+      or: [{ createdBy: { equals: 4 } }, { role: { in: ["writer", "editor"] } }],
+    })
+  })
 })
 
 describe("invite role", () => {
@@ -175,6 +189,16 @@ describe("invite fields", () => {
       if (rules.create) expect(rules.create({} as never)).toBe(false)
     },
   )
+
+  it("caps how long an invite can last", () => {
+    vi.useFakeTimers({ now: new Date("2026-12-15T12:00:00Z") })
+    const validate = (fieldNamed("expiresAt") as Field & { validate: (v: unknown) => unknown })
+      .validate
+    expect(validate("2027-01-14T12:00:00.000Z")).toBe(true)
+    expect(validate("2027-01-14T12:00:01.000Z")).toBe("An invite can last at most 30 days.")
+    expect(validate(null)).toBe("Choose when it expires.")
+    vi.useRealTimers()
+  })
 
   it("expires a week from when it's made", () => {
     vi.useFakeTimers({ now: new Date("2026-12-15T12:00:00Z") })

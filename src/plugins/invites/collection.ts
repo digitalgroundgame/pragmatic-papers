@@ -4,6 +4,7 @@ import type {
   Access,
   CollectionBeforeChangeHook,
   CollectionConfig,
+  DateFieldValidation,
   FieldHook,
   SelectFieldValidation,
 } from "payload"
@@ -21,15 +22,23 @@ const userOf = (user: unknown): InviteUser | null => (user as InviteUser | null)
 const invitesAnyone = (config: ResolvedInvitesConfig, user: InviteUser | null): boolean =>
   config.roles.some((role) => config.canInvite(user, role.value))
 
-/** Managers see every invite; anyone else who can invite sees the ones they made. */
+/**
+ * Anyone who can invite sees the invites they made. Managers also see everyone else's, but only
+ * for roles they could invite to themselves, so nobody can revive or resend an invite above them.
+ */
 const ownOrManaged =
   (config: ResolvedInvitesConfig): Access =>
   ({ req }) => {
     const user = userOf(req.user)
     if (!user) return false
-    if (config.isManager(user)) return true
-    if (!invitesAnyone(config, user)) return false
-    return { createdBy: { equals: user.id } }
+    const invitable = config.roles
+      .map((role) => role.value)
+      .filter((role) => config.canInvite(user, role))
+    if (invitable.length === 0) return false
+    const own = { createdBy: { equals: user.id } }
+    if (!config.isManager(user)) return own
+    if (invitable.length === config.roles.length) return true
+    return { or: [own, { role: { in: invitable } }] }
   }
 
 /** Stamps a new invite with its code and maker. The code never changes. */
@@ -69,6 +78,15 @@ export function invitesCollection(config: ResolvedInvitesConfig): CollectionConf
     if (value === previousValue) return true
     if (!config.canInvite(userOf(req.user), value)) {
       return "You can't invite someone to that role."
+    }
+    return true
+  }
+
+  const validateExpiry: DateFieldValidation = (value) => {
+    if (!value) return "Choose when it expires."
+    const latest = expiryFrom(new Date(), config.maxExpiryDays)
+    if (new Date(value).getTime() > new Date(latest).getTime()) {
+      return `An invite can last at most ${config.maxExpiryDays} days.`
     }
     return true
   }
@@ -150,6 +168,7 @@ export function invitesCollection(config: ResolvedInvitesConfig): CollectionConf
         required: true,
         label: "Expires",
         defaultValue: () => expiryFrom(new Date(), config.expiryDays),
+        validate: validateExpiry,
         admin: {
           position: "sidebar",
           date: { pickerAppearance: "dayAndTime" },

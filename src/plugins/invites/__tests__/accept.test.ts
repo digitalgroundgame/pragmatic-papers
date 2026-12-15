@@ -16,7 +16,7 @@ const config = {
   usersSlug: "users",
   rolesField: "roles",
   roles: [{ value: "writer", label: "Writer", description: "Writes." }],
-  canInvite: () => true,
+  canInvite: (user: { roles?: string[] } | null) => Boolean(user?.roles?.includes("editor")),
   isManager: () => false,
   currentUser,
   baseURL: () => site,
@@ -30,7 +30,12 @@ const config = {
 const endpoint = acceptEndpoint(config)
 
 /** What the fake database holds for one test. */
-let db: { invite: InviteDoc | null; existingUsers: number; loginToken: string | undefined }
+let db: {
+  invite: InviteDoc | null
+  maker: Record<string, unknown> | null
+  existingUsers: number
+  loginToken: string | undefined
+}
 
 const payload = {
   config: { routes: { admin: "/admin", api: "/api" }, cookiePrefix: "payload" },
@@ -46,6 +51,7 @@ const payload = {
   },
   find: vi.fn(async () => ({ docs: db.invite ? [db.invite] : [] })),
   count: vi.fn(async () => ({ totalDocs: db.existingUsers })),
+  findByID: vi.fn(async () => db.maker),
   create: vi.fn(async ({ data }: { data: object }) => ({ id: 42, ...data })),
   update: vi.fn(async ({ data }: { data: object }) => ({ id: 1, ...data })),
   login: vi.fn(async () => ({ token: db.loginToken })),
@@ -93,7 +99,9 @@ beforeEach(() => {
       role: "writer",
       token: TOKEN,
       expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      createdBy: 5,
     },
+    maker: { id: 5, roles: ["editor"] },
     existingUsers: 0,
     loginToken: "jwt",
   }
@@ -196,6 +204,24 @@ describe("POST /api/invites/accept", () => {
 
     payload.find.mockResolvedValueOnce({ docs: [db.invite!] }).mockResolvedValueOnce({ docs: [] })
     expect(errorOf(await create())).toBe("invalid")
+  })
+
+  it.each([
+    ["is gone", { maker: null }],
+    ["can no longer invite to the role", { maker: { id: 5, roles: ["writer"] } }],
+  ])("treats an invite as withdrawn once its maker %s", async (_, change) => {
+    Object.assign(db, change)
+    expect(errorOf(await create())).toBe("revoked")
+    expect(payload.create).not.toHaveBeenCalled()
+    expect(payload.db.rollbackTransaction).toHaveBeenCalled()
+  })
+
+  it("treats an invite with no maker as withdrawn, without looking one up", async () => {
+    db.invite = { ...db.invite!, createdBy: null }
+    expect(errorOf(await create())).toBe("revoked")
+    expect(payload.findByID).not.toHaveBeenCalled()
+    db.invite = { ...db.invite!, createdBy: { id: 5 } }
+    expect(errorOf(await create())).toBeNull()
   })
 
   it("rolls back and says so when signing in fails or something throws", async () => {

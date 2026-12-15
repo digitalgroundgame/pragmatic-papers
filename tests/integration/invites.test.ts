@@ -178,6 +178,42 @@ describe("who can invite", () => {
     ).rejects.toThrow()
   })
 
+  it("keeps admin-role invites out of a chief editor's reach", async () => {
+    const adminInvite = await invite(users.admin!, { role: "admin" })
+    const editorInvite = await invite(users.admin!, { role: "editor" })
+    const seen = await payload.find({
+      collection: "invites",
+      user: users["chief-editor"]!,
+      overrideAccess: false,
+      limit: 0,
+    })
+    const ids = seen.docs.map((doc) => doc.id)
+    expect(ids).toContain(editorInvite.id)
+    expect(ids).not.toContain(adminInvite.id)
+    await expect(
+      payload.update({
+        collection: "invites",
+        id: adminInvite.id,
+        data: { email: users["chief-editor"]!.email },
+        user: users["chief-editor"]!,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow()
+  })
+
+  it("caps how long an invite can last", async () => {
+    await expect(
+      invite(users.admin!, {
+        role: "writer",
+        expiresAt: new Date(Date.now() + 31 * 86_400_000).toISOString(),
+      }),
+    ).rejects.toMatchObject({
+      data: {
+        errors: [expect.objectContaining({ message: expect.stringMatching(/at most 30 days/) })],
+      },
+    })
+  })
+
   it.each(["writer", "narrator", "member"] as const)("%s can't read invites", async (role) => {
     await expect(
       payload.find({ collection: "invites", user: users[role]!, overrideAccess: false }),
@@ -288,6 +324,27 @@ describe("accepting by making an account", () => {
     )
     const unspent = await payload.findByID({ collection: "invites", id: made.id, depth: 0 })
     expect(unspent.acceptedAt).toBeFalsy()
+  })
+
+  it("stops an invite working once its maker can no longer invite to its role", async () => {
+    const maker = await createUser("editor")
+    const made = await invite(maker, { role: "writer" })
+    await payload.update({
+      collection: "users",
+      id: maker.id,
+      data: { roles: ["writer"] },
+      context: { disableRevalidate: true },
+    })
+    const email = unique()
+    const response = await accept({
+      token: made.token!,
+      intent: "create",
+      name: "Late",
+      email,
+      password: PASSWORD,
+    })
+    expect(errorOf(response)).toBe("revoked")
+    expect(await userByEmail(email)).toBeUndefined()
   })
 
   it("answers 404 while the switch is off", async () => {

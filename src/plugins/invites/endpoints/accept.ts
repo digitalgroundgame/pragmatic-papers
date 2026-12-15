@@ -95,12 +95,30 @@ async function markAccepted(req: PayloadRequest, invite: InviteDoc, userId: numb
   })
 }
 
-/** Re-reads the invite under the lock and says why it can't be used, if it can't. */
-async function stillOpen(req: PayloadRequest, invite: InviteDoc): Promise<AcceptError | null> {
+/**
+ * Re-reads the invite under the lock and says why it can't be used, if it can't. An invite
+ * whose maker has since lost the right to make it (or is gone) counts as withdrawn.
+ */
+async function stillOpen(
+  req: PayloadRequest,
+  config: ResolvedInvitesConfig,
+  invite: InviteDoc,
+): Promise<AcceptError | null> {
   const fresh = await findInvite(req, invite.token)
   if (!fresh) return "invalid"
   const state = inviteState(fresh)
-  return state === "open" ? null : state
+  if (state !== "open") return state
+  const makerId = typeof fresh.createdBy === "object" ? fresh.createdBy?.id : fresh.createdBy
+  if (makerId === undefined || makerId === null) return "revoked"
+  const maker = await req.payload.findByID({
+    collection: config.usersSlug,
+    id: makerId,
+    depth: 0,
+    overrideAccess: true,
+    disableErrors: true,
+    req,
+  })
+  return maker && config.canInvite(maker as unknown as InviteUser, fresh.role) ? null : "revoked"
 }
 
 /** Makes the account the invite is for, and signs them in: returns their session cookie. */
@@ -118,7 +136,7 @@ async function createAccount(
   if (invite.email && !sameEmail(invite.email, email)) return "email-mismatch"
 
   return oneAtATime(req, invite.id, async () => {
-    const closed = await stillOpen(req, invite)
+    const closed = await stillOpen(req, config, invite)
     if (closed) return closed
     const { totalDocs } = await req.payload.count({
       collection: config.usersSlug,
@@ -166,7 +184,7 @@ async function acceptIntoAccount(
   if (invite.email && !sameEmail(invite.email, user.email)) return "email-mismatch"
 
   return oneAtATime(req, invite.id, async () => {
-    const closed = await stillOpen(req, invite)
+    const closed = await stillOpen(req, config, invite)
     if (closed) return closed
     await req.payload.update({
       collection: config.usersSlug,

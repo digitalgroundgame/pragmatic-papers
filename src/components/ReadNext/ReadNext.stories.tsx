@@ -92,6 +92,8 @@ export const Phone: Story = {
     const recommended = canvas.getByRole("region", { name: "Recommended articles" })
     const aside = canvas.getByRole("complementary", { name: "More to read" })
     const [r, m, a] = [reel, recommended, aside].map((el) => el.getBoundingClientRect())
+    // The reel fills the column, like the sections under it.
+    await expect(Math.abs(r!.width - m!.width)).toBeLessThan(1)
     await expect(r!.bottom).toBeLessThanOrEqual(m!.top)
     await expect(m!.bottom).toBeLessThanOrEqual(a!.top)
   },

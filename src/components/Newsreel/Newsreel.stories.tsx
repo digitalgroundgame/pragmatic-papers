@@ -52,6 +52,9 @@ export const Loaded: Story = {
     const segments = await canvas.findAllByRole("button", { name: /^Show \d of 5/ })
     await expect(segments).toHaveLength(5)
     await expect(segments[0]).toHaveAttribute("aria-current", "true")
+    for (const segment of segments) {
+      await expect(segment.firstElementChild!.getBoundingClientRect().width).toBeGreaterThan(10)
+    }
     // Vertical by default, like a phone's stories.
     const reel = canvas.getByRole("region", { name: "Articles to read next" })
     const { width, height } = reel.getBoundingClientRect()

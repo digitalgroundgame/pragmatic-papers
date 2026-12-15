@@ -3,6 +3,8 @@
 import type { RecommendedArticleCandidate } from "@/app/(frontend)/recommended-articles.json/route"
 import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
 import { Media } from "@/components/Media"
+import { Button } from "@/components/ui/button"
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel"
 import { formatTimeAgo } from "@/utilities/formatDate"
 import { cn } from "@/utilities/utils"
 import { sendGAEvent } from "@next/third-parties/google"
@@ -54,14 +56,15 @@ function ReelButton({
   children: React.ReactNode
 }): React.ReactNode {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="icon"
       aria-label={label}
       onClick={onClick}
-      className="flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition-colors outline-none hover:bg-black/60 focus-visible:ring-2 focus-visible:ring-white [&_svg]:size-4"
+      className="rounded-full bg-black/40 text-white backdrop-blur-sm hover:bg-black/60 hover:text-white focus-visible:ring-white/70 dark:hover:bg-black/60"
     >
       {children}
-    </button>
+    </Button>
   )
 }
 
@@ -83,16 +86,11 @@ function Slide({
   onClick: () => void
 }): React.ReactNode {
   return (
-    <div
-      role="group"
-      aria-roledescription="slide"
+    <CarouselItem
       aria-label={`${position + 1} of ${total}`}
       aria-hidden={active ? undefined : true}
       inert={!active}
-      className={cn(
-        "absolute inset-0 transition-opacity duration-500 ease-out motion-reduce:transition-none",
-        active ? "opacity-100" : "opacity-0",
-      )}
+      className="relative h-full pl-0"
     >
       <HoverPrefetchLink
         href={`/articles/${slide.slug}`}
@@ -145,7 +143,7 @@ function Slide({
           </span>
         </span>
       </HoverPrefetchLink>
-    </div>
+    </CarouselItem>
   )
 }
 /** Fills its frame (`FRAME` in `./frame`, which Newsreel draws round it). */
@@ -158,6 +156,7 @@ export function Reel({
   currentArticleSlug: string
   orientation: NewsreelOrientation
 }): React.ReactNode {
+  const [api, setApi] = useState<CarouselApi>()
   const [index, setIndex] = useState(0)
   const [userPaused, setUserPaused] = useState(false)
   const [rested, setRested] = useState(false)
@@ -168,10 +167,19 @@ export function Reel({
   const barRef = useRef<HTMLSpanElement>(null)
   const onScreen = useOnScreen(frameRef)
 
+  useEffect(() => {
+    if (!api) return
+    const sync = () => setIndex(api.selectedScrollSnap())
+    api.on("select", sync)
+    return () => {
+      api.off("select", sync)
+    }
+  }, [api])
+
   const autoPlays = !reducedMotion && !userPaused && !rested
   const playing = autoPlays && onScreen && !hovered && !focused
 
-  const go = (next: number) => setIndex((next + slides.length) % slides.length)
+  const go = (next: number) => api?.scrollTo((next + slides.length) % slides.length, reducedMotion)
 
   useSlideTimer({
     barRef,
@@ -196,10 +204,10 @@ export function Reel({
   }
 
   return (
-    <div
+    <Carousel
       ref={frameRef}
-      role="region"
-      aria-roledescription="carousel"
+      setApi={setApi}
+      opts={{ loop: true }}
       aria-label="Articles to read next"
       className="absolute inset-0"
       onPointerEnter={() => setHovered(true)}
@@ -209,7 +217,7 @@ export function Reel({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false)
       }}
     >
-      <div aria-live={playing ? "off" : "polite"} className="absolute inset-0">
+      <CarouselContent aria-live={playing ? "off" : "polite"} className="ml-0 h-full">
         {slides.map((slide, i) => (
           <Slide
             key={slide.slug}
@@ -229,20 +237,20 @@ export function Reel({
             }
           />
         ))}
-      </div>
+      </CarouselContent>
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 p-3">
         <div className="flex flex-1 gap-1">
           {slides.map((slide, i) => (
-            <button
+            <Button
               key={slide.slug}
-              type="button"
-              className="group/segment -my-2 flex-1 cursor-pointer py-2"
+              variant="ghost"
+              className="group/segment -my-2 h-auto min-w-0 flex-1 rounded-none p-0 py-2 hover:bg-transparent focus-visible:ring-0 dark:hover:bg-transparent"
               aria-label={`Show ${i + 1} of ${slides.length}: ${slide.title}`}
               aria-current={i === index ? "true" : undefined}
               onClick={() => go(i)}
             >
-              <span className="block h-0.5 overflow-hidden rounded-full bg-white/35 group-focus-visible/segment:ring-2 group-focus-visible/segment:ring-white">
+              <span className="block h-0.5 w-full overflow-hidden rounded-full bg-white/35 group-focus-visible/segment:ring-2 group-focus-visible/segment:ring-white">
                 <span
                   ref={i === index ? barRef : undefined}
                   className={cn(
@@ -253,7 +261,7 @@ export function Reel({
                   )}
                 />
               </span>
-            </button>
+            </Button>
           ))}
         </div>
         <ReelButton label="Previous article" onClick={() => go(index - 1)}>
@@ -268,6 +276,6 @@ export function Reel({
           </ReelButton>
         )}
       </div>
-    </div>
+    </Carousel>
   )
 }

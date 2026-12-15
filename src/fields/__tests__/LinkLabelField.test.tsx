@@ -156,6 +156,31 @@ describe("LinkLabelField", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it("keeps a typed label when the link switches to Custom URL and back", async () => {
+    fetchMock.mockResolvedValue(Response.json({ id: 7, title: "About us" }))
+    const { rerender } = renderField()
+    const again = () =>
+      rerender(
+        <LinkLabelField
+          path={PATH}
+          field={{ name: "label", type: "text" } as never}
+          schemaPath=""
+        />,
+      )
+    pick("pages", 7)
+    again()
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("About us"))
+
+    label = "Who we are"
+    pick("pages", 7, "custom")
+    again()
+    pick("pages", 7)
+    again()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(label).toBe("Who we are")
+  })
+
   it("does nothing for a custom URL", async () => {
     const { rerender } = renderField()
     pick("pages", 7, "custom")

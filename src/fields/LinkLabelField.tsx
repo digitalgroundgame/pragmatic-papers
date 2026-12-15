@@ -41,9 +41,9 @@ export const LinkLabelField: TextFieldClientComponent = (props) => {
   const { config, getEntityConfig } = useConfig()
 
   const key = type === "reference" ? referenceKey(reference) : null
-  // The document the form opened with: only a new pick fills the label, so opening a saved
-  // link never edits it (or marks the form changed).
-  const initialKey = useRef(key)
+  // The last document seen, starting with the one the form opened with: only a different pick
+  // fills the label, so opening a saved link, or switching to Custom URL and back, never does.
+  const lastKey = useRef(key)
 
   const currentLabel = useEffectEvent(() => label)
   const titleFieldOf = useEffectEvent(
@@ -58,8 +58,8 @@ export const LinkLabelField: TextFieldClientComponent = (props) => {
   const api = `${config.serverURL}${config.routes.api}`
 
   useEffect(() => {
-    if (!key || key === initialKey.current) return
-    initialKey.current = null
+    if (!key || key === lastKey.current) return
+    lastKey.current = key
     const { relationTo, id } = splitKey(key)
     const titleField = titleFieldOf(relationTo)
     if (!titleField) return

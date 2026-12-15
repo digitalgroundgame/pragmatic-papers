@@ -124,6 +124,9 @@ const nextConfig: NextConfig = {
       // to 8 MB per request instead of 1 MB: low exposure, but wider than the one flow this was
       // raised for.
       bodySizeLimit: "8mb",
+      // The admin is opened at SERVER_URL but served by Coolify, whose proxy rewrites
+      // X-Forwarded-Host, so Next would reject the admin's actions as cross-origin.
+      allowedOrigins: [SERVER_URL.host],
     },
   },
   redirects: async () => [

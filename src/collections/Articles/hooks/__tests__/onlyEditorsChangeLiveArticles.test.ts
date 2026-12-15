@@ -2,7 +2,7 @@
 import { Forbidden } from "payload"
 import { describe, expect, it, vi } from "vitest"
 
-import { keepWritersOffLiveArticles } from "../keepWritersOffLiveArticles"
+import { onlyEditorsChangeLiveArticles } from "../onlyEditorsChangeLiveArticles"
 
 const writer = { id: 7, roles: ["writer"] }
 const editor = { id: 8, roles: ["editor"] }
@@ -21,11 +21,11 @@ function fakeReq({
 }
 
 const run = (operation: string, args: Record<string, unknown>, req: unknown) =>
-  keepWritersOffLiveArticles({ args, operation, req } as never)
+  onlyEditorsChangeLiveArticles({ args, operation, req } as never)
 
 const unpublishArgs = { id: 1, data: { _status: "draft" } }
 
-describe("keepWritersOffLiveArticles on update", () => {
+describe("onlyEditorsChangeLiveArticles on update", () => {
   it("refuses a writer unpublishing a live article", async () => {
     const { req } = fakeReq()
     await expect(run("update", unpublishArgs, req)).rejects.toBeInstanceOf(Forbidden)
@@ -85,7 +85,7 @@ describe("keepWritersOffLiveArticles on update", () => {
   })
 })
 
-describe("keepWritersOffLiveArticles on restoreVersion", () => {
+describe("onlyEditorsChangeLiveArticles on restoreVersion", () => {
   it("refuses a writer restoring a draft version over a live article", async () => {
     const { req } = fakeReq({ version: { parent: 1, status: "draft" } })
     await expect(run("restoreVersion", { id: "v1" }, req)).rejects.toBeInstanceOf(Forbidden)
@@ -124,7 +124,7 @@ describe("keepWritersOffLiveArticles on restoreVersion", () => {
   })
 })
 
-describe("keepWritersOffLiveArticles on a copy", () => {
+describe("onlyEditorsChangeLiveArticles on a copy", () => {
   const copyArgs = { duplicateFromID: 1, data: {} }
 
   it("saves a writer's copy as a draft", async () => {

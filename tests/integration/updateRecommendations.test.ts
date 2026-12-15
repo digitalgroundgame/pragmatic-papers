@@ -1,6 +1,7 @@
 import { createLocalReq, type Payload, type PayloadRequest } from "payload"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import { GET as recommendedArticles } from "@/app/(frontend)/recommended-articles.json/route"
 import { updateRecommendationsTask } from "@/jobs/updateRecommendations"
 import { relationshipId } from "@/utilities/relationships"
 
@@ -66,6 +67,7 @@ describe("updateRecommendations job", () => {
     const writer = await createUser("writer")
     const articles = []
     for (let i = 0; i < 3; i++) articles.push(await createArticle({ authors: [writer.id] }))
+    await createArticle({ authors: [writer.id], _status: "draft" })
 
     const count = await runJob()
 
@@ -95,6 +97,15 @@ describe("updateRecommendations job", () => {
     const created = []
     for (let i = 0; i < 5; i++) created.push(await createArticle({ authors: [writer.id] }))
     const [read, skimmed, latest, quiet, unseen] = created
+    // Read widely, then unpublished: GA still has its traffic.
+    const withdrawn = await createArticle({ authors: [writer.id] })
+    await payload.update({
+      collection: "articles",
+      id: withdrawn.id,
+      overrideAccess: true,
+      context: { disableRevalidate: true },
+      data: { _status: "draft" },
+    })
     await publishedAgo(read!.id, 7)
     await publishedAgo(skimmed!.id, 7)
     await publishedAgo(latest!.id, 1)
@@ -111,11 +122,40 @@ describe("updateRecommendations job", () => {
       // Too few readers, and not in the newest volume.
       [`/articles/${quiet!.slug}`, 4, 4],
       ["/articles/", 1, 1],
+      [`/articles/${withdrawn.slug}`, 90, 100],
     ]
 
     expect(await runJob()).toBe(3)
     // Scroll rate × recency: latest 0.75 a day old (0.73) beats read 0.8 a week old (0.69).
     expect(await rankedArticleIds()).toEqual([latest!.id, read!.id, skimmed!.id])
     expect(await rankedArticleIds()).not.toContain(unseen!.id)
+  })
+
+  it("leaves an article unpublished since the last run out of the recommendations feed", async () => {
+    const writer = await createUser("writer")
+    const kept = await createArticle({ authors: [writer.id] })
+    const withdrawn = await createArticle({ authors: [writer.id] })
+    await payload.updateGlobal({
+      slug: "article-recommendations",
+      data: {
+        rankings: [
+          { article: withdrawn.id, engagementScore: 0.9 },
+          { article: kept.id, engagementScore: 0.5 },
+        ],
+      },
+    })
+    await payload.update({
+      collection: "articles",
+      id: withdrawn.id,
+      overrideAccess: true,
+      context: { disableRevalidate: true },
+      data: { _status: "draft" },
+    })
+
+    const response = await recommendedArticles(
+      new Request("http://localhost/recommended-articles.json") as never,
+    )
+    const { candidates } = (await response.json()) as { candidates: Array<{ slug: string }> }
+    expect(candidates.map((c) => c.slug)).toEqual([kept.slug])
   })
 })

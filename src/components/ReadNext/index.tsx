@@ -36,7 +36,10 @@ export function ReadNext({
         {hasReel && <div>{reel}</div>}
         <div className="min-w-0">{recommended}</div>
         {hasPanels && (
-          <aside aria-label="More to read" className="space-y-6">
+          <aside
+            aria-label="More to read"
+            className="space-y-6 [&>:first-child]:border-t-0 [&>:first-child]:pt-0"
+          >
             {panels}
           </aside>
         )}

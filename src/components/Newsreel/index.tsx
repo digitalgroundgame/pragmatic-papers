@@ -61,7 +61,7 @@ export function Newsreel({
       ref={sectionRef}
       aria-labelledby="newsreel-heading"
       // Vertical sits among the aside's panels, so it takes their heading.
-      className={orientation === "vertical" ? "space-y-3 border-t pt-3" : undefined}
+      className={orientation === "vertical" ? "space-y-3" : undefined}
     >
       <h2
         id="newsreel-heading"

@@ -77,6 +77,10 @@ export const Everything: Story = {
     await expect(r!.right).toBeLessThanOrEqual(m!.left)
     await expect(m!.right).toBeLessThanOrEqual(a!.left)
     await expect(Math.abs(r!.top - a!.top)).toBeLessThan(80)
+    // Neither side column opens with a rule: the section's own top border is enough.
+    await expect(getComputedStyle(aside.firstElementChild!).borderTopWidth).toBe("0px")
+    const reelSection = reel.closest("section")!
+    await expect(getComputedStyle(reelSection).borderTopWidth).toBe("0px")
   },
 }
 

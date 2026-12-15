@@ -215,13 +215,12 @@ jobs:
           name: coverage-final-unit
           path: coverage/coverage-final.json
 
-  # One coverage report for the unit, script and story tests: each job uploads
-  # its coverage-final.json, and scripts/merge-coverage.ts adds the stories'
-  # hits onto the unit run's map. Integration tests aren't in it: they run
-  # Payload against a real database and are measured by what they assert.
+  # One coverage report for the unit, script, story and integration tests: each
+  # job uploads its coverage-final.json, and scripts/merge-coverage.ts adds the
+  # stories' and integration tests' hits onto the unit run's map.
   coverage:
     name: Coverage
-    needs: [changes, unit-tests, storybook]
+    needs: [changes, unit-tests, storybook, integration-tests]
     # A failed unit run writes no coverage (Vitest's reportOnFailure is off), so
     # there is nothing to report until it passes.
     if: ${{ !cancelled() && github.event_name != 'merge_group' && needs.unit-tests.result == 'success' }}
@@ -255,6 +254,37 @@ jobs:
           name: coverage-final-storybook
           path: /tmp/coverage-parts/storybook
 
+      # Missing when the integration tests were skipped or failed.
+      - name: Download integration coverage
+        id: integration-coverage
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-final-integration
+          path: /tmp/coverage-parts/integration
+
+      # A push the merge queue already tested skips the integration tests, so
+      # take the coverage the queue's run recorded for the same commit. Without
+      # it dev's baseline would leave them out and every PR would compare
+      # unlike with like.
+      - name: Download the merge queue's integration coverage
+        if: github.event_name == 'push' && steps.integration-coverage.outcome != 'success' && needs.changes.outputs.queued == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN_ID=$(gh api \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=merge_group&status=success&per_page=1" \
+            --jq '.workflow_runs[0].id // empty')
+          if [ -z "$RUN_ID" ]; then
+            echo "::notice::No successful merge queue run on $GITHUB_SHA, so the coverage report leaves the integration tests out."
+            exit 0
+          fi
+          gh run download "$RUN_ID" \
+            --name coverage-final-integration \
+            --dir /tmp/coverage-parts/integration \
+            --repo "$GITHUB_REPOSITORY"
+
       # Coverage names files by absolute path, and the story tests ran in a
       # container whose workspace path differs from this runner's. Each upload
       # replaced its workspace with a placeholder; put this one back.
@@ -268,6 +298,12 @@ jobs:
             echo "storybook=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::No story coverage (Storybook skipped or failed), so the coverage report leaves the stories out and shows no change column."
+          fi
+          if [ -f /tmp/coverage-parts/integration/coverage-final.json ]; then
+            PARTS+=(/tmp/coverage-parts/integration/coverage-final.json)
+            echo "integration=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No integration coverage (integration tests skipped or failed), so the coverage report leaves them out and shows no change column."
           fi
           node scripts/merge-coverage.ts coverage "${PARTS[@]}"
 
@@ -287,11 +323,11 @@ jobs:
       # for release and hotfix PRs). Asking for "the latest successful run on
       # dev" instead can return a run from weeks ago, since GitHub doesn't keep
       # that list newest-first. With no finished run on the base SHA (it failed,
-      # or is still running), or no story coverage on this PR to compare like
-      # with like, the report leaves out the change column rather than compare
-      # against some other commit.
+      # or is still running), or no story or integration coverage on this PR to
+      # compare like with like, the report leaves out the change column rather
+      # than compare against some other commit.
       - name: Download base coverage
-        if: github.event_name == 'pull_request' && steps.merge.outputs.storybook == 'true'
+        if: github.event_name == 'pull_request' && steps.merge.outputs.storybook == 'true' && steps.merge.outputs.integration == 'true'
         continue-on-error: true
         id: base-coverage
         run: |
@@ -356,8 +392,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Coverage too, so the report counts what hooks, endpoints and access
+      # rules run against a real database. Uploaded in the merge queue as well:
+      # the push that follows skips this job and the Coverage job reuses it.
       - name: Run integration tests
-        run: pnpm test:integration -- --run
+        run: pnpm test:integration --run --coverage --coverage.reporter=json --coverage.reporter=text-summary --coverage.reportsDirectory=coverage-integration
+
+      - name: Upload coverage for the report
+        if: ${{ !cancelled() && hashFiles('coverage-integration/coverage-final.json') != '' }}
+        uses: ./.github/actions/upload-coverage
+        with:
+          name: coverage-final-integration
+          path: coverage-integration/coverage-final.json
 
   storybook:
     name: Storybook

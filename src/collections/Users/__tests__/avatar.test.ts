@@ -52,13 +52,12 @@ describe("storeProfileImageURL", () => {
     expect(findByID.mock.calls[0]![0]).toMatchObject({ collection: "media", id: 10 })
   })
 
-  it("reads nothing when the image and its URL are already there", async () => {
-    const { findByID, result } = store(
+  it("replaces a linked account's picture with the profile image on any save", async () => {
+    const { result } = store(
       { name: "Ada" },
-      { profileImage: 10, avatarUrl: "/stored.webp" },
+      { profileImage: 10, avatarUrl: "https://cdn.discordapp.com/a.png" },
     )
-    expect(await result).toEqual({ name: "Ada" })
-    expect(findByID).not.toHaveBeenCalled()
+    expect((await result).avatarUrl).toContain("10-square.webp")
   })
 
   it("fills in the URL for a user who has an image but none stored", async () => {

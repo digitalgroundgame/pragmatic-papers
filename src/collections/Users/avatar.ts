@@ -49,8 +49,8 @@ export const gravatarOnCreate: CollectionBeforeChangeHook<User> = async ({ data,
 }
 
 /**
- * Keeps `avatarUrl` on the profile image: set when the image changes, cleared when it's
- * removed, and filled in on any save of a user whose image isn't in it yet.
+ * Keeps `avatarUrl` on the profile image: rewritten from it on every save of a user who has
+ * one (replacing a linked account's picture), and cleared when it's removed.
  */
 export const storeProfileImageURL: CollectionBeforeChangeHook<User> = async ({
   data,
@@ -60,9 +60,7 @@ export const storeProfileImageURL: CollectionBeforeChangeHook<User> = async ({
   const image = "profileImage" in data ? data.profileImage : originalDoc?.profileImage
   const id = relationshipId(image ?? null)
   const previous = relationshipId(originalDoc?.profileImage ?? null)
-  const avatarUrl = (originalDoc as { avatarUrl?: string | null } | undefined)?.avatarUrl
   if (id === null) return previous === null ? data : { ...data, avatarUrl: null }
-  if (id === previous && avatarUrl) return data
 
   const media = await req.payload.findByID({
     collection: "media",

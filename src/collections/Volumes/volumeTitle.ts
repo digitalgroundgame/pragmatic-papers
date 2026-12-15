@@ -45,14 +45,29 @@ export function defaultVolumeMetaTitle(
 }
 
 /**
- * The page's <title>. A volume saved before titles were shown has "Volume LVI | The Pragmatic
- * Papers" stored as its SEO title, the old default; that one is read as unset, so it gains the
- * volume's title. An SEO title an editor wrote is kept.
+ * Whether `stored` is a title the site wrote for this volume rather than one an editor did:
+ * the current default, or "Volume LVI | The Pragmatic Papers", the default before titles were
+ * shown, which every older volume has stored.
+ */
+export function isDefaultVolumeMetaTitle(
+  stored: string,
+  volume: Partial<Pick<Volume, "title" | "volumeNumber">>,
+): boolean {
+  return (
+    stored === defaultVolumeMetaTitle(volume) ||
+    stored === `${volumeTitles(volume).label} | ${SITE_NAME}`
+  )
+}
+
+/**
+ * The page's <title>. A stored old default is read as unset, so it gains the volume's title.
+ * An SEO title an editor wrote is kept.
  */
 export function volumeMetaTitle(
   volume: Partial<Pick<Volume, "title" | "volumeNumber" | "meta">>,
 ): string {
   const stored = volume.meta?.title?.trim()
-  const legacy = `${volumeTitles(volume).label} | ${SITE_NAME}`
-  return stored && stored !== legacy ? stored : defaultVolumeMetaTitle(volume)
+  return stored && !isDefaultVolumeMetaTitle(stored, volume)
+    ? stored
+    : defaultVolumeMetaTitle(volume)
 }

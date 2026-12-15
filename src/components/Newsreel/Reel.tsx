@@ -1,0 +1,255 @@
+"use client"
+
+import type { RecommendedArticleCandidate } from "@/app/(frontend)/recommended-articles.json/route"
+import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { Media } from "@/components/Media"
+import { formatTimeAgo } from "@/utilities/formatDate"
+import { cn } from "@/utilities/utils"
+import { sendGAEvent } from "@next/third-parties/google"
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
+import React, { useEffect, useRef, useState } from "react"
+import { useSlideTimer } from "./useSlideTimer"
+
+export const SLIDE_MS = 6000
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
+
+/** Starts true, so nothing moves before the reader's setting is read. */
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(true)
+  useEffect(() => {
+    const query = window.matchMedia(REDUCED_MOTION_QUERY)
+    const sync = () => setReduced(query.matches)
+    sync()
+    query.addEventListener("change", sync)
+    return () => query.removeEventListener("change", sync)
+  }, [])
+  return reduced
+}
+
+/** Whether the element is at least half on screen now (unlike `useInView`, it goes back). */
+function useOnScreen(ref: React.RefObject<Element | null>): boolean {
+  const [onScreen, setOnScreen] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setOnScreen(Boolean(entry?.isIntersecting)),
+      { threshold: 0.5 },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ref])
+  return onScreen
+}
+
+function ReelButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string
+  onClick: () => void
+  children: React.ReactNode
+}): React.ReactNode {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition-colors outline-none hover:bg-black/60 focus-visible:ring-2 focus-visible:ring-white [&_svg]:size-4"
+    >
+      {children}
+    </button>
+  )
+}
+
+function Slide({
+  slide,
+  position,
+  total,
+  active,
+  load,
+  onClick,
+}: {
+  slide: RecommendedArticleCandidate
+  position: number
+  total: number
+  active: boolean
+  load: boolean
+  onClick: () => void
+}): React.ReactNode {
+  return (
+    <div
+      role="group"
+      aria-roledescription="slide"
+      aria-label={`${position + 1} of ${total}`}
+      aria-hidden={active ? undefined : true}
+      inert={!active}
+      className={cn(
+        "absolute inset-0 transition-opacity duration-500 ease-out motion-reduce:transition-none",
+        active ? "opacity-100" : "opacity-0",
+      )}
+    >
+      <HoverPrefetchLink
+        href={`/articles/${slide.slug}`}
+        className="group/newsreel absolute inset-0 block text-white"
+        onClick={onClick}
+      >
+        {slide.metaImage && load ? (
+          <Media
+            media={slide.metaImage}
+            fill
+            sizes="(min-width: 1024px) 720px, 100vw"
+            className="!rounded-none object-cover transition-transform duration-700 ease-out group-hover/newsreel:scale-[1.02]"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="from-brand-fill/50 absolute inset-0 bg-gradient-to-br to-black"
+          />
+        )}
+        <span
+          aria-hidden
+          className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/20"
+        />
+        <span className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-5 sm:p-6">
+          {slide.publishedAt && (
+            <span className="font-sans text-xs tracking-wide text-white/75 uppercase">
+              {formatTimeAgo(slide.publishedAt)}
+            </span>
+          )}
+          <span className="font-display text-3xl leading-tight sm:text-4xl">{slide.title}</span>
+          {slide.metaDescription && (
+            <span className="line-clamp-2 max-w-prose font-serif text-sm text-white/85 sm:text-base">
+              {slide.metaDescription}
+            </span>
+          )}
+          <span className="mt-1 inline-flex items-center gap-1 font-sans text-sm font-medium group-hover/newsreel:underline">
+            Read the article
+            <ChevronRight aria-hidden className="size-4" />
+          </span>
+        </span>
+      </HoverPrefetchLink>
+    </div>
+  )
+}
+export function Reel({
+  slides,
+  currentArticleSlug,
+}: {
+  slides: RecommendedArticleCandidate[]
+  currentArticleSlug: string
+}): React.ReactNode {
+  const [index, setIndex] = useState(0)
+  const [userPaused, setUserPaused] = useState(false)
+  const [rested, setRested] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const reducedMotion = usePrefersReducedMotion()
+  const frameRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLSpanElement>(null)
+  const onScreen = useOnScreen(frameRef)
+
+  const autoPlays = !reducedMotion && !userPaused && !rested
+  const playing = autoPlays && onScreen && !hovered && !focused
+
+  const go = (next: number) => setIndex((next + slides.length) % slides.length)
+
+  useSlideTimer({
+    barRef,
+    slideKey: index,
+    durationMs: SLIDE_MS,
+    playing,
+    enabled: !reducedMotion && !rested,
+    onDone: () => {
+      // One pass, then rest on the first: motion beside an article shouldn't go on for ever.
+      if (index === slides.length - 1) setRested(true)
+      go(index + 1)
+    },
+  })
+
+  const togglePlay = () => {
+    if (rested || userPaused) {
+      setRested(false)
+      setUserPaused(false)
+    } else {
+      setUserPaused(true)
+    }
+  }
+
+  return (
+    <div
+      ref={frameRef}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Articles to read next"
+      className="bg-muted relative aspect-[4/5] w-full overflow-hidden rounded-sm sm:aspect-video"
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false)
+      }}
+    >
+      <div aria-live={playing ? "off" : "polite"} className="absolute inset-0">
+        {slides.map((slide, i) => (
+          <Slide
+            key={slide.slug}
+            slide={slide}
+            position={i}
+            total={slides.length}
+            active={i === index}
+            // The pictures next to the active slide load ahead; the rest wait their turn.
+            load={Math.abs(i - index) <= 1 || (index === slides.length - 1 && i === 0)}
+            onClick={() =>
+              sendGAEvent("event", "newsreel_click", {
+                source_slug: currentArticleSlug,
+                target_slug: slide.slug,
+                position: i + 1,
+              })
+            }
+          />
+        ))}
+      </div>
+
+      <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 p-3">
+        <div className="flex flex-1 gap-1">
+          {slides.map((slide, i) => (
+            <button
+              key={slide.slug}
+              type="button"
+              className="group/segment -my-2 flex-1 cursor-pointer py-2"
+              aria-label={`Show ${i + 1} of ${slides.length}: ${slide.title}`}
+              aria-current={i === index ? "true" : undefined}
+              onClick={() => go(i)}
+            >
+              <span className="block h-0.5 overflow-hidden rounded-full bg-white/35 group-focus-visible/segment:ring-2 group-focus-visible/segment:ring-white">
+                <span
+                  ref={i === index ? barRef : undefined}
+                  className={cn(
+                    "block h-full origin-left bg-white",
+                    i < index || (i === index && (reducedMotion || rested))
+                      ? "scale-x-100"
+                      : "scale-x-0",
+                  )}
+                />
+              </span>
+            </button>
+          ))}
+        </div>
+        <ReelButton label="Previous article" onClick={() => go(index - 1)}>
+          <ChevronLeft />
+        </ReelButton>
+        <ReelButton label="Next article" onClick={() => go(index + 1)}>
+          <ChevronRight />
+        </ReelButton>
+        {!reducedMotion && (
+          <ReelButton label={autoPlays ? "Pause" : "Play"} onClick={togglePlay}>
+            {autoPlays ? <Pause /> : <Play />}
+          </ReelButton>
+        )}
+      </div>
+    </div>
+  )
+}

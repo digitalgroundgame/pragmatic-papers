@@ -6,6 +6,8 @@ import { Media } from "@/components/Media"
 import { TimeAgo } from "@/components/TimeAgo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useInView } from "@/hooks/useInView"
+import { loadRecommendedCandidates } from "./candidates"
+import { pickNewsreel } from "@/components/Newsreel/pickNewsreel"
 import { sendGAEvent } from "@next/third-parties/google"
 import React, { useEffect, useState } from "react"
 
@@ -13,6 +15,8 @@ interface RecommendedArticlesProps {
   currentArticleSlug: string
   /** Replaces the section's own frame (a centered container), for a frame around it. */
   className?: string
+  /** Newsreel shows above, so leave out the articles it promotes. */
+  withNewsreel?: boolean
 }
 
 const DISPLAY_COUNT = 4
@@ -36,6 +40,7 @@ function weightedSampleWithoutReplacement<T extends { engagementScore: number }>
 export function RecommendedArticles({
   currentArticleSlug,
   className = "container mt-12 max-w-3xl border-t pt-8",
+  withNewsreel = false,
 }: RecommendedArticlesProps): React.ReactNode {
   // Defer fetch until the section approaches the viewport so we don't compete
   // with LCP resources during initial page load.
@@ -45,14 +50,15 @@ export function RecommendedArticles({
   useEffect(() => {
     if (!inView) return
     let cancelled = false
-    fetch("/recommended-articles.json", {
-      cache: "no-store",
-      priority: "low",
-    } as RequestInit)
-      .then((r) => r.json() as Promise<{ candidates: RecommendedArticleCandidate[] }>)
-      .then(({ candidates }) => {
+    loadRecommendedCandidates()
+      .then((candidates) => {
         if (cancelled) return
-        const filtered = candidates.filter((c) => c.slug !== currentArticleSlug)
+        const promoted = new Set(
+          withNewsreel ? pickNewsreel(candidates, currentArticleSlug).map((c) => c.slug) : [],
+        )
+        const filtered = candidates.filter(
+          (c) => c.slug !== currentArticleSlug && !promoted.has(c.slug),
+        )
         const picks = weightedSampleWithoutReplacement(filtered, DISPLAY_COUNT)
         setSampled(picks)
         if (picks.length > 0) {
@@ -68,7 +74,7 @@ export function RecommendedArticles({
     return () => {
       cancelled = true
     }
-  }, [inView, currentArticleSlug])
+  }, [inView, currentArticleSlug, withNewsreel])
 
   if (sampled && sampled.length === 0) return null
 

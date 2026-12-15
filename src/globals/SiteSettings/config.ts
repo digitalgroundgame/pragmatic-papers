@@ -61,6 +61,17 @@ export const SiteSettings: GlobalConfig = {
           admin: { description: "The full-screen article feed at /feed and its header button." },
         }),
         experimentField({
+          name: "newsreel",
+          label: "Newsreel",
+          defaultValue: false,
+          beta: {
+            info: "Newsreel is in beta: we're still trying it out, so it may change.",
+          },
+          admin: {
+            description: "A reel of other articles at the end of every article, above Recommended.",
+          },
+        }),
+        experimentField({
           name: "interactives",
           label: "Interactive pages",
           defaultValue: false,

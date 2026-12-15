@@ -2994,6 +2994,10 @@ export interface SiteSetting {
      */
     feed?: boolean | null;
     /**
+     * A reel of other articles at the end of every article, above Recommended.
+     */
+    newsreel?: boolean | null;
+    /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
     interactives?: boolean | null;
@@ -3262,6 +3266,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | T
     | {
         feed?: T;
+        newsreel?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;

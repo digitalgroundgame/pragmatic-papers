@@ -27,7 +27,8 @@ describe("FeedActionColumn", () => {
       "/contributors/jordan",
     )
     expect(screen.getAllByRole("link")).toHaveLength(3)
-    expect(screen.getByLabelText("1 more authors")).toHaveTextContent("+1")
+    expect(screen.getByText("1 more author")).toBeInTheDocument()
+    expect(screen.getByText("+1")).toHaveAttribute("aria-hidden")
     // No profile image: initials stand in.
     expect(screen.getByText("SO")).toBeInTheDocument()
   })

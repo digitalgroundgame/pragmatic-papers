@@ -1,7 +1,13 @@
 "use client"
 
 import { Media } from "@/components/Media"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarGroupCount,
+  AvatarImage,
+} from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { ShareIcon } from "@/components/ShareIcon"
 import type { User } from "@/payload-types"
@@ -19,6 +25,9 @@ interface FeedActionColumnProps {
 type ResolvedAuthor = User
 
 const MAX_VISIBLE_AVATARS = 3
+
+/** One circle of the author cluster: 38px, ringed in the dark of the hero's scrim. */
+const AVATAR_CIRCLE = "size-9.5 rounded-full ring-2 ring-black/60"
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -60,9 +69,12 @@ export function FeedActionColumn({ article }: FeedActionColumnProps): React.Reac
   const overflow = authors.length - visibleAuthors.length
 
   return (
-    <div className="flex flex-col items-end gap-3">
+    // Centered, so the avatars and the share button share one axis.
+    <div className="flex flex-col items-center gap-3">
       {visibleAuthors.length > 0 && (
-        <div className="flex flex-col items-end">
+        // A vertical cluster: each circle tucks under the one above it, and a dark ring
+        // cuts it from its neighbour and from the photo behind.
+        <AvatarGroup className="flex-col items-center -space-y-2.5 space-x-0">
           {visibleAuthors.map((author, idx) => {
             const profileImage = author.profileImage
             const profileImageUrl = getProfileImageUrl(author)
@@ -71,13 +83,8 @@ export function FeedActionColumn({ article }: FeedActionColumnProps): React.Reac
               <Link
                 key={author.id}
                 href={`/contributors/${author.slug}`}
-                className={cn(
-                  "block",
-                  // Stack vertically with a small overlap so multiple authors
-                  // read as a cluster, not a list. First avatar has no overlap.
-                  idx > 0 && "-mt-3",
-                )}
-                style={{ zIndex: MAX_VISIBLE_AVATARS - idx }}
+                className="relative block rounded-full"
+                style={{ zIndex: MAX_VISIBLE_AVATARS + 1 - idx }}
               >
                 {/* The name is text, not an aria-label: the initials the fallback
                     shows would be visible text missing from the label. */}
@@ -85,7 +92,10 @@ export function FeedActionColumn({ article }: FeedActionColumnProps): React.Reac
                 <Avatar
                   aria-hidden
                   size="default"
-                  className="size-9.5 rounded-full border-2 border-white/70 transition-[filter] duration-300 ease-out hover:brightness-[1.02] hover:contrast-[1.16] hover:saturate-[1.16]"
+                  className={cn(
+                    AVATAR_CIRCLE,
+                    "transition-[filter] duration-300 ease-out hover:brightness-[1.02] hover:contrast-[1.16] hover:saturate-[1.16]",
+                  )}
                 >
                   <AvatarImage
                     src={profileImageUrl}
@@ -95,7 +105,7 @@ export function FeedActionColumn({ article }: FeedActionColumnProps): React.Reac
                       ) : undefined
                     }
                   />
-                  <AvatarFallback className="bg-foreground/15 rounded-full text-xs text-white">
+                  <AvatarFallback className="bg-muted text-foreground font-sans text-xs">
                     {getInitials(name)}
                   </AvatarFallback>
                 </Avatar>
@@ -103,14 +113,14 @@ export function FeedActionColumn({ article }: FeedActionColumnProps): React.Reac
             )
           })}
           {overflow > 0 && (
-            <div
-              className="bg-foreground/15 -mt-3 flex size-9.5 items-center justify-center rounded-full border-2 border-white/70 text-xs text-white"
-              aria-label={`${overflow} more authors`}
+            <AvatarGroupCount
+              className={cn(AVATAR_CIRCLE, "bg-muted text-foreground z-0 font-sans text-xs")}
             >
-              {`+${overflow}`}
-            </div>
+              <span aria-hidden>{`+${overflow}`}</span>
+              <span className="sr-only">{`${overflow} more ${overflow === 1 ? "author" : "authors"}`}</span>
+            </AvatarGroupCount>
           )}
-        </div>
+        </AvatarGroup>
       )}
 
       <Button

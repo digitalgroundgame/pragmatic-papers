@@ -223,7 +223,7 @@ function createAuth(betterAuth: typeof BetterAuth, payload: Payload, config: Res
       sendOnSignUp: false,
       sendOnSignIn: false,
       sendVerificationEmail: ({ user, url }) =>
-        sendVerificationEmail(payload, { email: user.email, url }),
+        sendVerificationEmail(payload, { email: user.email, url }, config.verificationEmail),
     },
     verification: {
       modelName: TABLES.verification,

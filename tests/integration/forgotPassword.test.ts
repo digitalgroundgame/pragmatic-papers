@@ -33,7 +33,7 @@ describe("forgot password", () => {
       const [message] = sendEmail.mock.calls[0]!
       expect(message).toMatchObject({
         to: user.email,
-        subject: "Reset your Pragmatic Papers password",
+        subject: "Reset your password for The Pragmatic Papers",
       })
       expect(message.html).toMatch(
         new RegExp(

@@ -37,7 +37,7 @@ export async function findGravatar(email: string): Promise<string | null> {
  * found for it, to make setting up easier: a provider's picture for an SSO sign-up, or here,
  * their address's Gravatar. Then their profile image wins, and the SSO plugin fills in a
  * linked account's picture only while it's empty. Once a user removes a picture, nothing
- * puts one back for them. `context.skipGravatar` skips the lookup (seeds and tests).
+ * puts one back for them. `context.skipGravatar` skips the lookup (the seed).
  */
 export const gravatarOnCreate: CollectionBeforeChangeHook<User> = async ({
   context,

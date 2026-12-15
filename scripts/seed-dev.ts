@@ -2,6 +2,7 @@ import "dotenv/config"
 import { seed } from "@/endpoints/seed"
 import config from "@payload-config"
 import { getPayload } from "payload"
+import { isMain } from "./is-main.ts"
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"])
 
@@ -67,18 +68,14 @@ export async function main(): Promise<void> {
   }
 }
 
-if (!process.env.VITEST) {
+if (isMain(import.meta.url)) {
   let finished = false
   process.once(
     "exit",
     failUnfinishedExit(() => finished),
   )
-  try {
-    await main()
-    finished = true
-    process.exit(0)
-  } catch (err) {
-    console.error(err)
-    process.exit(1)
-  }
+  // A throw exits 1 with its stack; the exit is for the database pool Payload leaves open.
+  await main()
+  finished = true
+  process.exit(0)
 }

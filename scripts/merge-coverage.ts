@@ -14,7 +14,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { isMain } from "./is-main.ts"
 
 interface Position {
   line: number
@@ -167,7 +167,7 @@ export function summarize(map: CoverageMap): Record<string, FileSummary> {
   return { total, ...files }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   const [outDir, basePath, ...extraPaths] = process.argv.slice(2)
   if (!outDir || !basePath) {
     process.stderr.write("Usage: merge-coverage.ts <out-dir> <base.json> [extra.json...]\n")

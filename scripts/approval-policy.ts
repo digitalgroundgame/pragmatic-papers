@@ -32,7 +32,7 @@
  * reports what it would do and approves nothing.
  */
 import { appendFileSync, readFileSync } from "node:fs"
-import { pathToFileURL } from "node:url"
+import { isMain } from "./is-main.ts"
 
 export type ClaudeVerdict = "approves" | "comments" | "blocks"
 
@@ -266,7 +266,7 @@ export function main(args: string[], deps: Deps): number {
   return 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2), {
     read: (path) => readFileSync(path, "utf8"),
     output: (name, value) => {

@@ -21,7 +21,7 @@
  */
 import { execFileSync } from "node:child_process"
 import { appendFileSync } from "node:fs"
-import { pathToFileURL } from "node:url"
+import { isMain } from "./is-main.ts"
 
 export const LEVELS = ["medium", "high", "xhigh"] as const
 export type Effort = (typeof LEVELS)[number]
@@ -108,7 +108,7 @@ export function main(args: string[], deps: Deps): number {
   return 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2), {
     // Three dots: what the PR changes since it left the base, not what the
     // base changed since.

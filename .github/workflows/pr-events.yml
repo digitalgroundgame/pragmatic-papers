@@ -130,6 +130,7 @@ jobs:
           sparse-checkout: |
             scripts/showcase-pr.ts
             scripts/pr-description.ts
+            scripts/is-main.ts
           sparse-checkout-cone-mode: false
 
       # github-script brings an authenticated Octokit and runs on Node 24, which imports

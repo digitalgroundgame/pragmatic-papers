@@ -2989,9 +2989,6 @@ export interface SiteSetting {
    * Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.
    */
   experiments?: {
-    /**
-     * The full-screen article feed at /feed and its header button.
-     */
     feed?: boolean | null;
     /**
      * A reel of other articles at the end of every article, above Recommended.

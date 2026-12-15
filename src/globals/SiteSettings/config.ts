@@ -33,6 +33,15 @@ function movedToPlugins(field: Omit<CheckboxField, "type">): CheckboxField {
   return { ...field, type: "checkbox", admin: { ...field.admin, hidden: true } }
 }
 
+/**
+ * An experiment whose feature is gone. Hidden and read by nothing, but kept one release so the
+ * previous deploy's container can still read its column (expand/contract, #1288). Delete it in
+ * the release after, with a migration dropping its column.
+ */
+function retired(field: Omit<CheckboxField, "type">): CheckboxField {
+  return { ...field, type: "checkbox", admin: { ...field.admin, hidden: true } }
+}
+
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
   label: "Settings",
@@ -53,13 +62,7 @@ export const SiteSettings: GlobalConfig = {
           "Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.",
       },
       fields: [
-        experimentField({
-          name: "feed",
-          label: "Vertical article feed",
-          defaultValue: false,
-          beta: { info: "The feed is in beta: we're still trying it out, so it may change." },
-          admin: { description: "The full-screen article feed at /feed and its header button." },
-        }),
+        retired({ name: "feed", defaultValue: false }),
         experimentField({
           name: "newsreel",
           label: "Newsreel",

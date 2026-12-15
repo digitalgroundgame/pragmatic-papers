@@ -205,8 +205,9 @@ jobs:
           # change the lockfile, so every new lockfile still gets saved.
           save-pnpm-cache: "true"
 
+      # The merge queue posts no coverage report, so it skips measuring it.
       - name: Run unit and script tests
-        run: pnpm test:unit:coverage
+        run: pnpm test:unit:coverage ${{ github.event_name == 'merge_group' && '--coverage.enabled=false' || '' }}
 
       - name: Upload coverage for the report
         if: ${{ !cancelled() && hashFiles('coverage/coverage-final.json') != '' }}

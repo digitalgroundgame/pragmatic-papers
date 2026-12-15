@@ -15,9 +15,6 @@ afterEach(() => {
 })
 
 describe("Server Actions allowed origins", () => {
-  // Production's admin panel is opened at pragmaticpapers.com and served by Coolify at
-  // origin.pragmaticpapers.com, whose proxy sets X-Forwarded-Host to that name. Next
-  // compares the browser's Origin with it, so the public host has to be allowed.
   it("allow actions from the site's public host", async () => {
     const origins = await allowedOrigins("https://pragmaticpapers.com")
     expect(isCsrfOriginAllowed("pragmaticpapers.com", origins)).toBe(true)

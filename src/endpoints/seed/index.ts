@@ -499,6 +499,7 @@ export const seed = async (
               sso: true,
               comments: true,
               achievements: true,
+              invites: true,
             },
           },
         })

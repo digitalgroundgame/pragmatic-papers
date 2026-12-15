@@ -118,6 +118,23 @@ describe("notifyAuthorsOnPublish", () => {
     expect(notice?.href).toBe(`/articles/${article.slug}-renamed`)
   })
 
+  it("moves the notice's link when the slug changes while unpublished", async () => {
+    const writer = await createUser("writer")
+    const article = await createArticle({ authors: [writer.id], _status: "draft" })
+    await publish(article.id)
+    await payload.update({
+      collection: "articles",
+      id: article.id,
+      overrideAccess: true,
+      data: { _status: "draft" },
+    })
+    await publish(article.id, { slug: `${article.slug}-moved` })
+
+    const notices = await inboxOf(writer.id, article.id)
+    expect(notices).toHaveLength(1)
+    expect(notices[0]?.href).toBe(`/articles/${article.slug}-moved`)
+  })
+
   it("takes a deleted article's notice out of the bell", async () => {
     const writer = await createUser("writer")
     const article = await createArticle({ authors: [writer.id], _status: "draft" })

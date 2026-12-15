@@ -40,35 +40,32 @@ export const notifyAuthorsOnPublish: CollectionAfterChangeHook<Article> = async 
 }) => {
   if (req.context.disableRevalidate) return doc
   const change = await readersChange({ collection, doc, previousDoc, req })
-  if (!change || !change.after) return doc
   const slug = doc.slug
-  if (change.before) {
-    if (slug && change.before.slug !== slug) {
+  if (!change?.after || !slug) return doc
+  const target = { type: ARTICLE_PUBLISHED_TYPE.slug, key: String(doc.id) }
+  const href = docPath("articles", slug)
+
+  if (!change.before) {
+    const authors = (doc.authors ?? [])
+      .map((author) => relationshipId(author))
+      .filter((id): id is number => typeof id === "number")
+    if (authors.length > 0) {
       await tryNotices(req, doc.id, () =>
-        updateNotices(
-          { payload: req.payload, req },
-          { type: ARTICLE_PUBLISHED_TYPE.slug, key: String(doc.id) },
-          { href: docPath("articles", slug) },
-        ),
+        notify({ payload: req.payload, req }, authors, {
+          ...target,
+          title: `Your article “${doc.title}” is live`,
+          href,
+          date: doc.publishedAt ?? new Date().toISOString(),
+        }),
       )
     }
-    return doc
   }
-
-  const authors = (doc.authors ?? [])
-    .map((author) => relationshipId(author))
-    .filter((id): id is number => typeof id === "number")
-  if (authors.length === 0 || !slug) return doc
-
-  await tryNotices(req, doc.id, () =>
-    notify({ payload: req.payload, req }, authors, {
-      type: ARTICLE_PUBLISHED_TYPE.slug,
-      key: String(doc.id),
-      title: `Your article “${doc.title}” is live`,
-      href: docPath("articles", slug),
-      date: doc.publishedAt ?? new Date().toISOString(),
-    }),
-  )
+  // A slug changed while live, or while unpublished, leaves earlier notices on the old path.
+  if (change.before?.slug !== slug) {
+    await tryNotices(req, doc.id, () =>
+      updateNotices({ payload: req.payload, req }, target, { href }),
+    )
+  }
   return doc
 }
 

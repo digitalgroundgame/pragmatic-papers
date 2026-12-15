@@ -1,26 +1,19 @@
 name: Screenshots
 
-# On demand: a PR whose description has a line like
+# On demand: screenshots pages of a PR's preview in light and dark, on desktop
+# and phone (scripts/screenshots.ts), and posts them in one comment that the
+# next run replaces. The images are uploaded as PR attachments, the way a
+# browser's drag-and-drop does, so they load wherever the PR does, the GitHub
+# mobile app included. The PR logic lives in scripts/screenshots-pr.ts.
 #
-#   Screenshots: / /articles/some-slug
+# Start it with a PR number and the pages, `gh workflow run screenshots.yml
+# -f pr=<n> -f pages="/ /topics"`, or from a cloud session, where only REST
+# works:
+#   gh api -X POST repos/{owner}/{repo}/actions/workflows/screenshots.yml/dispatches \
+#     -f ref=dev -f inputs[pr]=<n> -f "inputs[pages]=/ /topics"
+# It skips when the PR's head commit has no live preview yet.
 #
-# gets those pages of its preview screenshotted in light and dark, on desktop
-# and phone (scripts/screenshots.ts), and posted in one comment that the next
-# run replaces. The images are uploaded as PR attachments, the way a browser's
-# drag-and-drop does, so they load wherever the PR does, the GitHub mobile app
-# included. A PR without the line gets nothing. The PR logic lives in
-# scripts/screenshots-pr.ts.
-#
-# Runs:
-#   - after each preview deploy, when "Playwright Tests" (whose "Deploy
-#     preview" job deploys it) finishes, if the head commit's preview is up.
-#   - when the Screenshots line is edited: pr-events.yml starts this for the
-#     PR (workflow_dispatch), and it skips when the preview isn't up yet.
-#   - by hand, for a PR: `gh workflow run screenshots.yml -f pr=<n>`, or from
-#     a cloud session, where only REST works,
-#     `gh api -X POST repos/{owner}/{repo}/actions/workflows/screenshots.yml/dispatches -f ref=dev -f inputs[pr]=<n>`.
-#
-# Both triggers run this file and the scripts from the default branch, and the
+# The workflow and scripts come from the branch it's started on (dev), and the
 # screenshots are of the deployed preview, so no job runs the PR's code.
 #
 # Tokens: GitHub's attachment upload refuses the workflow's GITHUB_TOKEN and
@@ -31,17 +24,17 @@ name: Screenshots
 # RELEASE_APP_PRIVATE_KEY), so it doesn't carry that person's name; without
 # the App, SCREENSHOTS_TOKEN posts it too.
 on:
-  workflow_run:
-    workflows: [Playwright Tests]
-    types: [completed]
   workflow_dispatch:
     inputs:
       pr:
         description: The PR number
         required: true
+      pages:
+        description: Page paths, space-separated (default "/")
+        required: false
 
 concurrency:
-  group: screenshots-${{ github.event.workflow_run.pull_requests[0].number || inputs.pr }}
+  group: screenshots-${{ inputs.pr }}
   cancel-in-progress: true
 
 permissions: {}
@@ -49,11 +42,6 @@ permissions: {}
 jobs:
   capture:
     name: Take screenshots
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.event == 'pull_request' &&
-        github.event.workflow_run.head_repository.full_name == github.repository &&
-        github.event.workflow_run.pull_requests[0]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
@@ -71,13 +59,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # A PR run reads the PR fresh, so its pages and head commit are current
-      # even when the triggering event is stale.
       - name: Resolve the PR
         id: pr
         uses: actions/github-script@v9
         env:
-          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || inputs.pr }}
+          PR_NUMBER: ${{ inputs.pr }}
+          PAGES: ${{ inputs.pages }}
         with:
           script: |
             const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/screenshots-pr.ts`)

@@ -9,12 +9,10 @@ import {
   commentBody,
   type Deps,
   imageFiles,
-  lineChanged,
   main,
   MARKER,
   pagePaths,
   run,
-  screenshotsLine,
   UPLOAD_URL,
 } from "../../scripts/screenshots-pr"
 import { table } from "../../scripts/screenshots"
@@ -22,45 +20,22 @@ import { table } from "../../scripts/screenshots"
 const REPO = "digitalgroundgame/pragmatic-papers"
 const SHA = "a".repeat(40)
 
-describe("screenshotsLine", () => {
-  it.each([
-    ["Screenshots: / /articles/x", ["/", "/articles/x"]],
-    ["**Screenshots:** `/` `/topics`", ["/", "/topics"]],
-    ["- screenshots: /a, /b", ["/a", "/b"]],
-    ["## Context\r\n\r\nScreenshots: /\r\n\r\n## Test Plan", ["/"]],
-    ["Screenshots:", []],
-  ])("reads %j", (body, paths) => expect(screenshotsLine(body)).toEqual(paths))
-
-  it("ignores the word in prose and headings", () => {
-    expect(screenshotsLine("## Screenshots\n\nAdds screenshots to the docs")).toBeNull()
-  })
-})
-
 describe("pagePaths", () => {
-  it("de-duplicates", () => {
-    expect(pagePaths("Screenshots: / /a /")).toEqual(["/", "/a"])
+  it("splits on spaces or commas and de-duplicates", () => {
+    expect(pagePaths("/ /a, /b /")).toEqual(["/", "/a", "/b"])
   })
 
-  it.each(["https://example.com/", "articles", "/a;rm", "/a$(x)", "/a|b", "/a)b"])(
+  it("is the home page when given none", () => {
+    expect(pagePaths("  ")).toEqual(["/"])
+  })
+
+  it.each(["https://example.com/", "articles", "/a;rm", "/a$(x)", "/a|b", "/a)b", "/`x`"])(
     "refuses %j",
-    (path) => expect(() => pagePaths(`Screenshots: ${path}`)).toThrow(/Not a page path/),
+    (path) => expect(() => pagePaths(path)).toThrow(/Not a page path/),
   )
 
   it("keeps query strings", () => {
-    expect(pagePaths("Screenshots: /search?q=senate")).toEqual(["/search?q=senate"])
-  })
-})
-
-describe("lineChanged", () => {
-  it("is true when the line is added or its pages change", () => {
-    expect(lineChanged("Text", "Text\n\nScreenshots: /")).toBe(true)
-    expect(lineChanged("Screenshots: /", "Screenshots: / /a")).toBe(true)
-  })
-
-  it("is false for an edit elsewhere, or a removed line", () => {
-    expect(lineChanged("Screenshots: /\n\nOld", "Screenshots: /\n\nNew")).toBe(false)
-    expect(lineChanged("Screenshots: /", "**Screenshots:** `/`")).toBe(false)
-    expect(lineChanged("Screenshots: /", "Text")).toBe(false)
+    expect(pagePaths("/search?q=senate")).toEqual(["/search?q=senate"])
   })
 })
 
@@ -131,11 +106,11 @@ function pull(body: string, fullName = REPO) {
 }
 
 describe("resolve", () => {
-  const ENV = { GITHUB_REPOSITORY: REPO, PR_NUMBER: "42" }
+  const ENV = { GITHUB_REPOSITORY: REPO, PR_NUMBER: "42", PAGES: "/ /topics" }
 
-  function github(body: string, state = "success", fullName = REPO) {
+  function github(state = "success", fullName = REPO) {
     return ({ url }: Call) => {
-      if (url.endsWith("/pulls/42")) return pull(body, fullName)
+      if (url.endsWith("/pulls/42")) return pull("", fullName)
       if (url.includes("/deployments?")) return json([{ id: 7, sha: SHA }])
       if (url.includes("/deployments/7/statuses"))
         return json([{ state, environment_url: "https://pr-42.pragmaticpapers.com" }])
@@ -144,7 +119,7 @@ describe("resolve", () => {
   }
 
   it("outputs the pages and the live preview's URL", async () => {
-    const h = harness(github("Screenshots: / /topics"))
+    const h = harness(github())
     expect(await main(["resolve"], ENV, h.deps)).toBe(0)
     expect(h.outputs).toEqual({
       number: "42",
@@ -157,29 +132,40 @@ describe("resolve", () => {
     )
   })
 
-  it("skips without a Screenshots line", async () => {
-    const h = harness(github("## Context"))
-    expect(await main(["resolve"], ENV, h.deps)).toBe(0)
-    expect(h.outputs).toEqual({ skip: "true" })
+  it("shoots the home page when given no pages", async () => {
+    const h = harness(github())
+    expect(await main(["resolve"], { ...ENV, PAGES: "" }, h.deps)).toBe(0)
+    expect(h.outputs.paths).toBe("/")
   })
 
   it("skips while the preview isn't up", async () => {
-    const h = harness(github("Screenshots: /", "in_progress"))
+    const h = harness(github("in_progress"))
     expect(await main(["resolve"], ENV, h.deps)).toBe(0)
     expect(h.outputs).toEqual({ skip: "true" })
-    expect(h.logs.join()).toContain("isn't up")
+    expect(h.logs.join()).toContain("isn't up yet")
+  })
+
+  it("skips when the head commit has no preview", async () => {
+    const h = harness(({ url }) => {
+      if (url.endsWith("/pulls/42")) return pull("")
+      if (url.includes("/deployments?")) return json([{ id: 7, sha: "b".repeat(40) }])
+      return undefined
+    })
+    expect(await main(["resolve"], ENV, h.deps)).toBe(0)
+    expect(h.outputs).toEqual({ skip: "true" })
   })
 
   it("skips a fork's PR", async () => {
-    const h = harness(github("Screenshots: /", "success", "someone/fork"))
+    const h = harness(github("success", "someone/fork"))
     expect(await main(["resolve"], ENV, h.deps)).toBe(0)
     expect(h.outputs).toEqual({ skip: "true" })
   })
 
-  it("fails on a path that isn't a page", async () => {
-    const h = harness(github("Screenshots: https://evil.example/"))
-    expect(await main(["resolve"], ENV, h.deps)).toBe(1)
+  it("fails on a path that isn't a page, before reading the PR", async () => {
+    const h = harness(github())
+    expect(await main(["resolve"], { ...ENV, PAGES: "https://evil.example/" }, h.deps)).toBe(1)
     expect(h.logs.join()).toContain("Not a page path")
+    expect(h.calls).toEqual([])
   })
 })
 
@@ -260,22 +246,6 @@ describe("post", () => {
   })
 })
 
-describe("changed", () => {
-  it("says to take them when the line changed", async () => {
-    const h = harness(() => undefined)
-    expect(
-      await main(["changed"], { BODY: "Screenshots: / /a", OLD_BODY: "Screenshots: /" }, h.deps),
-    ).toBe(0)
-    expect(h.outputs).toEqual({ take: "true" })
-  })
-
-  it("doesn't for an edit elsewhere", async () => {
-    const h = harness(() => undefined)
-    await main(["changed"], { BODY: "Screenshots: /\n\nNew", OLD_BODY: "Screenshots: /" }, h.deps)
-    expect(h.outputs).toEqual({ take: "false" })
-  })
-})
-
 describe("post's upload errors", () => {
   const ENV = {
     GITHUB_REPOSITORY: REPO,
@@ -323,7 +293,7 @@ describe("main", () => {
   it("prints usage for an unknown command", async () => {
     const h = harness(() => undefined)
     expect(await main(["nope"], {}, h.deps)).toBe(2)
-    expect(h.logs).toEqual(["Usage: screenshots-pr.ts changed|resolve|post"])
+    expect(h.logs).toEqual(["Usage: screenshots-pr.ts resolve|post"])
   })
 
   it("fails on a PR number that isn't one", async () => {
@@ -345,15 +315,18 @@ describe("run", () => {
   it("reads the workflow's env and writes its step outputs", async () => {
     const output = join(mkdtempSync(join(tmpdir(), "screenshots-pr-")), "output")
     vi.stubEnv("GITHUB_OUTPUT", output)
-    vi.stubEnv("BODY", "Screenshots: /topics")
-    vi.stubEnv("OLD_BODY", "")
+    vi.stubEnv("GITHUB_REPOSITORY", REPO)
+    vi.stubEnv("PR_NUMBER", "42")
+    vi.stubEnv("PAGES", "/")
     const write = vi.spyOn(process.stdout, "write").mockReturnValue(true)
     try {
-      const code = await run({ github: fakeOctokit(async () => new Response()), args: ["changed"] })
-      expect(code).toBe(0)
+      const github = fakeOctokit(async (url) =>
+        url.endsWith("/pulls/42") ? pull("", "someone/fork") : new Response("", { status: 404 }),
+      )
+      expect(await run({ github, args: ["resolve"] })).toBe(0)
     } finally {
       write.mockRestore()
     }
-    expect(readFileSync(output, "utf8")).toBe("take=true\n")
+    expect(readFileSync(output, "utf8")).toBe("skip=true\n")
   })
 })

@@ -24,16 +24,14 @@ Screenshots and Test Plan.
 
 ## PR screenshots
 
-`.github/workflows/screenshots.yml` posts screenshots of the pages a PR's description names on
-its `Screenshots:` line. It runs after "Playwright Tests" finishes (whose job deploys the
-preview), when pr-events.yml sees the line edited, or when dispatched with a PR number; each
-run comes from the default branch and shoots the deployed preview, so no job runs the PR's
-code. `scripts/screenshots-pr.ts resolve` reads the PR and outputs the pages and the URL of
-the head commit's live Preview Deployment (or skips), `scripts/screenshots.ts` takes the
-pictures in the Playwright image and writes `screenshots/comment.md`, and
-`scripts/screenshots-pr.ts post` uploads each image as a PR attachment and replaces the last
-comment (found by its `<!-- screenshots -->` marker). Attachments load anywhere the PR does,
-the GitHub mobile app included.
+`.github/workflows/screenshots.yml` runs only when started (`workflow_dispatch`) with a PR
+number and page paths. It runs from dev and shoots the deployed preview, so no job runs the
+PR's code. `scripts/screenshots-pr.ts resolve` checks the paths and outputs the URL of the
+PR head's live Preview Deployment (or skips), `scripts/screenshots.ts` takes the pictures in
+the Playwright image and writes `screenshots/comment.md`, and `scripts/screenshots-pr.ts post`
+uploads each image as a PR attachment and replaces the last comment (found by its
+`<!-- screenshots -->` marker). Attachments load anywhere the PR does, the GitHub mobile app
+included.
 
 Two identities: GitHub's attachment upload (`uploads.github.com/user-attachments/assets`, the
 request `gh pr comment --attach` makes) refuses `GITHUB_TOKEN` and GitHub App tokens, so the

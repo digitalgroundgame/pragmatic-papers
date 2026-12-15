@@ -1,20 +1,16 @@
 /**
- * The PR side of .github/workflows/screenshots.yml and pr-events.yml, run through
- * actions/github-script, which hands it an authenticated Octokit (no install needed):
+ * The PR side of .github/workflows/screenshots.yml, run through actions/github-script,
+ * which hands it an authenticated Octokit (no install needed):
  *
- *   run({ github, args: ["changed"] })   # description edited: did the Screenshots line change?
- *   run({ github, args: ["resolve"] })   # before the screenshots: which pages, and is the preview up?
+ *   run({ github, args: ["resolve"] })   # before the screenshots: is the preview up, and where?
  *   run({ github, args: ["post"] })      # after: upload the images and post them in a comment
  *
  * `node scripts/screenshots-pr.ts <command>` runs it locally, with GITHUB_TOKEN.
  *
- * A PR opts in with a line in its description naming the pages to screenshot:
- *
- *   Screenshots: / /articles/some-slug
- *
- * `resolve` reads the PR fresh, checks it's from this repository, has that line, and has
- * a live preview for its head commit (a successful Preview Deployment, as
- * scripts/preview-deployment.ts records it), and outputs the pages and the preview's URL.
+ * `resolve` checks the PAGES it was given are page paths, reads the PR fresh, checks it's
+ * from this repository and has a live preview for its head commit (a successful Preview
+ * Deployment, as scripts/preview-deployment.ts records it), and outputs the pages and the
+ * preview's URL.
  *
  * `post` uploads each image as a PR attachment, the request a browser's drag-and-drop (or
  * `gh pr comment --attach`) makes, so the images load wherever the PR does, the GitHub
@@ -33,37 +29,15 @@ export const MARKER = "<!-- screenshots -->"
 export const ENVIRONMENT = "Preview"
 export const UPLOAD_URL = "https://uploads.github.com/user-attachments/assets"
 
-/** A `Screenshots:` line, bold or listed or not. */
-const LINE = /^[\s>*_-]*screenshots\s*:[*_\s]*(.*)$/im
-
 /** A page path on the preview: no host, no spaces, nothing a shell or Markdown reads. */
 const PATH = /^\/[A-Za-z0-9._~/?=&%-]*$/
 
-/** The paths a `Screenshots:` line names, or null when there's no line. */
-export function screenshotsLine(body: string): string[] | null {
-  const match = body.replace(/\r/g, "").match(LINE)
-  if (!match) return null
-  return (match[1] ?? "")
-    .replace(/`/g, " ")
-    .split(/[\s,]+/)
-    .filter(Boolean)
-}
-
-/** The line's pages, de-duplicated; throws on anything that isn't a page path. */
-export function pagePaths(body: string): string[] {
-  const paths = screenshotsLine(body) ?? []
+/** The pages to shoot, from a space- or comma-separated list; throws on anything else. */
+export function pagePaths(list: string): string[] {
+  const paths = list.split(/[\s,]+/).filter(Boolean)
   const bad = paths.filter((path) => !PATH.test(path))
   if (bad.length) throw new Error(`Not a page path: ${bad.join(", ")}`)
-  return [...new Set(paths)]
-}
-
-/**
- * Whether an edit changed what to screenshot. A title change, or an edit elsewhere in
- * the description, keeps the comment from the last run.
- */
-export function lineChanged(before: string, after: string): boolean {
-  const pages = (body: string) => JSON.stringify(screenshotsLine(body))
-  return screenshotsLine(after) !== null && pages(before) !== pages(after)
+  return [...new Set(paths.length ? paths : ["/"])]
 }
 
 /** The comment, with each `(screenshots/<file>)` swapped for its uploaded URL. */
@@ -75,7 +49,7 @@ export function commentBody(table: string, sha: string, urls: Record<string, str
     MARKER,
     "## Screenshots",
     "",
-    `Taken from the preview at ${sha}. Each deploy, or edit of the description's Screenshots line, replaces this comment.`,
+    `Taken from the preview at ${sha}. The next run replaces this comment.`,
     "",
     linked,
   ].join("\n")
@@ -116,12 +90,6 @@ function repoParams(env: Env) {
   return { owner, repo }
 }
 
-async function changed(env: Env, deps: Deps): Promise<void> {
-  const take = lineChanged(env.OLD_BODY ?? "", env.BODY ?? "")
-  if (take) deps.log("The Screenshots line changed.")
-  deps.output("take", String(take))
-}
-
 /** The URL of the commit's latest Preview Deployment, when it's live. */
 async function previewUrl(deps: Deps, env: Env, ref: string, sha: string) {
   const at = repoParams(env)
@@ -145,6 +113,7 @@ async function previewUrl(deps: Deps, env: Env, ref: string, sha: string) {
 async function resolve(env: Env, deps: Deps): Promise<void> {
   const at = repoParams(env)
   const pr = prNumber(required(env, "PR_NUMBER"))
+  const paths = pagePaths(env.PAGES ?? "")
   const { data: pull } = await deps.github.rest.pulls.get({ ...at, pull_number: pr })
   const skip = (reason: string) => {
     deps.log(reason)
@@ -152,11 +121,11 @@ async function resolve(env: Env, deps: Deps): Promise<void> {
   }
   if (pull.head.repo?.full_name !== `${at.owner}/${at.repo}`)
     return skip(`PR #${pr} comes from a fork; only this repository's PRs get screenshots.`)
-  const paths = pagePaths(pull.body ?? "")
-  if (!paths.length) return skip(`No Screenshots line on PR #${pr}; nothing to take.`)
   const url = await previewUrl(deps, env, pull.head.ref, pull.head.sha)
   if (!url)
-    return skip(`The preview for ${pull.head.sha.slice(0, 7)} isn't up; its deploy will take them.`)
+    return skip(
+      `The preview for ${pull.head.sha.slice(0, 7)} isn't up yet; run this again once it is.`,
+    )
   deps.output("number", String(pr))
   deps.output("sha", pull.head.sha)
   deps.output("url", url)
@@ -225,12 +194,12 @@ async function post(env: Env, deps: Deps): Promise<void> {
   deps.log(`Posted ${Object.keys(urls).length} screenshot(s) on PR #${pr}.`)
 }
 
-const COMMANDS = { changed, resolve, post }
+const COMMANDS = { resolve, post }
 
 export async function main(argv: string[], env: Env, deps: Deps): Promise<number> {
   const command = COMMANDS[argv[0] as keyof typeof COMMANDS]
   if (!command) {
-    deps.log("Usage: screenshots-pr.ts changed|resolve|post")
+    deps.log("Usage: screenshots-pr.ts resolve|post")
     return 2
   }
   try {

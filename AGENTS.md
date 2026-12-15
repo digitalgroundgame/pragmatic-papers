@@ -308,16 +308,14 @@ In `scripts/AGENTS.md`, which loads when you work under `scripts/`.
 
 ### PR screenshots
 
-For a PR that changes what readers see, name the changed pages on a line of its description
-like `Screenshots: / /articles/some-slug`. After each preview deploy (and when that line is
-edited) `.github/workflows/screenshots.yml` screenshots them on the PR's preview, light and
-dark, desktop and phone, and posts them in a comment from the deployment bot that the next run
-replaces. Don't commit screenshots or upload them elsewhere. To retake them without a push,
-dispatch it over REST (cloud sessions only have `gh api`):
-`gh api -X POST repos/digitalgroundgame/pragmatic-papers/actions/workflows/screenshots.yml/dispatches -f ref=dev -f inputs[pr]=<n>`.
-`pnpm screenshots <base URL> <paths...>` takes the same set locally into `screenshots/`
-(`CHROMIUM_PATH=/opt/pw-browsers/chromium` in a cloud session). How it works is in
-`scripts/AGENTS.md`.
+To show a UI change on a PR, start `.github/workflows/screenshots.yml` with the PR number and
+the changed pages once its preview is up. It screenshots them on the preview, light and dark,
+desktop and phone, and the deployment bot posts them in a comment that the next run replaces.
+From a cloud session (only `gh api` works there):
+`gh api -X POST repos/digitalgroundgame/pragmatic-papers/actions/workflows/screenshots.yml/dispatches -f ref=dev -f inputs[pr]=<n> -f "inputs[pages]=/ /topics"`.
+Don't commit screenshots. `pnpm screenshots <base URL> <paths...>` takes the same set locally
+into `screenshots/` (`CHROMIUM_PATH=/opt/pw-browsers/chromium` in a cloud session). How it
+works is in `scripts/AGENTS.md`.
 
 ### Page speed
 

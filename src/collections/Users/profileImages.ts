@@ -14,8 +14,11 @@ export function profileImageURL(image: User["profileImage"] | ProfileMedia): str
 }
 
 /**
- * Keeps `profileImageUrl` matching the profile image, so what lists users (comments) shows it
- * without reading the media. Any save fills it in for a user who has an image but no URL yet.
+ * `avatarUrl` is the user's picture wherever the site shows one: their profile image when they
+ * have one, else the picture of the first linked account that had one (the SSO plugin saves
+ * it only while `avatarUrl` is empty). This keeps it on the profile image: set when the image
+ * changes, cleared when it's removed, and filled in on any save of a user whose image isn't
+ * in it yet.
  */
 export const storeProfileImageURL: CollectionBeforeChangeHook<User> = async ({
   data,
@@ -24,10 +27,11 @@ export const storeProfileImageURL: CollectionBeforeChangeHook<User> = async ({
 }) => {
   const image = "profileImage" in data ? data.profileImage : originalDoc?.profileImage
   const id = relationshipId(image ?? null)
-  const unchanged = id === relationshipId(originalDoc?.profileImage ?? null)
-  if (unchanged && (id === null || originalDoc?.profileImageUrl)) return data
+  const previous = relationshipId(originalDoc?.profileImage ?? null)
+  const avatarUrl = (originalDoc as { avatarUrl?: string | null } | undefined)?.avatarUrl
+  if (id === null) return previous === null ? data : { ...data, avatarUrl: null }
+  if (id === previous && avatarUrl) return data
 
-  if (id === null) return { ...data, profileImageUrl: null }
   const media = await req.payload.findByID({
     collection: "media",
     id,
@@ -43,10 +47,10 @@ export const storeProfileImageURL: CollectionBeforeChangeHook<User> = async ({
     disableErrors: true,
     req,
   })
-  return { ...data, profileImageUrl: media ? profileImageURL(media as ProfileMedia) : null }
+  return { ...data, avatarUrl: media ? profileImageURL(media as ProfileMedia) : null }
 }
 
-/** A saved media file's new URL for every user whose profile image it is. */
+/** A saved media file's new URL, for every user whose profile image it is. */
 export const updateProfileImageURLs: CollectionAfterChangeHook<Media> = async ({
   doc,
   operation,
@@ -56,8 +60,8 @@ export const updateProfileImageURLs: CollectionAfterChangeHook<Media> = async ({
   const url = profileImageURL(doc)
   await req.payload.update({
     collection: "users",
-    where: { profileImage: { equals: doc.id }, profileImageUrl: { not_equals: url } },
-    data: { profileImageUrl: url },
+    where: { profileImage: { equals: doc.id }, avatarUrl: { not_equals: url } },
+    data: { avatarUrl: url } as Partial<User>,
     depth: 0,
     overrideAccess: true,
     context: { disableRevalidate: true },

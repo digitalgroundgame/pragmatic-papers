@@ -289,7 +289,7 @@ describe("comments", () => {
     expect(comment.author?.badge).toEqual({ key: "editor", label: "Editor" })
   })
 
-  it("shows a commenter's profile image, kept on their user as it changes", async () => {
+  it("shows a commenter's profile image as their avatar, kept as it changes", async () => {
     const editor = await createUser("editor")
     const image = await payload.create({
       collection: "media",
@@ -306,7 +306,11 @@ describe("comments", () => {
       context: { disableRevalidate: true },
     })
     const stored = async () =>
-      (await payload.findByID({ collection: "users", id: editor.id, depth: 0 })).profileImageUrl
+      (
+        (await payload.findByID({ collection: "users", id: editor.id, depth: 0 })) as {
+          avatarUrl?: string | null
+        }
+      ).avatarUrl
     expect(await stored()).toContain(image.filename?.replace(/\.\w+$/, ""))
 
     const login = await api("/users/login", {
@@ -326,7 +330,7 @@ describe("comments", () => {
     await payload.db.updateOne({
       collection: "users",
       where: { id: { equals: editor.id } },
-      data: { profileImageUrl: "/stale.webp" },
+      data: { avatarUrl: "/stale.webp" },
     })
     await payload.update({
       collection: "media",

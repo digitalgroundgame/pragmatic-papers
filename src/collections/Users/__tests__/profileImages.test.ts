@@ -40,30 +40,39 @@ describe("profileImageURL", () => {
 describe("storeProfileImageURL", () => {
   it("stores the new image's URL when the image changes", async () => {
     const { findByID, result } = store({ profileImage: 10 }, { profileImage: 9 })
-    expect((await result).profileImageUrl).toContain("10-square.webp")
+    expect((await result).avatarUrl).toContain("10-square.webp")
     expect(findByID.mock.calls[0]![0]).toMatchObject({ collection: "media", id: 10 })
   })
 
   it("reads nothing when the image and its URL are already there", async () => {
     const { findByID, result } = store(
       { name: "Ada" },
-      { profileImage: 10, profileImageUrl: "/stored.webp" },
+      { profileImage: 10, avatarUrl: "/stored.webp" },
     )
     expect(await result).toEqual({ name: "Ada" })
     expect(findByID).not.toHaveBeenCalled()
   })
 
   it("fills in the URL for a user who has an image but none stored", async () => {
-    const { result } = store({ name: "Ada" }, { profileImage: 10, profileImageUrl: null })
-    expect((await result).profileImageUrl).toContain("10-square.webp")
+    const { result } = store({ name: "Ada" }, { profileImage: 10, avatarUrl: null })
+    expect((await result).avatarUrl).toContain("10-square.webp")
+  })
+
+  it("leaves a linked account's picture alone for a user with no profile image", async () => {
+    const { findByID, result } = store(
+      { name: "Ada" },
+      { profileImage: null, avatarUrl: "https://cdn.discordapp.com/a.png" },
+    )
+    expect(await result).toEqual({ name: "Ada" })
+    expect(findByID).not.toHaveBeenCalled()
   })
 
   it("clears the URL when the image is removed or gone", async () => {
-    const removed = store({ profileImage: null }, { profileImage: 10, profileImageUrl: "/x" })
-    expect((await removed.result).profileImageUrl).toBeNull()
+    const removed = store({ profileImage: null }, { profileImage: 10, avatarUrl: "/x" })
+    expect((await removed.result).avatarUrl).toBeNull()
     expect(removed.findByID).not.toHaveBeenCalled()
 
     const gone = store({ profileImage: 11 }, { profileImage: 10 }, null)
-    expect((await gone.result).profileImageUrl).toBeNull()
+    expect((await gone.result).avatarUrl).toBeNull()
   })
 })

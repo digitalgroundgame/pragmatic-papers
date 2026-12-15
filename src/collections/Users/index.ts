@@ -118,13 +118,6 @@ export const Users: CollectionConfig = {
         position: "sidebar",
       },
     },
-    {
-      // The profile image's URL, kept by `storeProfileImageURL` for what lists users.
-      name: "profileImageUrl",
-      type: "text",
-      access: { create: () => false, update: () => false },
-      admin: { hidden: true },
-    },
     menu({
       name: "socials",
       label: "Socials",

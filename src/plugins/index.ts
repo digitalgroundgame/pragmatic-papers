@@ -419,23 +419,12 @@ export const plugins: Plugin[] = [
     // Members and staff alike: a member is signed in to the site but not to Payload.
     currentUser: (req) => getSignedInUser(req, ssoOptions),
     // `emailVerified` and `roles` are what readers' achievements are worked out from.
-    authorFields: [
-      "name",
-      "profileImage",
-      "profileImageUrl",
-      "avatarUrl",
-      "roles",
-      "emailVerified",
-    ],
+    authorFields: ["name", "avatarUrl", "roles", "emailVerified"],
     // Staff addresses are the ones an admin gave them.
     isVerified: (author) => author.emailVerified === true || isStaff(author as unknown as User),
     describeAuthor: (author) => ({
       name: typeof author.name === "string" && author.name ? author.name : "Anonymous",
-      // The profile image set on the user wins over the picture saved from a linked account.
-      image:
-        (author.profileImage && typeof author.profileImageUrl === "string"
-          ? author.profileImageUrl
-          : null) ?? (typeof author.avatarUrl === "string" ? author.avatarUrl : null),
+      image: typeof author.avatarUrl === "string" ? author.avatarUrl : null,
       // Staff show their role; readers show an achievement's badge, if any.
       badge: staffBadge(author.roles),
     }),

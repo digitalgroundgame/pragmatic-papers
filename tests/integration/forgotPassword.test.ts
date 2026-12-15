@@ -44,4 +44,20 @@ describe("forgot password", () => {
       sendEmail.mockRestore()
     }
   })
+
+  it("sends a member nothing, since they can't sign in to the admin", async () => {
+    const member = await createUser("member")
+    const sendEmail = vi.spyOn(payload.email, "sendEmail").mockResolvedValue(null)
+
+    try {
+      await payload.forgotPassword({
+        collection: "users",
+        data: { email: member.email },
+        req: { context: { disableRevalidate: true } } as never,
+      })
+      expect(sendEmail).not.toHaveBeenCalled()
+    } finally {
+      sendEmail.mockRestore()
+    }
+  })
 })

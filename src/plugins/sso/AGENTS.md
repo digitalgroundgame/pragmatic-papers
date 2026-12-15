@@ -54,6 +54,9 @@ plugin and the account page read too.
 - The provider credentials are the `googleSignIn`, `discordSignIn` and `destinySignIn`
   connections (`src/integrations`); a provider's button appears once both of its variables
   are set.
+- Payload's forgot-password sends no email to anyone `isPayloadUser` refuses
+  (`noResetEmailForMembers`, a `beforeOperation` hook): `onlyPayloadUsers` would refuse the
+  link anyway. The answer is the same as for an unknown address.
 - Better Auth's verification links go out through Payload's email adapter
   (`verificationEmail.ts`, so Cloudflare Email Sending where `siteEmail` is configured, the log
   elsewhere), never to a placeholder. Nothing sends one yet: `/send-verification-email` and

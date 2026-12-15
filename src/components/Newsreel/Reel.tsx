@@ -103,7 +103,7 @@ function Slide({
             fill
             sizes={
               orientation === "vertical"
-                ? "(min-width: 1024px) 352px, 100vw"
+                ? "(min-width: 1280px) 256px, (min-width: 1024px) 224px, 100vw"
                 : "(min-width: 1024px) 720px, 100vw"
             }
             className="!rounded-none object-cover transition-transform duration-700 ease-out group-hover/newsreel:scale-[1.02]"
@@ -167,6 +167,17 @@ export function Reel({
   const barRef = useRef<HTMLSpanElement>(null)
   const onScreen = useOnScreen(frameRef)
 
+  // Arrow keys on a slide's link move to the next slide, and the link left behind turns inert:
+  // focus follows to the new slide's link rather than dropping to the page.
+  const focusSlide = useRef(false)
+  useEffect(() => {
+    if (!focusSlide.current) return
+    focusSlide.current = false
+    frameRef.current
+      ?.querySelector<HTMLElement>("[aria-roledescription=slide]:not([inert]) a")
+      ?.focus()
+  }, [index])
+
   useEffect(() => {
     if (!api) return
     const sync = () => setIndex(api.selectedScrollSnap())
@@ -179,7 +190,11 @@ export function Reel({
   const autoPlays = !reducedMotion && !userPaused && !rested
   const playing = autoPlays && onScreen && !hovered && !focused
 
-  const go = (next: number) => api?.scrollTo((next + slides.length) % slides.length, reducedMotion)
+  const go = (next: number) => {
+    const target = (next + slides.length) % slides.length
+    setIndex(target)
+    api?.scrollTo(target, reducedMotion)
+  }
 
   useSlideTimer({
     barRef,
@@ -210,6 +225,13 @@ export function Reel({
       opts={{ loop: true }}
       aria-label="Articles to read next"
       className="absolute inset-0"
+      // Replaces the carousel's own arrow keys, so they wrap and jump like the buttons do.
+      onKeyDownCapture={(e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+        e.preventDefault()
+        if (e.target instanceof HTMLAnchorElement) focusSlide.current = true
+        go(index + (e.key === "ArrowRight" ? 1 : -1))
+      }}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       // Only keyboard focus holds it: browsers also focus a button that's clicked, which would

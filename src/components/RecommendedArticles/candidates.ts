@@ -1,12 +1,18 @@
 import type { RecommendedArticleCandidate } from "@/app/(frontend)/recommended-articles.json/route"
 
 let pending: Promise<RecommendedArticleCandidate[]> | null = null
+let pendingFor: string | null = null
 
 /**
- * The ranked articles readers are sent to next, fetched once per page however many sections
- * show them (Recommended, Newsreel). A failed request isn't kept, so the next caller retries.
+ * The ranked articles readers are sent to next, fetched once per article however many sections
+ * show them (Recommended, Newsreel); moving to another article fetches afresh. A failed request
+ * isn't kept, so the next caller retries.
  */
-export function loadRecommendedCandidates(): Promise<RecommendedArticleCandidate[]> {
+export function loadRecommendedCandidates(
+  articleSlug: string,
+): Promise<RecommendedArticleCandidate[]> {
+  if (pendingFor !== articleSlug) pending = null
+  pendingFor = articleSlug
   pending ??= fetch("/recommended-articles.json", {
     cache: "no-store",
     priority: "low",
@@ -26,4 +32,5 @@ export function loadRecommendedCandidates(): Promise<RecommendedArticleCandidate
 /** Forgets the fetched list, for tests and stories that serve a different one. */
 export function resetRecommendedCandidates(): void {
   pending = null
+  pendingFor = null
 }

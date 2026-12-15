@@ -12,8 +12,8 @@ describe("loadRecommendedCandidates", () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ candidates })))
     vi.stubGlobal("fetch", fetchMock)
     const [first, second] = await Promise.all([
-      loadRecommendedCandidates(),
-      loadRecommendedCandidates(),
+      loadRecommendedCandidates("a"),
+      loadRecommendedCandidates("a"),
     ])
     expect(first).toEqual(candidates)
     expect(second).toBe(first)
@@ -26,8 +26,16 @@ describe("loadRecommendedCandidates", () => {
       .mockResolvedValueOnce(new Response("", { status: 500 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ candidates })))
     vi.stubGlobal("fetch", fetchMock)
-    await expect(loadRecommendedCandidates()).rejects.toThrow("500")
-    await expect(loadRecommendedCandidates()).resolves.toEqual(candidates)
+    await expect(loadRecommendedCandidates("a")).rejects.toThrow("500")
+    await expect(loadRecommendedCandidates("a")).resolves.toEqual(candidates)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("fetches afresh for the next article", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ candidates })))
+    vi.stubGlobal("fetch", fetchMock)
+    await loadRecommendedCandidates("a")
+    await loadRecommendedCandidates("b")
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })

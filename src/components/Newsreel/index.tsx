@@ -34,7 +34,7 @@ export function Newsreel({
   useEffect(() => {
     if (!nearby) return
     let cancelled = false
-    loadRecommendedCandidates()
+    loadRecommendedCandidates(currentArticleSlug)
       .then((candidates) => {
         if (cancelled) return
         const picks = pickNewsreel(candidates, currentArticleSlug)

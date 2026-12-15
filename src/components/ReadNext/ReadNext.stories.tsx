@@ -118,6 +118,26 @@ export const WithoutPanels: Story = {
   },
 }
 
+/** Newsreel renders nothing when it has nothing to promote. */
+function EmptyReel(): React.ReactNode {
+  return null
+}
+
+export const EmptyNewsreel: Story = {
+  args: { reel: <EmptyReel /> },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const recommended = canvas.getByRole("region", { name: "Recommended articles" })
+    await within(recommended).findAllByRole("link")
+    // No blank strip where the reel would be.
+    const section = recommended.parentElement!.parentElement!
+    await expect(recommended.getBoundingClientRect().left).toBeCloseTo(
+      section.getBoundingClientRect().left,
+      0,
+    )
+  },
+}
+
 export const RecommendedOnly: Story = {
   args: {
     reel: null,

@@ -113,6 +113,18 @@ export const Pause: Story = {
   },
 }
 
+export const Keyboard: Story = {
+  beforeEach: loaded,
+  play: async ({ canvasElement }) => {
+    const first = await activeSlideLink(canvasElement)
+    first.focus()
+    await userEvent.keyboard("{ArrowRight}")
+    // Focus moves to the next slide's link instead of dropping to the page.
+    await waitFor(() => expect(document.activeElement).not.toBe(first))
+    await expect(document.activeElement).toBe(await activeSlideLink(canvasElement))
+  },
+}
+
 export const Loading: Story = {
   beforeEach: respondWith(() => new Promise<Response>(() => undefined)),
 }

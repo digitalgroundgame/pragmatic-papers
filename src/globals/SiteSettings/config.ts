@@ -35,7 +35,7 @@ function movedToPlugins(field: Omit<CheckboxField, "type">): CheckboxField {
 
 /**
  * An experiment whose feature is gone. Hidden and read by nothing, but kept one release so the
- * previous deploy's container can still read its column (expand/contract, #1288). Delete it in
+ * previous deploy's container can still read its column (expand/contract). Delete it in
  * the release after, with a migration dropping its column.
  */
 function retired(field: Omit<CheckboxField, "type">): CheckboxField {

@@ -50,7 +50,7 @@ export function RecommendedArticles({
   useEffect(() => {
     if (!inView) return
     let cancelled = false
-    loadRecommendedCandidates()
+    loadRecommendedCandidates(currentArticleSlug)
       .then((candidates) => {
         if (cancelled) return
         const promoted = new Set(

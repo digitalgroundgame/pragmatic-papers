@@ -178,6 +178,20 @@ describe("Reel", () => {
     expect(timer.last.playing).toBe(true)
   })
 
+  it("keeps focus on the slides when arrow keys move between them", () => {
+    renderReel()
+    const first = screen.getAllByRole("link", { hidden: true })[0]!
+    act(() => first.focus())
+    fireEvent.keyDown(first, { key: "ArrowRight" })
+    expect(document.activeElement).toHaveAttribute("href", "/articles/story-2")
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" })
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" })
+    expect(document.activeElement).toHaveAttribute("href", "/articles/story-5")
+    // Other keys are left alone.
+    fireEvent.keyDown(document.activeElement!, { key: "Enter" })
+    expect(segment(5)).toHaveAttribute("aria-current", "true")
+  })
+
   it("pauses and plays with its button", () => {
     renderReel()
     fireEvent.click(screen.getByRole("button", { name: "Pause" }))

@@ -4,11 +4,6 @@ import { TextField, useConfig, useField, useFormFields } from "@payloadcms/ui"
 import type { TextFieldClientComponent } from "payload"
 import React, { useEffect, useEffectEvent, useRef } from "react"
 
-interface Reference {
-  relationTo: string
-  value: number | string | { id: number | string }
-}
-
 /** The path of a field beside `path` in the same group (`menu.0.link.label` → `menu.0.link.reference`). */
 export function siblingPath(path: string, name: string): string {
   const dot = path.lastIndexOf(".")
@@ -18,7 +13,10 @@ export function siblingPath(path: string, name: string): string {
 /** A stable key for the chosen document, or `null` when none is chosen. */
 export function referenceKey(reference: unknown): string | null {
   if (!reference || typeof reference !== "object") return null
-  const { relationTo, value } = reference as Partial<Reference>
+  const { relationTo, value } = reference as {
+    relationTo?: string
+    value?: number | string | { id: number | string } | null
+  }
   const id = typeof value === "object" && value !== null ? value.id : value
   if (!relationTo || id === undefined || id === null || id === "") return null
   return `${relationTo}:${id}`
@@ -31,83 +29,49 @@ export function splitKey(key: string): { relationTo: string; id: string } {
 }
 
 /**
- * The label to set once a document is picked, or `undefined` to leave it alone. An editor's
- * own label is kept; an empty one, or one this field filled in for the previous document, is
- * replaced with the new document's title.
- */
-export function nextLabel(
-  current: string | null | undefined,
-  lastFilled: string | undefined,
-  title: string | undefined,
-): string | undefined {
-  if (!title) return undefined
-  if (current && current !== lastFilled) return undefined
-  return current === title ? undefined : title
-}
-
-/**
- * A link's Label: picking a document to link to fills it with the document's title, so a menu
- * item doesn't render as an empty link. Custom URLs have no title, so they leave it alone.
+ * A link's Label: picking a document to link to fills it with the document's title, replacing
+ * whatever it held, so a menu item names what it points at. A label typed after the pick is
+ * kept until the next pick. Custom URLs have no title to read, so they leave it alone.
  */
 export const LinkLabelField: TextFieldClientComponent = (props) => {
   const { path } = props
   const { value: label, setValue } = useField<string>({ path })
   const type = useFormFields(([fields]) => fields[siblingPath(path, "type")]?.value)
-  const reference = useFormFields(([fields]) => fields[siblingPath(path, "reference")]?.value) as
-    Reference | undefined
+  const reference = useFormFields(([fields]) => fields[siblingPath(path, "reference")]?.value)
   const { config, getEntityConfig } = useConfig()
 
   const key = type === "reference" ? referenceKey(reference) : null
   // The document the form opened with: only a new pick fills the label, so opening a saved
   // link never edits it (or marks the form changed).
   const initialKey = useRef(key)
-  const lastFilled = useRef<string | undefined>(undefined)
 
-  const fill = useEffectEvent((title: string | undefined) => {
-    const next = nextLabel(label, lastFilled.current, title)
-    if (next === undefined) return
-    lastFilled.current = next
-    setValue(next)
-  })
-
+  const currentLabel = useEffectEvent(() => label)
   const titleFieldOf = useEffectEvent(
     (collectionSlug: string): string | undefined =>
       getEntityConfig({ collectionSlug })?.admin?.useAsTitle,
   )
+  // An edit made while the title loads wins over it.
+  const fill = useEffectEvent((title: string | undefined, labelAtPick: string | undefined) => {
+    if (!title || label !== labelAtPick || label === title) return
+    setValue(title)
+  })
   const api = `${config.serverURL}${config.routes.api}`
 
   useEffect(() => {
     if (!key || key === initialKey.current) return
-    const target = splitKey(key)
-    const titleField = titleFieldOf(target.relationTo)
-    if (!titleField) return
-    // On the first pick after opening, the saved label may be the title this field filled in
-    // before the save: read the old document's title too, so that label still follows the pick.
-    const saved = initialKey.current ? splitKey(initialKey.current) : undefined
     initialKey.current = null
+    const { relationTo, id } = splitKey(key)
+    const titleField = titleFieldOf(relationTo)
+    if (!titleField) return
+    const labelAtPick = currentLabel()
 
     const controller = new AbortController()
-    const read = (relationTo: string, id: string): Promise<string | undefined> => {
-      const field = titleFieldOf(relationTo)
-      if (!field) return Promise.resolve(undefined)
-      const url = `${api}/${relationTo}/${id}?depth=0&draft=true&select[${field}]=true`
-      return fetch(url, { credentials: "include", signal: controller.signal })
-        .then((res) => (res.ok ? (res.json() as Promise<Record<string, unknown>>) : null))
-        .then((doc) => {
-          const title = doc?.[field]
-          return typeof title === "string" ? title : undefined
-        })
-    }
-
-    Promise.all([
-      read(target.relationTo, target.id),
-      saved ? read(saved.relationTo, saved.id) : undefined,
-    ])
-      .then(([title, savedTitle]) => {
-        if (savedTitle !== undefined && lastFilled.current === undefined) {
-          lastFilled.current = savedTitle
-        }
-        fill(title)
+    const url = `${api}/${relationTo}/${id}?depth=0&draft=true&select[${titleField}]=true`
+    fetch(url, { credentials: "include", signal: controller.signal })
+      .then((res) => (res.ok ? (res.json() as Promise<Record<string, unknown>>) : null))
+      .then((doc) => {
+        const title = doc?.[titleField]
+        fill(typeof title === "string" ? title : undefined, labelAtPick)
       })
       .catch(() => {
         // Aborted by a newer pick, or offline: the editor can still type a label.

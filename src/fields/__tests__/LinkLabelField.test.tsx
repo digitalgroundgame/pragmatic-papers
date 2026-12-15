@@ -23,8 +23,7 @@ vi.mock("@payloadcms/ui", () => ({
   }),
 }))
 
-const { LinkLabelField, nextLabel, referenceKey, siblingPath, splitKey } =
-  await import("../LinkLabelField")
+const { LinkLabelField, referenceKey, siblingPath, splitKey } = await import("../LinkLabelField")
 
 const PATH = "navItems.0.link.label"
 
@@ -56,14 +55,6 @@ describe("helpers", () => {
 
   it("splits a key back into its collection and id", () => {
     expect(splitKey("pages:4")).toEqual({ relationTo: "pages", id: "4" })
-  })
-
-  it("fills an empty label or one it filled itself, and keeps an editor's own", () => {
-    expect(nextLabel("", undefined, "About")).toBe("About")
-    expect(nextLabel(undefined, undefined, "About")).toBe("About")
-    expect(nextLabel("About", "About", "Contact")).toBe("Contact")
-    expect(nextLabel("Who we are", "About", "Contact")).toBeUndefined()
-    expect(nextLabel("", undefined, undefined)).toBeUndefined()
   })
 })
 
@@ -115,7 +106,7 @@ describe("LinkLabelField", () => {
     expect(setValue).not.toHaveBeenCalled()
   })
 
-  it("keeps a label the editor typed", async () => {
+  it("replaces a label already there with the picked document's title", async () => {
     label = "Who we are"
     fetchMock.mockResolvedValue(Response.json({ id: 7, title: "About us" }))
     const { rerender } = renderField()
@@ -123,7 +114,23 @@ describe("LinkLabelField", () => {
     rerender(
       <LinkLabelField path={PATH} field={{ name: "label", type: "text" } as never} schemaPath="" />,
     )
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("About us"))
+  })
+
+  it("keeps a label typed while the title loads", async () => {
+    let answer: ((response: Response) => void) | undefined
+    fetchMock.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)))
+    const { rerender } = renderField()
+    pick("pages", 7)
+    rerender(
+      <LinkLabelField path={PATH} field={{ name: "label", type: "text" } as never} schemaPath="" />,
+    )
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    label = "Who we are"
+    rerender(
+      <LinkLabelField path={PATH} field={{ name: "label", type: "text" } as never} schemaPath="" />,
+    )
+    answer?.(Response.json({ id: 7, title: "About us" }))
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(setValue).not.toHaveBeenCalled()
   })
@@ -136,20 +143,7 @@ describe("LinkLabelField", () => {
     })
   }
 
-  it("re-points a saved label that is the old document's title", async () => {
-    label = "About us"
-    titles({ "pages/7": "About us", "pages/9": "Contact" })
-    pick("pages", 7)
-    const { rerender } = renderField()
-    pick("pages", 9)
-    rerender(
-      <LinkLabelField path={PATH} field={{ name: "label", type: "text" } as never} schemaPath="" />,
-    )
-    await waitFor(() => expect(setValue).toHaveBeenCalledWith("Contact"))
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-  })
-
-  it("keeps a saved label the editor wrote when the link is re-pointed", async () => {
+  it("re-points a saved link's label, whatever it said", async () => {
     label = "Who we are"
     titles({ "pages/7": "About us", "pages/9": "Contact" })
     pick("pages", 7)
@@ -158,9 +152,8 @@ describe("LinkLabelField", () => {
     rerender(
       <LinkLabelField path={PATH} field={{ name: "label", type: "text" } as never} schemaPath="" />,
     )
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(setValue).not.toHaveBeenCalled()
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("Contact"))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it("does nothing for a custom URL", async () => {

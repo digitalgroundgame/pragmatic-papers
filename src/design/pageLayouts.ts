@@ -165,7 +165,7 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     // width is independent of the body's, so other hero templates can be added.
     deviations: [
       "No visible breadcrumbs (the trail is only in the JSON-LD), unlike every other content page.",
-      "Recommended articles sit in container max-w-3xl, a little wider than the body above them (max-w-2xl), so neither their edges nor their top rule line up with it. Planned: the full container, with more kinds of recommendation.",
+      "What to read next (`ReadNext`: Newsreel, Recommended and the aside's panels) sits in container max-w-6xl, wider than the article above it (max-w-5xl), so its edges and top rule don't line up with it. With neither Newsreel nor panels it narrows to max-w-3xl, still wider than the body (max-w-2xl).",
     ],
   },
   {

@@ -32,7 +32,7 @@ const meta = {
   title: "Components/Newsreel",
   component: Newsreel,
   decorators: [withBetaFeatures()],
-  parameters: { layout: "padded", ...isolatedDocs("720px") },
+  parameters: { layout: "padded", ...isolatedDocs("760px") },
   args: { currentArticleSlug: articles[0]!.slug },
 } satisfies Meta<typeof Newsreel>
 
@@ -52,10 +52,26 @@ export const Loaded: Story = {
     const segments = await canvas.findAllByRole("button", { name: /^Show \d of 5/ })
     await expect(segments).toHaveLength(5)
     await expect(segments[0]).toHaveAttribute("aria-current", "true")
+    // Vertical by default, like a phone's stories.
+    const reel = canvas.getByRole("region", { name: "Articles to read next" })
+    const { width, height } = reel.getBoundingClientRect()
+    await expect(height).toBeGreaterThan(width)
     // The article being read is never promoted.
     const link = await activeSlideLink(canvasElement)
     await expect(link).not.toHaveAttribute("href", `/articles/${args.currentArticleSlug}`)
     await expect(link).toHaveAttribute("href", `/articles/${candidates[1]!.slug}`)
+  },
+}
+
+export const Horizontal: Story = {
+  args: { orientation: "horizontal" },
+  beforeEach: loaded,
+  play: async ({ canvasElement }) => {
+    const reel = await within(canvasElement).findByRole("region", {
+      name: "Articles to read next",
+    })
+    const { width, height } = reel.getBoundingClientRect()
+    await expect(width).toBeGreaterThan(height)
   },
 }
 

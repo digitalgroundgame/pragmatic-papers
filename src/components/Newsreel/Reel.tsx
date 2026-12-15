@@ -8,6 +8,7 @@ import { cn } from "@/utilities/utils"
 import { sendGAEvent } from "@next/third-parties/google"
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
 import React, { useEffect, useRef, useState } from "react"
+import type { NewsreelOrientation } from "./frame"
 import { useSlideTimer } from "./useSlideTimer"
 
 export const SLIDE_MS = 6000
@@ -66,6 +67,7 @@ function ReelButton({
 
 function Slide({
   slide,
+  orientation,
   position,
   total,
   active,
@@ -73,6 +75,7 @@ function Slide({
   onClick,
 }: {
   slide: RecommendedArticleCandidate
+  orientation: NewsreelOrientation
   position: number
   total: number
   active: boolean
@@ -100,7 +103,11 @@ function Slide({
           <Media
             media={slide.metaImage}
             fill
-            sizes="(min-width: 1024px) 720px, 100vw"
+            sizes={
+              orientation === "vertical"
+                ? "(min-width: 1024px) 352px, 100vw"
+                : "(min-width: 1024px) 720px, 100vw"
+            }
             className="!rounded-none object-cover transition-transform duration-700 ease-out group-hover/newsreel:scale-[1.02]"
           />
         ) : (
@@ -119,7 +126,14 @@ function Slide({
               {formatTimeAgo(slide.publishedAt)}
             </span>
           )}
-          <span className="font-display text-3xl leading-tight sm:text-4xl">{slide.title}</span>
+          <span
+            className={cn(
+              "font-display leading-tight",
+              orientation === "vertical" ? "text-3xl" : "text-3xl sm:text-4xl",
+            )}
+          >
+            {slide.title}
+          </span>
           {slide.metaDescription && (
             <span className="line-clamp-2 max-w-prose font-serif text-sm text-white/85 sm:text-base">
               {slide.metaDescription}
@@ -134,12 +148,15 @@ function Slide({
     </div>
   )
 }
+/** Fills its frame (`FRAME` in `./frame`, which Newsreel draws round it). */
 export function Reel({
   slides,
   currentArticleSlug,
+  orientation,
 }: {
   slides: RecommendedArticleCandidate[]
   currentArticleSlug: string
+  orientation: NewsreelOrientation
 }): React.ReactNode {
   const [index, setIndex] = useState(0)
   const [userPaused, setUserPaused] = useState(false)
@@ -184,7 +201,7 @@ export function Reel({
       role="region"
       aria-roledescription="carousel"
       aria-label="Articles to read next"
-      className="bg-muted relative aspect-[4/5] w-full overflow-hidden rounded-sm sm:aspect-video"
+      className="absolute inset-0"
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
@@ -197,6 +214,7 @@ export function Reel({
           <Slide
             key={slide.slug}
             slide={slide}
+            orientation={orientation}
             position={i}
             total={slides.length}
             active={i === index}

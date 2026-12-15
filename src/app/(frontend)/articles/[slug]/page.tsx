@@ -15,6 +15,7 @@ import { FootnoteList } from "@/components/FootnoteList"
 import { JsonLd } from "@/components/JsonLd"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
+import { ReadNext } from "@/components/ReadNext"
 import { RecommendedArticles } from "@/components/RecommendedArticles"
 import { ReadingBeacon } from "@/components/ReadingBeacon"
 import RichText from "@/components/RichText"
@@ -29,7 +30,6 @@ import { generateMeta } from "@/utilities/generateMeta"
 import { getPayloadClient } from "@/data/payload"
 import { DEFAULT_ASIDES, inheritedAside } from "@/blocks/Panel/aside"
 import { RenderPanels } from "@/blocks/Panel/Component"
-import { WithAside } from "@/components/Aside"
 import { PRERENDER_LIMIT } from "@/utilities/prerender"
 import { queryArticleBySlug, querySitePage, queryVolumesForArticles } from "@/data/queries"
 import { commentingOf } from "@/plugins/comments"
@@ -114,12 +114,6 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
   // Editors switch an article's comments off in its sidebar; locked ones still show, closed.
   const commentsEnabled = commentsSwitch && ssoSwitch && commentingOf(article) !== "off"
   const showTableOfContents = tableOfContentsEnabled && article.showTableOfContents === true
-  const readNext = (
-    <>
-      {newsreelEnabled && <Newsreel currentArticleSlug={slug} />}
-      <RecommendedArticles currentArticleSlug={slug} className="" withNewsreel={newsreelEnabled} />
-    </>
-  )
 
   return (
     <>
@@ -178,14 +172,17 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
           </TableOfContentsProvider>
         </article>
       </div>
-      {endAside.length ? (
-        // The article's end: what to read next, with the Article layout's panels beside it.
-        <div className="container mt-12 max-w-6xl border-t pt-8">
-          <WithAside aside={<RenderPanels panels={endAside} />}>{readNext}</WithAside>
-        </div>
-      ) : (
-        <div className="container mt-12 max-w-3xl border-t pt-8">{readNext}</div>
-      )}
+      <ReadNext
+        reel={newsreelEnabled ? <Newsreel currentArticleSlug={slug} /> : null}
+        recommended={
+          <RecommendedArticles
+            currentArticleSlug={slug}
+            className=""
+            withNewsreel={newsreelEnabled}
+          />
+        }
+        panels={endAside.length ? <RenderPanels panels={endAside} /> : null}
+      />
     </>
   )
 }

@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto"
 
-import type { Media, User } from "@/payload-types"
+import { profileImageURL } from "@/collections/Users/profileImages"
+import type { User } from "@/payload-types"
 import { getInitials } from "@/utilities/getInitials"
-import { getMediaUrl } from "@/utilities/getMediaUrl"
 import type { ServerProps } from "payload"
 import React from "react"
 
@@ -12,13 +12,6 @@ import { AvatarChain } from "./AvatarChain"
 export function gravatarURL(email: string): string {
   const hash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex")
   return `https://www.gravatar.com/avatar/${hash}?s=50&r=g&d=404`
-}
-
-/** The profile image's square crop, or the image itself. */
-function profileImageURL(image: User["profileImage"]): string | null {
-  if (!image || typeof image !== "object") return null
-  const media = image as Media
-  return getMediaUrl(media.sizes?.square?.url ?? media.url, media.updatedAt) || null
 }
 
 /**

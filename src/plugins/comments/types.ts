@@ -109,6 +109,12 @@ export interface CommentsPluginConfig {
    */
   authorBadges?: (authors: CommentAuthor[], req: PayloadRequest) => Promise<Map<string, BadgeInfo>>
   /**
+   * A picture for each author who has one the plugin can't read off the row (an uploaded
+   * profile image), by author ID, asked once per request for every author shown. Wins over the
+   * `image` `describeAuthor` gives. Default none.
+   */
+  authorImages?: (authors: CommentAuthor[], req: PayloadRequest) => Promise<Map<string, string>>
+  /**
    * The authors IDs of whoever wrote the document comments are on, so their comments show as
    * the writer's. Asked once per request. Default none.
    */

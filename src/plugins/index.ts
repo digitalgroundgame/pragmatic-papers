@@ -33,6 +33,7 @@ import { s3Storage } from "@payloadcms/storage-s3"
 import { type Payload, type Plugin } from "payload"
 
 import { achievementsPlugin } from "./achievements"
+import { profileImagesFor } from "@/collections/Users/profileImages"
 import { commentsPlugin } from "./comments"
 import { achievementsOptions, readerAchievements } from "./readerAchievements"
 import { commentsOn, signUpProviders, ssoOptions } from "./signIn"
@@ -419,7 +420,7 @@ export const plugins: Plugin[] = [
     // Members and staff alike: a member is signed in to the site but not to Payload.
     currentUser: (req) => getSignedInUser(req, ssoOptions),
     // `emailVerified` and `roles` are what readers' achievements are worked out from.
-    authorFields: ["name", "avatarUrl", "roles", "emailVerified"],
+    authorFields: ["name", "profileImage", "avatarUrl", "roles", "emailVerified"],
     // Staff addresses are the ones an admin gave them.
     isVerified: (author) => author.emailVerified === true || isStaff(author as unknown as User),
     describeAuthor: (author) => ({
@@ -430,6 +431,8 @@ export const plugins: Plugin[] = [
     }),
     // A reader's highest achievement badge, when Staff doesn't apply. None while achievements are off.
     authorBadges: (authors, req) => readerAchievements.badgesFor(authors, req),
+    // The profile image set on the user wins over the picture saved from a linked account.
+    authorImages: (authors, req) => profileImagesFor(authors, req),
     // An article's credited writers, whose comments under it are marked as theirs.
     targetWriters: async (id, req) => {
       const article = await req.payload.findByID({

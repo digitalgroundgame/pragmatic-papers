@@ -24,6 +24,12 @@ export function referenceKey(reference: unknown): string | null {
   return `${relationTo}:${id}`
 }
 
+/** The collection and id of a key from `referenceKey`. */
+export function splitKey(key: string): { relationTo: string; id: string } {
+  const colon = key.indexOf(":")
+  return { relationTo: key.slice(0, colon), id: key.slice(colon + 1) }
+}
+
 /**
  * The label to set once a document is picked, or `undefined` to leave it alone. An editor's
  * own label is kept; an empty one, or one this field filled in for the previous document, is
@@ -64,30 +70,50 @@ export const LinkLabelField: TextFieldClientComponent = (props) => {
     setValue(next)
   })
 
-  const relationTo = key ? reference?.relationTo : undefined
-  const id = key ? key.slice(key.indexOf(":") + 1) : undefined
-  const titleField = relationTo
-    ? getEntityConfig({ collectionSlug: relationTo })?.admin?.useAsTitle
-    : undefined
+  const titleFieldOf = useEffectEvent(
+    (collectionSlug: string): string | undefined =>
+      getEntityConfig({ collectionSlug })?.admin?.useAsTitle,
+  )
   const api = `${config.serverURL}${config.routes.api}`
 
   useEffect(() => {
-    if (!key || key === initialKey.current || !relationTo || !titleField) return
+    if (!key || key === initialKey.current) return
+    const target = splitKey(key)
+    const titleField = titleFieldOf(target.relationTo)
+    if (!titleField) return
+    // On the first pick after opening, the saved label may be the title this field filled in
+    // before the save: read the old document's title too, so that label still follows the pick.
+    const saved = initialKey.current ? splitKey(initialKey.current) : undefined
     initialKey.current = null
 
     const controller = new AbortController()
-    const url = `${api}/${relationTo}/${id}?depth=0&draft=true&select[${titleField}]=true`
-    fetch(url, { credentials: "include", signal: controller.signal })
-      .then((res) => (res.ok ? (res.json() as Promise<Record<string, unknown>>) : null))
-      .then((doc) => {
-        const title = doc?.[titleField]
-        fill(typeof title === "string" ? title : undefined)
+    const read = (relationTo: string, id: string): Promise<string | undefined> => {
+      const field = titleFieldOf(relationTo)
+      if (!field) return Promise.resolve(undefined)
+      const url = `${api}/${relationTo}/${id}?depth=0&draft=true&select[${field}]=true`
+      return fetch(url, { credentials: "include", signal: controller.signal })
+        .then((res) => (res.ok ? (res.json() as Promise<Record<string, unknown>>) : null))
+        .then((doc) => {
+          const title = doc?.[field]
+          return typeof title === "string" ? title : undefined
+        })
+    }
+
+    Promise.all([
+      read(target.relationTo, target.id),
+      saved ? read(saved.relationTo, saved.id) : undefined,
+    ])
+      .then(([title, savedTitle]) => {
+        if (savedTitle !== undefined && lastFilled.current === undefined) {
+          lastFilled.current = savedTitle
+        }
+        fill(title)
       })
       .catch(() => {
         // Aborted by a newer pick, or offline: the editor can still type a label.
       })
     return () => controller.abort()
-  }, [key, relationTo, id, titleField, api])
+  }, [key, api])
 
   return <TextField {...props} />
 }

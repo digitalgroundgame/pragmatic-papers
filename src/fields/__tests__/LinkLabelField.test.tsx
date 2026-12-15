@@ -23,7 +23,8 @@ vi.mock("@payloadcms/ui", () => ({
   }),
 }))
 
-const { LinkLabelField, nextLabel, referenceKey, siblingPath } = await import("../LinkLabelField")
+const { LinkLabelField, nextLabel, referenceKey, siblingPath, splitKey } =
+  await import("../LinkLabelField")
 
 const PATH = "navItems.0.link.label"
 
@@ -51,6 +52,10 @@ describe("helpers", () => {
     expect(referenceKey({ relationTo: "pages", value: { id: 4 } })).toBe("pages:4")
     expect(referenceKey({ relationTo: "pages", value: null })).toBeNull()
     expect(referenceKey(undefined)).toBeNull()
+  })
+
+  it("splits a key back into its collection and id", () => {
+    expect(splitKey("pages:4")).toEqual({ relationTo: "pages", id: "4" })
   })
 
   it("fills an empty label or one it filled itself, and keeps an editor's own", () => {
@@ -119,6 +124,41 @@ describe("LinkLabelField", () => {
       <LinkLabelField path={PATH} field={{ name: "label", type: "text" } as never} schemaPath="" />,
     )
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(setValue).not.toHaveBeenCalled()
+  })
+
+  function titles(byPath: Record<string, string>): void {
+    fetchMock.mockImplementation((url: string) => {
+      const path = new URL(url).pathname.replace("/api/", "")
+      const title = byPath[path]
+      return Promise.resolve(Response.json({ title }))
+    })
+  }
+
+  it("re-points a saved label that is the old document's title", async () => {
+    label = "About us"
+    titles({ "pages/7": "About us", "pages/9": "Contact" })
+    pick("pages", 7)
+    const { rerender } = renderField()
+    pick("pages", 9)
+    rerender(
+      <LinkLabelField path={PATH} field={{ name: "label", type: "text" } as never} schemaPath="" />,
+    )
+    await waitFor(() => expect(setValue).toHaveBeenCalledWith("Contact"))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("keeps a saved label the editor wrote when the link is re-pointed", async () => {
+    label = "Who we are"
+    titles({ "pages/7": "About us", "pages/9": "Contact" })
+    pick("pages", 7)
+    const { rerender } = renderField()
+    pick("pages", 9)
+    rerender(
+      <LinkLabelField path={PATH} field={{ name: "label", type: "text" } as never} schemaPath="" />,
+    )
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(setValue).not.toHaveBeenCalled()
   })

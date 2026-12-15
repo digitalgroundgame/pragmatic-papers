@@ -15,7 +15,7 @@ import {
 import type { CollectionConfig } from "payload"
 import { slugField } from "payload"
 import { userExists } from "./hooks/userExists"
-import { storeProfileImageURL } from "./profileImages"
+import { gravatarOnCreate, storeProfileImageURL } from "./avatar"
 
 export const Users: CollectionConfig = {
   slug: "users",
@@ -186,7 +186,7 @@ export const Users: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeChange: [storeProfileImageURL],
+    beforeChange: [gravatarOnCreate, storeProfileImageURL],
     afterChange: [revalidateUser],
   },
   timestamps: true,

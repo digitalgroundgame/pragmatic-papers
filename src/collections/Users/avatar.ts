@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+
 import type { Media, User } from "@/payload-types"
 import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { relationshipId } from "@/utilities/relationships"
@@ -13,12 +15,42 @@ export function profileImageURL(image: User["profileImage"] | ProfileMedia): str
   return getMediaUrl(image.sizes?.square?.url ?? image.url, image.updatedAt) || null
 }
 
+/** Gravatar's picture for an address, or a 404 when it has none. */
+export function gravatarURL(email: string): string {
+  const hash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex")
+  return `https://www.gravatar.com/avatar/${hash}?s=160&r=g&d=404`
+}
+
+/** The address's Gravatar picture, if it has one. Gives up after a few seconds. */
+export async function findGravatar(email: string): Promise<string | null> {
+  const url = gravatarURL(email)
+  try {
+    const response = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(3000) })
+    return response.ok ? url : null
+  } catch {
+    return null
+  }
+}
+
 /**
- * `avatarUrl` is the user's picture wherever the site shows one: their profile image when they
- * have one, else the picture of the first linked account that had one (the SSO plugin saves
- * it only while `avatarUrl` is empty). This keeps it on the profile image: set when the image
- * changes, cleared when it's removed, and filled in on any save of a user whose image isn't
- * in it yet.
+ * `avatarUrl` is the user's picture wherever the site shows one. A new account starts with one
+ * found for it, to make setting up easier: a provider's picture for an SSO sign-up, or here,
+ * their address's Gravatar. Then their profile image wins, and the SSO plugin fills in a
+ * linked account's picture only while it's empty. Once a user removes a picture, nothing
+ * puts one back for them.
+ */
+export const gravatarOnCreate: CollectionBeforeChangeHook<User> = async ({ data, operation }) => {
+  const current = data as Partial<User> & { avatarUrl?: string | null }
+  if (operation !== "create" || current.avatarUrl || current.profileImage || !current.email) {
+    return data
+  }
+  const avatarUrl = await findGravatar(current.email)
+  return avatarUrl ? { ...data, avatarUrl } : data
+}
+
+/**
+ * Keeps `avatarUrl` on the profile image: set when the image changes, cleared when it's
+ * removed, and filled in on any save of a user whose image isn't in it yet.
  */
 export const storeProfileImageURL: CollectionBeforeChangeHook<User> = async ({
   data,

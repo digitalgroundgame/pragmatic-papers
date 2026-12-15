@@ -1,6 +1,4 @@
-import { createHash } from "node:crypto"
-
-import { profileImageURL } from "@/collections/Users/profileImages"
+import { profileImageURL } from "@/collections/Users/avatar"
 import type { User } from "@/payload-types"
 import { getInitials } from "@/utilities/getInitials"
 import type { ServerProps } from "payload"
@@ -8,24 +6,16 @@ import React from "react"
 
 import { AvatarChain } from "./AvatarChain"
 
-/** Gravatar's picture for an address, or a 404 when it has none, so the next source shows. */
-export function gravatarURL(email: string): string {
-  const hash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex")
-  return `https://www.gravatar.com/avatar/${hash}?s=50&r=g&d=404`
-}
-
 /**
  * The pictures that can stand for a user, best first: the profile image set on their record,
- * the picture saved from the first account they linked, then Gravatar's for their address.
+ * then their saved `avatarUrl`.
  */
 export function avatarSources(
-  user: Pick<User, "email" | "profileImage"> & { avatarUrl?: string | null },
+  user: Pick<User, "profileImage"> & { avatarUrl?: string | null },
 ): string[] {
-  return [
-    profileImageURL(user.profileImage),
-    user.avatarUrl ?? null,
-    user.email ? gravatarURL(user.email) : null,
-  ].filter((src): src is string => Boolean(src))
+  return [profileImageURL(user.profileImage), user.avatarUrl ?? null].filter(
+    (src, index, all): src is string => Boolean(src) && all.indexOf(src) === index,
+  )
 }
 
 /** Initials for the name, else the address's first letters. */
@@ -34,8 +24,8 @@ export function avatarInitials(user: Pick<User, "email" | "name">): string {
 }
 
 /**
- * The admin header's account picture (Payload's `admin.avatar`): profile image, then the
- * linked account's picture, then Gravatar, then initials.
+ * The admin header's account picture (Payload's `admin.avatar`): profile image, then the saved
+ * avatar, then initials.
  */
 export async function AdminAvatar({ payload, user }: ServerProps): Promise<React.ReactNode> {
   if (!payload || !user || user.collection !== "users") return null

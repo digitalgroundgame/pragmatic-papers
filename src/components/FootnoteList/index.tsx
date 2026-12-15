@@ -45,8 +45,8 @@ interface FootnoteItemProps extends Footnote {
   citedAt?: string[]
   /** Previewed from `md` up, but past the phone preview: hidden on phones until opened. */
   wideOnly?: boolean
-  /** Its place among the sources the list reveals on opening, which staggers their fade-in. */
-  reveal?: number
+  /** Hidden until the list opens: fades in, together with the other hidden sources, on opening. */
+  reveal?: boolean
 }
 
 const numberClassName = "text-brand-text font-sans font-semibold tabular-nums"
@@ -68,12 +68,9 @@ const FootnoteItem: React.FC<FootnoteItemProps> = ({
       className={cn(
         "motion-safe:has-[span:target]:animate-source-flash rounded-xs py-0.5",
         wideOnly && "max-md:hidden max-md:group-data-open/sources:block",
-        reveal !== undefined &&
+        reveal &&
           "motion-safe:group-data-open/sources:animate-in motion-safe:group-data-open/sources:fade-in motion-safe:group-data-open/sources:slide-in-from-top-1 fill-mode-both",
       )}
-      style={
-        reveal !== undefined ? { animationDelay: `${Math.min(reveal, 10) * 40}ms` } : undefined
-      }
     >
       {citedAt[0] ? (
         <a
@@ -162,17 +159,17 @@ export const FootnoteList: React.FC<FootnoteListProps> = ({ footnotes, citations
         {...footnote}
         citedAt={citations[footnote.index ?? 0]}
         wideOnly={i >= PREVIEW_NARROW}
-        reveal={i >= PREVIEW_NARROW ? i - PREVIEW_NARROW : undefined}
+        reveal={i >= PREVIEW_NARROW}
       />
     ))
   const rest = footnotes
     .slice(wide)
-    .map((footnote, i) => (
+    .map((footnote) => (
       <FootnoteItem
         key={footnote.index}
         {...footnote}
         citedAt={citations[footnote.index ?? 0]}
-        reveal={i}
+        reveal
       />
     ))
 

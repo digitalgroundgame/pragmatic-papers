@@ -85,6 +85,16 @@ describe("FootnoteList", () => {
     expect(trigger()).toHaveAttribute("aria-expanded", "false")
   })
 
+  it("fades every hidden source in at once, and leaves the phone preview still", () => {
+    render(<FootnoteList footnotes={footnotes(LONG)} />)
+    const fadeIn = "motion-safe:group-data-open/sources:fade-in"
+    expect(item(PREVIEW_NARROW)).not.toHaveClass(fadeIn)
+    for (const index of [PREVIEW_NARROW + 1, PREVIEW_WIDE + 1, LONG]) {
+      expect(item(index)).toHaveClass(fadeIn)
+      expect(item(index)).not.toHaveAttribute("style")
+    }
+  })
+
   it("fades the preview out only while the rest are hidden", () => {
     render(<FootnoteList footnotes={footnotes(LONG)} />)
     expect(fade()).toHaveAttribute("aria-hidden", "true")

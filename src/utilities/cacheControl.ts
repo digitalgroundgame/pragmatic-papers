@@ -1,5 +1,6 @@
 // Cache-Control for route handlers that set their own. Public pages take theirs from
-// next.config.ts instead.
+// next.config.ts instead, and its header replaces a route's own: a route using one of these
+// must be left out of that rule too (`NOT_EDGE_CACHED`, or the `/api` rule's ticker exception).
 
 /** RSS and Substack feeds: 20 minutes at the edge, then served stale for 10 while it refreshes. */
 export const FEED_CACHE_CONTROL = "public, s-maxage=1200, stale-while-revalidate=600"

@@ -84,6 +84,7 @@ describe("GET /articles/[slug]/substack.xml", () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get("Content-Type")).toBe("application/rss+xml; charset=utf-8")
+    expect(response.headers.get("Cache-Control")).toBe(FEED_CACHE_CONTROL)
     expect(items(xml)).toBe(1)
     expect(xml).toContain("<link>https://example.org/articles/one</link>")
     expect(querySyndicatedArticleBySlug).toHaveBeenCalledWith("one")

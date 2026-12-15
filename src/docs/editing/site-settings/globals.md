@@ -18,7 +18,7 @@ Admins edit its **Navigation** tab; editors see it read-only. It holds:
 - **Navigation Items**: the menu, up to 12 links.
 - **Action Buttons**: up to 4 buttons in the top right. Give the most important one the **Branded** appearance.
 
-Each link either points at a page, volume, article or topic on the site (**Internal link**), which keeps working if its address changes, or at any address (**Custom URL**). **Open in new tab** is for links that leave the site.
+Each link either points at a page, volume, article or topic on the site (**Internal link**), which keeps working if its address changes, or at any address (**Custom URL**). **Open in new tab** is for links that leave the site. Picking an internal link fills its **Label** with that document's title; type your own label and it's kept.
 
 ## Footer
 

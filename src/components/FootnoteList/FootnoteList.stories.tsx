@@ -3,6 +3,11 @@ import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { FootnoteList } from "."
 
+// Whether the browser draws an element. jest-dom's toBeVisible counts any `hidden` ancestor as
+// invisible, but wider screens show their preview's sources despite `hidden="until-found"`.
+const shown = (root: HTMLElement, id: string): boolean =>
+  root.querySelector<HTMLElement>(`#${id}`)?.checkVisibility() ?? false
+
 const manyFootnotes = Array.from({ length: 12 }, (_, i) => ({
   index: i + 1,
   note: `Senate roll call vote ${101 + i}, 119th Congress, first session.`,
@@ -103,13 +108,13 @@ export const LongList: Story = {
     const canvas = within(canvasElement)
     const toggle = canvas.getByRole("button", { name: "Show all 12 sources" })
     await expect(toggle).toHaveAttribute("aria-expanded", "false")
-    await expect(canvasElement.querySelector("#footnote-6")).toBeVisible()
-    await expect(canvasElement.querySelector("#footnote-7")).not.toBeVisible()
+    await expect(shown(canvasElement, "footnote-6")).toBe(true)
+    await expect(shown(canvasElement, "footnote-7")).toBe(false)
 
     await userEvent.click(toggle)
     await expect(toggle).toHaveAttribute("aria-expanded", "true")
     await expect(toggle).toHaveTextContent("Show fewer sources")
-    await waitFor(() => expect(canvasElement.querySelector("#footnote-12")).toBeVisible())
+    await waitFor(() => expect(shown(canvasElement, "footnote-12")).toBe(true))
 
     await userEvent.keyboard("{Enter}")
     await expect(toggle).toHaveAttribute("aria-expanded", "false")
@@ -142,7 +147,7 @@ export const LongListOpenedFromText: Story = {
       "aria-expanded",
       "true",
     )
-    await waitFor(() => expect(canvasElement.querySelector("#footnote-9")).toBeVisible())
+    await waitFor(() => expect(shown(canvasElement, "footnote-9")).toBe(true))
   },
 }
 
@@ -151,12 +156,12 @@ export const LongListOnPhone: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
   play: async ({ canvasElement }) => {
     const toggle = within(canvasElement).getByRole("button", { name: "Show all 12 sources" })
-    await expect(canvasElement.querySelector("#footnote-4")).toBeVisible()
-    await expect(canvasElement.querySelector("#footnote-5")).not.toBeVisible()
+    await expect(shown(canvasElement, "footnote-4")).toBe(true)
+    await expect(shown(canvasElement, "footnote-5")).toBe(false)
 
     await userEvent.click(toggle)
-    await waitFor(() => expect(canvasElement.querySelector("#footnote-5")).toBeVisible())
-    await waitFor(() => expect(canvasElement.querySelector("#footnote-12")).toBeVisible())
+    await waitFor(() => expect(shown(canvasElement, "footnote-5")).toBe(true))
+    await waitFor(() => expect(shown(canvasElement, "footnote-12")).toBe(true))
   },
 }
 
@@ -164,7 +169,7 @@ export const LongListOnPhone: Story = {
 export const ShortForWideScreens: Story = {
   args: { footnotes: manyFootnotes.slice(0, 7) },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector("#footnote-7")).toBeVisible()
+    await expect(shown(canvasElement, "footnote-7")).toBe(true)
     // display: none leaves it out of the accessibility tree.
     await expect(within(canvasElement).queryByRole("button")).not.toBeInTheDocument()
   },

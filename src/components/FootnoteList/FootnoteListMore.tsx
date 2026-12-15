@@ -1,23 +1,24 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { Collapsible, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Separator } from "@/components/ui/separator"
 import { ChevronDownIcon } from "lucide-react"
-import React, { useEffect, useEffectEvent, useRef, useState } from "react"
+import React, { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 
 import { cn } from "@/utilities/utils"
 
+/** Where a hidden source is hidden: on phones only (wider screens preview it), or everywhere. */
+export type HiddenFrom = "phones" | "all"
+
 interface FootnoteListMoreProps {
   /** How many sources the list holds in all, for the trigger's label. */
   total: number
-  /** The sources shown while closed, rendered on the server. Those marked
-   * `data-preview="wide"` are hidden on phones until the list opens. */
-  preview: React.ReactNode
-  /** The sources hidden at every width, rendered on the server. Without them, wide
-   * screens show the whole preview and need no toggle. */
-  rest?: React.ReactNode
+  /** Whether wider screens hide any sources too. Without, only phones get the toggle. */
+  hidesOnWideScreens: boolean
+  /** The whole list, rendered on the server, its hidden sources marked `data-hidden`. */
+  children: React.ReactNode
 }
 
 /** Tailwind's `md` breakpoint, where the wide preview starts. */
@@ -29,25 +30,41 @@ function hashTarget(hash: string): HTMLElement | null {
 }
 
 /**
- * A long source list, previewed until the reader asks for the rest. The hidden sources
- * stay in the page: the panel's are `hidden="until-found"`, so find in page reaches them,
- * and a link to any hidden one (a footnote's `[n]` in the text, or a URL ending in
- * `#footnote-n`) opens the list.
+ * A long source list, previewed until the reader asks for the rest. Every hidden source is
+ * `hidden="until-found"`, at every width, so find in page reaches it (and opens the list,
+ * through `beforematch`), and a link to one (a footnote's `[n]` in the text, or a URL ending
+ * in `#footnote-n`) opens the list too.
  */
 export function FootnoteListMore({
   total,
-  preview,
-  rest,
+  hidesOnWideScreens,
+  children,
 }: FootnoteListMoreProps): React.ReactElement {
   const [open, setOpen] = useState(false)
-  const panelRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const listId = useId()
 
-  const holds = (target: HTMLElement | null): target is HTMLElement =>
-    !!target &&
-    (!!panelRef.current?.contains(target) ||
-      (!!target.closest("[data-preview='wide']") && !window.matchMedia(WIDE).matches))
+  const hiddenSources = (): HTMLElement[] =>
+    Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-hidden]") ?? [])
 
-  // Chromium opens the panel on its own (`beforematch`); other browsers need this.
+  const holds = (target: HTMLElement | null): target is HTMLElement => {
+    const source = target?.closest<HTMLElement>("[data-hidden]")
+    if (!source || !listRef.current?.contains(source)) return false
+    return source.dataset.hidden === "all" || !window.matchMedia(WIDE).matches
+  }
+
+  // React can't render `hidden="until-found"` (it writes `hidden` as a boolean), so it's set
+  // here: taken off every hidden source on opening, and put back on closing, including on any
+  // the browser revealed for find in page. The first run also lifts `data-pending`, which hid
+  // them until now.
+  useLayoutEffect(() => {
+    for (const source of hiddenSources()) {
+      if (open) source.removeAttribute("hidden")
+      else source.setAttribute("hidden", "until-found")
+    }
+    listRef.current?.removeAttribute("data-pending")
+  }, [open])
+
   const openFor = useEffectEvent((hash: string, scroll: boolean) => {
     const target = hashTarget(hash)
     if (!holds(target)) return
@@ -68,21 +85,28 @@ export function FootnoteListMore({
       const link = event.target.closest<HTMLAnchorElement>("a[href^='#']")
       if (link) openFor(link.hash, false)
     }
+    // Find in page found text in a hidden source, and is about to reveal it.
+    const onBeforeMatch = (): void => setOpen(true)
 
+    const list = listRef.current
     window.addEventListener("hashchange", onHashChange)
     document.addEventListener("click", onClick, true)
+    list?.addEventListener("beforematch", onBeforeMatch, true)
     return () => {
       window.removeEventListener("hashchange", onHashChange)
       document.removeEventListener("click", onClick, true)
+      list?.removeEventListener("beforematch", onBeforeMatch, true)
     }
   }, [])
 
   // With nothing past the wide preview, only phones have sources to reveal.
-  const phonesOnly = !rest && "md:hidden"
+  const phonesOnly = !hidesOnWideScreens && "md:hidden"
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="group/sources">
-      {preview}
+      <div ref={listRef} id={listId} data-pending="" className="group/list">
+        {children}
+      </div>
       {/* Fades the last previewed sources into the page while the rest are hidden. */}
       <div
         aria-hidden
@@ -93,19 +117,13 @@ export function FootnoteListMore({
           phonesOnly,
         )}
       />
-      {rest && (
-        <CollapsibleContent
-          ref={panelRef}
-          hiddenUntilFound
-          className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
-        >
-          {rest}
-        </CollapsibleContent>
-      )}
       {/* The button sits on a rule that closes the list, preview and rest alike. */}
       <div className={cn("relative mt-3 flex justify-center", phonesOnly)}>
         <Separator className="absolute inset-x-0 top-1/2" />
-        <CollapsibleTrigger render={<Button variant="branded" size="sm" className="relative" />}>
+        <CollapsibleTrigger
+          aria-controls={listId}
+          render={<Button variant="branded" size="sm" className="relative" />}
+        >
           {open ? "Show fewer sources" : `Show all ${total} sources`}
           <ChevronDownIcon
             aria-hidden

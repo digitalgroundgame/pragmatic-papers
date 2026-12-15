@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
+import { renderToString } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { FootnoteList, MIN_HIDDEN, PREVIEW_NARROW, PREVIEW_WIDE } from ".."
@@ -45,28 +46,45 @@ describe("FootnoteList", () => {
 
   it("previews fewer sources on phones than on wider screens", () => {
     render(<FootnoteList footnotes={footnotes(LONG)} />)
-    expect(item(PREVIEW_NARROW)).not.toHaveAttribute("data-preview")
-    expect(item(PREVIEW_NARROW + 1)).toHaveAttribute("data-preview", "wide")
-    expect(item(PREVIEW_NARROW + 1)).toHaveClass("max-md:hidden")
-    expect(item(PREVIEW_WIDE)).toBeVisible()
-    expect(item(PREVIEW_WIDE + 1)).toBeInTheDocument()
-    expect(item(PREVIEW_WIDE + 1)).not.toBeVisible()
+    expect(item(PREVIEW_NARROW)).not.toHaveAttribute("hidden")
+    // Phone-only and everywhere-hidden sources are hidden the same way, until found.
+    expect(item(PREVIEW_NARROW + 1)).toHaveAttribute("hidden", "until-found")
+    expect(item(PREVIEW_NARROW + 1)).toHaveAttribute("data-hidden", "phones")
+    expect(item(PREVIEW_NARROW + 1)).toHaveClass("md:[content-visibility:visible]")
+    expect(item(PREVIEW_WIDE + 1)).toHaveAttribute("hidden", "until-found")
+    expect(item(PREVIEW_WIDE + 1)).toHaveAttribute("data-hidden", "all")
+    expect(item(PREVIEW_WIDE + 1)).not.toHaveClass("md:[content-visibility:visible]")
+    expect(document.querySelector("li:not([hidden])[data-hidden]")).not.toBeInTheDocument()
     expect(trigger()).toHaveTextContent(`Show all ${LONG} sources`)
     expect(trigger()).toHaveAttribute("aria-expanded", "false")
   })
 
-  it("numbers the hidden sources on from the wide preview", () => {
+  it("hides the hidden sources by class until it can mark them until-found", () => {
+    // React writes `hidden` only as a boolean, so the server's markup can't say `until-found`.
+    const html = renderToString(<FootnoteList footnotes={footnotes(LONG)} />)
+    const page = document.createElement("div")
+    page.innerHTML = html
+    expect(page.querySelector("[data-pending]")).toHaveClass("group/list")
+    expect(page.querySelector("li[hidden]")).not.toBeInTheDocument()
+    const sources = page.querySelectorAll("li")
+    expect(sources[PREVIEW_NARROW]).toHaveClass("max-md:group-data-pending/list:hidden")
+    expect(sources[PREVIEW_WIDE]).toHaveClass("group-data-pending/list:hidden")
+
     render(<FootnoteList footnotes={footnotes(LONG)} />)
-    const lists = screen.getAllByRole("list", { hidden: true })
-    expect(lists).toHaveLength(2)
-    expect(lists[1]).toHaveAttribute("start", String(PREVIEW_WIDE + 1))
+    expect(document.querySelector("[data-pending]")).not.toBeInTheDocument()
+  })
+
+  it("keeps every source in one list", () => {
+    render(<FootnoteList footnotes={footnotes(LONG)} />)
+    const [list, ...others] = screen.getAllByRole("list", { hidden: true })
+    expect(others).toHaveLength(0)
+    expect(list?.children).toHaveLength(LONG)
   })
 
   it("keeps the toggle for phones only when wide screens would hide too few", () => {
     const count = PREVIEW_WIDE + MIN_HIDDEN - 1
     render(<FootnoteList footnotes={footnotes(count)} />)
-    expect(screen.getAllByRole("list", { hidden: true })).toHaveLength(1)
-    expect(item(count)).toHaveAttribute("data-preview", "wide")
+    expect(item(count)).toHaveAttribute("data-hidden", "phones")
     expect(trigger().parentElement).toHaveClass("md:hidden")
     expect(fade()).toHaveClass("md:hidden")
   })
@@ -77,12 +95,30 @@ describe("FootnoteList", () => {
     expect(trigger()).toHaveAttribute("aria-expanded", "true")
     expect(trigger()).toHaveTextContent("Show fewer sources")
     expect(note(LONG)).toBeVisible()
-    const panel = note(LONG)?.closest("[data-slot='collapsible-content']")
-    expect(trigger()).toHaveAttribute("aria-controls", panel?.id)
+    expect(document.querySelector("li[hidden]")).not.toBeInTheDocument()
+    const list = item(LONG)?.closest("ol")?.parentElement
+    expect(trigger()).toHaveAttribute("aria-controls", list?.id)
     expect(trigger().closest("[data-slot='collapsible']")).toHaveAttribute("data-open")
 
     fireEvent.click(trigger())
     expect(trigger()).toHaveAttribute("aria-expanded", "false")
+    expect(item(PREVIEW_NARROW + 1)).toHaveAttribute("hidden", "until-found")
+    expect(item(LONG)).toHaveAttribute("hidden", "until-found")
+  })
+
+  it("opens when find in page reveals a hidden source, and hides it again on closing", () => {
+    render(<FootnoteList footnotes={footnotes(LONG)} />)
+    const found = item(PREVIEW_NARROW + 1)!
+    // What the browser does for a match: reveal the source, then tell the page.
+    found.removeAttribute("hidden")
+    act(() => {
+      found.dispatchEvent(new Event("beforematch", { bubbles: true }))
+    })
+    expect(trigger()).toHaveAttribute("aria-expanded", "true")
+    expect(note(LONG)).toBeVisible()
+
+    fireEvent.click(trigger())
+    expect(found).toHaveAttribute("hidden", "until-found")
   })
 
   it("fades every hidden source in at once, and leaves the phone preview still", () => {

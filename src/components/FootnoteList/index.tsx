@@ -9,7 +9,7 @@ import { ArrowUpRightIcon } from "lucide-react"
 
 import { BacklinkMemory } from "./BacklinkMemory"
 import { citationLetter, type Citations } from "./citations"
-import { FootnoteListMore } from "./FootnoteListMore"
+import { FootnoteListMore, type HiddenFrom } from "./FootnoteListMore"
 import { SourceTooltip } from "./SourceTooltip"
 
 export { stampCitations, type Citations } from "./citations"
@@ -43,10 +43,12 @@ export function sourceSite(href: string): string {
 
 interface FootnoteItemProps extends Footnote {
   citedAt?: string[]
-  /** Previewed from `md` up, but past the phone preview: hidden on phones until opened. */
-  wideOnly?: boolean
-  /** Hidden until the list opens: fades in, together with the other hidden sources, on opening. */
-  reveal?: boolean
+  /**
+   * Hidden until the list opens, with `hidden="until-found"` so find in page still reaches it:
+   * on phones only (`phones`, previewed from `md` up) or at every width (`all`). Hidden sources
+   * fade in together when the list opens.
+   */
+  hide?: HiddenFrom
 }
 
 const numberClassName = "text-brand-text font-sans font-semibold tabular-nums"
@@ -57,18 +59,24 @@ const FootnoteItem: React.FC<FootnoteItemProps> = ({
   attributionEnabled,
   link,
   citedAt = [],
-  wideOnly,
-  reveal,
+  hide,
 }) => {
   const url = linkHref(link)
   const href = url && link?.type === "reference" ? `${getClientURL()}${url}` : url
   return (
     <li
-      data-preview={wideOnly ? "wide" : undefined}
+      data-hidden={hide}
       className={cn(
-        "motion-safe:has-[span:target]:animate-source-flash rounded-xs py-0.5",
-        wideOnly && "max-md:hidden max-md:group-data-open/sources:block",
-        reveal &&
+        // A source hidden until found keeps its own box, so it drops its padding to take no room.
+        "motion-safe:has-[span:target]:animate-source-flash rounded-xs py-0.5 [&[hidden]]:py-0",
+        // React renders `hidden` only as a boolean, so FootnoteListMore sets `until-found` once it
+        // runs; until then (`data-pending`) the hidden sources are simply not shown.
+        hide === "all" && "group-data-pending/list:hidden",
+        hide === "phones" && "max-md:group-data-pending/list:hidden",
+        // From `md` up the phone-only ones are previewed: shown despite `hidden` (`block` for
+        // browsers that read `until-found` as plain `hidden`).
+        hide === "phones" && "md:block md:[content-visibility:visible] md:[&[hidden]]:py-0.5",
+        hide &&
           "motion-safe:group-data-open/sources:animate-in motion-safe:group-data-open/sources:fade-in motion-safe:group-data-open/sources:slide-in-from-top-1 fill-mode-both",
       )}
     >
@@ -151,41 +159,23 @@ export const FootnoteList: React.FC<FootnoteListProps> = ({ footnotes, citations
 
   // Wider screens preview more, and hide the rest only when that hides enough of them.
   const wide = total - PREVIEW_WIDE >= MIN_HIDDEN ? PREVIEW_WIDE : total
-  const preview = footnotes
-    .slice(0, wide)
-    .map((footnote, i) => (
-      <FootnoteItem
-        key={footnote.index}
-        {...footnote}
-        citedAt={citations[footnote.index ?? 0]}
-        wideOnly={i >= PREVIEW_NARROW}
-        reveal={i >= PREVIEW_NARROW}
-      />
-    ))
-  const rest = footnotes
-    .slice(wide)
-    .map((footnote) => (
-      <FootnoteItem
-        key={footnote.index}
-        {...footnote}
-        citedAt={citations[footnote.index ?? 0]}
-        reveal
-      />
-    ))
+  const hideFor = (i: number): HiddenFrom | undefined =>
+    i < PREVIEW_NARROW ? undefined : i < wide ? "phones" : "all"
 
   return (
     <FootnoteSection>
-      <FootnoteListMore
-        total={total}
-        preview={<ol className={listClassName}>{preview}</ol>}
-        rest={
-          rest.length > 0 ? (
-            <ol className={listClassName} start={wide + 1}>
-              {rest}
-            </ol>
-          ) : undefined
-        }
-      />
+      <FootnoteListMore total={total} hidesOnWideScreens={wide < total}>
+        <ol className={listClassName}>
+          {footnotes.map((footnote, i) => (
+            <FootnoteItem
+              key={footnote.index}
+              {...footnote}
+              citedAt={citations[footnote.index ?? 0]}
+              hide={hideFor(i)}
+            />
+          ))}
+        </ol>
+      </FootnoteListMore>
     </FootnoteSection>
   )
 }

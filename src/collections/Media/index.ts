@@ -22,6 +22,7 @@ import { attributeUnsplashPhoto } from "./hooks/attributeUnsplashPhoto"
 import { unsplashFileHandler, unsplashSearchHandler } from "./endpoints/unsplash"
 import { validateAlt } from "./validateAlt"
 import { grantPublicProfile } from "@/collections/Users/hooks/grantPublicProfile"
+import { updateProfileImageURLs } from "@/collections/Users/avatar"
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -200,7 +201,11 @@ export const Media: CollectionConfig = {
       },
       generateBlurDataUrl,
     ],
-    afterChange: [grantPublicProfile<MediaType>((doc) => doc.narrator), revalidateMediaUsers],
+    afterChange: [
+      grantPublicProfile<MediaType>((doc) => doc.narrator),
+      updateProfileImageURLs,
+      revalidateMediaUsers,
+    ],
   },
   upload: {
     admin: {

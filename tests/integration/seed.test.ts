@@ -64,7 +64,7 @@ describe("seed outside Next.js", () => {
     expect(recommendations.rankings?.length).toBeGreaterThan(0)
     const siteSettings = await payload.findGlobal({ slug: "site-settings" })
     expect(siteSettings.experiments).toMatchObject({
-      feed: true,
+      newsreel: true,
       interactives: true,
       tableOfContents: true,
     })
@@ -76,6 +76,7 @@ describe("seed outside Next.js", () => {
       sso: true,
       comments: true,
       achievements: true,
+      invites: true,
     })
   }, 300_000)
 

@@ -124,6 +124,15 @@ const nextConfig: NextConfig = {
       // to 8 MB per request instead of 1 MB: low exposure, but wider than the one flow this was
       // raised for.
       bodySizeLimit: "8mb",
+      // Next aborts a Server Action whose browser `Origin` isn't the host it was forwarded
+      // for. Production's admin panel is opened at SERVER_URL (pragmaticpapers.com), whose
+      // Worker sends `/admin/` on to Coolify at origin.pragmaticpapers.com
+      // (src/cloudflare/origin.ts). The Worker names the public host in `X-Forwarded-Host`,
+      // but Coolify's proxy doesn't trust it and writes its own, origin.pragmaticpapers.com,
+      // so every action from the admin panel failed there: its drawers (an upload field's
+      // "Create new" and "Choose from existing") and the document form are actions.
+      // The site's own public host is the one origin to add; any other still fails.
+      allowedOrigins: [SERVER_URL.host],
     },
   },
   redirects: async () => [

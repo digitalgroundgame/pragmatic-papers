@@ -96,8 +96,13 @@ describe("gravatarURL", () => {
 describe("gravatarOnCreate", () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  const run = (data: Partial<User>, operation: "create" | "update" = "create") =>
+  const run = (
+    data: Partial<User>,
+    operation: "create" | "update" = "create",
+    context: Record<string, unknown> = {},
+  ) =>
     gravatarOnCreate({
+      context,
       data,
       operation,
       req: {},
@@ -120,12 +125,13 @@ describe("gravatarOnCreate", () => {
     expect((await run({ email: "ada@example.com" })).avatarUrl).toBeUndefined()
   })
 
-  it("never looks on a later save, or past a picture the account already has", async () => {
+  it("never looks on a later save, past a picture the account already has, or when skipped", async () => {
     const fetch = vi.fn()
     vi.stubGlobal("fetch", fetch)
     await run({ email: "ada@example.com", avatarUrl: null }, "update")
     await run({ email: "ada@example.com", avatarUrl: "https://cdn.discordapp.com/a.png" })
     await run({ email: "ada@example.com", profileImage: 10 })
+    await run({ email: "ada@example.com" }, "create", { skipGravatar: true })
     expect(fetch).not.toHaveBeenCalled()
   })
 })

@@ -22,7 +22,7 @@ export async function createUser(roleOrRoles: Role | Role[]): Promise<User> {
   const result = await payload.create({
     collection: "users",
     overrideAccess: true,
-    context: { disableRevalidate: true },
+    context: { disableRevalidate: true, skipGravatar: true },
     data: {
       email: `test-${label}-${suffix}@example.com`,
       password: "test-password",

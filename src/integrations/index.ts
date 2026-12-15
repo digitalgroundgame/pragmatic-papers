@@ -193,7 +193,7 @@ export const siteEmail = cloudflareEmail({
   tokenEnv: "CLOUDFLARE_EMAIL_TOKEN",
   fromEnv: "EMAIL_FROM",
   fromNameEnv: "EMAIL_FROM_NAME",
-  defaultFromName: "Pragmatic Papers",
+  defaultFromName: "The Pragmatic Papers",
 })
 
 /** Declaration order is display order. */

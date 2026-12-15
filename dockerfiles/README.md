@@ -100,7 +100,7 @@ Payload's password-reset emails, form-builder notifications and Better Auth's ve
 - `CLOUDFLARE_ACCOUNT_ID` — the account's ID (any zone's Overview page). The same value as the GitHub secret of that name, but a separate Coolify variable.
 - `CLOUDFLARE_EMAIL_TOKEN` — an account API token with **Email Sending → Edit** and nothing else. Keep it apart from the purge and rules tokens.
 - `EMAIL_FROM` — the sender address, on the onboarded domain: `no-reply@mail.pragmaticpapers.com`.
-- `EMAIL_FROM_NAME` — optional; the sender's name. Defaults to `Pragmatic Papers`.
+- `EMAIL_FROM_NAME` — optional; the sender's name. Defaults to `The Pragmatic Papers`.
 - All four are **Runtime Variables**; the build never reads them. The adapter is chosen when the server starts, so a change needs a restart. **System → Integrations** shows which are missing.
 - The reset link is built from `SERVER_URL` (`src/collections/Users/emails/resetPassword.ts`), not the request's host, so it points at the admin's own hostname. Members (readers who signed in on the site) get no reset email, since they can't sign in to the admin (`noResetEmailForMembers` in `src/plugins/sso`), and nothing is ever sent to a `.invalid` address (the placeholder a Destiny.gg sign-up gets); a send Cloudflare refuses fails the request that asked for it, with Cloudflare's error code.
 

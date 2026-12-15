@@ -2,7 +2,8 @@
 export function blockGravatar(fetchImpl: typeof fetch): typeof fetch {
   return (input, init) => {
     const url = input instanceof Request ? input.url : String(input)
-    if (new URL(url).hostname.endsWith("gravatar.com")) {
+    const { hostname } = new URL(url)
+    if (hostname === "gravatar.com" || hostname === "www.gravatar.com") {
       return Promise.resolve(new Response(null, { status: 404 }))
     }
     return fetchImpl(input, init)

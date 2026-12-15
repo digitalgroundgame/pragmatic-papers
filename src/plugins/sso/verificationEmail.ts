@@ -2,10 +2,18 @@ import type { Payload } from "payload"
 
 import { isPlaceholderEmail } from "./placeholderEmail"
 
-/** Plain on purpose: a link and two sentences. Human-written copy can replace it. */
-export function verificationEmail(url: string): { subject: string; html: string; text: string } {
-  const intro =
-    "To confirm this is your email address for your Pragmatic Papers account, open this link within the hour:"
+export interface EmailContent {
+  subject: string
+  html: string
+  text: string
+}
+
+/**
+ * The default verification email, plain: a link and two sentences. A site passes its own
+ * (`verificationEmail` in the plugin's options) to match its other mail.
+ */
+export async function plainVerificationEmail(url: string): Promise<EmailContent> {
+  const intro = "To confirm this is your email address, open this link within the hour:"
   const outro = "If you didn't ask for this, you can ignore this email."
   const href = url.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
   return {
@@ -23,7 +31,8 @@ export function verificationEmail(url: string): { subject: string; html: string;
 export async function sendVerificationEmail(
   payload: Payload,
   { email, url }: { email: string; url: string },
+  write: (url: string) => Promise<EmailContent> = plainVerificationEmail,
 ): Promise<void> {
   if (isPlaceholderEmail(email)) return
-  await payload.sendEmail({ to: email, ...verificationEmail(url) })
+  await payload.sendEmail({ to: email, ...(await write(url)) })
 }

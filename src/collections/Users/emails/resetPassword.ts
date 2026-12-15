@@ -1,5 +1,6 @@
 import type { PayloadRequest } from "payload"
 
+import { renderAccountEmail } from "@/emails/AccountEmail"
 import { getSiteURL } from "@/utilities/getURL"
 
 /**
@@ -13,19 +14,22 @@ export function resetPasswordURL(req: Pick<PayloadRequest, "payload">, token: st
   return `${getSiteURL()}${routes.admin}${admin.routes.reset}/${encodeURIComponent(token)}`
 }
 
-export const resetPasswordSubject = (): string => "Reset your Pragmatic Papers password"
+export const resetPasswordSubject = (): string => "Reset your password for The Pragmatic Papers"
 
-/** Plain on purpose: a link and two sentences. */
-export function resetPasswordHTML(args?: {
+export async function resetPasswordHTML(args?: {
   req?: Pick<PayloadRequest, "payload">
   token?: string
-}): string {
+}): Promise<string> {
   const { req, token } = args ?? {}
   if (!req || !token) throw new Error("A password-reset email needs the request and its token")
-  const url = resetPasswordURL(req, token)
-  return [
-    "<p>Someone asked to reset the password for your Pragmatic Papers account. To choose a new one, open this link within the hour:</p>",
-    `<p><a href="${url}">${url}</a></p>`,
-    "<p>If that wasn't you, you can ignore this email. Your password stays the same.</p>",
-  ].join("\n")
+  const { html } = await renderAccountEmail({
+    preview: "Choose a new password. The link works for an hour.",
+    heading: "Reset your password",
+    intro:
+      "Someone asked to reset the password for your account on The Pragmatic Papers. To choose a new one, use this button within the hour.",
+    action: { label: "Choose a new password", url: resetPasswordURL(req, token) },
+    outro: "If that wasn't you, you can ignore this email. Your password stays the same.",
+    siteUrl: getSiteURL(),
+  })
+  return html
 }

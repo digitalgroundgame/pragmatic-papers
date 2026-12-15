@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { adoptVerifiedEmail, configuredProviders, destinyEmail, getAuth } from "../auth"
 import type { ResolvedSsoConfig } from "../types"
+import { plainVerificationEmail } from "../verificationEmail"
 
 const betterAuth = vi.fn((options: BetterAuthOptions) => ({ options }))
 vi.mock("better-auth", () => ({ betterAuth }))
@@ -26,6 +27,7 @@ const config = (overrides: Partial<ResolvedSsoConfig> = {}): ResolvedSsoConfig =
   sessionSeconds: 3600,
   requiredUserColumns: [],
   hasPicture: async () => false,
+  verificationEmail: plainVerificationEmail,
   ...overrides,
 })
 

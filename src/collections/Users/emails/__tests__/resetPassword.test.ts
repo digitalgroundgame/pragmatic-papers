@@ -18,17 +18,17 @@ describe("the password-reset email", () => {
     expect(resetPasswordURL(req, "abc123")).toBe("https://pragmaticpapers.com/admin/reset/abc123")
   })
 
-  it("puts the link in the body", () => {
+  it("puts the link in the button and the body", async () => {
     vi.stubEnv("SERVER_URL", "https://staging.pragmaticpapers.com")
-    const html = resetPasswordHTML({ req, token: "abc123" })
-    expect(html).toContain(
-      '<a href="https://staging.pragmaticpapers.com/admin/reset/abc123">https://staging.pragmaticpapers.com/admin/reset/abc123</a>',
-    )
-    expect(resetPasswordSubject()).toBe("Reset your Pragmatic Papers password")
+    const html = await resetPasswordHTML({ req, token: "abc123" })
+    const url = "https://staging.pragmaticpapers.com/admin/reset/abc123"
+    expect(html.split(`href="${url}"`)).toHaveLength(3)
+    expect(html).toContain("Choose a new password")
+    expect(resetPasswordSubject()).toBe("Reset your password for The Pragmatic Papers")
   })
 
-  it("refuses to write one without a token", () => {
-    expect(() => resetPasswordHTML({ req })).toThrow()
+  it("refuses to write one without a token", async () => {
+    await expect(resetPasswordHTML({ req })).rejects.toThrow()
   })
 
   it("is the users collection's forgot-password email", () => {

@@ -73,7 +73,10 @@ import { slugField } from "payload"
 import { showStatsTab, statsFlagField } from "@/collections/Articles/stats/access"
 import { articleStatsEndpoints } from "@/collections/Articles/stats/endpoint"
 import { grantAuthorsPublicProfile } from "@/collections/Articles/hooks/grantAuthorsPublicProfile"
-import { notifyAuthorsOnPublish } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
+import {
+  clearPublishNotices,
+  notifyAuthorsOnPublish,
+} from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
 import { setCreatedBy } from "@/collections/Articles/hooks/setCreatedBy"
 import { setPublishedAtDefault } from "@/collections/Articles/hooks/setPublishedAtDefault"
 
@@ -406,7 +409,7 @@ export const Articles: CollectionConfig = {
       notifyAuthorsOnPublish,
     ],
     beforeDelete: [removeFromRankings],
-    afterDelete: [revalidateDelete, revalidateNavLinksDelete],
+    afterDelete: [revalidateDelete, revalidateNavLinksDelete, clearPublishNotices],
   },
   versions: {
     drafts: {

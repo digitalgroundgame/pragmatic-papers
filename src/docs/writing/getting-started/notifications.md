@@ -1,14 +1,16 @@
 ---
 title: Find what's new in the bell
 navTitle: The bell
-summary: The bell beside your avatar lists help docs for features you use, newest first. A dot marks what you haven't read yet.
+summary: The bell beside your avatar lists help docs for features you use and tells you when your articles go live, newest first. A dot marks what you haven't read yet.
 publishedAt: 2026-10-09
-revisedAt: 2026-10-25
+revisedAt: 2026-12-15
 heroImage: notifications-hero.webp
 heroAlt: The bell's What's new list with two help docs, one unread
 ---
 
 The bell in the top right of the admin, beside your avatar, is where new features are announced. Each one comes with a help doc, like this one, which reaches the bell once an editor publishes it.
+
+It also tells you when an article you're credited on goes live, with a link to it. You hear about each article once, the first time it's published.
 
 ## Reading it
 
@@ -22,7 +24,7 @@ You're only told about features that matter to your role. A doc for editors does
 
 ## Turning it down
 
-Click the gear in the bell's menu to choose what it tells you about. Untick **Docs** and new docs stop counting on the bell. You can still open the list and the docs whenever you like.
+Click the gear in the bell's menu to choose what it tells you about. Untick **Docs** and new docs stop counting on the bell; untick **My articles published** and your articles going live stop counting. You can still open the list and the docs whenever you like.
 
 What you've read and what you've turned off are saved to your account, so they follow you to another computer.
 

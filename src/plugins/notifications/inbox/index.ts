@@ -1,4 +1,4 @@
-import type { Payload, PayloadRequest } from "payload"
+import type { Payload, PayloadRequest, Where } from "payload"
 
 import type { NotificationSource, NotificationType } from "../types"
 import { INBOX_SLUG } from "./collection"
@@ -64,6 +64,40 @@ export async function notify(
     })
   }
   return fresh.length
+}
+
+type Target = Pick<Notice, "type" | "key">
+
+const targetWhere = ({ type, key }: Target): Where => ({
+  and: [{ type: { equals: type } }, { key: { equals: key } }],
+})
+
+/** Changes every user's notice about `key`, such as its link once what it points at moves. */
+export async function updateNotices(
+  { payload, req }: { payload: Payload; req?: PayloadRequest },
+  target: Target,
+  data: Partial<Pick<Notice, "title" | "summary" | "href">>,
+): Promise<void> {
+  await payload.update({
+    collection: INBOX_SLUG,
+    where: targetWhere(target),
+    data,
+    overrideAccess: true,
+    req,
+  })
+}
+
+/** Removes every user's notice about `key`, once what it points at is gone. */
+export async function clearNotices(
+  { payload, req }: { payload: Payload; req?: PayloadRequest },
+  target: Target,
+): Promise<void> {
+  await payload.delete({
+    collection: INBOX_SLUG,
+    where: targetWhere(target),
+    overrideAccess: true,
+    req,
+  })
 }
 
 /** A bell source for one type of inbox notice: the user's own, newest first. */

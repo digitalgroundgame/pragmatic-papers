@@ -6,7 +6,10 @@ import { detectMathBlocks } from "@/collections/Articles/hooks/detectMathBlocks"
 import { generateBlockImages } from "@/collections/Articles/hooks/generateBlockImages"
 import { generateFootnotes } from "@/collections/Articles/hooks/generateFootnotes"
 import { grantAuthorsPublicProfile } from "@/collections/Articles/hooks/grantAuthorsPublicProfile"
-import { notifyAuthorsOnPublish } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
+import {
+  clearPublishNotices,
+  notifyAuthorsOnPublish,
+} from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
 import { populateMetaImageFromHero } from "@/collections/Articles/hooks/populateMetaImageFromHero"
 import { revalidateArticle } from "@/collections/Articles/hooks/revalidateArticle"
 import { setCreatedBy } from "@/collections/Articles/hooks/setCreatedBy"
@@ -34,6 +37,10 @@ describe("Articles hooks", () => {
       grantAuthorsPublicProfile,
       notifyAuthorsOnPublish,
     ])
+  })
+
+  it("clears a deleted article's bell notices", () => {
+    expect(Articles.hooks?.afterDelete).toContain(clearPublishNotices)
   })
 
   it("defaults publishedAt on the field itself", () => {

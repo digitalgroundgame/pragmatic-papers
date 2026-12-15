@@ -1,7 +1,15 @@
 // @vitest-environment node
 import type { Payload } from "payload"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { INBOX_LIMIT, INBOX_SLUG, inboxSource, notify, type Notice } from ".."
+import {
+  clearNotices,
+  INBOX_LIMIT,
+  INBOX_SLUG,
+  inboxSource,
+  notify,
+  type Notice,
+  updateNotices,
+} from ".."
 
 const notice: Notice = {
   type: "article-published",
@@ -64,6 +72,43 @@ describe("notify", () => {
     const { payload, find } = fakePayload()
     await expect(notify({ payload }, [], notice)).resolves.toBe(0)
     expect(find).not.toHaveBeenCalled()
+  })
+})
+
+describe("updateNotices and clearNotices", () => {
+  const where = {
+    and: [{ type: { equals: "article-published" } }, { key: { equals: "5" } }],
+  }
+
+  it("changes every user's notice about a key", async () => {
+    const update = vi.fn().mockResolvedValue({ docs: [] })
+    const req = { id: "req" } as never
+    await updateNotices(
+      { payload: { update } as unknown as Payload, req },
+      { type: "article-published", key: "5" },
+      { href: "/articles/renamed" },
+    )
+    expect(update).toHaveBeenCalledWith({
+      collection: INBOX_SLUG,
+      where,
+      data: { href: "/articles/renamed" },
+      overrideAccess: true,
+      req,
+    })
+  })
+
+  it("removes every user's notice about a key", async () => {
+    const remove = vi.fn().mockResolvedValue({ docs: [] })
+    await clearNotices(
+      { payload: { delete: remove } as unknown as Payload },
+      { type: "article-published", key: "5" },
+    )
+    expect(remove).toHaveBeenCalledWith({
+      collection: INBOX_SLUG,
+      where,
+      overrideAccess: true,
+      req: undefined,
+    })
   })
 })
 

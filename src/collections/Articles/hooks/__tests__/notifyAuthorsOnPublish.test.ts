@@ -3,10 +3,15 @@ import type { Article } from "@/payload-types"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { draftsCollection, readersRow } from "@/utilities/__tests__/readersCopyHelpers"
 
-vi.mock("@/plugins/notifications/inbox", () => ({ notify: vi.fn().mockResolvedValue(1) }))
+vi.mock("@/plugins/notifications/inbox", () => ({
+  notify: vi.fn().mockResolvedValue(1),
+  updateNotices: vi.fn().mockResolvedValue(undefined),
+  clearNotices: vi.fn().mockResolvedValue(undefined),
+}))
 
-const { notify } = await import("@/plugins/notifications/inbox")
-const { ARTICLE_PUBLISHED_TYPE, notifyAuthorsOnPublish } = await import("../notifyAuthorsOnPublish")
+const { clearNotices, notify, updateNotices } = await import("@/plugins/notifications/inbox")
+const { ARTICLE_PUBLISHED_TYPE, clearPublishNotices, notifyAuthorsOnPublish } =
+  await import("../notifyAuthorsOnPublish")
 
 const payload = { logger: { error: vi.fn() }, findByID: readersRow() }
 const req = (context: Record<string, unknown> = {}) => ({ payload, context }) as never
@@ -63,6 +68,22 @@ describe("notifyAuthorsOnPublish", () => {
     payload.findByID.mockImplementationOnce(async ({ id }) => ({ id, _status: "published" }))
     await run(article("published"), article("published"))
     expect(notify).not.toHaveBeenCalled()
+    expect(updateNotices).not.toHaveBeenCalled()
+  })
+
+  it("moves the notices' link when a live article's slug changes", async () => {
+    payload.findByID.mockImplementationOnce(async ({ id }) => ({
+      id,
+      slug: "old-news",
+      _status: "published",
+    }))
+    await run(article("published"), article("published", { slug: "old-news" }))
+    expect(notify).not.toHaveBeenCalled()
+    expect(updateNotices).toHaveBeenCalledWith(
+      { payload, req: expect.anything() },
+      { type: ARTICLE_PUBLISHED_TYPE.slug, key: "5" },
+      { href: "/articles/big-news" },
+    )
   })
 
   it("stays quiet for a draft save", async () => {
@@ -82,7 +103,18 @@ describe("notifyAuthorsOnPublish", () => {
     await expect(run(doc, article("draft"))).resolves.toBe(doc)
     expect(payload.logger.error).toHaveBeenCalledWith(
       { err: expect.any(Error) },
-      "Couldn't notify the authors of article 5",
+      "Couldn't update the bell for article 5",
+    )
+  })
+})
+
+describe("clearPublishNotices", () => {
+  it("removes a deleted article's notices", async () => {
+    const doc = article("published")
+    await expect(clearPublishNotices({ doc, req: req() } as never)).resolves.toBe(doc)
+    expect(clearNotices).toHaveBeenCalledWith(
+      { payload, req: expect.anything() },
+      { type: ARTICLE_PUBLISHED_TYPE.slug, key: "5" },
     )
   })
 })

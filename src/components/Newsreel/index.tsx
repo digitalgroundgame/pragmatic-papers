@@ -8,7 +8,7 @@ import { useInView } from "@/hooks/useInView"
 import { sendGAEvent } from "@next/third-parties/google"
 import React, { useEffect, useState } from "react"
 import { pickNewsreel } from "./pickNewsreel"
-import { Reel } from "./Reel"
+import { Reel } from "./Reel.lazy"
 
 interface NewsreelProps {
   currentArticleSlug: string

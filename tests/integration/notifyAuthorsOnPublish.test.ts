@@ -136,14 +136,6 @@ describe("notifyAuthorsOnPublish", () => {
       collection: "articles",
       id: article.id,
       draft: true,
-  it("tells no one about a draft", async () => {
-    const writer = await createUser("writer")
-    const article = await createArticle({ authors: [writer.id], _status: "draft" })
-    // Saved without `disableRevalidate`, so the hook runs and has to decide.
-    await payload.update({
-      collection: "articles",
-      id: article.id,
-      draft: true,
       overrideAccess: true,
       data: { title: "Still a draft" },
     })

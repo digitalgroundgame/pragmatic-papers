@@ -72,7 +72,7 @@ describe("notifyAuthorsOnPublish", () => {
 
   it("stays quiet when there are no authors or no slug", async () => {
     await run(article("published", { authors: [] }), article("draft"))
-    await run(article("published", { slug: null }), article("draft"))
+    await run(article("published", { slug: undefined }), article("draft"))
     expect(notify).not.toHaveBeenCalled()
   })
 

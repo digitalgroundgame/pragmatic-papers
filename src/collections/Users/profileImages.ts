@@ -1,7 +1,7 @@
 import type { Media, User } from "@/payload-types"
 import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { relationshipId } from "@/utilities/relationships"
-import type { PayloadRequest } from "payload"
+import type { CollectionAfterChangeHook, CollectionBeforeChangeHook } from "payload"
 
 type ProfileMedia = Pick<Media, "url" | "updatedAt"> & {
   sizes?: { square?: { url?: string | null } | null } | null
@@ -14,41 +14,54 @@ export function profileImageURL(image: User["profileImage"] | ProfileMedia): str
 }
 
 /**
- * Each user's profile image URL, by user ID, for users whose profile image may be only an ID
- * (a row read at depth 0). One query for all of them.
+ * Keeps `profileImageUrl` matching the profile image, so what lists users (comments) shows it
+ * without reading the media. Any save fills it in for a user who has an image but no URL yet.
  */
-export async function profileImagesFor(
-  users: { id: number | string; profileImage?: unknown }[],
-  req: Pick<PayloadRequest, "payload">,
-): Promise<Map<string, string>> {
-  const images = new Map<string, string>()
-  const wanted = new Map<string, string[]>()
-  for (const user of users) {
-    const image = user.profileImage as User["profileImage"]
-    const resolved = profileImageURL(image)
-    if (resolved) {
-      images.set(String(user.id), resolved)
-      continue
-    }
-    const id = relationshipId(image)
-    if (id === null) continue
-    wanted.set(String(id), [...(wanted.get(String(id)) ?? []), String(user.id)])
-  }
-  if (wanted.size === 0) return images
+export const storeProfileImageURL: CollectionBeforeChangeHook<User> = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
+  const image = "profileImage" in data ? data.profileImage : originalDoc?.profileImage
+  const id = relationshipId(image ?? null)
+  const unchanged = id === relationshipId(originalDoc?.profileImage ?? null)
+  if (unchanged && (id === null || originalDoc?.profileImageUrl)) return data
 
-  const { docs } = await req.payload.find({
+  if (id === null) return { ...data, profileImageUrl: null }
+  const media = await req.payload.findByID({
     collection: "media",
-    where: { id: { in: [...wanted.keys()] } },
-    select: { url: true, updatedAt: true, sizes: { square: { url: true } } },
+    id,
+    // `url` is worked out from `filename` as the media is read.
+    select: {
+      url: true,
+      filename: true,
+      updatedAt: true,
+      sizes: { square: { url: true, filename: true } },
+    },
     depth: 0,
-    limit: wanted.size,
-    pagination: false,
     overrideAccess: true,
+    disableErrors: true,
+    req,
   })
-  for (const media of docs) {
-    const url = profileImageURL(media as ProfileMedia)
-    if (!url) continue
-    for (const userId of wanted.get(String(media.id)) ?? []) images.set(userId, url)
-  }
-  return images
+  return { ...data, profileImageUrl: media ? profileImageURL(media as ProfileMedia) : null }
+}
+
+/** A saved media file's new URL for every user whose profile image it is. */
+export const updateProfileImageURLs: CollectionAfterChangeHook<Media> = async ({
+  doc,
+  operation,
+  req,
+}) => {
+  if (operation !== "update") return doc
+  const url = profileImageURL(doc)
+  await req.payload.update({
+    collection: "users",
+    where: { profileImage: { equals: doc.id }, profileImageUrl: { not_equals: url } },
+    data: { profileImageUrl: url },
+    depth: 0,
+    overrideAccess: true,
+    context: { disableRevalidate: true },
+    req,
+  })
+  return doc
 }

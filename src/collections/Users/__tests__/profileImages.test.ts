@@ -1,7 +1,9 @@
 import type { PayloadRequest } from "payload"
 import { describe, expect, it, vi } from "vitest"
 
-import { profileImagesFor, profileImageURL } from "../profileImages"
+import type { User } from "@/payload-types"
+
+import { profileImageURL, storeProfileImageURL } from "../profileImages"
 
 const UPDATED = "2026-12-01T00:00:00.000Z"
 const media = (id: number, square: string | null = `/api/media/file/${id}-square.webp`) => ({
@@ -11,9 +13,16 @@ const media = (id: number, square: string | null = `/api/media/file/${id}-square
   sizes: { square: { url: square } },
 })
 
-const reqWith = (docs: object[]) => {
-  const find = vi.fn(async (_args: object) => ({ docs }))
-  return { find, req: { payload: { find } } as unknown as Pick<PayloadRequest, "payload"> }
+function store(data: Partial<User>, originalDoc?: Partial<User>, found: object | null = media(10)) {
+  const findByID = vi.fn(async (_args: object) => found)
+  const req = { payload: { findByID } } as unknown as PayloadRequest
+  const run = storeProfileImageURL({
+    data,
+    originalDoc,
+    req,
+    operation: originalDoc ? "update" : "create",
+  } as unknown as Parameters<typeof storeProfileImageURL>[0])
+  return { findByID, result: run as Promise<Partial<User>> }
 }
 
 describe("profileImageURL", () => {
@@ -25,48 +34,36 @@ describe("profileImageURL", () => {
   it("is null for an unresolved or missing image", () => {
     expect(profileImageURL(5)).toBeNull()
     expect(profileImageURL(null)).toBeNull()
-    expect(profileImageURL(undefined)).toBeNull()
   })
 })
 
-describe("profileImagesFor", () => {
-  it("looks up every unresolved profile image in one query", async () => {
-    const { find, req } = reqWith([media(10), media(11)])
+describe("storeProfileImageURL", () => {
+  it("stores the new image's URL when the image changes", async () => {
+    const { findByID, result } = store({ profileImage: 10 }, { profileImage: 9 })
+    expect((await result).profileImageUrl).toContain("10-square.webp")
+    expect(findByID.mock.calls[0]![0]).toMatchObject({ collection: "media", id: 10 })
+  })
 
-    const images = await profileImagesFor(
-      [
-        { id: 1, profileImage: 10 },
-        { id: 2, profileImage: 11 },
-        { id: 3, profileImage: 10 },
-        { id: 4, profileImage: null },
-        { id: 5 },
-      ],
-      req,
+  it("reads nothing when the image and its URL are already there", async () => {
+    const { findByID, result } = store(
+      { name: "Ada" },
+      { profileImage: 10, profileImageUrl: "/stored.webp" },
     )
-
-    expect(find).toHaveBeenCalledOnce()
-    expect(find.mock.calls[0]![0]).toMatchObject({
-      collection: "media",
-      where: { id: { in: ["10", "11"] } },
-    })
-    expect([...images.keys()]).toEqual(["1", "3", "2"])
-    expect(images.get("1")).toContain("10-square.webp")
-    expect(images.get("2")).toContain("11-square.webp")
-    expect(images.get("3")).toContain("10-square.webp")
+    expect(await result).toEqual({ name: "Ada" })
+    expect(findByID).not.toHaveBeenCalled()
   })
 
-  it("uses an already populated image without a query", async () => {
-    const { find, req } = reqWith([])
-
-    const images = await profileImagesFor([{ id: 1, profileImage: media(10) }], req)
-
-    expect(find).not.toHaveBeenCalled()
-    expect(images.get("1")).toContain("10-square.webp")
+  it("fills in the URL for a user who has an image but none stored", async () => {
+    const { result } = store({ name: "Ada" }, { profileImage: 10, profileImageUrl: null })
+    expect((await result).profileImageUrl).toContain("10-square.webp")
   })
 
-  it("leaves out users whose image is gone", async () => {
-    const { req } = reqWith([])
+  it("clears the URL when the image is removed or gone", async () => {
+    const removed = store({ profileImage: null }, { profileImage: 10, profileImageUrl: "/x" })
+    expect((await removed.result).profileImageUrl).toBeNull()
+    expect(removed.findByID).not.toHaveBeenCalled()
 
-    expect((await profileImagesFor([{ id: 1, profileImage: 99 }], req)).size).toBe(0)
+    const gone = store({ profileImage: 11 }, { profileImage: 10 }, null)
+    expect((await gone.result).profileImageUrl).toBeNull()
   })
 })

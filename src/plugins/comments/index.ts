@@ -63,7 +63,6 @@ export const commentsPlugin = registerPlugin<CommentsPluginConfig>({
       authorFields: ["name"],
       describeAuthor: defaultDescribeAuthor,
       authorBadges: async () => new Map(),
-      authorImages: async () => new Map(),
       targetWriters: async () => [],
       commentingEditors: () => false,
       checks: [],

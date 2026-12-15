@@ -619,6 +619,7 @@ export interface User {
   generateSlug?: boolean | null;
   slug: string;
   profileImage?: (number | null) | Media;
+  profileImageUrl?: string | null;
   socials?: MenuField;
   roles?: ('admin' | 'chief-editor' | 'editor' | 'writer' | 'narrator' | 'member')[] | null;
   /**
@@ -2511,6 +2512,7 @@ export interface UsersSelect<T extends boolean = true> {
   generateSlug?: T;
   slug?: T;
   profileImage?: T;
+  profileImageUrl?: T;
   socials?: T | MenuFieldSelect<T>;
   roles?: T;
   publicProfile?: T;

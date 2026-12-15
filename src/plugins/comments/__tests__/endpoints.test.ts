@@ -25,7 +25,6 @@ const currentUser = vi.fn()
 const isVerified = vi.fn()
 const extraCheck = vi.fn()
 const authorBadges = vi.fn()
-const authorImages = vi.fn()
 const targetWriters = vi.fn()
 const lockQuery = vi.fn(async () => ({ rows: [] }))
 
@@ -38,11 +37,10 @@ const config = {
   authorFields: ["name"],
   describeAuthor: (author: Record<string, unknown>) => ({
     name: String(author.name),
-    image: typeof author.picture === "string" ? author.picture : null,
+    image: null,
     badge: author.staff ? STAFF : null,
   }),
   authorBadges,
-  authorImages,
   targetWriters,
   signInProviders: () => [{ id: "discord", label: "Discord" }],
   baseURL: () => site,
@@ -112,7 +110,6 @@ beforeEach(() => {
   isVerified.mockReturnValue(true)
   extraCheck.mockResolvedValue({ ok: true })
   authorBadges.mockResolvedValue(new Map())
-  authorImages.mockResolvedValue(new Map())
   targetWriters.mockResolvedValue([])
   db = {
     settings: {},
@@ -230,23 +227,6 @@ describe("badges from outside the plugin", () => {
     // Staff wins over a badge from outside.
     expect(comments.map((c) => c.author.badge)).toEqual([EARLY, STAFF])
     expect(body.viewer).toMatchObject({ badge: EARLY })
-  })
-
-  it("shows each author's picture from outside the plugin over their own", async () => {
-    const linked = { ...grace, picture: "https://cdn.example.com/grace.png" }
-    db.comments = [comment(2, linked), comment(1, ada)]
-    authorImages.mockResolvedValue(new Map([["7", "/media/ada-square.webp"]]))
-
-    const body = await json(await call(get))
-
-    expect(authorImages).toHaveBeenCalledOnce()
-    expect(authorImages.mock.calls[0]![0]).toEqual([ada, linked, ada])
-    const comments = body.comments as { author: { image: unknown } }[]
-    expect(comments.map((c) => c.author.image)).toEqual([
-      "/media/ada-square.webp",
-      "https://cdn.example.com/grace.png",
-    ])
-    expect(body.viewer).toMatchObject({ image: "/media/ada-square.webp" })
   })
 
   it("marks the comments of the document's writers", async () => {

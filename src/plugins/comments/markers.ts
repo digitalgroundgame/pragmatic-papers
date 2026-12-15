@@ -66,8 +66,7 @@ export function isCakeDay(createdAt: unknown, now: Date = new Date()): boolean {
 }
 
 /**
- * `describeAuthor`, with the pictures `authorImages` and the badges `authorBadges` give these
- * authors, the writer mark for
+ * `describeAuthor`, with the badges `authorBadges` gives these authors, the writer mark for
  * `targetWriters`, New commenter for a first comment within `newCommenterDays`, New member for
  * a new account, and Cake day on its anniversary. A badge
  * `describeAuthor` gives itself (like a staff role) wins.
@@ -78,20 +77,15 @@ export async function describerFor(
   req: PayloadRequest,
   targetId: number | string,
 ): Promise<(author: CommentAuthor) => AuthorDisplay> {
-  const [badges, images, writers] = authors.length
-    ? await Promise.all([
-        config.authorBadges(authors, req),
-        config.authorImages(authors, req),
-        config.targetWriters(targetId, req),
-      ])
-    : [new Map<string, BadgeInfo>(), new Map<string, string>(), []]
+  const [badges, writers] = authors.length
+    ? await Promise.all([config.authorBadges(authors, req), config.targetWriters(targetId, req)])
+    : [new Map<string, BadgeInfo>(), []]
   const writerIds = new Set(writers.map(String))
   return (author) => {
     const display = config.describeAuthor(author)
-    const pictured = { ...display, image: images.get(String(author.id)) ?? display.image }
-    const described = pictured.badge
-      ? pictured
-      : { ...pictured, badge: badges.get(String(author.id)) ?? null }
+    const described = display.badge
+      ? display
+      : { ...display, badge: badges.get(String(author.id)) ?? null }
     return {
       ...described,
       ...(writerIds.has(String(author.id)) && { writer: true as const }),

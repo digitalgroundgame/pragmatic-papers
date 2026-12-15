@@ -15,6 +15,7 @@ import {
 import type { CollectionConfig } from "payload"
 import { slugField } from "payload"
 import { userExists } from "./hooks/userExists"
+import { storeProfileImageURL } from "./profileImages"
 
 export const Users: CollectionConfig = {
   slug: "users",
@@ -117,6 +118,13 @@ export const Users: CollectionConfig = {
         position: "sidebar",
       },
     },
+    {
+      // The profile image's URL, kept by `storeProfileImageURL` for what lists users.
+      name: "profileImageUrl",
+      type: "text",
+      access: { create: () => false, update: () => false },
+      admin: { hidden: true },
+    },
     menu({
       name: "socials",
       label: "Socials",
@@ -185,6 +193,7 @@ export const Users: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeChange: [storeProfileImageURL],
     afterChange: [revalidateUser],
   },
   timestamps: true,

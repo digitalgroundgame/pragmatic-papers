@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { Access } from "payload"
 import { describe, expect, it, vi } from "vitest"
 

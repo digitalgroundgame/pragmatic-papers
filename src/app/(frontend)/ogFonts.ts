@@ -1,20 +1,28 @@
+/**
+ * The site's fonts for link preview cards: any `next/og` route passes `loadOgFonts()` as its
+ * `fonts`, on Coolify and on the Worker alike, with no build or config change of its own.
+ */
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
-/** A font the link preview card draws with, as `next/og` takes it. */
-export interface CardFont {
+/** A font a link preview card draws with, as `next/og` takes it. */
+export interface OgFont {
   name: string
   data: ArrayBuffer
   weight: 400 | 600 | 700
 }
 
 /**
- * The site's fonts in the weights the card uses: Geist, and Libertinus Serif Bold for the
- * eyebrow. `file` is where the package keeps the TTF (`next/og` can't read woff2), which
- * `outputFileTracingIncludes` copies into the Coolify build. The Worker has no files to read,
- * so `pnpm build:worker` copies each into its static assets at `asset` instead.
+ * The site's fonts in the weights cards use: Geist, and Libertinus Serif Bold for eyebrows.
+ * Add a weight here only when a card draws with it, since each one ships in the Worker's
+ * assets. FKScreamer stays off this list: its licence allows only the trimmed subset
+ * `install-fonts.ts` makes, and these files are public.
+ *
+ * `file` is where the package keeps the TTF (`next/og` can't read woff2), which
+ * `outputFileTracingIncludes` copies into every route of the Coolify build. The Worker has no
+ * files to read, so `pnpm build:worker` copies each into its static assets at `asset` instead.
  */
-export const CARD_FONTS = [
+export const OG_FONTS = [
   {
     name: "Geist",
     weight: 400,
@@ -41,7 +49,7 @@ export const CARD_FONTS = [
   },
 ] as const satisfies readonly {
   name: string
-  weight: CardFont["weight"]
+  weight: OgFont["weight"]
   file: string
   asset: string
 }[]
@@ -73,14 +81,14 @@ const fromAssets = async (assets: Assets, path: string): Promise<ArrayBuffer> =>
 }
 
 /**
- * The card's fonts: read from the packages on Coolify, or from the Worker's static assets.
+ * The cards' fonts: read from the packages on Coolify, or from the Worker's static assets.
  * Undefined when neither has them, and `next/og` then draws everything in its own Geist
  * Regular.
  */
-export async function loadCardFonts(): Promise<CardFont[] | undefined> {
-  const load = async (read: (font: (typeof CARD_FONTS)[number]) => Promise<ArrayBuffer>) =>
+export async function loadOgFonts(): Promise<OgFont[] | undefined> {
+  const load = async (read: (font: (typeof OG_FONTS)[number]) => Promise<ArrayBuffer>) =>
     Promise.all(
-      CARD_FONTS.map(async (font) => ({
+      OG_FONTS.map(async (font) => ({
         name: font.name,
         weight: font.weight,
         data: await read(font),

@@ -236,13 +236,13 @@ describe("clone from production", () => {
     expect(volumes).toHaveLength(1)
     expect(volumes[0]!.articles).toEqual([result.id])
 
-    // Cloned writers get an unguessable password, so nobody can sign in as them.
-    await expect(
-      payload.login({
-        collection: "users",
-        data: { email: `${author.slug}@example.com`, password: "" },
-      }),
-    ).rejects.toThrow()
+    // Nobody can sign in as a cloned writer, not even with a password guessed from who they are.
+    const email = `${author.slug}@example.com`
+    for (const password of ["", "password", author.slug as string, email, author.name as string]) {
+      await expect(
+        payload.login({ collection: "users", data: { email, password } }),
+      ).rejects.toThrow()
+    }
   })
 
   it("clones again under the next free slug, reusing what's already here", async () => {

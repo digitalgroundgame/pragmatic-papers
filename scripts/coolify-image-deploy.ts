@@ -3,14 +3,19 @@
  * and waits for Coolify to finish. .github/workflows/deploy-image.yml runs it through
  * actions/github-script (Node 24, no install) once the image is in GHCR:
  *
- *   run({ args: [] })
+ *   run({ args: ["<image>", "<tag>"] })   // e.g. ghcr.io/org/pragmatic-papers-staging dev-0123456789ab
  *
- * The app is the existing Dockerfile app, pointed at dockerfiles/ghcr/<environment>.Dockerfile:
- * a FROM line naming the branch's tag in GHCR. Coolify builds Dockerfile apps with
- * `--pull`, so its build is a pull of the image the workflow pushed. The deploy request
- * (`POST /deploy?uuid=…&force=true`, needs `deploy`) forces that build: otherwise Coolify
- * skips it when it already has an image for the commit, such as the one it built itself
- * before the app was switched.
+ * It reads the app's build pack first, so either kind of app works and moving from one to
+ * the other needs no change here:
+ *
+ *   - `dockerfile`: the existing app, pointed at dockerfiles/ghcr/<environment>.Dockerfile,
+ *     a FROM line naming the branch's tag. Coolify builds Dockerfile apps with `--pull`, so
+ *     its build is a pull of the image the workflow pushed. The deploy request
+ *     (`POST /deploy?uuid=…&force=true`) forces that build: otherwise Coolify skips it when
+ *     it already has an image for the commit, such as one it built itself before the switch.
+ *   - `dockerimage`: a Docker Image app. Coolify's deploy request takes an image tag only
+ *     for a PR's preview, so the app's own tag is set to this commit's
+ *     (`PATCH /applications/{uuid}`, needs `write`), then deployed.
  *
  * It then follows that deployment until Coolify reports it finished (the new container
  * passed its health check, so Payload has migrated) or failed (the old container keeps
@@ -82,19 +87,33 @@ export function readConfig(env: Env): Config | null {
   return { coolifyUrl, coolifyToken, appUuid, target: env.TARGET?.trim() || "the app" }
 }
 
+/** The fields of Coolify's `GET /applications/{uuid}` this reads. */
+export interface CoolifyApp {
+  build_pack?: string
+  docker_registry_image_name?: string | null
+}
+
 export interface CoolifyApi {
-  /** Queues the app's deployment, forcing its build, and returns the deployment's UUID. */
-  deploy: () => Promise<string>
+  app: () => Promise<CoolifyApp>
+  setTag: (tag: string) => Promise<unknown>
+  /** Queues the app's deployment and returns the deployment's UUID. */
+  deploy: (force: boolean) => Promise<string>
   /** The deployment's status; undefined while Coolify can't read it yet. */
   status: (uuid: string) => Promise<string | undefined>
 }
 
 export function coolify(deps: Pick<Deps, "fetch">, config: Config): CoolifyApi {
-  const call = async <T>(path: string, method = "GET"): Promise<T> => {
+  const call = async <T>(path: string, method = "GET", body?: unknown): Promise<T> => {
     const url = `${config.coolifyUrl}/api/v1${path}`
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      Authorization: `Bearer ${config.coolifyToken}`,
+    }
+    if (body !== undefined) headers["Content-Type"] = "application/json"
     const res = await deps.fetch(url, {
       method,
-      headers: { Accept: "application/json", Authorization: `Bearer ${config.coolifyToken}` },
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
     })
     if (!res.ok) {
       const message = `${method} ${path} → ${res.status}: ${(await res.text()).slice(0, 500)}`
@@ -104,10 +123,15 @@ export function coolify(deps: Pick<Deps, "fetch">, config: Config): CoolifyApi {
     }
     return (await res.json()) as T
   }
+  const app = encodeURIComponent(config.appUuid)
 
   return {
-    deploy: async () => {
-      const query = new URLSearchParams({ uuid: config.appUuid, force: "true" })
+    app: () => call<CoolifyApp>(`/applications/${app}`),
+    setTag: (tag) =>
+      call<unknown>(`/applications/${app}`, "PATCH", { docker_registry_image_tag: tag }),
+    deploy: async (force) => {
+      const query = new URLSearchParams({ uuid: config.appUuid })
+      if (force) query.set("force", "true")
       const body = await call<{ deployments?: { message?: string; deployment_uuid?: string }[] }>(
         `/deploy?${query}`,
         "POST",
@@ -131,13 +155,51 @@ export function coolify(deps: Pick<Deps, "fetch">, config: Config): CoolifyApi {
   }
 }
 
+/** An image tag Docker accepts: what deploy-image.yml pushes. */
+export const TAG_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/
+
+/**
+ * Points the app at this build's image the way its build pack needs, and returns whether
+ * the deploy must force a build.
+ */
+export async function prepare(
+  deps: Deps,
+  api: CoolifyApi,
+  config: Config,
+  image: string,
+  tag: string,
+): Promise<boolean> {
+  const { build_pack: pack, docker_registry_image_name: name } = await api.app()
+  if (pack === "dockerfile") {
+    deps.log(`${config.target} is a Dockerfile app: forcing its build, which pulls the image.`)
+    return true
+  }
+  if (pack === "dockerimage") {
+    // A Docker Image app set up for another package would run that one's image.
+    if (name && name !== image)
+      throw new Error(
+        `${config.target}'s Docker Image app runs ${name}, not ${image}; change its image in Coolify.`,
+      )
+    await api.setTag(tag)
+    deps.log(`${config.target} is a Docker Image app: set its tag to ${tag}.`)
+    return false
+  }
+  throw new Error(
+    `${config.target}'s Coolify app has build pack "${pack ?? "unknown"}"; ` +
+      "deploy-image.yml deploys only to a Dockerfile app or a Docker Image app.",
+  )
+}
+
 export async function deployImage(
   deps: Deps,
   config: Config,
+  image: string,
+  tag: string,
   timing: Timing = TIMING,
 ): Promise<void> {
   const api = coolify(deps, config)
-  const uuid = await api.deploy()
+  const force = await prepare(deps, api, config, image, tag)
+  const uuid = await api.deploy(force)
   deps.log(`Coolify queued deployment ${uuid}.`)
 
   const deadline = deps.now() + timing.timeoutMs
@@ -179,8 +241,9 @@ const defaultDeps: Deps = {
 }
 
 export async function main(argv: string[], env: Env, deps: Deps, timing = TIMING): Promise<number> {
-  if (argv.length > 0) {
-    deps.log("Usage: coolify-image-deploy.ts (no arguments; configured by its environment)")
+  const [image, tag] = argv
+  if (argv.length !== 2 || !image?.includes("/") || !tag || !TAG_PATTERN.test(tag)) {
+    deps.log("Usage: coolify-image-deploy.ts <image> <tag>")
     return 2
   }
   const config = readConfig(env)
@@ -191,8 +254,8 @@ export async function main(argv: string[], env: Env, deps: Deps, timing = TIMING
     return 0
   }
   try {
-    await deployImage(deps, config, timing)
-    deps.log(`The new image is live on ${config.target}.`)
+    await deployImage(deps, config, image, tag, timing)
+    deps.log(`${image}:${tag} is live on ${config.target}.`)
     return 0
   } catch (err) {
     deps.log(`::error::${(err as Error).message}`)

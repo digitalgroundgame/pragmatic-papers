@@ -49,6 +49,8 @@ describe("deploy-image.yml", () => {
     expect(evaluate(env.TARGET!, ref, BOTH)).toBe(target)
     const deploy = steps.find((step) => step.name === "Deploy to Coolify")!
     expect(evaluate(deploy.env!.COOLIFY_APP_UUID!, ref, BOTH)).toBe(uuid)
+    expect(deploy.env!.IMAGE).toBe("${{ steps.image.outputs.name }}")
+    expect(deploy.env!.TAG).toBe("${{ steps.image.outputs.tag }}")
     const build = steps.find((step) => step.uses === "./.github/actions/build-app-image")!
     expect(build.with!["build-env"]).toBe("${{ env.TARGET }}")
     expect(build.with!["save-artifact"]).toBe("false")

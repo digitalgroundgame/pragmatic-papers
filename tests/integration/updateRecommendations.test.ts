@@ -76,9 +76,14 @@ describe("updateRecommendations job", () => {
   })
 
   it("keeps the stored rankings in production without Google Analytics", async () => {
+    const writer = await createUser("writer")
+    await createArticle({ authors: [writer.id] })
+    await runJob()
+    const before = await rankedArticleIds()
+    expect(before.length).toBeGreaterThan(0)
+
     vi.stubEnv("NODE_ENV", "production")
     vi.stubEnv("GA4_PROPERTY_ID", "")
-    const before = await rankedArticleIds()
 
     expect(await runJob()).toBe(0)
     expect(await rankedArticleIds()).toEqual(before)

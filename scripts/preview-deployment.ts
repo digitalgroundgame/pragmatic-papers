@@ -43,11 +43,11 @@
  *
  * `node scripts/preview-deployment.ts <command>` runs it locally, with GITHUB_TOKEN.
  */
-import { pathToFileURL } from "node:url"
 
 import type { Octokit } from "@octokit/rest"
 
 import { type PrTarget, setPrLink } from "./pr-description.ts"
+import { isMain } from "./is-main.ts"
 
 export const ENVIRONMENT = "Preview"
 export const DEFAULT_PREVIEW_URL_TEMPLATE = "https://pr-{{pr_id}}.pragmaticpapers.com"
@@ -584,7 +584,7 @@ export async function main(argv: string[], env: Env, deps: Deps): Promise<number
 export const run = ({ github, args }: { github: Octokit; args: string[] }): Promise<number> =>
   main(args, process.env, { ...defaultDeps, github })
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const { Octokit } = await import("@octokit/rest")
   const github = new Octokit({ auth: process.env.GITHUB_TOKEN })
   process.exitCode = await run({ github, args: process.argv.slice(2) })

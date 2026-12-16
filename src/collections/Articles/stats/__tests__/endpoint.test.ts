@@ -3,12 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { PageFigures } from "@/integrations/google/analytics"
 
-import {
-  type ArticleStats,
-  articleStatsEndpoints,
-  articleStatsHandler,
-  refreshArticleStatsHandler,
-} from "../endpoint"
+import { type ArticleStats, articleStatsEndpoints, articleStatsHandler } from "../endpoint"
 import { articleFiguresCache } from "../figures"
 
 const ga = vi.hoisted(() => ({
@@ -99,6 +94,8 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+// Who may see the stats, bad ids, unpublished articles, GA's errors and its hourly cache are
+// covered against a real database in tests/integration/articleStats.test.ts.
 describe("article stats endpoints", () => {
   it("registers GET for the figures and POST to refresh them", () => {
     expect(articleStatsEndpoints.map(({ path, method }) => [method, path])).toEqual([
@@ -111,40 +108,6 @@ describe("article stats endpoints", () => {
   it("refuses a request with nobody signed in", async () => {
     const response = await articleStatsHandler(request({ user: null }).req)
     expect(response.status).toBe(401)
-  })
-
-  it.each(["abc", "0", "-3", "1.5"])("refuses the article id %s", async (id) => {
-    const response = await articleStatsHandler(request({ id }).req)
-    expect(response.status).toBe(400)
-  })
-
-  it("answers 404 for an article that doesn't exist", async () => {
-    const response = await articleStatsHandler(request({ article: null }).req)
-    expect(response.status).toBe(404)
-  })
-
-  it("refuses a writer the article doesn't credit", async () => {
-    const user = { id: 3, roles: ["writer"] }
-    const response = await articleStatsHandler(request({ user }).req)
-    expect(response.status).toBe(403)
-  })
-
-  it("has nothing to count on an article that was never published", async () => {
-    const { req, payload } = request({ article: { ...published, _status: "draft" } })
-    const response = await articleStatsHandler(req)
-
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store")
-    expect(await body(response)).toEqual({
-      published: false,
-      narration: false,
-      publishedOn: null,
-      views: null,
-      analytics: null,
-      comments: null,
-      ranking: null,
-    })
-    expect(ga.pageFigures).not.toHaveBeenCalled()
-    expect(payload.count).not.toHaveBeenCalled()
   })
 
   it("gives an editor GA's figures, every comment count and the ranking", async () => {
@@ -227,14 +190,6 @@ describe("article stats endpoints", () => {
     expect(stats.publishedOn).toBeNull()
   })
 
-  it("says GA isn't connected when this site has no credentials", async () => {
-    ga.configured = false
-    const stats = await body(await articleStatsHandler(request().req))
-
-    expect(stats.analytics).toEqual({ status: "unconfigured" })
-    expect(ga.pageFigures).not.toHaveBeenCalled()
-  })
-
   it("still shows comments and the ranking when GA fails, and logs GA's reason as an error", async () => {
     ga.pageFigures.mockRejectedValue(new Error("3 INVALID_ARGUMENT: Field x is not valid.\nstack"))
     const { req, payload } = request()
@@ -249,21 +204,5 @@ describe("article stats endpoints", () => {
       { err: expect.any(Error) },
       "Google Analytics figures for article 7 failed: 3 INVALID_ARGUMENT: Field x is not valid.",
     )
-  })
-
-  it("keeps GA's reason from writers", async () => {
-    ga.pageFigures.mockRejectedValue(new Error("7 PERMISSION_DENIED: no access"))
-    const stats = await body(await articleStatsHandler(request({ user: writer }).req))
-
-    expect(stats.analytics).toEqual({ status: "error", reason: null })
-  })
-
-  it("reads GA once an hour, and Refresh straight after keeps the figures it has", async () => {
-    await articleStatsHandler(request().req)
-    await articleStatsHandler(request().req)
-    const refreshed = await body(await refreshArticleStatsHandler(request().req))
-
-    expect(ga.pageFigures).toHaveBeenCalledTimes(1)
-    expect(refreshed.analytics).toMatchObject({ status: "ok", throttled: true })
   })
 })

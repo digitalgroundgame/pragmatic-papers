@@ -2,9 +2,10 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { dirname, resolve } from "node:path"
 import { createRequire } from "node:module"
 import process from "node:process"
-import { fileURLToPath, pathToFileURL } from "node:url"
+import { fileURLToPath } from "node:url"
 import subsetFont from "subset-font"
 import { blue, gray, green, red, yellow } from "./ansi.mjs"
+import { isMain } from "./is-main.ts"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -257,7 +258,7 @@ export async function installFonts(
   return 0
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const sans = await installSansFont()
   const serif = await installSerifFont()
   process.exit((await installFonts()) || sans || serif)

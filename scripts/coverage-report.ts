@@ -11,11 +11,11 @@
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs"
 import { relative, sep } from "node:path"
-import { fileURLToPath } from "node:url"
 import { Octokit } from "@octokit/rest"
 
 import { blue, gray, green, yellow } from "./ansi.mjs"
 import { postPrReportSection } from "./pr-report"
+import { isMain } from "./is-main.ts"
 
 // ─── Istanbul types ───────────────────────────────────────────────────────────
 
@@ -615,6 +615,6 @@ export async function main(): Promise<void> {
 }
 
 // Only run when invoked directly, so the pure helpers above can be unit-tested.
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   await main()
 }

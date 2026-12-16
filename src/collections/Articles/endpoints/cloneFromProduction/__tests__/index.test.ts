@@ -1,32 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type * as Logic from "../logic"
-import type * as Source from "../source"
 
 vi.mock("../logic", async (importOriginal) => ({
   ...(await importOriginal<typeof Logic>()),
   cloneArticleFromProduction: vi.fn(),
 }))
-vi.mock("../source", async (importOriginal) => ({
-  ...(await importOriginal<typeof Source>()),
-  searchProductionArticles: vi.fn(),
-}))
 
 import type { PayloadRequest } from "payload"
 
 import { cloneFromProductionEndpoint, productionSearchEndpoint } from ".."
-import { ArticleNotFoundError, cloneArticleFromProduction } from "../logic"
-import { searchProductionArticles } from "../source"
+import { cloneArticleFromProduction } from "../logic"
 
 const admin = { id: 1, roles: ["admin"] }
-
-/** Every NDJSON line of a streamed response, parsed. */
-async function events(res: Response) {
-  return (await res.text())
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as unknown)
-}
 
 function request(overrides: Partial<Record<string, unknown>> = {}) {
   return {
@@ -41,6 +27,8 @@ function request(overrides: Partial<Record<string, unknown>> = {}) {
   } as unknown as PayloadRequest
 }
 
+// What the integration tests can't reach: the production URL check without BUILD_ENV, and the
+// stream's timing (tests/integration/cloneFromProduction.test.ts covers the rest).
 describe("clone-from-production endpoints", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -50,15 +38,6 @@ describe("clone-from-production endpoints", () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllEnvs()
-  })
-
-  it.each([
-    ["search", productionSearchEndpoint],
-    ["clone", cloneFromProductionEndpoint],
-  ])("%s is refused on production", async (_, endpoint) => {
-    vi.stubEnv("BUILD_ENV", "production")
-    const res = await endpoint.handler(request())
-    expect(res.status).toBe(403)
   })
 
   it.each([
@@ -72,76 +51,6 @@ describe("clone-from-production endpoints", () => {
       expect(res.status).toBe(403)
     },
   )
-
-  it.each([
-    ["search", productionSearchEndpoint],
-    ["clone", cloneFromProductionEndpoint],
-  ])("%s is refused for non-admins", async (_, endpoint) => {
-    const res = await endpoint.handler(request({ user: { id: 2, roles: ["editor"] } }))
-    expect(res.status).toBe(401)
-  })
-
-  it("search flags articles whose slug is already taken here", async () => {
-    vi.mocked(searchProductionArticles).mockResolvedValue([
-      { id: 1, title: "Housing", slug: "housing" },
-      { id: 2, title: "Transit", slug: "transit" },
-    ])
-
-    const res = await productionSearchEndpoint.handler(request({ query: { q: "ho" } }))
-
-    expect(searchProductionArticles).toHaveBeenCalledWith("ho")
-    expect(await res.json()).toEqual({
-      docs: [
-        { id: 1, title: "Housing", slug: "housing", existsLocally: true },
-        { id: 2, title: "Transit", slug: "transit", existsLocally: false },
-      ],
-    })
-  })
-
-  it("search reports an unreachable production as 502", async () => {
-    vi.mocked(searchProductionArticles).mockRejectedValue(new Error("ECONNREFUSED"))
-    const res = await productionSearchEndpoint.handler(request())
-    expect(res.status).toBe(502)
-  })
-
-  it("clone streams progress as documents are created, then the new article", async () => {
-    const result = { id: 9, slug: "housing-1", title: "Housing", created: { articles: 1 } }
-    vi.mocked(cloneArticleFromProduction).mockImplementation(async (_, slug, options) => {
-      expect(slug).toBe("housing")
-      options?.onProgress?.({ media: 1 })
-      options?.onProgress?.({ media: 2, users: 1 })
-      return result
-    })
-
-    const res = await cloneFromProductionEndpoint.handler(request())
-
-    expect(res.headers.get("Content-Type")).toMatch(/^application\/x-ndjson/)
-    expect(await events(res)).toEqual([
-      { type: "progress", created: { media: 1 } },
-      { type: "progress", created: { media: 2, users: 1 } },
-      { type: "done", ...result },
-    ])
-  })
-
-  it("clone rejects a request without a slug", async () => {
-    const res = await cloneFromProductionEndpoint.handler(request({ json: async () => ({}) }))
-    expect(res.status).toBe(400)
-  })
-
-  it("clone streams a missing article as an error, and logs only unexpected failures", async () => {
-    const req = request()
-    vi.mocked(cloneArticleFromProduction).mockRejectedValueOnce(new ArticleNotFoundError("gone"))
-    expect(await events(await cloneFromProductionEndpoint.handler(req))).toEqual([
-      { type: "error", message: "gone" },
-    ])
-    expect(req.payload.logger.error).not.toHaveBeenCalled()
-
-    vi.mocked(cloneArticleFromProduction).mockRejectedValueOnce(new Error("boom"))
-    expect(await events(await cloneFromProductionEndpoint.handler(req))).toEqual([
-      { type: "error", message: "Clone failed: boom" },
-    ])
-    expect(req.payload.logger.error).toHaveBeenCalled()
-  })
 
   it("clone pings while nothing new has been created, so the proxy keeps the response open", async () => {
     vi.useFakeTimers()

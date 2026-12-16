@@ -18,7 +18,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { isMain } from "./is-main.ts"
 
 interface Position {
   line: number
@@ -265,7 +265,7 @@ export function run(args: string[]): string {
   return `Merged coverage: lines ${lines.pct}%, statements ${statements.pct}%, functions ${functions.pct}%, branches ${branches.pct}%`
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   try {
     process.stdout.write(`${run(process.argv.slice(2))}\n`)
   } catch (error) {

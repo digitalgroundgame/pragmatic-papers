@@ -1,4 +1,3 @@
-// @vitest-environment node
 import configPromise from "@payload-config"
 import type { SanitizedConfig } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"

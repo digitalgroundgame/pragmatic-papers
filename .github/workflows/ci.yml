@@ -178,12 +178,17 @@ jobs:
       - name: Check for pending migrations
         run: node scripts/check-pending-migrations.mjs
 
-  unit-tests:
-    name: Unit tests
+  # Two halves on two runners: the suite is the slowest job a PR waits for.
+  unit-shards:
+    name: Unit tests (${{ matrix.shard }}/2)
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.unit == 'true') }}
     runs-on: ubuntu-latest
-    # Usually about 4 minutes. A hung test would otherwise hold the runner for GitHub's
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    # Usually about 3 minutes. A hung test would otherwise hold the runner for GitHub's
     # 6-hour default before anything reports it.
     timeout-minutes: 15
     # Read-only: these run a PR's src/ and tests/ code, which on a Sentry fix
@@ -203,28 +208,45 @@ jobs:
           # The one bare-runner job that saves the pnpm store; the others only
           # restore it. It is skipped only on Markdown-only PRs, which never
           # change the lockfile, so every new lockfile still gets saved.
-          save-pnpm-cache: "true"
+          save-pnpm-cache: ${{ matrix.shard == 1 && 'true' || 'false' }}
 
       # The merge queue posts no coverage report, so it skips measuring it.
       - name: Run unit and script tests
-        run: pnpm test:unit:coverage ${{ github.event_name == 'merge_group' && '--coverage.enabled=false' || '' }}
+        run: pnpm test:unit:coverage --shard=${{ matrix.shard }}/2 ${{ github.event_name == 'merge_group' && '--coverage.enabled=false' || '' }}
 
       - name: Upload coverage for the report
         if: ${{ !cancelled() && hashFiles('coverage/coverage-final.json') != '' }}
         uses: ./.github/actions/upload-coverage
         with:
-          name: coverage-final-unit
+          name: coverage-final-unit-${{ matrix.shard }}
           path: coverage/coverage-final.json
+
+  # The required check: one result for the halves above. Skipped halves (a docs-only PR)
+  # pass, as a skipped required check does.
+  unit-tests:
+    name: Unit tests
+    needs: unit-shards
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check both halves
+        env:
+          RESULT: ${{ needs.unit-shards.result }}
+        run: |
+          echo "Unit test shards: $RESULT"
+          [ "$RESULT" = success ] || [ "$RESULT" = skipped ]
 
   # One coverage report for the unit, script, story and integration tests: each
   # job uploads its coverage-final.json, and scripts/merge-coverage.ts adds the
-  # stories' and integration tests' hits onto the unit run's map.
+  # stories' and integration tests' hits onto the unit run's map, which it first
+  # joins from the unit run's two halves.
   coverage:
     name: Coverage
-    needs: [changes, unit-tests, storybook, integration-tests]
+    needs: [changes, unit-shards, storybook, integration-tests]
     # A failed unit run writes no coverage (Vitest's reportOnFailure is off), so
-    # there is nothing to report until it passes.
-    if: ${{ !cancelled() && github.event_name != 'merge_group' && needs.unit-tests.result == 'success' }}
+    # there is nothing to report until both halves pass.
+    if: ${{ !cancelled() && github.event_name != 'merge_group' && needs.unit-shards.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -244,8 +266,8 @@ jobs:
       - name: Download unit coverage
         uses: actions/download-artifact@v8
         with:
-          name: coverage-final-unit
-          path: /tmp/coverage-parts/unit
+          pattern: coverage-final-unit-*
+          path: /tmp/coverage-parts
 
       # Missing when Storybook was skipped or its tests failed.
       - name: Download story coverage
@@ -291,10 +313,17 @@ jobs:
       - name: Merge coverage
         id: merge
         env:
+          UNIT_SHARDS: 2
           INTEGRATION_SHARDS: 2
         run: |
           sed -i "s#/__COVERAGE_ROOT__/#${GITHUB_WORKSPACE}/#g" /tmp/coverage-parts/*/coverage-final.json
-          PARTS=(/tmp/coverage-parts/unit/coverage-final.json)
+          UNIT=(/tmp/coverage-parts/coverage-final-unit-*/coverage-final.json)
+          if [ "${#UNIT[@]}" -ne "$UNIT_SHARDS" ] || [ ! -f "${UNIT[0]}" ]; then
+            echo "::error::Expected $UNIT_SHARDS unit coverage files, found: ${UNIT[*]}"
+            exit 1
+          fi
+          PARTS=("${UNIT[0]}")
+          for shard in "${UNIT[@]:1}"; do PARTS+=("--unit=$shard"); done
           if [ -f /tmp/coverage-parts/storybook/coverage-final.json ]; then
             PARTS+=(/tmp/coverage-parts/storybook/coverage-final.json)
             echo "storybook=true" >> "$GITHUB_OUTPUT"

@@ -11,7 +11,7 @@ import { AuthorList } from "@/components/Authors/AuthorList"
 import { Newsreel } from "@/components/Newsreel"
 import { Comments } from "@/components/Comments"
 import { CommentsUnpublished } from "@/components/Comments/Unpublished"
-import { FootnoteList } from "@/components/FootnoteList"
+import { FootnoteList, stampCitations } from "@/components/FootnoteList"
 import { JsonLd } from "@/components/JsonLd"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
@@ -86,6 +86,8 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
   if (!article) return <PayloadRedirects url={url} />
 
   const { footnotes, content, authors, enableMathRendering, topics } = article
+  // Gives each footnote marker its own anchor before the text renders, for the list's links back.
+  const citations = stampCitations(content)
 
   const populatedAuthors = (authors || []).filter(isResolved<User>)
 
@@ -153,7 +155,7 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
                 {/* Reaching here, signed in, counts the article as read. */}
                 {!draft && <ReadingBeacon articleId={article.id} />}
                 <ArticleFooter>
-                  <FootnoteList footnotes={footnotes} />
+                  <FootnoteList footnotes={footnotes} citations={citations} />
                   <div className="space-y-4">
                     <Separator />
                     <TopicsList topics={topics} label="Topics:" />

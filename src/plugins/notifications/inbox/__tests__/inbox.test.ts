@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { Payload } from "payload"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {

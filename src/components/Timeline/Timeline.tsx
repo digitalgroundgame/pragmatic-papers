@@ -80,7 +80,7 @@ export const Timeline: React.FC<TimelineBaseProps> = ({ events, title, className
       {title && <h3 className="mb-4">{title}</h3>}
       <ol
         className={cn(
-          "relative my-0 grid list-none grid-cols-[auto_1fr] gap-x-4 gap-y-12 border-y py-6 ps-0",
+          "relative my-0! grid list-none grid-cols-[auto_1fr] gap-x-4 gap-y-12 border-y py-6 ps-0!",
           "md:grid-cols-[1fr_auto_1fr] md:gap-x-8 md:gap-y-6",
           "before:bg-border before:absolute before:inset-0 before:col-[1/2] before:mx-auto before:w-px before:content-['']",
           "md:before:col-[2/3]",
@@ -91,7 +91,7 @@ export const Timeline: React.FC<TimelineBaseProps> = ({ events, title, className
           return (
             <TimelineEventReveal
               key={index}
-              className="col-span-full my-0 grid grid-cols-subgrid ps-0"
+              className="col-span-full my-0! grid grid-cols-subgrid ps-0!"
             >
               <span
                 aria-hidden

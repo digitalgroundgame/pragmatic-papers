@@ -75,6 +75,33 @@ export const Desktop: Story = {
   },
 }
 
+/**
+ * In an article the block sits inside RichText's `prose`, whose list rules would otherwise
+ * add margins and an indent to the list and its items, pushing the rail off centre.
+ */
+export const InArticle: Story = {
+  decorators: [
+    (Story) => (
+      <div className="prose prose-lg md:prose-xl max-w-none">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const list = within(canvasElement).getByRole("list")
+    const items = within(list).getAllByRole("listitem")
+    for (const el of [list, ...items]) {
+      const style = getComputedStyle(el)
+      await expect(style.marginTop).toBe("0px")
+      await expect(style.marginBottom).toBe("0px")
+      await expect(style.paddingInlineStart).toBe("0px")
+    }
+    const rail = list.getBoundingClientRect()
+    const dot = items[0]!.querySelector("[aria-hidden]")!.getBoundingClientRect()
+    await expect(Math.abs(dot.left + dot.width / 2 - (rail.left + rail.width / 2))).toBeLessThan(1)
+  },
+}
+
 /** Below `md` every event sits to the right of one rail. */
 export const Mobile: Story = {
   globals: { viewport: { value: "mobile1" } },

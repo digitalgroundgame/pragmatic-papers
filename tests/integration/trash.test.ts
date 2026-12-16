@@ -1,5 +1,5 @@
 import { sql } from "@payloadcms/db-postgres"
-import type { Payload } from "payload"
+import { Forbidden, type Payload } from "payload"
 import { createElement, Fragment, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
@@ -208,74 +208,41 @@ describe("who can trash, restore and delete an article", () => {
       },
     } as unknown as Parameters<Payload["create"]>[0]) as Promise<Article>
 
-  it("lets a writer trash and restore their own draft, one at a time or in bulk", async () => {
+  it("refuses a writer trashing their own draft, one at a time or in bulk", async () => {
     const draft = await ownDraft()
-    await asWriterTrash(draft.id)
-    expect(await isTrashed(draft.id)).toBe(true)
 
-    const restored = await asWriterRestore(draft.id, "draft")
+    await expect(asWriterTrash(draft.id)).rejects.toThrow()
+    await expect(asWriterBulkTrash(draft.id)).rejects.toThrow()
+    expect(await isTrashed(draft.id)).toBe(false)
+  })
+
+  it("refuses a writer restoring their own article, even as a draft", async () => {
+    const draft = await ownDraft()
+    await trash("articles", draft.id)
+
+    await expect(asWriterRestore(draft.id, "draft")).rejects.toBeInstanceOf(Forbidden)
+    expect(await isTrashed(draft.id)).toBe(true)
+  })
+
+  it("lets an editor restore an article", async () => {
+    const draft = await ownDraft()
+    await trash("articles", draft.id)
+
+    const restored = await payload.update({
+      collection: "articles",
+      where: { id: { equals: draft.id } },
+      trash: true,
+      user: editor,
+      overrideAccess: false,
+      data: { deletedAt: null, _status: "draft" },
+    })
     expect(restored.errors).toEqual([])
     expect(await isTrashed(draft.id)).toBe(false)
-
-    const bulk = await asWriterBulkTrash(draft.id)
-    expect(bulk.errors).toEqual([])
-    expect(await isTrashed(draft.id)).toBe(true)
-  })
-
-  it("refuses a writer trashing a live article, even one with an autosaved draft", async () => {
-    const live = await payload.create({
-      collection: "articles",
-      overrideAccess: true,
-      context: { disableRevalidate: true },
-      data: {
-        title: "Writer's live article",
-        content: ARTICLE_CONTENT,
-        authors: [writer.id],
-        createdBy: writer.id,
-        _status: "published",
-      } as unknown as Article,
-    })
-    // The latest version is now a draft, which delete access is checked against.
-    await payload.update({
-      collection: "articles",
-      id: live.id,
-      draft: true,
-      user: writer,
-      overrideAccess: false,
-      data: { title: "Writer's live article, typed" },
-    })
-
-    await expect(asWriterTrash(live.id)).rejects.toThrow()
-    await expect(asWriterBulkTrash(live.id)).rejects.toThrow()
-    expect(await isTrashed(live.id)).toBe(false)
-  })
-
-  it("lets a writer restore a trashed article only as a draft", async () => {
-    const article = await payload.create({
-      collection: "articles",
-      overrideAccess: true,
-      context: { disableRevalidate: true },
-      data: {
-        title: "Taken down",
-        content: ARTICLE_CONTENT,
-        createdBy: writer.id,
-        _status: "published",
-      } as unknown as Article,
-    })
-    await trash("articles", article.id)
-
-    await expect(asWriterRestore(article.id)).rejects.toThrow()
-    await expect(asWriterRestore(article.id, "published")).rejects.toThrow()
-    expect(await isTrashed(article.id)).toBe(true)
-
-    await asWriterRestore(article.id, "draft")
-    const doc = await payload.findByID({ collection: "articles", id: article.id, depth: 0 })
-    expect(doc).toMatchObject({ deletedAt: null, _status: "draft" })
   })
 
   it("leaves deleting for good to admins", async () => {
     const draft = await ownDraft()
-    await asWriterTrash(draft.id)
+    await trash("articles", draft.id)
 
     for (const user of [writer, editor]) {
       await expect(

@@ -1,6 +1,6 @@
 import {
   canCreateArticle,
-  deleteArticleAccess,
+  deleteByEditorAccess,
   isDraftOrEditor,
   readPublishedOrStaff,
 } from "@/access/policies"
@@ -82,7 +82,7 @@ export const Articles: CollectionConfig = {
   trash: true,
   access: {
     create: canCreateArticle,
-    delete: deleteArticleAccess,
+    delete: deleteByEditorAccess,
     read: readPublishedOrStaff,
     update: isDraftOrEditor,
   },

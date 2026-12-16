@@ -90,25 +90,6 @@ export const canCreateArticle: Access = ({ req: { user }, data }) => {
 }
 
 /**
- * Editors and above may delete any article. A writer may delete an article they created
- * while it isn't live: taking a live article down is an editor's call.
- */
-export const canDeleteArticle: Access = ({ req: { user } }) => {
-  if (!user) {
-    return false
-  }
-
-  if (isEditor(user)) {
-    return true
-  }
-
-  const ownAndNotLive: Where = {
-    and: [{ createdBy: { equals: user.id } }, { _status: { not_equals: "published" } }],
-  }
-  return ownAndNotLive
-}
-
-/**
  * Editors and above may update any article. Writers may update the articles
  * they created or are credited on as an author (regardless of status) but may
  * not publish them. All other roles (such as narrators and members) are
@@ -191,10 +172,7 @@ export const isPublishedOrStaff: Access = ({ req: { user } }) => {
  * editors, and readers never see what's in the trash.
  */
 
-/** Articles: a writer trashes their own article while it isn't live, an editor any. */
-export const deleteArticleAccess: Access = trashOrAdmin(canDeleteArticle)
-
-/** Volumes and topics: editors trash them. */
+/** Articles, volumes and topics: editors trash them. */
 export const deleteByEditorAccess: Access = trashOrAdmin(editor)
 
 /** Media: whoever uploaded it trashes it, and editors any. */

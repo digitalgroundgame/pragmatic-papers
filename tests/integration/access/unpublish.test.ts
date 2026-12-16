@@ -255,14 +255,13 @@ describe("deleting an article", () => {
     expect(await isLive(article.id)).toBe(true)
   })
 
-  it("is allowed to the writer who created it once it isn't live", async () => {
+  it("is refused to the writer who created it once it isn't live", async () => {
     const writer = await createUser("writer")
     const editor = await createUser("editor")
     const article = await liveArticle({ createdBy: writer.id })
     await unpublish(editor, article.id)
 
-    const deleted = await remove(writer, article.id)
-    expect(deleted.deletedAt).toBeTruthy()
+    await expect(remove(writer, article.id)).rejects.toBeInstanceOf(Forbidden)
   })
 
   it("is allowed to an editor while it's live", async () => {

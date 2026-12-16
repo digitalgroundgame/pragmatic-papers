@@ -2,8 +2,6 @@ import { describe, expect, it, vi } from "vitest"
 import {
   canChooseArticleCommenting,
   canCreateArticle,
-  canDeleteArticle,
-  deleteArticleAccess,
   deleteByEditorAccess,
   deleteMediaAccess,
   isSelfOrAdmin,
@@ -70,25 +68,6 @@ describe("canCreateArticle policy", () => {
     expect(creating(makeUser("narrator"), { _status: "draft" })).toBe(false)
     expect(creating(makeUser("member"), { _status: "draft" })).toBe(false)
     expect(creating(null, { _status: "draft" })).toBe(false)
-  })
-})
-
-describe("canDeleteArticle policy", () => {
-  it("allows admins, chief-editors, and editors", () => {
-    expect(canDeleteArticle(makeArgs(makeUser("admin")))).toBe(true)
-    expect(canDeleteArticle(makeArgs(makeUser("chief-editor")))).toBe(true)
-    expect(canDeleteArticle(makeArgs(makeUser("editor")))).toBe(true)
-  })
-
-  it("restricts other users to articles they created that aren't live", () => {
-    const user = { id: 456, roles: ["writer"] } as unknown as User
-    expect(canDeleteArticle(makeArgs(user))).toEqual({
-      and: [{ createdBy: { equals: 456 } }, { _status: { not_equals: "published" } }],
-    })
-  })
-
-  it("denies anonymous users", () => {
-    expect(canDeleteArticle(makeArgs(null))).toBe(false)
   })
 })
 
@@ -293,9 +272,6 @@ describe("access for collections with a trash", () => {
   const trashing = { deletedAt: "2026-12-12T00:00:00.000Z" }
 
   it("lets the collection's own rule move a document to the trash", async () => {
-    expect(await deleteArticleAccess(args("writer", trashing))).toEqual(
-      await canDeleteArticle(args("writer", trashing)),
-    )
     expect(await deleteByEditorAccess(args("editor", trashing))).toBe(true)
     expect(await deleteByEditorAccess(args("writer", trashing))).toBe(false)
     expect(await deleteMediaAccess(args("writer", trashing))).toEqual({
@@ -304,7 +280,7 @@ describe("access for collections with a trash", () => {
   })
 
   it("leaves deleting for good to admins and chief editors", async () => {
-    for (const policy of [deleteArticleAccess, deleteByEditorAccess, deleteMediaAccess]) {
+    for (const policy of [deleteByEditorAccess, deleteMediaAccess]) {
       expect(await policy(args("editor"))).toBe(false)
       expect(await policy(args("admin"))).toBe(true)
       expect(await policy(args("chief-editor"))).toBe(true)

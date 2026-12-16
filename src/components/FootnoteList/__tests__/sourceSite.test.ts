@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { sourceSite } from ".."
 
@@ -9,7 +9,12 @@ describe("sourceSite", () => {
   })
 
   it("reads a path on this site as this site", () => {
-    expect(sourceSite("/articles/a-story")).toBe(new URL(window.location.href).hostname)
+    vi.stubEnv("SERVER_URL", "https://www.pragmaticpapers.com")
+    try {
+      expect(sourceSite("/articles/a-story")).toBe("pragmaticpapers.com")
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it("shows what was typed when there's no host to show", () => {

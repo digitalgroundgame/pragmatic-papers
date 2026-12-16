@@ -230,20 +230,23 @@ export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api",
     [continueDepth, path, highlighted],
   )
   const linked = target && index.has(target.id) ? target : null
+  // Keyed on the link's kind and id, so a new object for the same link doesn't scroll again.
+  const linkedKind = linked?.kind
+  const linkedId = linked?.id
   useEffect(() => {
-    if (!linked) return
+    if (!linkedKind || !linkedId) return
     // After the render that opened the way to it.
     const frame = requestAnimationFrame(() => {
-      const item = document.getElementById(`comment-${linked.id}`)
+      const item = document.getElementById(`comment-${linkedId}`)
       if (!item) return
       item.scrollIntoView({ block: "start" })
-      if (linked.kind === "comment") {
+      if (linkedKind === "comment") {
         item.querySelector<HTMLElement>("article")?.focus({ preventScroll: true })
-        setHighlighted(linked.id)
+        setHighlighted(linkedId)
       }
     })
     return () => cancelAnimationFrame(frame)
-  }, [linked?.kind, linked?.id]) // eslint-disable-line react-hooks/exhaustive-deps -- a new link, not a new object
+  }, [linkedKind, linkedId])
   useEffect(() => {
     if (!highlighted) return
     const timer = setTimeout(() => setHighlighted(null), 2500)

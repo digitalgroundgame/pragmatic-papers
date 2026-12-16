@@ -3,6 +3,7 @@ import {
   querySyndicatedArticleBySlug,
   querySyndicatedArticles,
 } from "@/app/(frontend)/articles/_substack/queries"
+import { FEED_CACHE_CONTROL } from "@/utilities/cacheControl"
 
 interface Args {
   params: Promise<{ slug: string }>
@@ -23,7 +24,7 @@ export async function GET(_request: Request, { params }: Args): Promise<Response
   return new Response(generateSubstackFeed([article]), {
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=1200, stale-while-revalidate=600",
+      "Cache-Control": FEED_CACHE_CONTROL,
     },
   })
 }

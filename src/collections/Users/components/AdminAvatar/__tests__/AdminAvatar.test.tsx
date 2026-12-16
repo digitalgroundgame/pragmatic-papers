@@ -1,27 +1,14 @@
-import { createHash } from "node:crypto"
-
 import { fireEvent, render, screen } from "@testing-library/react"
 import type { Payload } from "payload"
 import { describe, expect, it, vi } from "vitest"
 
 import { AvatarChain } from "../AvatarChain"
-import { AdminAvatar, avatarInitials, avatarSources, gravatarURL } from "../index"
-
-const hash = createHash("sha256").update("ada@example.com").digest("hex")
-
-describe("gravatarURL", () => {
-  it("hashes the trimmed, lowercased address and asks for a 404 when there's none", () => {
-    expect(gravatarURL("  Ada@Example.com ")).toBe(
-      `https://www.gravatar.com/avatar/${hash}?s=50&r=g&d=404`,
-    )
-  })
-})
+import { AdminAvatar, avatarInitials, avatarSources } from "../index"
 
 describe("avatarSources", () => {
-  it("puts the profile image first, then the saved picture, then Gravatar", () => {
+  it("puts the profile image first, then the saved avatar", () => {
     expect(
       avatarSources({
-        email: "ada@example.com",
         profileImage: {
           id: 1,
           url: "/media/ada.jpg",
@@ -29,17 +16,15 @@ describe("avatarSources", () => {
         } as never,
         avatarUrl: "https://cdn.discordapp.com/a.png",
       }),
-    ).toEqual([
-      "/media/ada-square.jpg",
-      "https://cdn.discordapp.com/a.png",
-      `https://www.gravatar.com/avatar/${hash}?s=50&r=g&d=404`,
-    ])
+    ).toEqual(["/media/ada-square.jpg", "https://cdn.discordapp.com/a.png"])
   })
 
-  it("skips what's missing, including an unloaded profile image", () => {
-    expect(avatarSources({ email: "ada@example.com", profileImage: 5, avatarUrl: null })).toEqual([
-      `https://www.gravatar.com/avatar/${hash}?s=50&r=g&d=404`,
+  it("lists a picture once, and skips what's missing, with no Gravatar of its own", () => {
+    const image = { id: 1, url: "/media/ada.jpg", sizes: { square: { url: null } } } as never
+    expect(avatarSources({ profileImage: image, avatarUrl: "/media/ada.jpg" })).toEqual([
+      "/media/ada.jpg",
     ])
+    expect(avatarSources({ profileImage: 5, avatarUrl: null })).toEqual([])
   })
 })
 
@@ -89,6 +74,15 @@ describe("AdminAvatar", () => {
       "src",
       "https://cdn.discordapp.com/a.png",
     )
+  })
+
+  it("renders nothing when the user can't be read", async () => {
+    const payload = {
+      findByID: vi.fn(async () => {
+        throw new Error("gone")
+      }),
+    } as unknown as Payload
+    expect(await AdminAvatar({ payload, user: { id: 3, collection: "users" } } as never)).toBeNull()
   })
 
   it("renders nothing without a signed-in user", async () => {

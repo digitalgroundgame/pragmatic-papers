@@ -82,6 +82,29 @@ describe("mergeCoverage", () => {
     )
     expect(Object.keys(merged)).toEqual([unit.path])
   })
+
+  it("adds the hits of every other run onto the unit map", () => {
+    // The integration run (Node, no React Compiler) reached line 3 and the branch on line 4,
+    // which neither the unit tests nor the stories did.
+    const integration: FileCoverage = {
+      ...unit,
+      statementMap: { 0: range(1, 0), 1: range(3, 2) },
+      s: { 0: 1, 1: 2 },
+      fnMap: { 0: fn("render", 1, 9), 1: fn("onClick", 5, 4) },
+      f: { 0: 0, 1: 1 },
+      branchMap: { 0: branch(4, 2) },
+      b: { 0: [1, 0] },
+    }
+    const merged = mergeCoverage(
+      { [unit.path]: unit },
+      { [unit.path]: stories },
+      { [unit.path]: integration },
+    )[unit.path]!
+    expect(merged.s).toEqual({ 0: 3, 1: 0, 2: 3, 3: 2 })
+    expect(merged.f).toEqual({ 0: 3, 1: 5 })
+    // The integration run's only branch starts on line 4, the unit map's second.
+    expect(merged.b).toEqual({ 0: [1, 5], 1: [1, 0] })
+  })
 })
 
 describe("summarizeFile", () => {

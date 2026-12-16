@@ -1,5 +1,6 @@
 // @vitest-environment node
 import type { Article } from "@/payload-types"
+import { FEED_CACHE_CONTROL } from "@/utilities/cacheControl"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 vi.mock("../queries", () => ({
@@ -54,7 +55,7 @@ describe("GET /articles/substack.xml", () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get("Content-Type")).toBe("application/rss+xml; charset=utf-8")
-    expect(response.headers.get("Cache-Control")).toContain("s-maxage=")
+    expect(response.headers.get("Cache-Control")).toBe(FEED_CACHE_CONTROL)
     expect(items(xml)).toBe(2)
     expect(xml).toContain("<link>https://example.org/articles/one</link>")
     expect(xml).toContain("<link>https://example.org/articles/two</link>")
@@ -83,6 +84,7 @@ describe("GET /articles/[slug]/substack.xml", () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get("Content-Type")).toBe("application/rss+xml; charset=utf-8")
+    expect(response.headers.get("Cache-Control")).toBe(FEED_CACHE_CONTROL)
     expect(items(xml)).toBe(1)
     expect(xml).toContain("<link>https://example.org/articles/one</link>")
     expect(querySyndicatedArticleBySlug).toHaveBeenCalledWith("one")

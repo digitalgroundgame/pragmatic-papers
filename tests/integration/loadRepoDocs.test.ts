@@ -86,6 +86,13 @@ describe("loadRepoDocs", () => {
     await rm(dir, { recursive: true, force: true })
   })
 
+  it("loads nothing from a folder that isn't there", async () => {
+    expect(await loadRepoDocs(payload, path.join(dir, "missing"))).toEqual({
+      created: [],
+      existing: [],
+    })
+  })
+
   it("creates a new doc published, with its pictures uploaded to Media", async () => {
     const result = await loadRepoDocs(payload, dir)
     // Its area and section first, so it's filed under the section.

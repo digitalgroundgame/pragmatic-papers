@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { Article } from "@/payload-types"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { draftsCollection, readersRow } from "@/utilities/__tests__/readersCopyHelpers"

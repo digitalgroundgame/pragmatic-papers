@@ -85,8 +85,15 @@ export function FootnoteListMore({
       const link = event.target.closest<HTMLAnchorElement>("a[href^='#']")
       if (link) openFor(link.hash, false)
     }
-    // Find in page found text in a hidden source, and is about to reveal it.
-    const onBeforeMatch = (): void => setOpen(true)
+    // The browser is about to reveal a hidden source, for find in page or for a link to it.
+    // It goes by the attribute, not by what's drawn, so it also fires for the sources wider
+    // screens already show: those keep the list closed and get the attribute back, once the
+    // browser has taken it off (after this event), so phones still hide them.
+    const onBeforeMatch = (event: Event): void => {
+      const source = event.target as HTMLElement
+      if (holds(source)) return setOpen(true)
+      setTimeout(() => source.setAttribute("hidden", "until-found"))
+    }
 
     const list = listRef.current
     window.addEventListener("hashchange", onHashChange)

@@ -106,6 +106,27 @@ describe("FootnoteList", () => {
     expect(item(LONG)).toHaveAttribute("hidden", "until-found")
   })
 
+  it("stays closed when the browser reveals a source wider screens already show", () => {
+    vi.useFakeTimers()
+    try {
+      wideScreen(true)
+      render(<FootnoteList footnotes={footnotes(LONG)} />)
+      const shown = item(PREVIEW_NARROW + 1)!
+      // A link to #footnote-5 on a desktop: the browser reveals it by its attribute.
+      act(() => {
+        shown.dispatchEvent(new Event("beforematch", { bubbles: true }))
+      })
+      shown.removeAttribute("hidden")
+      expect(trigger()).toHaveAttribute("aria-expanded", "false")
+      act(() => {
+        vi.runAllTimers()
+      })
+      expect(shown).toHaveAttribute("hidden", "until-found")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("opens when find in page reveals a hidden source, and hides it again on closing", () => {
     render(<FootnoteList footnotes={footnotes(LONG)} />)
     const found = item(PREVIEW_NARROW + 1)!

@@ -98,6 +98,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           script="$RUNNER_TEMP/review-effort.ts"
+          # The script imports its entry guard; before dev has one, its copy imports nothing.
+          git show "$BASE_SHA:scripts/is-main.ts" > "$RUNNER_TEMP/is-main.ts" 2>/dev/null || true
           if git show "$BASE_SHA:scripts/review-effort.ts" > "$script" 2>/dev/null; then
             node "$script" "$BASE_SHA" "$HEAD_SHA"
           else
@@ -189,6 +191,7 @@ jobs:
           REVIEW: ${{ steps.review.outputs.structured_output }}
         run: |
           script="$RUNNER_TEMP/approval-policy.ts"
+          git show "$BASE_SHA:scripts/is-main.ts" > "$RUNNER_TEMP/is-main.ts" 2>/dev/null || true
           if ! git show "$BASE_SHA:scripts/approval-policy.ts" > "$script" 2>/dev/null ||
             ! git show "$BASE_SHA:.claude/approvals.yml" | yq -o=json '.' > "$RUNNER_TEMP/approvals.json"; then
             echo "dev has no approval policy yet; /reviewed or an approval is needed."

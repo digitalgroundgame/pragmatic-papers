@@ -104,3 +104,29 @@ describe("scripts the workflows run without installing", () => {
     },
   )
 })
+
+// A step that runs dev's copy of a script (`git show "$BASE_SHA:scripts/x.ts" >
+// "$RUNNER_TEMP/x.ts"`) has only the files it copies: each import must be copied beside it.
+const copied = workflows.flatMap((workflow) => {
+  const { jobs } = parse(readFileSync(join(ROOT, ".github/workflows", workflow), "utf8")) as {
+    jobs: Record<string, { steps?: Step[] }>
+  }
+  return Object.entries(jobs).flatMap(([job, { steps = [] }]) =>
+    steps.flatMap(({ run = "" }) => {
+      const files = [...run.matchAll(/git show "[^"]*:(scripts\/[\w-]+\.ts)"/g)].map(([, f]) => f!)
+      return files.map((script) => ({ name: `${workflow} ${job}: ${script}`, script, files }))
+    }),
+  )
+})
+
+describe("scripts the workflows copy out of the base branch", () => {
+  it("finds the scripts it checks", () => {
+    expect(copied.map((c) => c.script)).toEqual(
+      expect.arrayContaining(["scripts/review-effort.ts", "scripts/approval-policy.ts"]),
+    )
+  })
+
+  it.each(copied)("$name: the step copies every file the script imports", ({ script, files }) => {
+    expect([...localImports(script)].filter((file) => !files.includes(file))).toEqual([])
+  })
+})

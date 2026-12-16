@@ -142,14 +142,19 @@ describe("FootnoteList", () => {
     expect(found).toHaveAttribute("hidden", "until-found")
   })
 
-  it("fades every hidden source in at once, and leaves the phone preview still", () => {
+  it("fades the hidden sources in at once, and leaves what each width shows still", () => {
     render(<FootnoteList footnotes={footnotes(LONG)} />)
     const fadeIn = "motion-safe:group-data-open/sources:fade-in"
     expect(item(PREVIEW_NARROW)).not.toHaveClass(fadeIn)
-    for (const index of [PREVIEW_NARROW + 1, PREVIEW_WIDE + 1, LONG]) {
+    for (const index of [PREVIEW_WIDE + 1, LONG]) {
       expect(item(index)).toHaveClass(fadeIn)
       expect(item(index)).not.toHaveAttribute("style")
     }
+    // Wider screens already show the phone-only sources, so only phones fade them in.
+    expect(item(PREVIEW_NARROW + 1)).not.toHaveClass(fadeIn)
+    expect(item(PREVIEW_NARROW + 1)).toHaveClass(
+      "motion-safe:max-md:group-data-open/sources:fade-in",
+    )
   })
 
   it("fades the preview out only while the rest are hidden", () => {

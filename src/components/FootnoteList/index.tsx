@@ -76,8 +76,11 @@ const FootnoteItem: React.FC<FootnoteItemProps> = ({
         // From `md` up the phone-only ones are previewed: shown despite `hidden` (`block` for
         // browsers that read `until-found` as plain `hidden`).
         hide === "phones" && "md:block md:[content-visibility:visible] md:[&[hidden]]:py-0.5",
-        hide &&
+        hide === "all" &&
           "motion-safe:group-data-open/sources:animate-in motion-safe:group-data-open/sources:fade-in motion-safe:group-data-open/sources:slide-in-from-top-1 fill-mode-both",
+        // Wider screens already show these, so only phones fade them in.
+        hide === "phones" &&
+          "motion-safe:max-md:group-data-open/sources:animate-in motion-safe:max-md:group-data-open/sources:fade-in motion-safe:max-md:group-data-open/sources:slide-in-from-top-1 fill-mode-both",
       )}
     >
       {citedAt[0] ? (

@@ -138,6 +138,21 @@ describe("cloneArticleFromProduction", () => {
     vi.unstubAllGlobals()
   })
 
+  it("gives cloned authors a writer role and a password nobody knows", async () => {
+    vi.stubGlobal(
+      "fetch",
+      fakeProduction({ articles: [article({ id: 1, slug: "a", authors: [author(10, "jane")] })] }),
+    )
+    const payload = fakePayload()
+
+    await cloneArticleFromProduction(payload as never, "a")
+
+    const [user] = payload.db.users!
+    expect(user).toMatchObject({ slug: "jane", roles: ["writer"], email: "jane@example.com" })
+    expect(user!.password).toEqual(expect.any(String))
+    expect((user!.password as string).length).toBeGreaterThanOrEqual(32)
+  })
+
   it("makes a cloned narrator a narrator, and skips local users who can't fill the role", async () => {
     const source = article({
       id: 1,

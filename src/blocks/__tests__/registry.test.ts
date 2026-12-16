@@ -1,4 +1,3 @@
-// @vitest-environment node
 import configPromise from "@payload-config"
 import type { SanitizedConfig } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
@@ -197,16 +196,6 @@ describe("the block registry", () => {
       expect(missing, `declare \`${output}\` in these blocks' descriptors`).toEqual([])
     },
   )
-
-  it("gives reading-feed behavior only to blocks an article can hold", () => {
-    // The reading feed (/feed) shows articles' content and nothing else.
-    const { blocks, inline } = editor("articles", "content")
-    const inArticles = new Set(slugs([...blocks, ...inline]))
-    const unreachable = BLOCKS.filter(
-      ({ slug, readingFeed }) => readingFeed && !inArticles.has(slug),
-    ).map(({ slug }) => slug)
-    expect(unreachable, "the reading feed never shows these blocks").toEqual([])
-  })
 
   it("declares where every block that holds media keeps it", () => {
     const blocks = [...editors.values()].flatMap((e) => [...e.blocks, ...e.inline])

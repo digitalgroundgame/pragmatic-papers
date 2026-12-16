@@ -31,11 +31,11 @@
  * Edits made with the workflow's token start no workflow, so this can't loop.
  */
 import { appendFileSync, readFileSync } from "node:fs"
-import { pathToFileURL } from "node:url"
 
 import type { Octokit } from "@octokit/rest"
 
 import { blockEnd, blockStart, editPrBody, renderBlock, withBlock } from "./pr-description.ts"
+import { isMain } from "./is-main.ts"
 
 export const LINKS_START = blockStart("storybook-links")
 export const LINKS_END = blockEnd("storybook-links")
@@ -271,7 +271,7 @@ export const run = ({ github, args }: { github: Octokit; args: string[] }): Prom
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   })
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const { Octokit } = await import("@octokit/rest")
   const github = new Octokit({ auth: process.env.GITHUB_TOKEN })
   process.exitCode = await run({ github, args: process.argv.slice(2) })

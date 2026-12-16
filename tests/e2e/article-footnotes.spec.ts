@@ -35,14 +35,14 @@ test("footnote markers link to their notes under Sources", async ({ page }) => {
     await expect(page.locator("#footnote-1")).toHaveText(FIRST_NOTE)
     const list = page.locator("ol", { has: page.locator("#footnote-1") })
 
-    // An external attribution opens in a new tab.
-    const external = list.getByRole("link", { name: "https://en.wikipedia.org/wiki/Footnote" })
+    // An external attribution names its site and opens in a new tab.
+    const external = list.getByRole("link", { name: "en.wikipedia.org" })
     await expect(external).toHaveAttribute("href", "https://en.wikipedia.org/wiki/Footnote")
     await expect(external).toHaveAttribute("target", "_blank")
 
     // A reference attribution points at another article on the site.
-    const reference = list.getByRole("link", { name: new RegExp(`/articles/${SHOWCASE_SLUG}$`) })
-    await expect(reference).toHaveAttribute("href", `/articles/${SHOWCASE_SLUG}`)
+    const reference = list.locator(`a[href="/articles/${SHOWCASE_SLUG}"]`)
+    await expect(reference).toBeVisible()
   })
 
   await test.step("clicking a marker jumps to its note", async () => {

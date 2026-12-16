@@ -62,7 +62,10 @@ The bell beside the avatar in the admin header is the notifications plugin
 (`src/plugins/notifications/`). Features plug into it with a
 `NotificationSource` (`types.ts`): a type users can mute, and `itemsFor(user)`,
 which decides who sees what (help docs come from `docsNotifications()`, staff
-only). Register a source in `src/plugins/index.ts`. Each user's read items and
+only). Register a source in `src/plugins/index.ts`. Something that happened to one
+user (their article went live, `notifyAuthorsOnPublish`) is stored: `notify()` writes it to
+the plugin's inbox collection (`inbox/`), once per user and key, and `inboxSource({ type })`
+lists a user's own. Each user's read items and
 muted types are kept in their Payload preferences (`payload-preferences`, key
 `notifications`); items dated before the account was made don't count as
 unread.

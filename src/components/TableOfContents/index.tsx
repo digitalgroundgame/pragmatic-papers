@@ -31,7 +31,8 @@ export const {
   stampTableOfContentsAnchors,
   populateTableOfContentsAnchors,
 } = createTableOfContents({
-  // The footnote list and its references render footnote-N / footnote-ref-N.
-  reservedAnchors: [/^footnote-(ref-)?\d+$/],
+  // The footnote list and its references render footnote-N / footnote-ref-N, and a source
+  // cited again footnote-ref-Nb, -Nc (never -N-2, the suffix headings get, or that loops).
+  reservedAnchors: [/^footnote-(ref-)?\d+$/, /^footnote-ref-\d+[a-z]$/],
   resolvers: blockResolvers,
 })

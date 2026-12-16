@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest"
 
 import { bindPauseSwitch, TICKER_PAUSED_KEY } from "../pause"

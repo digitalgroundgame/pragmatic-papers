@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { GroupField } from "payload"
 import { describe, expect, it } from "vitest"
 

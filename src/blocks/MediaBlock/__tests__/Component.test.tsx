@@ -139,6 +139,12 @@ describe("MediaBlockCaption", () => {
     expect(screen.getByRole("link", { name: "County Archive" })).toBeInTheDocument()
   })
 
+  it("renders a div when asked, for a caption outside the image's figure", () => {
+    const { container } = render(<MediaBlockCaption as="div" caption={caption} />)
+    expect(container.firstElementChild?.tagName).toBe("DIV")
+    expect(screen.getByRole("link", { name: "County Archive" })).toBeInTheDocument()
+  })
+
   it("renders new-tab, internal and auto links", () => {
     const internal = {
       ...createLinkNode("Earlier story", ""),

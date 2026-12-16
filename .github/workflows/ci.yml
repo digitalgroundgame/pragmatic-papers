@@ -178,12 +178,17 @@ jobs:
       - name: Check for pending migrations
         run: node scripts/check-pending-migrations.mjs
 
-  unit-tests:
-    name: Unit tests
+  # Two halves on two runners: the suite is the slowest job a PR waits for.
+  unit-shards:
+    name: Unit tests (${{ matrix.shard }}/2)
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.unit == 'true') }}
     runs-on: ubuntu-latest
-    # Usually about 4 minutes. A hung test would otherwise hold the runner for GitHub's
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    # Usually about 3 minutes. A hung test would otherwise hold the runner for GitHub's
     # 6-hour default before anything reports it.
     timeout-minutes: 15
     # Read-only: these run a PR's src/ and tests/ code, which on a Sentry fix
@@ -203,28 +208,45 @@ jobs:
           # The one bare-runner job that saves the pnpm store; the others only
           # restore it. It is skipped only on Markdown-only PRs, which never
           # change the lockfile, so every new lockfile still gets saved.
-          save-pnpm-cache: "true"
+          save-pnpm-cache: ${{ matrix.shard == 1 && 'true' || 'false' }}
 
+      # The merge queue posts no coverage report, so it skips measuring it.
       - name: Run unit and script tests
-        run: pnpm test:unit:coverage
+        run: pnpm test:unit:coverage --shard=${{ matrix.shard }}/2 ${{ github.event_name == 'merge_group' && '--coverage.enabled=false' || '' }}
 
       - name: Upload coverage for the report
         if: ${{ !cancelled() && hashFiles('coverage/coverage-final.json') != '' }}
         uses: ./.github/actions/upload-coverage
         with:
-          name: coverage-final-unit
+          name: coverage-final-unit-${{ matrix.shard }}
           path: coverage/coverage-final.json
 
-  # One coverage report for the unit, script and story tests: each job uploads
-  # its coverage-final.json, and scripts/merge-coverage.ts adds the stories'
-  # hits onto the unit run's map. Integration tests aren't in it: they run
-  # Payload against a real database and are measured by what they assert.
+  # The required check: one result for the halves above. Skipped halves (a docs-only PR)
+  # pass, as a skipped required check does.
+  unit-tests:
+    name: Unit tests
+    needs: unit-shards
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check both halves
+        env:
+          RESULT: ${{ needs.unit-shards.result }}
+        run: |
+          echo "Unit test shards: $RESULT"
+          [ "$RESULT" = success ] || [ "$RESULT" = skipped ]
+
+  # One coverage report for the unit, script, story and integration tests: each
+  # job uploads its coverage-final.json, and scripts/merge-coverage.ts adds the
+  # stories' and integration tests' hits onto the unit run's map, which it first
+  # joins from the unit run's two halves.
   coverage:
     name: Coverage
-    needs: [changes, unit-tests, storybook]
+    needs: [changes, unit-shards, storybook, integration-tests]
     # A failed unit run writes no coverage (Vitest's reportOnFailure is off), so
-    # there is nothing to report until it passes.
-    if: ${{ !cancelled() && github.event_name != 'merge_group' && needs.unit-tests.result == 'success' }}
+    # there is nothing to report until both halves pass.
+    if: ${{ !cancelled() && github.event_name != 'merge_group' && needs.unit-shards.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -244,8 +266,8 @@ jobs:
       - name: Download unit coverage
         uses: actions/download-artifact@v8
         with:
-          name: coverage-final-unit
-          path: /tmp/coverage-parts/unit
+          pattern: coverage-final-unit-*
+          path: /tmp/coverage-parts
 
       # Missing when Storybook was skipped or its tests failed.
       - name: Download story coverage
@@ -255,19 +277,66 @@ jobs:
           name: coverage-final-storybook
           path: /tmp/coverage-parts/storybook
 
+      # Missing when the integration tests were skipped or failed.
+      - name: Download integration coverage
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-final-integration-*
+          path: /tmp/coverage-parts
+
+      # A push the merge queue already tested skips the integration tests, so
+      # take the coverage the queue's run recorded for the same commit. Without
+      # it dev's baseline would leave them out and every PR would compare
+      # unlike with like.
+      - name: Download the merge queue's integration coverage
+        if: github.event_name == 'push' && needs.changes.outputs.queued == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN_ID=$(gh api \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=merge_group&status=success&per_page=1" \
+            --jq '.workflow_runs[0].id // empty')
+          if [ -z "$RUN_ID" ]; then
+            echo "::notice::No successful merge queue run on $GITHUB_SHA, so the coverage report leaves the integration tests out."
+            exit 0
+          fi
+          gh run download "$RUN_ID" \
+            --pattern 'coverage-final-integration-*' \
+            --dir /tmp/coverage-parts \
+            --repo "$GITHUB_REPOSITORY"
+
       # Coverage names files by absolute path, and the story tests ran in a
       # container whose workspace path differs from this runner's. Each upload
       # replaced its workspace with a placeholder; put this one back.
       - name: Merge coverage
         id: merge
+        env:
+          UNIT_SHARDS: 2
+          INTEGRATION_SHARDS: 2
         run: |
           sed -i "s#/__COVERAGE_ROOT__/#${GITHUB_WORKSPACE}/#g" /tmp/coverage-parts/*/coverage-final.json
-          PARTS=(/tmp/coverage-parts/unit/coverage-final.json)
+          UNIT=(/tmp/coverage-parts/coverage-final-unit-*/coverage-final.json)
+          if [ "${#UNIT[@]}" -ne "$UNIT_SHARDS" ] || [ ! -f "${UNIT[0]}" ]; then
+            echo "::error::Expected $UNIT_SHARDS unit coverage files, found: ${UNIT[*]}"
+            exit 1
+          fi
+          PARTS=("${UNIT[0]}")
+          for shard in "${UNIT[@]:1}"; do PARTS+=("--unit=$shard"); done
           if [ -f /tmp/coverage-parts/storybook/coverage-final.json ]; then
             PARTS+=(/tmp/coverage-parts/storybook/coverage-final.json)
             echo "storybook=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::No story coverage (Storybook skipped or failed), so the coverage report leaves the stories out and shows no change column."
+          fi
+          # Every half or none: half the integration tests would compare unlike with like.
+          INTEGRATION=(/tmp/coverage-parts/coverage-final-integration-*/coverage-final.json)
+          if [ -f "${INTEGRATION[0]}" ] && [ "${#INTEGRATION[@]}" -eq "$INTEGRATION_SHARDS" ]; then
+            PARTS+=("${INTEGRATION[@]}")
+            echo "integration=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No integration coverage (integration tests skipped or failed), so the coverage report leaves them out and shows no change column."
           fi
           node scripts/merge-coverage.ts coverage "${PARTS[@]}"
 
@@ -287,11 +356,11 @@ jobs:
       # for release and hotfix PRs). Asking for "the latest successful run on
       # dev" instead can return a run from weeks ago, since GitHub doesn't keep
       # that list newest-first. With no finished run on the base SHA (it failed,
-      # or is still running), or no story coverage on this PR to compare like
-      # with like, the report leaves out the change column rather than compare
-      # against some other commit.
+      # or is still running), or no story or integration coverage on this PR to
+      # compare like with like, the report leaves out the change column rather
+      # than compare against some other commit.
       - name: Download base coverage
-        if: github.event_name == 'pull_request' && steps.merge.outputs.storybook == 'true'
+        if: github.event_name == 'pull_request' && steps.merge.outputs.storybook == 'true' && steps.merge.outputs.integration == 'true'
         continue-on-error: true
         id: base-coverage
         run: |
@@ -319,13 +388,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_COVERAGE_SUMMARY_PATH: ${{ steps.base-coverage.outputs.path }}
 
-  integration-tests:
-    name: Integration tests
+  # The integration tests in two halves, each on its own runner, so the seed's file (over a
+  # minute on its own) doesn't share four cores with every other file. Add a shard here and
+  # in the Coverage job's INTEGRATION_SHARDS together.
+  integration-shards:
+    name: Integration tests (${{ matrix.shard }}/2)
     needs: changes
     # Fails open: runs in full unless Detect changes succeeded and cleared it,
     # or found the merge queue already passed the pushed commit.
     if: ${{ !cancelled() && needs.changes.outputs.queued != 'true' && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.integration == 'true') }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
 
     # No Postgres service: the integration global setup starts its own with
     # scripts/test-db.mjs, as it does locally. CI sets `CI`, so it always
@@ -356,8 +432,34 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Coverage too, so the report counts what hooks, endpoints and access
+      # rules run against a real database. Uploaded in the merge queue as well:
+      # the push that follows skips this job and the Coverage job reuses it.
       - name: Run integration tests
-        run: pnpm test:integration -- --run
+        run: pnpm test:integration --run --coverage --coverage.reporter=json --coverage.reporter=text-summary --coverage.reportsDirectory=coverage-integration --shard=${{ matrix.shard }}/2
+
+      - name: Upload coverage for the report
+        if: ${{ !cancelled() && hashFiles('coverage-integration/coverage-final.json') != '' }}
+        uses: ./.github/actions/upload-coverage
+        with:
+          name: coverage-final-integration-${{ matrix.shard }}
+          path: coverage-integration/coverage-final.json
+
+  # The required check: one result for the halves above. Skipped halves (a docs-only PR,
+  # a push the merge queue already tested) pass, as a skipped required check does.
+  integration-tests:
+    name: Integration tests
+    needs: integration-shards
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check both halves
+        env:
+          RESULT: ${{ needs.integration-shards.result }}
+        run: |
+          echo "Integration test shards: $RESULT"
+          [ "$RESULT" = success ] || [ "$RESULT" = skipped ]
 
   storybook:
     name: Storybook
@@ -463,6 +565,7 @@ jobs:
             .storybook/
             scripts/storybook-pr.ts
             scripts/pr-description.ts
+            scripts/is-main.ts
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v8

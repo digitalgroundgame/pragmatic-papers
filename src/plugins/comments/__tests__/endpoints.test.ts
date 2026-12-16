@@ -510,6 +510,10 @@ describe("a thread past the limit", () => {
   })
 })
 
+// Posting for real (signing in, other sites, locked, blocked and unverified authors, locked
+// articles, empty bodies, held comments, the cooldown and replies) runs against a real database
+// in tests/integration/comments.test.ts. These cover what it doesn't reach: a missing origin,
+// the cooldown's header and transaction, a locked author's date, and refused replies.
 describe("POST /thread/:id", () => {
   const send = (body: unknown, options: { origin?: string | null } = {}) =>
     call(post, { body, ...options })
@@ -518,19 +522,6 @@ describe("POST /thread/:id", () => {
     expect((await send({ body: "Hi" }, { origin: "https://evil.test" })).status).toBe(403)
     expect((await send({ body: "Hi" }, { origin: null })).status).toBe(403)
     expect(currentUser).not.toHaveBeenCalled()
-  })
-
-  it("answers 404 while comments are off, or for an id that isn't one", async () => {
-    expect((await call(post, { id: "0", body: { body: "Hi" } })).status).toBe(404)
-    enabled.mockResolvedValue(false)
-    expect((await send({ body: "Hi" })).status).toBe(404)
-  })
-
-  it("asks a signed-out reader to sign in", async () => {
-    currentUser.mockResolvedValue(null)
-    const response = await send({ body: "Hi" })
-    expect(response.status).toBe(401)
-    expect((await json(response)).message).toBe("Sign in to comment.")
   })
 
   it("refuses a locked author, saying until when", async () => {
@@ -546,43 +537,17 @@ describe("POST /thread/:id", () => {
     expect(typeof body.lockedUntil).toBe("string")
   })
 
-  it("refuses a blocked author", async () => {
-    db.violations = [{ source: "block", createdAt: "2026-01-01T00:00:00.000Z" }]
-    const body = await json(await send({ body: "Hi" }))
-    expect(body).toEqual({
-      message: "A moderator has stopped this account from commenting.",
-      lockedUntil: null,
-    })
-  })
-
-  it("needs a verified address only while the setting is on", async () => {
-    isVerified.mockReturnValue(false)
-    expect((await send({ body: "Hi" })).status).toBe(201)
-
-    db.settings = { requireVerifiedEmail: true }
-    const refused = await send({ body: "Hi" })
-    expect(refused.status).toBe(403)
-    expect((await json(refused)).message).toMatch(/verified email/)
-  })
-
-  it("takes no comments or replies on a locked document, and none on one with comments off", async () => {
-    db.target = { id: 5, commenting: "locked" }
-    const locked = await send({ body: "Hi" })
-    expect(locked.status).toBe(403)
-    expect((await json(locked)).message).toBe("Comments are closed on this article.")
-
-    db.target = { id: 5, commenting: "off" }
-    expect((await send({ body: "Hi" })).status).toBe(404)
+  it("slows down an author who just commented", async () => {
+    db.recent = 1
+    const response = await send({ body: "Again" })
+    expect(response.status).toBe(429)
+    expect(response.headers.get("Retry-After")).toBe("10")
     expect(payload.create).not.toHaveBeenCalled()
   })
 
-  it("refuses an empty body, or one that isn't JSON", async () => {
-    expect((await send({ body: "   " })).status).toBe(400)
-    expect((await send(null)).status).toBe(400)
-  })
-
-  it("answers 404 for a document readers can't see", async () => {
-    db.target = null
+  it("answers 404 while comments are off, or for an id that isn't one", async () => {
+    expect((await call(post, { id: "0", body: { body: "Hi" } })).status).toBe(404)
+    enabled.mockResolvedValue(false)
     expect((await send({ body: "Hi" })).status).toBe(404)
   })
 
@@ -601,41 +566,6 @@ describe("POST /thread/:id", () => {
         context: { [SKIP_MODERATION]: true },
       }),
     )
-  })
-
-  it("holds a comment that fails a check, and records the violation", async () => {
-    extraCheck.mockResolvedValue({ ok: false, reason: "Looks like spam" })
-
-    const response = await send({ body: "Buy now" })
-
-    expect(response.status).toBe(201)
-    expect(await json(response)).toEqual({
-      comment: expect.objectContaining({ id: 99, held: true }),
-      held: "Looks like spam",
-    })
-    expect(payload.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        collection: COMMENTS_SLUG,
-        data: expect.objectContaining({
-          status: "auto-hidden",
-          moderationReason: "Looks like spam",
-        }),
-      }),
-    )
-    expect(payload.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        collection: VIOLATIONS_SLUG,
-        data: { author: 7, comment: 99, source: "check", reason: "Looks like spam" },
-      }),
-    )
-  })
-
-  it("slows down an author who just commented", async () => {
-    db.recent = 1
-    const response = await send({ body: "Again" })
-    expect(response.status).toBe(429)
-    expect(response.headers.get("Retry-After")).toBe("10")
-    expect(payload.create).not.toHaveBeenCalled()
   })
 
   describe("the cooldown, against two posts at once", () => {
@@ -694,17 +624,6 @@ describe("POST /thread/:id", () => {
   })
 
   describe("a reply", () => {
-    it("goes one level below a published comment on the same document", async () => {
-      db.parent = { target: 5, status: "published", depth: 1 }
-
-      const response = await send({ body: "Agreed", parentId: 3 })
-
-      expect(response.status).toBe(201)
-      expect(payload.create).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ parent: 3, depth: 2 }) }),
-      )
-    })
-
     it("is refused under a comment that's gone, hidden or on another document", async () => {
       for (const parent of [
         null,

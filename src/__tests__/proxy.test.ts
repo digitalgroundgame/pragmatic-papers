@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { SERVER_REFERENCE_ID_LENGTH } from "next/dist/shared/lib/server-reference-info"
 import { NextRequest } from "next/server"
 import { afterEach, describe, expect, it, vi } from "vitest"

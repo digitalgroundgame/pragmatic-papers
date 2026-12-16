@@ -31,9 +31,14 @@ describe("app TOC instance — reserved anchors", () => {
       tag: "h2",
       children: [{ type: "text", text }],
     })
-    const state = makeState([heading("Footnote 1"), heading("Footnote ref 2"), heading("Intro")])
+    const state = makeState([
+      heading("Footnote 1"),
+      heading("Footnote ref 2"),
+      heading("Footnote ref 2b"),
+      heading("Intro"),
+    ])
     const anchors = (state.root.children as { anchor?: string }[]).map((node) => node.anchor)
-    expect(anchors).toEqual(["footnote-1-2", "footnote-ref-2-2", "intro-2"])
+    expect(anchors).toEqual(["footnote-1-2", "footnote-ref-2-2", "footnote-ref-2b-2", "intro-2"])
   })
 })
 

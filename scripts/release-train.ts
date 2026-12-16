@@ -54,9 +54,9 @@
  */
 import { execFileSync } from "node:child_process"
 import { appendFileSync } from "node:fs"
-import { pathToFileURL } from "node:url"
 
 import type { Octokit } from "@octokit/rest"
+import { isMain } from "./is-main.ts"
 
 /** Subject of a candidate's bump commit, as `pnpm release` writes it too. */
 export const bumpMessage = (version: string): string => `Bump package.json to v${version}`
@@ -702,7 +702,7 @@ export const run = ({ github }: { github: Octokit }): Promise<number> =>
     },
   })
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const { Octokit } = await import("@octokit/rest")
   process.exitCode = await run({ github: new Octokit({ auth: process.env.GITHUB_TOKEN }) })
 }

@@ -1,6 +1,8 @@
 import { BetaAnalyticsDataClient } from "@google-analytics/data"
 import type { Payload } from "payload"
+import { PRODUCTION_URL } from "@/utilities/getURL"
 import { relationshipId } from "@/utilities/relationships"
+import { WEEK_MS } from "@/utilities/time"
 
 /** Exponential decay factor per week. 0.15 ≈ half-life of ~4.6 weeks. */
 export const DECAY_LAMBDA = 0.15
@@ -16,8 +18,6 @@ export const DATE_RANGE_START = "90daysAgo"
  * Articles in the latest volume are exempt from this threshold.
  */
 export const MIN_TOTAL_USERS = 10
-
-const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000
 
 export interface Logger {
   debug: (msg: string) => void
@@ -133,7 +133,7 @@ export function scoreArticles(candidates: ArticleCandidate[], now: number): Scor
   return candidates
     .filter((c) => c.metrics.totalUsers >= MIN_TOTAL_USERS || c.isLatestVolume)
     .map((c) => {
-      const weeksSincePublish = (now - c.publishedAt.getTime()) / MS_PER_WEEK
+      const weeksSincePublish = (now - c.publishedAt.getTime()) / WEEK_MS
       const recencyMultiplier = Math.exp(-DECAY_LAMBDA * weeksSincePublish)
       const engagementScore = c.metrics.scrollRate * recencyMultiplier
 
@@ -153,6 +153,21 @@ export function scoreArticles(candidates: ArticleCandidate[], now: number): Scor
     .sort((a, b) => b.engagementScore - a.engagementScore)
 }
 
+/** The newest published volume's number on a site, from its REST API. */
+export async function latestVolumeNumber(siteUrl: string): Promise<number> {
+  const url = new URL("/api/volumes", siteUrl)
+  url.searchParams.set("sort", "-volumeNumber")
+  url.searchParams.set("limit", "1")
+  url.searchParams.set("depth", "0")
+  url.searchParams.set("select[volumeNumber]", "true")
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`Couldn't read the newest volume from ${siteUrl}: ${res.status}`)
+  const body = (await res.json()) as { docs?: { volumeNumber?: unknown }[] }
+  const volumeNumber = body.docs?.[0]?.volumeNumber
+  if (typeof volumeNumber !== "number") throw new Error(`${siteUrl} has no published volume`)
+  return volumeNumber
+}
+
 /* 
   buildCandidatesFromSite fetches the public pragmatic papers site to find a set of current articles
   so that we can mimic running against the production databse.
@@ -163,7 +178,7 @@ export async function buildCandidatesFromSite(
   metricsBySlug: Map<string, ArticleMetrics>,
   logger: Logger,
 ): Promise<ArticleCandidate[]> {
-  const SITE_URL = "https://pragmaticpapers.com"
+  const SITE_URL = PRODUCTION_URL
   const articleLinkRegex = /href="\/articles\/([^"]+)"/g
   const dateTimeRegex = /<time\s+dateTime="([^"]+)"/i
 
@@ -172,7 +187,7 @@ export async function buildCandidatesFromSite(
 
   logger.info(`Fetching volume pages from ${SITE_URL}...`)
 
-  let volumeNum = 38
+  let volumeNum = await latestVolumeNumber(SITE_URL)
   let consecutive404s = 0
   let isLatestVolume = true
   while (consecutive404s < 3) {
@@ -233,6 +248,8 @@ export async function buildCandidatesFromDB(
   const articles = await payload.find({
     collection: "articles",
     draft: false,
+    // `draft: false` reads the main table, which still holds articles unpublished since.
+    where: { _status: { equals: "published" } },
     limit: 0,
     pagination: false,
     overrideAccess: true,
@@ -247,6 +264,7 @@ export async function buildCandidatesFromDB(
   const latestVolume = await payload.find({
     collection: "volumes",
     draft: false,
+    where: { _status: { equals: "published" } },
     limit: 1,
     sort: "-volumeNumber",
     overrideAccess: true,
@@ -371,6 +389,7 @@ export async function seedRandomRankings(payload: Payload): Promise<number> {
   const articles = await payload.find({
     collection: "articles",
     draft: false,
+    where: { _status: { equals: "published" } },
     limit: 0,
     pagination: false,
     overrideAccess: true,

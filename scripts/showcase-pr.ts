@@ -29,11 +29,11 @@
  * can loop.
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs"
-import { pathToFileURL } from "node:url"
 
 import type { Octokit } from "@octokit/rest"
 
 import { atTop, blockEnd, blockStart, editPrBody, withPrLink } from "./pr-description.ts"
+import { isMain } from "./is-main.ts"
 
 export const LABEL = "showcase"
 export const CATALOG = "src/endpoints/seed/showcase.ts"
@@ -454,7 +454,7 @@ export const run = ({ github, args }: { github: Octokit; args: string[] }): Prom
     sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
   })
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const { Octokit } = await import("@octokit/rest")
   const github = new Octokit({ auth: process.env.GITHUB_TOKEN })
   process.exitCode = await run({ github, args: process.argv.slice(2) })

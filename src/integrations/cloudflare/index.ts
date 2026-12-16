@@ -98,3 +98,10 @@ export function cloudflareZone({
 }
 
 export { cloudflareWorker, type CloudflareWorkerIntegration } from "./worker"
+export {
+  cloudflareEmail,
+  type CloudflareEmailIntegration,
+  type EmailAddress,
+  type EmailMessage,
+} from "./email"
+export { cloudflareEmailAdapter } from "./emailAdapter"

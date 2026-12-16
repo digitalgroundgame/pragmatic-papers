@@ -30,9 +30,9 @@
  * same `Sentry Issue: [SHORT-ID](link)` line this writes, and go through the same gate.
  */
 import { appendFileSync, readFileSync } from "node:fs"
-import { pathToFileURL } from "node:url"
 
 import type { Octokit } from "@octokit/rest"
+import { isMain } from "./is-main.ts"
 
 export const ATTEMPT_MARKER = "<!-- sentry-fix:attempt -->"
 export const LABELS = { sentry: "sentry", queued: "claude queued", force: "fix with claude" }
@@ -865,7 +865,7 @@ export const run = ({ github, args }: { github: Octokit; args: string[] }): Prom
     readFile: (path) => readFileSync(path, "utf8"),
   })
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const { Octokit } = await import("@octokit/rest")
   const github = new Octokit({ auth: process.env.GITHUB_TOKEN })
   run({ github, args: process.argv.slice(2) }).then(

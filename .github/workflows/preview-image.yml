@@ -42,6 +42,7 @@ jobs:
           sparse-checkout: |
             scripts/preview-deployment.ts
             scripts/pr-description.ts
+            scripts/is-main.ts
           sparse-checkout-cone-mode: false
 
       # The preview's database is dropped by the next preview that starts

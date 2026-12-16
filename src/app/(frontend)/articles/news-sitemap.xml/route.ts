@@ -3,10 +3,11 @@ import { unstable_cache } from "next/cache"
 
 import { getPayloadClient } from "@/data/payload"
 import { getSiteURL } from "@/utilities/getURL"
+import { DAY_MS } from "@/utilities/time"
 
 // Google News reads only articles from the last two days, and asks that older ones leave the
 // news sitemap: https://developers.google.com/search/docs/crawling-indexing/sitemaps/news-sitemap
-const NEWS_WINDOW_MS = 2 * 24 * 60 * 60 * 1000
+const NEWS_WINDOW_MS = 2 * DAY_MS
 // Google News reads at most 1,000 `news:news` entries from one sitemap (same page). Newest
 // first, so a busy two days keeps the latest.
 const MAX_NEWS_ENTRIES = 1000

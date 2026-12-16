@@ -3,12 +3,11 @@ import type { PayloadRequest } from "payload"
 import { FIRST_COMMENTED_FIELD } from "./constants"
 import type { StoredComment } from "./thread"
 import type { AuthorDisplay, BadgeInfo, CommentAuthor, ResolvedCommentsConfig } from "./types"
+import { DAY_MS } from "@/utilities/time"
 
 // The marks beside a commenter's name that come and go: First comment, New commenter, New
 // member and Cake day. All four are read from the author's own record (`createdAt`, and the
 // first-commented time the plugin keeps), so a thread asks the database nothing more for them.
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 const timeOf = (value: unknown): number | null => {
   if (typeof value !== "string" && !(value instanceof Date)) return null

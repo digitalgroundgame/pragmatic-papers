@@ -81,7 +81,7 @@ async function createVolume(articleIds: number[]) {
       volumeNumber: num,
       description: "Integration test volume.",
       articles: articleIds,
-      slug: `integration-test-volume-${num}`,
+      slug: String(num),
     },
     overrideAccess: true,
     context: { disableRevalidate: true },

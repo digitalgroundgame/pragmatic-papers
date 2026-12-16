@@ -3,6 +3,7 @@ title: Why some media can't be deleted, and how to free it
 navTitle: Media in use
 summary: A photo or recording used by published content is protected from deletion. The References tab shows where it's used and can detach it for you.
 publishedAt: 2026-09-28
+revisedAt: 2026-12-20
 heroImage: media-references-hero.webp
 heroAlt: The Media References tab listing the documents that use an image
 ---
@@ -25,7 +26,7 @@ If nothing published uses it, the tab says so and you can delete it as usual.
 
 If you try to delete an item that's in use, the admin refuses and names up to three of the documents using it, for example: _Can't delete: it's used in "The Article" (article hero image). Replace or remove it there first._ This applies to bulk deletes from the Media list too.
 
-Editors and above can delete any media; everyone else can delete only what they uploaded.
+Deleting moves the item to the trash, so media in use can't go to the trash either. Editors and above can trash any media; everyone else can trash only what they uploaded. Only admins and chief editors can delete it for good ([The trash](/docs/editing/pages-and-volumes/trash)).
 
 ## Detaching
 

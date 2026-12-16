@@ -32,7 +32,7 @@
  * reports what it would do and approves nothing.
  */
 import { appendFileSync, readFileSync } from "node:fs"
-import { isMain } from "./is-main.ts"
+import { pathToFileURL } from "node:url"
 
 export type ClaudeVerdict = "approves" | "comments" | "blocks"
 
@@ -266,7 +266,8 @@ export function main(args: string[], deps: Deps): number {
   return 0
 }
 
-if (isMain(import.meta.url)) {
+// Not isMain: claude-review.yml runs dev's copy of this file alone.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exitCode = main(process.argv.slice(2), {
     read: (path) => readFileSync(path, "utf8"),
     output: (name, value) => {

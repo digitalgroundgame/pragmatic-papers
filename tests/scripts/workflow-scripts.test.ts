@@ -106,7 +106,8 @@ describe("scripts the workflows run without installing", () => {
 })
 
 // A step that runs dev's copy of a script (`git show "$BASE_SHA:scripts/x.ts" >
-// "$RUNNER_TEMP/x.ts"`) has only the files it copies: each import must be copied beside it.
+// "$RUNNER_TEMP/x.ts"`) has that file alone, so it can't import another of ours: a PR's
+// workflow may predate a file dev's copy would import.
 const copied = workflows.flatMap((workflow) => {
   const { jobs } = parse(readFileSync(join(ROOT, ".github/workflows", workflow), "utf8")) as {
     jobs: Record<string, { steps?: Step[] }>
@@ -114,7 +115,7 @@ const copied = workflows.flatMap((workflow) => {
   return Object.entries(jobs).flatMap(([job, { steps = [] }]) =>
     steps.flatMap(({ run = "" }) => {
       const files = [...run.matchAll(/git show "[^"]*:(scripts\/[\w-]+\.ts)"/g)].map(([, f]) => f!)
-      return files.map((script) => ({ name: `${workflow} ${job}: ${script}`, script, files }))
+      return files.map((script) => ({ name: `${workflow} ${job}: ${script}`, script }))
     }),
   )
 })
@@ -126,7 +127,7 @@ describe("scripts the workflows copy out of the base branch", () => {
     )
   })
 
-  it.each(copied)("$name: the step copies every file the script imports", ({ script, files }) => {
-    expect([...localImports(script)].filter((file) => !files.includes(file))).toEqual([])
+  it.each(copied)("$name imports none of our files", ({ script }) => {
+    expect([...localImports(script)]).toEqual([])
   })
 })

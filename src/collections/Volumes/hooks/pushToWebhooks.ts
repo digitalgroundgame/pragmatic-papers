@@ -22,7 +22,9 @@ export const pushToWebhooks: CollectionAfterChangeHook<Volume> = async (args) =>
     // Older rows carry the volume's ID as their own row ID; newer ones only the volume
     // number, since a row ID is unique across every webhook (see below).
     const hasBeenPushed = webhook.pushed?.some(
-      (v) => v.volumeNumber === args.doc.volumeNumber || v.id === args.doc.id.toString(),
+      (v) =>
+        (args.doc.volumeNumber != null && v.volumeNumber === args.doc.volumeNumber) ||
+        v.id === args.doc.id.toString(),
     )
     if (hasBeenPushed) continue
 

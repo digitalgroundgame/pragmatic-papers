@@ -278,7 +278,7 @@ describe("buildCandidatesFromDB", () => {
         collection: "volumes",
         draft: false,
         limit: 1,
-        sort: "-volumeNumber",
+        sort: "-publishedAt",
       }),
     )
   })

@@ -248,7 +248,7 @@ export async function buildCandidatesFromDB(
     collection: "volumes",
     draft: false,
     limit: 1,
-    sort: "-volumeNumber",
+    sort: "-publishedAt",
     overrideAccess: true,
     select: {
       articles: true,

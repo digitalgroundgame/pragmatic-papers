@@ -49,7 +49,7 @@ export const VolumeViewBlock: React.FC<
         updatedAt: true,
         createdAt: true,
       },
-      sort: "-volumeNumber",
+      sort: "-publishedAt",
     })
 
     return (

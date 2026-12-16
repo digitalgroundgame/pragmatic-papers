@@ -15,6 +15,7 @@ import {
 } from "./source"
 import { isRecord } from "@/utilities/isRecord"
 import { relationshipId } from "@/utilities/relationships"
+import { isSpecialEdition, volumeShortLabel } from "@/collections/Volumes/volumeTitle"
 
 /**
  * Articles linked from a cloned article are cloned too when they're missing
@@ -401,9 +402,15 @@ class Cloner {
 
   private async cloneVolume(doc: SourceDoc, depth: number): Promise<number | null> {
     const volumeNumber = typeof doc.volumeNumber === "number" ? doc.volumeNumber : undefined
-    if (volumeNumber === undefined) return null
-    const sameNumber = await this.findLocal("volumes", { volumeNumber: { equals: volumeNumber } })
-    if (sameNumber) return sameNumber
+    const slug = str(doc.slug)
+    // A special edition has no number, so it's matched by its slug.
+    const special = volumeNumber === undefined && isSpecialEdition(slug)
+    if (volumeNumber === undefined && !special) return null
+    const existing = await this.findLocal(
+      "volumes",
+      special ? { slug: { equals: slug } } : { volumeNumber: { equals: volumeNumber } },
+    )
+    if (existing) return existing
 
     const meta = isRecord(doc.meta) ? doc.meta : {}
     // Created without articles: only the cloned ones get added, by `addToVolume`.
@@ -411,11 +418,11 @@ class Cloner {
       collection: "volumes",
       draft: false,
       data: {
-        title: str(doc.title) ?? `Volume ${volumeNumber}`,
-        volumeNumber,
+        title: str(doc.title) ?? volumeShortLabel({ volumeNumber, slug }),
+        volumeNumber: volumeNumber ?? null,
         description: str(doc.description) ?? "",
         editorsNote: (await this.rewrite(doc.editorsNote, depth)) as Volume["editorsNote"],
-        slug: str(doc.slug) ?? String(volumeNumber),
+        slug: slug ?? String(volumeNumber),
         generateSlug: false,
         publishedAt: str(doc.publishedAt) ?? new Date().toISOString(),
         _status: "published",

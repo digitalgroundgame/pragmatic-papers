@@ -5,6 +5,7 @@ import {
   defaultVolumeMetaTitle,
   isSpecialEdition,
   volumeMetaTitle,
+  volumeShortLabel,
   volumeTitles,
 } from "../volumeTitle"
 
@@ -138,5 +139,17 @@ describe("special editions", () => {
         title: "Information Warfare",
       }),
     ).toBe("Special Edition: Information Warfare | The Pragmatic Papers")
+  })
+})
+
+describe("volumeShortLabel", () => {
+  it("names a numbered volume by its number", () => {
+    expect(volumeShortLabel({ volumeNumber: 56, slug: "56" })).toBe("Volume 56")
+  })
+
+  it("names a special edition, which has no number", () => {
+    expect(volumeShortLabel({ volumeNumber: null, slug: "information-warfare" })).toBe(
+      "Special Edition",
+    )
   })
 })

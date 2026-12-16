@@ -742,7 +742,10 @@ export interface CollectionGridBlock {
 export interface Volume {
   id: number;
   title: string;
-  volumeNumber: number;
+  /**
+   * Special editions (a volume whose slug isn't a number) have no number.
+   */
+  volumeNumber?: number | null;
   /**
    * The volume's cover art. It heads the volume's page, and is its share image when the SEO tab has none.
    */

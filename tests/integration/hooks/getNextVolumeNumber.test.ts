@@ -63,4 +63,28 @@ describe("getNextVolumeNumber", () => {
 
     expect(chosen.volumeNumber).toBe(2)
   })
+
+  it("skips special editions, which have no number", async () => {
+    await createVolume({ volumeNumber: 26 })
+    await createVolume({ slug: "information-warfare" })
+
+    const next = await createVolume()
+
+    expect(next.volumeNumber).toBe(27)
+  })
+})
+
+describe("special editions", () => {
+  it("clears the number of a volume whose slug isn't a number", async () => {
+    const special = await createVolume({ volumeNumber: 27, slug: "information-warfare" })
+
+    expect(special.volumeNumber).toBeNull()
+    expect(special.slug).toBe("information-warfare")
+  })
+
+  it("still requires a number of a numbered volume", async () => {
+    await expect(createVolume({ volumeNumber: null, slug: "31" })).rejects.toThrow(
+      /invalid: Volume Number/i,
+    )
+  })
 })

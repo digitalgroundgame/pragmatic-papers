@@ -32,7 +32,12 @@ export async function createArticle(data: {
 
 /** Seeds a volume, revalidation off. `volumeNumber` left out takes the next free number. */
 export async function createVolume(
-  data: { articles?: number[]; _status?: Volume["_status"]; volumeNumber?: number } = {},
+  data: {
+    articles?: number[]
+    _status?: Volume["_status"]
+    volumeNumber?: number | null
+    slug?: string
+  } = {},
 ): Promise<Volume> {
   const payload = await getPayload()
   return payload.create({
@@ -46,6 +51,7 @@ export async function createVolume(
       _status: data._status ?? "published",
       ...(data.articles ? { articles: data.articles } : {}),
       ...(data.volumeNumber !== undefined ? { volumeNumber: data.volumeNumber } : {}),
+      ...(data.slug !== undefined ? { slug: data.slug, generateSlug: false } : {}),
     } as unknown as Volume,
   })
 }

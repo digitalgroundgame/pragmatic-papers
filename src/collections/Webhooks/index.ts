@@ -43,7 +43,9 @@ export const Webhooks: CollectionConfig = {
                 (prev, curr) => (prev && prev.time > curr.time ? prev : curr),
                 undefined,
               )
-            return latest ? `Vol. ${latest.vol} - ${PUSHED_AT.format(latest.time)}` : "-"
+            if (!latest) return "-"
+            const vol = latest.vol != null ? `Vol. ${latest.vol}` : "Special edition"
+            return `${vol} - ${PUSHED_AT.format(latest.time)}`
           },
         ],
       },

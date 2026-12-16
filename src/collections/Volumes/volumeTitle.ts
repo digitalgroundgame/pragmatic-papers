@@ -13,6 +13,12 @@ type VolumeTitleFields = Partial<Pick<Volume, "title" | "volumeNumber" | "slug">
 export const isSpecialEdition = (slug: string | null | undefined): boolean =>
   Boolean(slug) && !/^\d+$/.test(slug!.trim())
 
+/** "Volume 56", or "Special Edition": how emails and newsletter campaigns name a volume. */
+export function volumeShortLabel({ volumeNumber, slug }: VolumeTitleFields): string {
+  if (isSpecialEdition(slug)) return "Special Edition"
+  return volumeNumber ? `Volume ${volumeNumber}` : "Volume"
+}
+
 export interface VolumeTitles {
   /**
    * "Volume LVI", or "Special Edition" for a special edition: the eyebrow over the title, or

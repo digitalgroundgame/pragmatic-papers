@@ -1,15 +1,16 @@
-// Merges the story tests' coverage into the unit tests' for CI's coverage report.
+// Merges the story and integration tests' coverage into the unit tests' for CI's coverage
+// report.
 //
-// The two runs instrument the same files differently: the unit tests in Node, the stories
-// in Chromium, each through its own transform. Their maps agree on which line a statement,
-// function or branch starts on but not always on the column (type annotations strip to
-// different widths) or the end, so istanbul's merge, which keys entries by their whole
-// location, lists most of them twice. Instead the unit map is the authority: each of its
-// entries takes the hits of the story entry that starts on the same line in the same order,
-// and story entries with no counterpart are dropped. The totals are the unit run's, and the
-// stories can only mark more of them covered.
+// Each run instruments the same files through its own transform: the unit tests in Node with
+// the React Compiler, the integration tests in Node without it, the stories in Chromium.
+// Their maps agree on which line a statement, function or branch starts on but not always on
+// the column (type annotations strip to different widths) or the end, so istanbul's merge,
+// which keys entries by their whole location, lists most of them twice. Instead the unit map
+// is the authority: each of its entries takes the hits of each other run's entry that starts
+// on the same line in the same order, and entries with no counterpart are dropped. The
+// totals are the unit run's, and the other runs can only mark more of them covered.
 //
-// Usage: node scripts/merge-coverage.ts <out-dir> <unit coverage-final.json> <story coverage-final.json>...
+// Usage: node scripts/merge-coverage.ts <out-dir> <unit coverage-final.json> [<other coverage-final.json>...]
 // Writes coverage-final.json and coverage-summary.json to <out-dir>.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"

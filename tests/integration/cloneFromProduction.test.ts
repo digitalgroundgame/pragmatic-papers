@@ -250,8 +250,8 @@ describe("clone from production", () => {
     const result = done(await clone(admin, source.slug as string))
 
     expect(result.slug).toBe(`${source.slug}-1`)
-    // Author, topic, volume and linked article are matched by slug or number; the hero image
-    // has no slug, so it is uploaded again.
+    // Author and linked article are matched by slug, topic by name and volume by number; the
+    // hero image has no slug, so it is uploaded again.
     expect(result.created).toEqual({ articles: 1, media: 1 })
 
     const { docs: volumes } = await payload.find({

@@ -82,10 +82,10 @@ import * as migration_20261122_235342_untick_generate_slug from "./20261122_2353
 import * as migration_20261129_040231_topic_asides from "./20261129_040231_topic_asides"
 import * as migration_20261129_040631_site_pages from "./20261129_040631_site_pages"
 import * as migration_20261201_214919_topic_custom_aside from "./20261201_214919_topic_custom_aside"
-import * as migration_20261212_063743_volume_cover_and_creator from "./20261212_063743_volume_cover_and_creator"
 import * as migration_20261215_194003_invites from "./20261215_194003_invites"
 import * as migration_20261215_204110_newsreel_experiment from "./20261215_204110_newsreel_experiment"
 import * as migration_20261215_235623_notification_inbox from "./20261215_235623_notification_inbox"
+import * as migration_20261216_234425_volume_cover_and_creator from "./20261216_234425_volume_cover_and_creator"
 
 export const migrations = [
   {
@@ -509,11 +509,6 @@ export const migrations = [
     name: "20261201_214919_topic_custom_aside",
   },
   {
-    up: migration_20261212_063743_volume_cover_and_creator.up,
-    down: migration_20261212_063743_volume_cover_and_creator.down,
-    name: "20261212_063743_volume_cover_and_creator",
-  },
-  {
     up: migration_20261215_194003_invites.up,
     down: migration_20261215_194003_invites.down,
     name: "20261215_194003_invites",
@@ -527,5 +522,10 @@ export const migrations = [
     up: migration_20261215_235623_notification_inbox.up,
     down: migration_20261215_235623_notification_inbox.down,
     name: "20261215_235623_notification_inbox",
+  },
+  {
+    up: migration_20261216_234425_volume_cover_and_creator.up,
+    down: migration_20261216_234425_volume_cover_and_creator.down,
+    name: "20261216_234425_volume_cover_and_creator",
   },
 ]

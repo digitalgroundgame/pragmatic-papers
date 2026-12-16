@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { existsSync, readFileSync } from "node:fs"
 import type * as fsPromises from "node:fs/promises"
 

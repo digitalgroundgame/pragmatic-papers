@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { MAX_WARM_PAGES, WARM_PATHS, warmPages } from "../warmPages"

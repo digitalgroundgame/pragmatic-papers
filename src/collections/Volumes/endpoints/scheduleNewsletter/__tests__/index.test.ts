@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@/access/roles", () => ({ isEditor: vi.fn() }))

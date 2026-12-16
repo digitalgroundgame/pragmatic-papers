@@ -83,6 +83,7 @@ import { MathJaxProviderRoot as MathJaxProviderRoot_5e6ec76a4009b641df710b887409
 import { AdminBarHintProvider as AdminBarHintProvider_0a143f595a642b35392c6258a68b49d3 } from '@/components/AdminBar/AdminBarHintProvider'
 import { TourGate as TourGate_0c37a05e6e36249360109969f95aaf61 } from '@/plugins/tours/TourGate'
 import { AdminSentryProvider as AdminSentryProvider_667ceb8bba780e4bbe5e9cc4600c3631 } from '@/providers/AdminSentryProvider'
+import { InviteView as InviteView_6c8b31f5f245cb7f3a1ccb7b19ce9b32 } from '@/plugins/invites/exports/rsc'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -173,6 +174,7 @@ export const importMap = {
   "@/components/AdminBar/AdminBarHintProvider#AdminBarHintProvider": AdminBarHintProvider_0a143f595a642b35392c6258a68b49d3,
   "@/plugins/tours/TourGate#TourGate": TourGate_0c37a05e6e36249360109969f95aaf61,
   "@/providers/AdminSentryProvider#AdminSentryProvider": AdminSentryProvider_667ceb8bba780e4bbe5e9cc4600c3631,
+  "@/plugins/invites/exports/rsc#InviteView": InviteView_6c8b31f5f245cb7f3a1ccb7b19ce9b32,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

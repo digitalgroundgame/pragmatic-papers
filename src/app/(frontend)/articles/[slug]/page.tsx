@@ -8,12 +8,14 @@ import { ArticleFooter } from "@/components/ArticleFooter"
 import { ArticleFooterActions } from "@/components/ArticleFooter/ArticleFooterActions"
 import { ArticleSidebar } from "@/components/ArticleSidebar"
 import { AuthorList } from "@/components/Authors/AuthorList"
+import { Newsreel } from "@/components/Newsreel"
 import { Comments } from "@/components/Comments"
 import { CommentsUnpublished } from "@/components/Comments/Unpublished"
 import { FootnoteList } from "@/components/FootnoteList"
 import { JsonLd } from "@/components/JsonLd"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
+import { ReadNext } from "@/components/ReadNext"
 import { RecommendedArticles } from "@/components/RecommendedArticles"
 import { ReadingBeacon } from "@/components/ReadingBeacon"
 import RichText from "@/components/RichText"
@@ -28,7 +30,6 @@ import { generateMeta } from "@/utilities/generateMeta"
 import { getPayloadClient } from "@/data/payload"
 import { DEFAULT_ASIDES, inheritedAside } from "@/blocks/Panel/aside"
 import { RenderPanels } from "@/blocks/Panel/Component"
-import { WithAside } from "@/components/Aside"
 import { PRERENDER_LIMIT } from "@/utilities/prerender"
 import { queryArticleBySlug, querySitePage, queryVolumesForArticles } from "@/data/queries"
 import { commentingOf } from "@/plugins/comments"
@@ -88,17 +89,25 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
 
   const populatedAuthors = (authors || []).filter(isResolved<User>)
 
-  const [[volume], tableOfContentsEnabled, commentsSwitch, ssoSwitch, published, articlesPage] =
-    await Promise.all([
-      queryVolumesForArticles([article.id]),
-      isExperimentEnabled("tableOfContents"),
-      isPluginEnabled("comments"),
-      // Readers sign in to comment, so comments need single sign-on on too.
-      isPluginEnabled("sso"),
-      // Preview stays on across pages, so it keeps comments wherever readers have them.
-      draft ? isArticlePublished(article.id) : true,
-      querySitePage("articles"),
-    ])
+  const [
+    [volume],
+    tableOfContentsEnabled,
+    newsreelEnabled,
+    commentsSwitch,
+    ssoSwitch,
+    published,
+    articlesPage,
+  ] = await Promise.all([
+    queryVolumesForArticles([article.id]),
+    isExperimentEnabled("tableOfContents"),
+    isExperimentEnabled("newsreel"),
+    isPluginEnabled("comments"),
+    // Readers sign in to comment, so comments need single sign-on on too.
+    isPluginEnabled("sso"),
+    // Preview stays on across pages, so it keeps comments wherever readers have them.
+    draft ? isArticlePublished(article.id) : true,
+    querySitePage("articles"),
+  ])
   // The panels at the end of every article: the Articles page's template once one is published,
   // the usual ones until then.
   const endAside = inheritedAside(null, articlesPage?.template, DEFAULT_ASIDES.article)
@@ -163,16 +172,17 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
           </TableOfContentsProvider>
         </article>
       </div>
-      {endAside.length ? (
-        // The article's end: what to read next, with the Article layout's panels beside it.
-        <div className="container mt-12 max-w-6xl border-t pt-8">
-          <WithAside aside={<RenderPanels panels={endAside} />}>
-            <RecommendedArticles currentArticleSlug={slug} className="" />
-          </WithAside>
-        </div>
-      ) : (
-        <RecommendedArticles currentArticleSlug={slug} />
-      )}
+      <ReadNext
+        reel={newsreelEnabled ? <Newsreel currentArticleSlug={slug} /> : null}
+        recommended={
+          <RecommendedArticles
+            currentArticleSlug={slug}
+            className=""
+            withNewsreel={newsreelEnabled}
+          />
+        }
+        panels={endAside.length ? <RenderPanels panels={endAside} /> : null}
+      />
     </>
   )
 }

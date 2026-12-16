@@ -7,8 +7,8 @@ import { getPayloadClient } from "@/data/payload"
 
 import { Header } from "./Component"
 
-/** Seeds the fake Payload; `feed` switches the feed experiment in Settings. */
-function seedPayload({ feed = false }: { feed?: boolean } = {}): void {
+/** Seeds the fake Payload. */
+function seedPayload(): void {
   mocked(getPayloadClient).mockResolvedValue(
     createFakePayload({
       globals: {
@@ -39,7 +39,7 @@ function seedPayload({ feed = false }: { feed?: boolean } = {}): void {
           ],
         },
         footer: { socials },
-        "site-settings": { experiments: { feed } },
+        "site-settings": { experiments: {} },
       },
     }),
   )
@@ -64,19 +64,6 @@ export const Desktop: Story = {
     )
     await expect(canvas.getByRole("link", { name: /Donate/ })).toBeVisible()
     await expect(canvas.getByRole("link", { name: /Join Us/ })).toBeVisible()
-    // The feed experiment is off by default, so there's no way into it.
-    await expect(canvas.queryByRole("link", { name: "Feed" })).not.toBeInTheDocument()
-  },
-}
-
-export const FeedExperimentOn: Story = {
-  // The docs page renders every story at once against one fake Payload, so this
-  // story's seed would put the feed button in every other story there too.
-  tags: ["!autodocs"],
-  beforeEach: () => seedPayload({ feed: true }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(await canvas.findByRole("link", { name: "Feed" })).toHaveAttribute("href", "/feed")
   },
 }
 

@@ -13,7 +13,10 @@ export interface SeededUsers {
 type UserData = RequiredDataFromCollection<User> &
   Omit<Partial<User>, keyof RequiredDataFromCollection<User>>
 
-export type UserContext = Record<string, unknown> & { disableRevalidate?: boolean }
+export type UserContext = Record<string, unknown> & {
+  disableRevalidate?: boolean
+  skipGravatar?: boolean
+}
 
 export async function createUser(
   payload: Payload,
@@ -231,7 +234,7 @@ function generateWriterData(index: number, media: Media[]): UserData {
 }
 
 export const createUsers = async (payload: Payload, media: Media[]): Promise<SeededUsers> => {
-  const context: UserContext = { disableRevalidate: true }
+  const context: UserContext = { disableRevalidate: true, skipGravatar: true }
   const admin = await createUser(
     payload,
     {

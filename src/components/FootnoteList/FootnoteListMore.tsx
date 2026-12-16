@@ -90,8 +90,9 @@ export function FootnoteListMore({
     // screens already show: those keep the list closed and get the attribute back, once the
     // browser has taken it off (after this event), so phones still hide them.
     const onBeforeMatch = (event: Event): void => {
-      const source = event.target as HTMLElement
-      if (holds(source)) return setOpen(true)
+      if (!(event.target instanceof HTMLElement)) return
+      const source: HTMLElement = event.target
+      if (holds(event.target)) return setOpen(true)
       setTimeout(() => source.setAttribute("hidden", "until-found"))
     }
 

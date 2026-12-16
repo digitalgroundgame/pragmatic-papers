@@ -20,7 +20,7 @@
  * has with its `ref`, so it keeps its identity and analytics.
  */
 import { appendFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
-import { pathToFileURL } from "node:url"
+import { isMain } from "./is-main.ts"
 
 export const RULESETS_DIR = "cloudflare/rulesets"
 
@@ -381,7 +381,7 @@ export async function main(argv: string[], env: Env, deps: Deps): Promise<number
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   process.exitCode = await main(process.argv.slice(2), process.env, {
     fetch: (...args) => fetch(...args),
     log: (message) => process.stdout.write(`${message}\n`),

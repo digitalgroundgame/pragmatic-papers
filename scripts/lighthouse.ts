@@ -37,10 +37,10 @@ import { throttling } from "lighthouse/core/config/constants.js"
 import { computeMedianRun, filterToValidRuns } from "lighthouse/core/lib/median-run.js"
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 import { blue, green, red, yellow } from "./ansi.mjs"
 import { collapsible, prCommentTarget, postPrReportSection } from "./pr-report"
 import { CODE_BLOCKS_SLUG, FOOTNOTES_SLUG, SHOWCASE_SLUG, VOLUME_SLUG } from "./seed-e2e.constants"
+import { isMain } from "./is-main.ts"
 
 export const PAGES = [
   { name: "Home", path: "/" },
@@ -431,6 +431,6 @@ export async function main(): Promise<number> {
 }
 
 // Only run when invoked directly, so the helpers above can be unit-tested.
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   process.exitCode = await main()
 }

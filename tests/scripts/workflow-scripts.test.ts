@@ -104,3 +104,30 @@ describe("scripts the workflows run without installing", () => {
     },
   )
 })
+
+// A step that runs dev's copy of a script (`git show "$BASE_SHA:scripts/x.ts" >
+// "$RUNNER_TEMP/x.ts"`) has that file alone, so it can't import another of ours: a PR's
+// workflow may predate a file dev's copy would import.
+const copied = workflows.flatMap((workflow) => {
+  const { jobs } = parse(readFileSync(join(ROOT, ".github/workflows", workflow), "utf8")) as {
+    jobs: Record<string, { steps?: Step[] }>
+  }
+  return Object.entries(jobs).flatMap(([job, { steps = [] }]) =>
+    steps.flatMap(({ run = "" }) => {
+      const files = [...run.matchAll(/git show "[^"]*:(scripts\/[\w-]+\.ts)"/g)].map(([, f]) => f!)
+      return files.map((script) => ({ name: `${workflow} ${job}: ${script}`, script }))
+    }),
+  )
+})
+
+describe("scripts the workflows copy out of the base branch", () => {
+  it("finds the scripts it checks", () => {
+    expect(copied.map((c) => c.script)).toEqual(
+      expect.arrayContaining(["scripts/review-effort.ts", "scripts/approval-policy.ts"]),
+    )
+  })
+
+  it.each(copied)("$name imports none of our files", ({ script }) => {
+    expect([...localImports(script)]).toEqual([])
+  })
+})

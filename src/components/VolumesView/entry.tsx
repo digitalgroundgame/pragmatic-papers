@@ -6,7 +6,7 @@ import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
 import { Separator } from "@/components/ui/separator"
 import { formatLongDate } from "@/utilities/formatDate"
 import { docPath } from "@/utilities/routes"
-import { toRoman } from "@/utilities/toRoman"
+import { isSpecialEdition, volumeTitles } from "@/collections/Volumes/volumeTitle"
 
 // import { Media } from '@/components/Media'
 
@@ -38,7 +38,9 @@ export const Entry: React.FC<{
         </h3>
       )}
       <div className="text-brand-text flex gap-2 text-left font-serif">
-        {volumeNumber && <span className="font-semibold">Volume {toRoman(volumeNumber)}</span>}
+        {(volumeNumber || isSpecialEdition(slug)) && (
+          <span className="font-semibold">{volumeTitles({ volumeNumber, slug }).label}</span>
+        )}
         <span>•</span>
         {publishedAt && (
           <HoverPrefetchLink

@@ -6,6 +6,7 @@ import { articles } from "@/stories/fixtures/docs"
 import { isolatedDocs } from "@/stories/isolatedDocs"
 
 import { RecommendedArticles } from "."
+import { resetRecommendedCandidates } from "./candidates"
 
 const candidates = articles.slice(0, 6).map((article, i): RecommendedArticleCandidate => ({
   slug: article.slug,
@@ -18,6 +19,8 @@ const candidates = articles.slice(0, 6).map((article, i): RecommendedArticleCand
 
 function respondWith(response: () => Promise<Response>) {
   return () => {
+    // The list is fetched once per page; each story serves its own.
+    resetRecommendedCandidates()
     const fetchSpy = spyOn(window, "fetch").mockImplementation(response)
     return () => fetchSpy.mockRestore()
   }

@@ -181,6 +181,44 @@ describe("media references", () => {
         references: { collection: string; docId: number; field: string }[]
       }
 
+    it("asks for a numeric media id and a whole reference", async () => {
+      const media = await createMedia("Detach Bad Request - mref")
+      const bad = await callDetach(editor, Number.NaN, { collection: "articles" })
+      expect(await bad.json()).toEqual({ error: "Invalid ID" })
+      for (const body of [
+        {},
+        { collection: "articles", docId: 1 },
+        { collection: "articles", field: "heroImage" },
+      ]) {
+        const response = await callDetach(editor, media.id, body)
+        expect(response.status).toBe(400)
+        expect(await response.json()).toEqual({
+          error: "Send the collection, docId and field of the reference to detach.",
+        })
+      }
+    })
+
+    it("refuses a field media can't be detached from", async () => {
+      const media = await createMedia("Detach Bad Field - mref")
+      const response = await callDetach(editor, media.id, {
+        collection: "articles",
+        docId: 1,
+        field: "title",
+      })
+      expect(response.status).toBe(400)
+    })
+
+    it("answers 404 for a document that's gone", async () => {
+      const media = await createMedia("Detach Gone - mref")
+      const response = await callDetach(editor, media.id, {
+        collection: "articles",
+        docId: 987654,
+        field: "heroImage",
+      })
+      expect(response.status).toBe(404)
+      expect(await response.json()).toEqual({ error: "That document no longer exists." })
+    })
+
     it("detaches the hero image, then the SEO image, after which the media deletes", async () => {
       const media = await createMedia("Detach Hero - mref")
       const article = await createArticle("Detach Hero Article - mref", media.id, "published")

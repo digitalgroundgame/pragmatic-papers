@@ -18,11 +18,12 @@ import { createArticle } from "./helpers/content"
 import { createUser, getPayload } from "./helpers/testUsers"
 
 // GA's Data API, answered here: one batch per call, counting how many were made.
-const ga = vi.hoisted(() => ({ calls: [] as unknown[], views: 0 }))
+const ga = vi.hoisted(() => ({ calls: [] as unknown[], views: 0, fail: null as Error | null }))
 vi.mock("@google-analytics/data", () => ({
   BetaAnalyticsDataClient: class {
     async batchRunReports(request: unknown) {
       ga.calls.push(request)
+      if (ga.fail) throw ga.fail
       ga.views += 100
       const metrics = (views: number) => [
         { value: String(views) },
@@ -106,6 +107,7 @@ beforeEach(() => {
   viewLimiter.clear()
   ga.calls.length = 0
   ga.views = 0
+  ga.fail = null
 })
 
 afterEach(() => {
@@ -277,6 +279,35 @@ describe("GET /api/articles/:id/stats", () => {
         data: { switches: { comments: false } },
       })
     }
+  })
+
+  it("refuses an id that isn't an article's", async () => {
+    const editor = await createUser("editor")
+    for (const id of ["abc", "0", "-3"]) {
+      const req = await createLocalReq({ user: editor }, payload)
+      req.routeParams = { id }
+      expect((await articleStatsHandler(req)).status).toBe(400)
+    }
+    expect((await stats(editor, 987654)).status).toBe(404)
+  })
+
+  it("tells an editor why GA refused, and a writer only that it failed", async () => {
+    vi.stubEnv("GA4_PROPERTY_ID", "123")
+    vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_EMAIL", "svc@example.com")
+    vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY", "key")
+    ga.fail = new Error("7 PERMISSION_DENIED: User does not have sufficient permissions\nstack")
+    const writer = await createUser("writer")
+    const editor = await createUser("editor")
+    const article = await createArticle({ authors: [writer.id] })
+
+    expect((await stats(editor, article.id)).body.analytics).toEqual({
+      status: "error",
+      reason: "7 PERMISSION_DENIED: User does not have sufficient permissions",
+    })
+    expect((await stats(writer, article.id)).body.analytics).toEqual({
+      status: "error",
+      reason: null,
+    })
   })
 
   it("gives the article's place in the recommendations", async () => {

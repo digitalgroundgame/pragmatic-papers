@@ -9,6 +9,7 @@ import {
   DEFAULT_SIGNED_IN_COOKIE,
 } from "./constants"
 import type { ResolvedSsoConfig, SsoPluginConfig } from "./types"
+import { plainVerificationEmail } from "./verificationEmail"
 
 /** A row of the users collection, as Payload returns it. */
 export type SignedInUser = Record<string, unknown> & { id: number | string; collection?: string }
@@ -30,6 +31,7 @@ export function resolveSsoConfig(options: SsoPluginConfig): ResolvedSsoConfig {
     sessionSeconds: 60 * 60 * 24 * 7,
     requiredUserColumns: [],
     hasPicture: async () => false,
+    verificationEmail: plainVerificationEmail,
     ...rest,
     enabled: ({ payload }) => isPluginOn(given.enabled, payload),
   }

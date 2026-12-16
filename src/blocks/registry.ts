@@ -62,7 +62,7 @@ export function blockDescriptor(slug: string | undefined): AnyBlockDescriptor | 
   return slug === undefined ? undefined : BY_SLUG.get(slug)
 }
 
-/** One output from every block that declares it, keyed by slug: `blocksWith("readingFeed")`. */
+/** One output from every block that declares it, keyed by slug: `blocksWith("narrate")`. */
 export function blocksWith<K extends keyof BlockDescriptor>(
   output: K,
 ): Record<string, NonNullable<AnyBlockDescriptor[K]>> {

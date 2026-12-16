@@ -16,6 +16,7 @@ const OWN_DOCUMENTS = new Set([
   "media.delete",
   "map-assets.update",
   "map-assets.delete",
+  "notification-inbox.read",
   "users.read",
   "users.update",
 ])

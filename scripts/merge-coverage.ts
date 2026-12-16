@@ -242,14 +242,13 @@ export function summarize(map: CoverageMap): Record<string, FileSummary> {
   return { total, ...files }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const [outDir, basePath, ...rest] = process.argv.slice(2)
-  if (!outDir || !basePath) {
-    process.stderr.write(
-      "Usage: merge-coverage.ts <out-dir> <unit.json> [--unit=<shard.json>...] [other.json...]\n",
-    )
-    process.exit(1)
-  }
+export const USAGE =
+  "Usage: merge-coverage.ts <out-dir> <unit.json> [--unit=<shard.json>...] [other.json...]"
+
+/** The command: writes the merged map and its summary to the out dir, and returns the line to print. */
+export function run(args: string[]): string {
+  const [outDir, basePath, ...rest] = args
+  if (!outDir || !basePath) throw new Error(USAGE)
   const SHARD = "--unit="
   const shardPaths = rest
     .filter((arg) => arg.startsWith(SHARD))
@@ -263,7 +262,14 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   writeFileSync(join(outDir, "coverage-final.json"), JSON.stringify(merged))
   writeFileSync(join(outDir, "coverage-summary.json"), JSON.stringify(summary))
   const { lines, statements, functions, branches } = summary.total!
-  process.stdout.write(
-    `Merged coverage: lines ${lines.pct}%, statements ${statements.pct}%, functions ${functions.pct}%, branches ${branches.pct}%\n`,
-  )
+  return `Merged coverage: lines ${lines.pct}%, statements ${statements.pct}%, functions ${functions.pct}%, branches ${branches.pct}%`
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  try {
+    process.stdout.write(`${run(process.argv.slice(2))}\n`)
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)
+    process.exit(1)
+  }
 }

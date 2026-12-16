@@ -43,3 +43,28 @@ export const isEditor = (user: User | null | undefined): boolean => {
 export const isStaff = (user: User | null | undefined): boolean => {
   return hasRole(user, STAFF_ROLES)
 }
+
+/** How far up each role reaches, for invites: nobody invites above themselves. */
+const ROLE_RANK: Record<Role, number> = {
+  admin: 4,
+  "chief-editor": 3,
+  editor: 2,
+  writer: 1,
+  narrator: 1,
+  member: 0,
+}
+
+const highestRank = (user: User): number =>
+  Math.max(0, ...((user.roles ?? []) as Role[]).map((role) => ROLE_RANK[role] ?? 0))
+
+/**
+ * Whether `user` may invite someone to `role`. Admins and chief editors invite up to their own
+ * role; editors invite writers and narrators; nobody else invites anyone.
+ */
+export const canInviteTo = (user: User | null | undefined, role: string): boolean => {
+  if (!user || !(role in ROLE_RANK) || role === "member") return false
+  const rank = ROLE_RANK[role as Role]
+  if (isAdmin(user)) return rank <= highestRank(user)
+  if (isEditor(user)) return rank < ROLE_RANK.editor
+  return false
+}

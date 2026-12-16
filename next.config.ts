@@ -47,11 +47,6 @@ const NOT_EDGE_CACHED = [
   //   would reach readers and the staging Worker deploy's wait loop.
   "next/migrations$",
 
-  // The feed page (`/feed`, `/feed/...`) is rendered per request, its 404 follows a Site
-  // Settings switch that should apply on save, and a stale copy would call load-more's
-  // server action with an ID the current build no longer has.
-  "feed(?:/|$)",
-
   // The image optimizer sets its own Cache-Control on each image it serves
   // (images.minimumCacheTTL, or the upstream image's max-age) and none on an error, so under
   // this rule Cloudflare kept the 400 for a missing media file for up to a day.
@@ -118,11 +113,7 @@ const nextConfig: NextConfig = {
       // an editor and a broken publish button today.
       //
       // There is no per-action override for this in Next — `bodySizeLimit` is one number
-      // for every Server Action in the app, so this also covers the feed's `loadFeedBatch`
-      // (`src/app/feed/actions.ts`), which anyone can call.
-      // `loadFeedBatch` takes a single number, yet a caller can now make Next read and parse up
-      // to 8 MB per request instead of 1 MB: low exposure, but wider than the one flow this was
-      // raised for.
+      // for every Server Action in the app.
       bodySizeLimit: "8mb",
       // The admin is opened at SERVER_URL but served by Coolify, whose proxy rewrites
       // X-Forwarded-Host, so Next would reject the admin's actions as cross-origin.

@@ -13,8 +13,7 @@ interface FullscreenMediaProps {
 
 // The "opened lightbox" presentation of a single piece of media —
 // image scaled to viewport, caption in a scrollable footer underneath.
-// Shared between the feed's mediaBlock renderer (MediaBlockFeed) and the
-// LightboxMediaBlock dialog content so both surfaces look identical.
+// The LightboxMediaBlock dialog's content.
 export const FullscreenMedia: React.FC<FullscreenMediaProps> = ({
   media,
   className,

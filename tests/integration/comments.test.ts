@@ -4,7 +4,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import type { CommentThread, PublicComment } from "@/plugins/comments"
 import { getSiteURL } from "@/utilities/getURL"
-import type { Article } from "@/payload-types"
+import type { Article, Media } from "@/payload-types"
+import { testFile } from "./fixtures/media"
 import { createArticle } from "./helpers/content"
 import { createUser, getPayload } from "./helpers/testUsers"
 
@@ -286,6 +287,68 @@ describe("comments", () => {
 
     const { comment } = await posted(article, cookie, "From the desk")
     expect(comment.author?.badge).toEqual({ key: "editor", label: "Editor" })
+  })
+
+  it("shows a commenter's profile image as their avatar, kept as it changes", async () => {
+    const editor = await createUser("editor")
+    const image = await payload.create({
+      collection: "media",
+      overrideAccess: true,
+      context: { disableRevalidate: true },
+      file: testFile(),
+      data: { alt: "Portrait" } as unknown as Media,
+    })
+    await payload.update({
+      collection: "users",
+      id: editor.id,
+      data: { profileImage: image.id },
+      overrideAccess: true,
+      context: { disableRevalidate: true },
+    })
+    const stored = async () =>
+      (
+        (await payload.findByID({ collection: "users", id: editor.id, depth: 0 })) as {
+          avatarUrl?: string | null
+        }
+      ).avatarUrl
+    expect(await stored()).toContain(image.filename?.replace(/\.\w+$/, ""))
+
+    const login = await api("/users/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: editor.email, password: "test-password" }),
+    })
+    const cookie = login.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ")
+    await posted(article, cookie, "With a face")
+    const shown = (await thread(article)).comments.find((c) => c.body === "With a face")
+    expect(shown?.author?.image).toBe(await stored())
+
+    // Saving the media writes its URL back to the users it's the profile image of.
+    await payload.db.updateOne({
+      collection: "users",
+      where: { id: { equals: editor.id } },
+      data: { avatarUrl: "/stale.webp" },
+    })
+    await payload.update({
+      collection: "media",
+      id: image.id,
+      data: { alt: "Portrait, retaken" },
+      overrideAccess: true,
+      context: { disableRevalidate: true },
+    })
+    expect(await stored()).toBe(shown?.author?.image)
+
+    await payload.update({
+      collection: "users",
+      id: editor.id,
+      data: { profileImage: null },
+      overrideAccess: true,
+      context: { disableRevalidate: true },
+    })
+    expect(await stored()).toBeNull()
   })
 
   it("nests replies, up to the depth the settings allow when they're posted", async () => {

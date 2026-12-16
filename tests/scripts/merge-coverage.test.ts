@@ -84,8 +84,8 @@ describe("mergeCoverage", () => {
   })
 
   it("adds the hits of every other run onto the unit map", () => {
-    // The integration run (Node, no React Compiler) ran the click handler, which neither
-    // the unit tests nor the stories reached.
+    // The integration run (Node, no React Compiler) reached line 3 and the branch on line 4,
+    // which neither the unit tests nor the stories did.
     const integration: FileCoverage = {
       ...unit,
       statementMap: { 0: range(1, 0), 1: range(3, 2) },

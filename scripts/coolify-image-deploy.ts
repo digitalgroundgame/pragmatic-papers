@@ -233,7 +233,7 @@ export async function deployImage(
   }
 }
 
-const defaultDeps: Deps = {
+export const defaultDeps: Deps = {
   fetch: (...args) => fetch(...args),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now: () => Date.now(),

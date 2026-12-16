@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { type Deps, main, readConfig } from "../../scripts/coolify-image-deploy"
+import { type Deps, defaultDeps, main, readConfig, run } from "../../scripts/coolify-image-deploy"
 
 const ENV = {
   COOLIFY_DASHBOARD_URL: "https://coolify.test/api/v1/",
@@ -201,4 +201,39 @@ describe("coolify-image-deploy", () => {
       expect(calls).toEqual([])
     },
   )
+})
+
+describe("run", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it("skips with exit code 0 when the workflow passes no Coolify settings", async () => {
+    vi.stubEnv("COOLIFY_DASHBOARD_URL", "")
+    const write = vi.spyOn(process.stdout, "write").mockReturnValue(true)
+
+    expect(await run({ args: ARGS })).toBe(0)
+    expect(write).toHaveBeenCalledWith(expect.stringContaining("skipping"))
+    write.mockRestore()
+  })
+
+  it("uses the real fetch, timers and clock", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response("ok"))
+    vi.stubGlobal("fetch", fetch)
+    vi.useFakeTimers({ now: 42 })
+
+    await defaultDeps.fetch("https://coolify.test/x")
+    expect(fetch).toHaveBeenCalledWith("https://coolify.test/x")
+    expect(defaultDeps.now()).toBe(42)
+
+    let slept = false
+    const sleeping = defaultDeps.sleep(1_000).then(() => (slept = true))
+    await vi.advanceTimersByTimeAsync(999)
+    expect(slept).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    await sleeping
+    expect(slept).toBe(true)
+  })
 })

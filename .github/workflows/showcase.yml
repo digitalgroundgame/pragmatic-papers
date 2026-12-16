@@ -88,6 +88,7 @@ jobs:
           sparse-checkout: |
             scripts/showcase-pr.ts
             scripts/pr-description.ts
+            scripts/is-main.ts
           sparse-checkout-cone-mode: false
 
       # A PR run reads the PR fresh, so the code and description are current

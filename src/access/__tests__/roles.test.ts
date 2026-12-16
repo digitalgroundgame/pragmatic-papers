@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { hasRole, hasRoleOrAdmin, isAdmin, isEditor, isStaff } from "@/access/roles"
+import { canInviteTo, hasRole, hasRoleOrAdmin, isAdmin, isEditor, isStaff } from "@/access/roles"
 import type { User } from "@/payload-types"
 
 const makeUser = (roleOrRoles?: string | string[] | null): User => {
@@ -131,5 +131,35 @@ describe("isStaff", () => {
 
   it("returns false when user is undefined", () => {
     expect(isStaff(undefined)).toBe(false)
+  })
+})
+
+describe("canInviteTo", () => {
+  const targets = ["writer", "narrator", "editor", "chief-editor", "admin"]
+  const allowed: Record<string, string[]> = {
+    admin: targets,
+    "chief-editor": ["writer", "narrator", "editor", "chief-editor"],
+    editor: ["writer", "narrator"],
+    writer: [],
+    narrator: [],
+    member: [],
+  }
+
+  it.each(Object.entries(allowed))("lets %s invite to exactly %j", (role, roles) => {
+    for (const target of targets) {
+      expect(canInviteTo(makeUser(role), target)).toBe(roles.includes(target))
+    }
+  })
+
+  it("goes by a user's highest role", () => {
+    expect(canInviteTo(makeUser(["writer", "admin"]), "admin")).toBe(true)
+    expect(canInviteTo(makeUser(["writer", "editor"]), "editor")).toBe(false)
+  })
+
+  it("never invites a member or an unknown role, and nobody signed out invites", () => {
+    expect(canInviteTo(makeUser("admin"), "member")).toBe(false)
+    expect(canInviteTo(makeUser("admin"), "owner")).toBe(false)
+    expect(canInviteTo(null, "writer")).toBe(false)
+    expect(canInviteTo(makeUser(null), "writer")).toBe(false)
   })
 })

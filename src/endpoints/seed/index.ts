@@ -483,7 +483,7 @@ export const seed = async (
           context,
           data: {
             experiments: {
-              feed: true,
+              newsreel: true,
               interactives: true,
               tableOfContents: true,
             },
@@ -501,6 +501,7 @@ export const seed = async (
               sso: true,
               comments: true,
               achievements: true,
+              invites: true,
             },
           },
         })

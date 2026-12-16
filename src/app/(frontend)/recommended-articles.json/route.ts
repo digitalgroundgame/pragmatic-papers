@@ -1,7 +1,6 @@
 import type { Article, Media } from "@/payload-types"
 import { type NextRequest } from "next/server"
 import { getPayloadClient } from "@/data/payload"
-import { isResolved } from "@/utilities/relationships"
 
 export interface RecommendedArticleCandidate {
   slug: string
@@ -20,8 +19,11 @@ export async function GET(_request: NextRequest): Promise<Response> {
   })
 
   const candidates: RecommendedArticleCandidate[] = (recommendations?.rankings ?? [])
-    // A trashed article is populated as null.
-    .filter((r): r is typeof r & { article: Article } => isResolved(r.article))
+    // Rankings are rewritten every half hour; an article unpublished since stays out.
+    .filter(
+      (r): r is typeof r & { article: Article } =>
+        typeof r.article === "object" && r.article?._status === "published",
+    )
     .map((r) => {
       const article = r.article
       const metaImage = article.meta?.image

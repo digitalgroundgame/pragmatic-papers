@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { Forbidden } from "payload"
 import { describe, expect, it, vi } from "vitest"
 

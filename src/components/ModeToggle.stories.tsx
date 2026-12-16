@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { ClientThemeProvider, useTheme } from "@wrksz/themes/client"
-import { useEffect } from "react"
+import { useEffect, useEffectEvent } from "react"
 import { useGlobals } from "storybook/preview-api"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
@@ -17,17 +17,16 @@ function FollowToolbar({
 }): null {
   const { resolvedTheme, setTheme } = useTheme()
 
-  useEffect(() => {
+  // Each side only reacts to its own change: a toolbar change reaches the toggle, and a
+  // toggle change reaches the toolbar.
+  const toToggle = useEffectEvent(() => {
     if (resolvedTheme && resolvedTheme !== toolbarTheme) setTheme(toolbarTheme)
-    // Only a toolbar change should reach the toggle.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toolbarTheme])
-
-  useEffect(() => {
+  })
+  const toToolbar = useEffectEvent(() => {
     if (resolvedTheme && resolvedTheme !== toolbarTheme) setToolbarTheme(resolvedTheme)
-    // Only a toggle change should reach the toolbar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolvedTheme])
+  })
+  useEffect(() => toToggle(), [toolbarTheme])
+  useEffect(() => toToolbar(), [resolvedTheme])
 
   return null
 }

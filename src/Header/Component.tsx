@@ -3,8 +3,6 @@ import { MegaMenu } from "@/components/MegaMenu"
 import { Menu } from "@/components/Menu"
 import { SocialLinks } from "@/components/SocialLinks"
 import { Ticker } from "@/components/Ticker"
-import { LinkButton } from "@/components/ui/link-button"
-import { isExperimentEnabled } from "@/globals/SiteSettings/isExperimentEnabled"
 import { HeaderLogo } from "@/Header/chrome"
 import { HeaderActions } from "@/Header/HeaderActions/Component"
 import { LazyMobileMenu } from "@/Header/MobileMenu/Component.lazy"
@@ -13,7 +11,6 @@ import { LazySettingsSheet } from "@/Header/SettingsSheet/Component.lazy"
 import { HeaderTemplateSwitch } from "@/Header/templates"
 import type { Footer, Header } from "@/payload-types"
 import { getGlobal } from "@/data/globals"
-import { Newspaper } from "lucide-react"
 import React from "react"
 import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
 
@@ -23,8 +20,10 @@ import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
  * so none of base-ui's dialogs and menus is in the JavaScript a page loads first.
  */
 export async function DefaultHeader(): Promise<React.JSX.Element> {
-  const [{ navItems, actions }, { socials }, feedEnabled]: [Header, Footer, boolean] =
-    await Promise.all([getGlobal("header", 1), getGlobal("footer", 2), isExperimentEnabled("feed")])
+  const [{ navItems, actions }, { socials }]: [Header, Footer] = await Promise.all([
+    getGlobal("header", 1),
+    getGlobal("footer", 2),
+  ])
 
   return (
     <>
@@ -36,12 +35,6 @@ export async function DefaultHeader(): Promise<React.JSX.Element> {
                 menu={<Menu menu={navItems} label="Main" layout="stacked" />}
                 socials={<SocialLinks socials={socials} />}
               />
-              {feedEnabled && (
-                <LinkButton href="/feed" variant="ghost" size="icon" aria-label="Feed">
-                  <Newspaper className="size-6" />
-                  <span className="sr-only">Feed</span>
-                </LinkButton>
-              )}
             </div>
             <HoverPrefetchLink
               href="/"

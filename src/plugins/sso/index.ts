@@ -7,6 +7,7 @@ import { accountEndpoints } from "./endpoints/account"
 import { authEndpoints } from "./endpoints/auth"
 import { linkEndpoints } from "./endpoints/links"
 import { endSsoSession } from "./hooks/endSsoSession"
+import { noResetEmailForMembers } from "./hooks/noResetEmailForMembers"
 import { onlyPayloadUsers } from "./hooks/onlyPayloadUsers"
 import { resolveSsoConfig } from "./session"
 import { ssoStrategy } from "./strategy"
@@ -40,8 +41,9 @@ const betterAuthFields: Field[] = [
     admin: { hidden: true },
   },
   {
-    // Better Auth's `image`: the picture of the first account linked while the user had
-    // none of their own (`pictures.ts`), or a sign-up's. The admin's avatar falls back to it.
+    // Better Auth's `image`, and the user's avatar wherever the site shows one. The host
+    // writes the profile image's URL (or a Gravatar at signup) here; this plugin fills in a
+    // sign-up's picture, or a linked account's while it's empty (`pictures.ts`).
     name: "avatarUrl",
     type: "text",
     access: { create: () => false, read: () => false, update: () => false },
@@ -166,6 +168,10 @@ export const ssoPlugin = registerPlugin<SsoPluginConfig>({
           auth: { ...auth, strategies: [...(auth.strategies ?? []), ssoStrategy(sso)] },
           hooks: {
             ...collection.hooks,
+            beforeOperation: [
+              ...(collection.hooks?.beforeOperation ?? []),
+              noResetEmailForMembers(sso),
+            ],
             beforeLogin: [...(collection.hooks?.beforeLogin ?? []), onlyPayloadUsers(sso)],
             afterLogout: [...(collection.hooks?.afterLogout ?? []), endSsoSession(sso)],
           },

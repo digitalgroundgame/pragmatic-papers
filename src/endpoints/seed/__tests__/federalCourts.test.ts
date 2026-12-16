@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import fixture from "@/interactives/federal-courts/fixtures/data.json"

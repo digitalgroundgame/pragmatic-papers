@@ -9,9 +9,9 @@
  * minor, anything else a patch) and to sort the release notes. A title it
  * can't read lands as a patch under "Other changes", whatever the PR did.
  */
-import { pathToFileURL } from "node:url"
 
 import { candidateVersion, commitType } from "./release-train.ts"
+import { isMain } from "./is-main.ts"
 
 export const TYPES = [
   "feat",
@@ -69,6 +69,6 @@ export function main(title: string | undefined, log: (message: string) => void):
   return 1
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   process.exitCode = main(process.env.PR_TITLE, (message) => process.stdout.write(`${message}\n`))
 }

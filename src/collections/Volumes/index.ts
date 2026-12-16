@@ -1,4 +1,4 @@
-import type { CollectionConfig } from "payload"
+import type { CollectionConfig, FieldHook } from "payload"
 import { slugField } from "payload"
 
 import {
@@ -41,6 +41,12 @@ import { revalidateArticle, revalidateDelete } from "./hooks/revalidateVolumes"
 import { setDefaultSeoTitle } from "./hooks/seoTitle"
 import { setCreatedBy } from "./hooks/setCreatedBy"
 import { clearSpecialEditionNumber, showVolumeNumber, validateVolumeNumber } from "./volumeNumber"
+
+/** Sets a volume's publish date when it's first published without one. */
+const stampPublishedAt: FieldHook = ({ siblingData, value }) => {
+  if (siblingData._status === "published" && !value) return new Date()
+  return value
+}
 
 export const Volumes: CollectionConfig = {
   slug: "volumes",
@@ -189,15 +195,7 @@ export const Volumes: CollectionConfig = {
         position: "sidebar",
       },
       hooks: {
-        beforeChange: [
-          // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-          ({ siblingData, value }) => {
-            if (siblingData._status === "published" && !value) {
-              return new Date()
-            }
-            return value
-          },
-        ],
+        beforeChange: [stampPublishedAt],
       },
     },
     {

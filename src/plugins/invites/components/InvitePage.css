@@ -1,0 +1,100 @@
+/* Admin panel styles: Payload's theme variables, not Tailwind (the admin doesn't load it).
+   Scoped to .invite-page so nothing reaches Payload's own views. */
+.invite-page {
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  color: var(--theme-text);
+}
+
+.invite-page__title {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.invite-page__lede,
+.invite-page__note {
+  margin: 0;
+  color: var(--theme-elevation-650);
+  line-height: 1.5;
+}
+
+.invite-page__note a {
+  color: var(--theme-text);
+  text-decoration: underline;
+}
+
+.invite-page__form,
+.invite-page [data-slot="field-group"] {
+  display: grid;
+  gap: 1rem;
+}
+
+.invite-page [data-slot="field"] {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.invite-page [data-slot="field-label"] {
+  font-weight: 500;
+}
+
+.invite-page [data-slot="field-description"] {
+  margin: 0;
+  color: var(--theme-elevation-650);
+  font-size: 0.8125rem;
+}
+
+.invite-page [data-slot="input"] {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  font: inherit;
+}
+
+.invite-page [data-slot="input"]:focus-visible {
+  outline: 2px solid var(--theme-elevation-400);
+  outline-offset: 1px;
+}
+
+.invite-page [data-slot="input"][readonly] {
+  background: var(--theme-elevation-50);
+}
+
+.invite-page [data-slot="button"] {
+  justify-self: start;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--style-radius-s);
+  background: var(--theme-elevation-800);
+  color: var(--theme-bg);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.invite-page [data-slot="button"]:hover {
+  background: var(--theme-text);
+}
+
+.invite-page [data-slot="alert"] {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: var(--style-radius-s);
+}
+
+.invite-page [data-slot="alert"].text-destructive {
+  border-color: var(--theme-error-500);
+  background: var(--theme-error-50);
+  color: var(--theme-error-750);
+}
+
+.invite-page [data-slot="alert-title"] {
+  font-weight: 600;
+}

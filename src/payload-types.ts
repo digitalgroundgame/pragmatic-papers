@@ -186,11 +186,13 @@ export interface Config {
     forms: Form;
     'form-submissions': FormSubmission;
     docs: Doc;
+    'notification-inbox': NotificationInbox;
     comments: Comment;
     'comment-violations': CommentViolation;
     achievements: Achievement;
     awards: Award;
     'articles-read': ArticlesRead;
+    invites: Invite;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -220,11 +222,13 @@ export interface Config {
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     docs: DocsSelect<false> | DocsSelect<true>;
+    'notification-inbox': NotificationInboxSelect<false> | NotificationInboxSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
     'comment-violations': CommentViolationsSelect<false> | CommentViolationsSelect<true>;
     achievements: AchievementsSelect<false> | AchievementsSelect<true>;
     awards: AwardsSelect<false> | AwardsSelect<true>;
     'articles-read': ArticlesReadSelect<false> | ArticlesReadSelect<true>;
+    invites: InvitesSelect<false> | InvitesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -1679,6 +1683,22 @@ export interface Doc {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-inbox".
+ */
+export interface NotificationInbox {
+  id: number;
+  user?: (number | null) | User;
+  type: string;
+  key: string;
+  title: string;
+  summary?: string | null;
+  href: string;
+  date: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Hide a comment to take it off the page and count it against its author; replies to it stay. Publish a held or hidden one to restore it and reverse its violation. Deleting a comment deletes its replies too.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1721,6 +1741,39 @@ export interface ArticlesRead {
   user: number | User;
   article: number | Article;
   readAt: string;
+}
+/**
+ * Links that create an account with a role. Each works once, until it expires or is revoked. Copy the link and send it yourself.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invites".
+ */
+export interface Invite {
+  id: number;
+  /**
+   * A name or note, so you know who has the link.
+   */
+  invitee: string;
+  role: 'writer' | 'narrator' | 'editor' | 'chief-editor' | 'admin';
+  /**
+   * Only this address can accept. Leave empty for whoever has the link.
+   */
+  email?: string | null;
+  /**
+   * Copy this and send it. It works once.
+   */
+  link?: string | null;
+  token?: string | null;
+  expiresAt: string;
+  /**
+   * Stops the link working.
+   */
+  revoked?: boolean | null;
+  createdBy?: (number | null) | User;
+  acceptedBy?: (number | null) | User;
+  acceptedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1918,6 +1971,10 @@ export interface PayloadLockedDocument {
         value: number | Doc;
       } | null)
     | ({
+        relationTo: 'notification-inbox';
+        value: number | NotificationInbox;
+      } | null)
+    | ({
         relationTo: 'comments';
         value: number | Comment;
       } | null)
@@ -1936,6 +1993,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'articles-read';
         value: number | ArticlesRead;
+      } | null)
+    | ({
+        relationTo: 'invites';
+        value: number | Invite;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2809,6 +2870,21 @@ export interface DocsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-inbox_select".
+ */
+export interface NotificationInboxSelect<T extends boolean = true> {
+  user?: T;
+  type?: T;
+  key?: T;
+  title?: T;
+  summary?: T;
+  href?: T;
+  date?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "comments_select".
  */
 export interface CommentsSelect<T extends boolean = true> {
@@ -2873,6 +2949,24 @@ export interface ArticlesReadSelect<T extends boolean = true> {
   user?: T;
   article?: T;
   readAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invites_select".
+ */
+export interface InvitesSelect<T extends boolean = true> {
+  invitee?: T;
+  role?: T;
+  email?: T;
+  link?: T;
+  token?: T;
+  expiresAt?: T;
+  revoked?: T;
+  createdBy?: T;
+  acceptedBy?: T;
+  acceptedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2999,10 +3093,11 @@ export interface SiteSetting {
    * Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.
    */
   experiments?: {
-    /**
-     * The full-screen article feed at /feed and its header button.
-     */
     feed?: boolean | null;
+    /**
+     * A reel of other articles at the end of every article, above Recommended.
+     */
+    newsreel?: boolean | null;
     /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
@@ -3148,6 +3243,10 @@ export interface Plugin {
      * Badges beside readers' names on comments, achievements and reading totals on their account page, and recording what signed-in readers read. First-members achievements are still awarded while it's off.
      */
     achievements?: boolean | null;
+    /**
+     * Invite links and the page they open. Links already sent stop working while it's off.
+     */
+    invites?: boolean | null;
   };
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -3272,6 +3371,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | T
     | {
         feed?: T;
+        newsreel?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;
@@ -3356,6 +3456,7 @@ export interface PluginsSelect<T extends boolean = true> {
         sso?: T;
         comments?: T;
         achievements?: T;
+        invites?: T;
       };
   updatedAt?: T;
   createdAt?: T;

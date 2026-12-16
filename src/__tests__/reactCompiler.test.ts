@@ -35,7 +35,6 @@ const SKIPPED: Record<string, string> = {
   "src/components/Account/index.tsx": "try/finally, throw inside try",
   "src/components/BeforeDashboard/SeedButton/index.tsx": "try/finally, for await",
   "src/components/Comments/CommentForm.tsx": "try/finally",
-  "src/components/Comments/CommentItem.tsx": "react-hooks lint rules disabled in an effect",
   "src/components/Comments/index.tsx": "throw inside try",
   "src/components/Pagination/index.tsx": "an arrow function in a reordered expression",
   "src/globals/ArticleRecommendations/components/RunNowField.tsx": "try/finally",

@@ -1,4 +1,4 @@
-// @vitest-environment node
+// @vitest-environment ./tests/setup/node-environment.ts
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { find, queryUserBySlug, permanentRedirect } = vi.hoisted(() => ({

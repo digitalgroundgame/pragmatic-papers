@@ -35,6 +35,7 @@ export const scheduleNewsletterEndpoint: Endpoint = {
       id: volumeId,
       overrideAccess: true,
       depth: 0,
+      disableErrors: true,
     })) as Volume | null
 
     if (!volume) {

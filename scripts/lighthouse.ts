@@ -37,10 +37,10 @@ import { throttling } from "lighthouse/core/config/constants.js"
 import { computeMedianRun, filterToValidRuns } from "lighthouse/core/lib/median-run.js"
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 import { blue, green, red, yellow } from "./ansi.mjs"
 import { collapsible, prCommentTarget, postPrReportSection } from "./pr-report"
 import { CODE_BLOCKS_SLUG, FOOTNOTES_SLUG, SHOWCASE_SLUG, VOLUME_SLUG } from "./seed-e2e.constants"
+import { isMain } from "./is-main.ts"
 
 export const PAGES = [
   { name: "Home", path: "/" },
@@ -340,15 +340,19 @@ export async function main(): Promise<number> {
     logLevel: "error",
     onlyCategories: ["performance"],
     throttlingMethod: "simulate",
+    // Taken after the metrics, for the report's element overlays: over a second a run.
+    disableFullPageScreenshot: true,
   }
 
   let summary: Summary
   try {
-    // Calibrate on the home page, which doubles as its warm-up.
-    const homeUrl = new URL("/", server).toString()
+    // One run of each page first, unmeasured: the first request renders the page and
+    // optimizes its images. Each also scores this machine's CPU, which sets the slowdown.
     const calibration: number[] = []
-    for (let i = 0; i < 3; i++) {
-      calibration.push((await audit(homeUrl, baseFlags, false)).lhr.environment.benchmarkIndex)
+    for (const page of PAGES) {
+      console.warn(`${blue("●")} Warming up ${page.name} (${page.path})...`)
+      const warmUp = await audit(new URL(page.path, server).toString(), baseFlags, false)
+      calibration.push(warmUp.lhr.environment.benchmarkIndex)
     }
     const benchmarkIndex = median(calibration)
     const multiplier =
@@ -365,8 +369,6 @@ export async function main(): Promise<number> {
     for (const page of PAGES) {
       const url = new URL(page.path, server).toString()
       console.warn(`${blue("●")} Auditing ${page.name} (${page.path})...`)
-      // Warm-up: the first request renders the page and optimizes its images.
-      await audit(url, flags, false)
       const pageRuns: Run[] = []
       for (let i = 0; i < runs; i++) pageRuns.push(await audit(url, flags, true))
 
@@ -431,6 +433,6 @@ export async function main(): Promise<number> {
 }
 
 // Only run when invoked directly, so the helpers above can be unit-tested.
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   process.exitCode = await main()
 }

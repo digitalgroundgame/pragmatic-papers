@@ -8,6 +8,7 @@ import {
   createAnalyticsClient,
   DECAY_LAMBDA,
   fetchGA4Metrics,
+  latestVolumeNumber,
   MAX_RANKINGS,
   MIN_TOTAL_USERS,
   readGA4Env,
@@ -305,5 +306,37 @@ describe("writeRankings", () => {
         })),
       },
     })
+  })
+})
+
+describe("latestVolumeNumber", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("asks the site's REST API for its highest volume number", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ docs: [{ volumeNumber: 52 }] }))
+    vi.stubGlobal("fetch", fetchMock)
+
+    await expect(latestVolumeNumber("https://example.org")).resolves.toBe(52)
+
+    const url = new URL(String((fetchMock.mock.calls[0] as unknown[])[0]))
+    expect(url.origin + url.pathname).toBe("https://example.org/api/volumes")
+    expect(url.searchParams.get("sort")).toBe("-volumeNumber")
+    expect(url.searchParams.get("limit")).toBe("1")
+  })
+
+  it("throws when the site answers with an error or no volume", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("nope", { status: 503 })),
+    )
+    await expect(latestVolumeNumber("https://example.org")).rejects.toThrow("503")
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ docs: [] })),
+    )
+    await expect(latestVolumeNumber("https://example.org")).rejects.toThrow("no published volume")
   })
 })

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { Article } from "@/payload-types"
 import { FEED_CACHE_CONTROL } from "@/utilities/cacheControl"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"

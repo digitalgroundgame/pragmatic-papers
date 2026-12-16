@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { Field } from "payload"
 import { afterEach, describe, expect, it, vi } from "vitest"
 

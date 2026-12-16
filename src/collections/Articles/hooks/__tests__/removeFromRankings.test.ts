@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { ArticleRecommendation } from "@/payload-types"
 import { describe, expect, it, vi } from "vitest"
 

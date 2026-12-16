@@ -10,7 +10,10 @@
 // on the same line in the same order, and entries with no counterpart are dropped. The
 // totals are the unit run's, and the other runs can only mark more of them covered.
 //
-// Usage: node scripts/merge-coverage.ts <out-dir> <unit coverage-final.json> [<other coverage-final.json>...]
+// CI runs the unit tests as shards, which share a transform, so their maps are joined as
+// istanbul would (`joinShards`) into the unit map one run would have written.
+//
+// Usage: node scripts/merge-coverage.ts <out-dir> <unit coverage-final.json> [--unit=<another shard's>...] [<other coverage-final.json>...]
 // Writes coverage-final.json and coverage-summary.json to <out-dir>.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -126,6 +129,77 @@ export function mergeCoverage(base: CoverageMap, ...extras: CoverageMap[]): Cove
   return merged
 }
 
+const at = (r: Range) => `${r.start.line}:${r.start.column}-${r.end.line}:${r.end.column}`
+
+/** Adds `extra`'s entries to `base`'s in place: hits onto the entry at the same place, the rest appended. */
+function joinEntries<E, H>(
+  base: { map: Record<string, E>; hits: Record<string, H> },
+  extra: { map: Record<string, E>; hits: Record<string, H> },
+  keyOf: (entry: E, hits: H) => string,
+  add: (a: H, b: H) => H,
+): void {
+  const ids = new Map(Object.entries(base.map).map(([id, e]) => [keyOf(e, base.hits[id]!), id]))
+  let next = Math.max(-1, ...Object.keys(base.map).map(Number)) + 1
+  for (const [extraId, entry] of Object.entries(extra.map)) {
+    const hits = extra.hits[extraId]!
+    const id = ids.get(keyOf(entry, hits))
+    if (id === undefined) {
+      base.map[next] = entry
+      base.hits[next] = hits
+      next++
+    } else {
+      base.hits[id] = add(base.hits[id]!, hits)
+    }
+  }
+}
+
+function joinFile(a: FileCoverage, b: FileCoverage): FileCoverage {
+  const joined: FileCoverage = {
+    ...a,
+    statementMap: { ...a.statementMap },
+    s: { ...a.s },
+    fnMap: { ...a.fnMap },
+    f: { ...a.f },
+    branchMap: { ...a.branchMap },
+    b: Object.fromEntries(Object.entries(a.b).map(([id, arms]) => [id, [...arms]])),
+  }
+  const sum = (x: number, y: number) => x + y
+  joinEntries(
+    { map: joined.statementMap, hits: joined.s },
+    { map: b.statementMap, hits: b.s },
+    at,
+    sum,
+  )
+  joinEntries(
+    { map: joined.fnMap, hits: joined.f },
+    { map: b.fnMap, hits: b.f },
+    (fn) => `${fn.name}@${at(fn.decl)}@${at(fn.loc)}`,
+    sum,
+  )
+  joinEntries(
+    { map: joined.branchMap, hits: joined.b },
+    { map: b.branchMap, hits: b.b },
+    (br, arms) => `${br.type}@${at(br.loc)}#${arms.length}`,
+    (x, y) => x.map((n, i) => n + y[i]!),
+  )
+  return joined
+}
+
+/**
+ * One coverage map for a run that was split into shards: every file's entries from every
+ * shard, with the hits of entries at the same place added up. The result doesn't depend on
+ * the shards' order.
+ */
+export function joinShards(...shards: CoverageMap[]): CoverageMap {
+  const joined: CoverageMap = {}
+  for (const shard of shards) {
+    for (const [path, fc] of Object.entries(shard)) {
+      joined[path] = joined[path] ? joinFile(joined[path], fc) : fc
+    }
+  }
+  return joined
+}
+
 const metric = (covered: number, total: number): Metric => ({
   total,
   covered,
@@ -168,20 +242,34 @@ export function summarize(map: CoverageMap): Record<string, FileSummary> {
   return { total, ...files }
 }
 
-if (isMain(import.meta.url)) {
-  const [outDir, basePath, ...extraPaths] = process.argv.slice(2)
-  if (!outDir || !basePath) {
-    process.stderr.write("Usage: merge-coverage.ts <out-dir> <base.json> [extra.json...]\n")
-    process.exit(1)
-  }
+export const USAGE =
+  "Usage: merge-coverage.ts <out-dir> <unit.json> [--unit=<shard.json>...] [other.json...]"
+
+/** The command: writes the merged map and its summary to the out dir, and returns the line to print. */
+export function run(args: string[]): string {
+  const [outDir, basePath, ...rest] = args
+  if (!outDir || !basePath) throw new Error(USAGE)
+  const SHARD = "--unit="
+  const shardPaths = rest
+    .filter((arg) => arg.startsWith(SHARD))
+    .map((arg) => arg.slice(SHARD.length))
+  const otherPaths = rest.filter((arg) => !arg.startsWith(SHARD))
   const read = (path: string) => JSON.parse(readFileSync(path, "utf8")) as CoverageMap
-  const merged = mergeCoverage(read(basePath), ...extraPaths.map(read))
+  const unit = joinShards(read(basePath), ...shardPaths.map(read))
+  const merged = mergeCoverage(unit, ...otherPaths.map(read))
   const summary = summarize(merged)
   mkdirSync(outDir, { recursive: true })
   writeFileSync(join(outDir, "coverage-final.json"), JSON.stringify(merged))
   writeFileSync(join(outDir, "coverage-summary.json"), JSON.stringify(summary))
   const { lines, statements, functions, branches } = summary.total!
-  process.stdout.write(
-    `Merged coverage: lines ${lines.pct}%, statements ${statements.pct}%, functions ${functions.pct}%, branches ${branches.pct}%\n`,
-  )
+  return `Merged coverage: lines ${lines.pct}%, statements ${statements.pct}%, functions ${functions.pct}%, branches ${branches.pct}%`
+}
+
+if (isMain(import.meta.url)) {
+  try {
+    process.stdout.write(`${run(process.argv.slice(2))}\n`)
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)
+    process.exit(1)
+  }
 }

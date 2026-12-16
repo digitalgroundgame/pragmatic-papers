@@ -248,6 +248,8 @@ export async function buildCandidatesFromDB(
   const articles = await payload.find({
     collection: "articles",
     draft: false,
+    // `draft: false` reads the main table, which still holds articles unpublished since.
+    where: { _status: { equals: "published" } },
     limit: 0,
     pagination: false,
     overrideAccess: true,
@@ -262,6 +264,7 @@ export async function buildCandidatesFromDB(
   const latestVolume = await payload.find({
     collection: "volumes",
     draft: false,
+    where: { _status: { equals: "published" } },
     limit: 1,
     sort: "-volumeNumber",
     overrideAccess: true,
@@ -386,6 +389,7 @@ export async function seedRandomRankings(payload: Payload): Promise<number> {
   const articles = await payload.find({
     collection: "articles",
     draft: false,
+    where: { _status: { equals: "published" } },
     limit: 0,
     pagination: false,
     overrideAccess: true,

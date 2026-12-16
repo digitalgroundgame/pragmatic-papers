@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { MapStage, ZOOM_STEP, type StageCallbacks } from "../stage"

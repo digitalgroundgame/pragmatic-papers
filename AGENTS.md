@@ -32,7 +32,7 @@ above it, Claude Code reads only `CLAUDE.md` files, so a folder's `AGENTS.md` lo
 ### Testing
 
 - `pnpm test` — run all tests (Vitest), stories included (they need Playwright's Chromium: `pnpm exec playwright install chromium`)
-- `pnpm test:unit` — run unit tests
+- `pnpm test:unit` — run unit tests. A `.test.tsx` gets a jsdom document; a `.test.ts` runs in plain Node, which starts faster, so one that needs `document`, `window` or `localStorage` (a hook test, say) begins with `// @vitest-environment jsdom`
 - `pnpm test:storybook` — run every Storybook story in headless Chromium: its `play` function, then an axe check (see [Storybook](#storybook))
 - `pnpm storybook` — Storybook dev server on port 6006; `pnpm storybook:build` builds it into `storybook-static/`
 - `pnpm test:integration` — run integration tests against a throwaway Postgres in Docker (see [Test databases](#test-databases))

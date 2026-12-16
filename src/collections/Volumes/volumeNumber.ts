@@ -1,4 +1,4 @@
-import type { FieldHook, NumberFieldSingleValidation } from "payload"
+import type { Condition, FieldHook, NumberFieldSingleValidation } from "payload"
 
 import { isSpecialEdition } from "./volumeTitle"
 
@@ -14,3 +14,7 @@ export const validateVolumeNumber: NumberFieldSingleValidation = (value, { sibli
 /** Clears the number of a special edition, so it never takes one from the numbered volumes. */
 export const clearSpecialEditionNumber: FieldHook = ({ siblingData, value }) =>
   isSpecialEdition((siblingData as { slug?: string | null }).slug) ? null : value
+
+/** The number field shows only on numbered volumes. */
+export const showVolumeNumber: Condition = (_, siblingData) =>
+  !isSpecialEdition((siblingData as { slug?: string | null } | undefined)?.slug)

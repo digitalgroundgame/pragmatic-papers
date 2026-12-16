@@ -40,8 +40,7 @@ import { revalidateNavLinks, revalidateNavLinksDelete } from "@/hooks/revalidate
 import { revalidateArticle, revalidateDelete } from "./hooks/revalidateVolumes"
 import { setDefaultSeoTitle } from "./hooks/seoTitle"
 import { setCreatedBy } from "./hooks/setCreatedBy"
-import { clearSpecialEditionNumber, validateVolumeNumber } from "./volumeNumber"
-import { isSpecialEdition } from "./volumeTitle"
+import { clearSpecialEditionNumber, showVolumeNumber, validateVolumeNumber } from "./volumeNumber"
 
 export const Volumes: CollectionConfig = {
   slug: "volumes",
@@ -83,7 +82,7 @@ export const Volumes: CollectionConfig = {
       admin: {
         position: "sidebar",
         description: "Special editions (a volume whose slug isn't a number) have no number.",
-        condition: (_, siblingData) => !isSpecialEdition(siblingData?.slug),
+        condition: showVolumeNumber,
       },
       validate: validateVolumeNumber,
       hooks: {

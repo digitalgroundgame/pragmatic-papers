@@ -4,6 +4,8 @@ import { Volumes } from ".."
 
 import { getSiteURL } from "@/utilities/getURL"
 
+import { alreadyPushed } from "./alreadyPushed"
+
 export const pushToWebhooks: CollectionAfterChangeHook<Volume> = async (args) => {
   // NOTE: current check is supposed to filter for first publish
   if (
@@ -19,14 +21,7 @@ export const pushToWebhooks: CollectionAfterChangeHook<Volume> = async (args) =>
   const webhooks = await payload.find({ collection: "webhooks" })
 
   for (const webhook of webhooks.docs) {
-    // Older rows carry the volume's ID as their own row ID; newer ones only the volume
-    // number, since a row ID is unique across every webhook (see below).
-    const hasBeenPushed = webhook.pushed?.some(
-      (v) =>
-        (args.doc.volumeNumber != null && v.volumeNumber === args.doc.volumeNumber) ||
-        v.id === args.doc.id.toString(),
-    )
-    if (hasBeenPushed) continue
+    if (alreadyPushed(webhook.pushed, args.doc)) continue
 
     const res = await fetch(webhook.url, {
       method: "post",

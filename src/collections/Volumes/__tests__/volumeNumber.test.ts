@@ -2,7 +2,7 @@
 import type { FieldHookArgs } from "payload"
 import { describe, expect, it } from "vitest"
 
-import { clearSpecialEditionNumber, validateVolumeNumber } from "../volumeNumber"
+import { clearSpecialEditionNumber, showVolumeNumber, validateVolumeNumber } from "../volumeNumber"
 
 const validate = (value: number | null | undefined, slug?: string) =>
   validateVolumeNumber(value, { siblingData: { slug } } as unknown as Parameters<
@@ -34,5 +34,19 @@ describe("clearSpecialEditionNumber", () => {
 
   it("clears a special edition's number", () => {
     expect(clear(27, "information-warfare")).toBeNull()
+  })
+})
+
+describe("showVolumeNumber", () => {
+  const show = (slug?: string) =>
+    showVolumeNumber({}, { slug }, {} as Parameters<typeof showVolumeNumber>[2])
+
+  it("shows the number on a numbered volume", () => {
+    expect(show("56")).toBe(true)
+    expect(show(undefined)).toBe(true)
+  })
+
+  it("hides it on a special edition", () => {
+    expect(show("information-warfare")).toBe(false)
   })
 })

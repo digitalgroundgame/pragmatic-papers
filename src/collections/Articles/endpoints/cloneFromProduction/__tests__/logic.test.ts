@@ -197,6 +197,33 @@ describe("cloneArticleFromProduction", () => {
     expect(second.fields.sourceId).toBe(first.fields.id)
   })
 
+  it("reuses a topic with the same name and a volume with the same number under other slugs", async () => {
+    const source = article({
+      id: 1,
+      slug: "a",
+      authors: [author(10, "jane")],
+      topics: [{ id: 7, name: "Housing", slug: "prod-housing", meta: {} }],
+    })
+    vi.stubGlobal(
+      "fetch",
+      fakeProduction({
+        articles: [source],
+        volumes: [{ id: 55, volumeNumber: 49, slug: "49-prod", articles: [1] }],
+      }),
+    )
+    const payload = fakePayload({
+      users: [{ id: 1, slug: "jane", roles: ["writer"] }],
+      topics: [{ id: 2, name: "Housing", slug: "local-housing" }],
+      volumes: [{ id: 3, volumeNumber: 49, slug: "49", articles: [77] }],
+    })
+
+    const result = await cloneArticleFromProduction(payload as never, "a")
+
+    expect(result.created).toEqual({ articles: 1 })
+    expect(payload.db.articles![0]).toMatchObject({ authors: [1], topics: [2] })
+    expect(payload.db.volumes![0]!.articles).toEqual([77, result.id])
+  })
+
   it("points rich-text references at local copies", async () => {
     const svgAsset = {
       id: 3,

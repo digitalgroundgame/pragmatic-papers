@@ -512,10 +512,38 @@ describe("a thread past the limit", () => {
 
 // Posting for real (signing in, other sites, locked, blocked and unverified authors, locked
 // articles, empty bodies, held comments, the cooldown and replies) runs against a real database
-// in tests/integration/comments.test.ts. These cover the transaction around the cooldown.
+// in tests/integration/comments.test.ts. These cover what it doesn't reach: a missing origin,
+// the cooldown's header and transaction, a locked author's date, and refused replies.
 describe("POST /thread/:id", () => {
   const send = (body: unknown, options: { origin?: string | null } = {}) =>
     call(post, { body, ...options })
+
+  it("refuses a post from another site, or with no origin", async () => {
+    expect((await send({ body: "Hi" }, { origin: "https://evil.test" })).status).toBe(403)
+    expect((await send({ body: "Hi" }, { origin: null })).status).toBe(403)
+    expect(currentUser).not.toHaveBeenCalled()
+  })
+
+  it("refuses a locked author, saying until when", async () => {
+    db.violations = [
+      { source: "check", createdAt: new Date().toISOString() },
+      { source: "check", createdAt: new Date().toISOString() },
+      { source: "check", createdAt: new Date().toISOString() },
+    ]
+    const response = await send({ body: "Hi" })
+    expect(response.status).toBe(403)
+    const body = await json(response)
+    expect(body.message).toMatch(/too many of its comments/)
+    expect(typeof body.lockedUntil).toBe("string")
+  })
+
+  it("slows down an author who just commented", async () => {
+    db.recent = 1
+    const response = await send({ body: "Again" })
+    expect(response.status).toBe(429)
+    expect(response.headers.get("Retry-After")).toBe("10")
+    expect(payload.create).not.toHaveBeenCalled()
+  })
 
   it("answers 404 while comments are off, or for an id that isn't one", async () => {
     expect((await call(post, { id: "0", body: { body: "Hi" } })).status).toBe(404)
@@ -592,6 +620,36 @@ describe("POST /thread/:id", () => {
       payload.db.beginTransaction.mockResolvedValueOnce(null)
       await expect(send({ body: "Hi" })).rejects.toThrow(/needs a database transaction/)
       expect(payload.create).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("a reply", () => {
+    it("is refused under a comment that's gone, hidden or on another document", async () => {
+      for (const parent of [
+        null,
+        { target: 5, status: "hidden", depth: 0 },
+        { target: 6, status: "published", depth: 0 },
+      ]) {
+        db.parent = parent
+        const response = await send({ body: "Hm", parentId: 3 })
+        expect(response.status).toBe(400)
+        expect((await json(response)).message).toMatch(/no longer there/)
+      }
+      expect((await send({ body: "Hm", parentId: "x" })).status).toBe(400)
+    })
+
+    it("is refused past the reply depth, which can switch replies off", async () => {
+      db.parent = { target: 5, status: "published", depth: 1 }
+      db.settings = { maxDepth: 1 }
+      expect((await json(await send({ body: "Deep", parentId: 3 }))).message).toBe(
+        "Replies are limited to 1 levels here.",
+      )
+
+      db.parent = { target: 5, status: "published" }
+      db.settings = { maxDepth: 0 }
+      expect((await json(await send({ body: "Deep", parentId: 3 }))).message).toBe(
+        "Replies are off here.",
+      )
     })
   })
 })

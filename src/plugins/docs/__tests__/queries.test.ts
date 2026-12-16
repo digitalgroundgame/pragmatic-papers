@@ -34,8 +34,10 @@ beforeEach(() => {
 // What the queries return, published or draft, runs against a real database in
 // tests/integration/docsQueries.test.ts. This is how they're cached, which needs a Next request.
 describe("caching", () => {
-  it("caches the published docs under the docs tag", async () => {
+  it("caches the published docs under the docs tag, every one of them", async () => {
     await expect(queryPublishedDocs()).resolves.toEqual([doc])
+    // Every doc: the tree, sidebar and sitemap are built from this list.
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({ limit: 0 }))
     expect(cached).toHaveBeenCalledWith(["docs-published"], ["docs"])
   })
 

@@ -121,7 +121,15 @@ export async function DocView({
   const [doc, docs] = await Promise.all([queryDocBySlug(slug), queryPublishedDocs()])
   const tree = docsTree(docs)
   const paths = docPaths(tree)
-  if (!doc) return fallback ?? <PayloadRedirects url={requestedPath ?? `${DOCS_PATH}/${slug}`} />
+  // A renamed doc's redirect is from `/docs/<old slug>`, wherever in the tree it was asked for.
+  if (!doc)
+    return (
+      fallback ?? (
+        <PayloadRedirects
+          url={[requestedPath, `${DOCS_PATH}/${slug}`].filter((path) => path !== undefined)}
+        />
+      )
+    )
 
   const url = pathOf(doc, paths)
   // The route finds a doc by its slug alone, so any other path to it (one from before an editor

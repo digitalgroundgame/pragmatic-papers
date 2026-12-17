@@ -31,6 +31,7 @@ describe("the site's plugins", () => {
       "Comments",
       "Achievements",
       "Invites",
+      "Slug redirects",
       "Staff by default",
     ])
     expect(listed.find((p) => p.slug === "plugin-search")?.collections).toEqual(["search"])

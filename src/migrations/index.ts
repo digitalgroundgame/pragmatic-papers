@@ -86,6 +86,7 @@ import * as migration_20261215_194003_invites from "./20261215_194003_invites"
 import * as migration_20261215_204110_newsreel_experiment from "./20261215_204110_newsreel_experiment"
 import * as migration_20261215_235623_notification_inbox from "./20261215_235623_notification_inbox"
 import * as migration_20261216_234425_volume_cover_and_creator from "./20261216_234425_volume_cover_and_creator"
+import * as migration_20261217_005142_redirect_any_routed_collection from "./20261217_005142_redirect_any_routed_collection"
 
 export const migrations = [
   {
@@ -527,5 +528,10 @@ export const migrations = [
     up: migration_20261216_234425_volume_cover_and_creator.up,
     down: migration_20261216_234425_volume_cover_and_creator.down,
     name: "20261216_234425_volume_cover_and_creator",
+  },
+  {
+    up: migration_20261217_005142_redirect_any_routed_collection.up,
+    down: migration_20261217_005142_redirect_any_routed_collection.down,
+    name: "20261217_005142_redirect_any_routed_collection",
   },
 ]

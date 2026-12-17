@@ -47,6 +47,19 @@ describe("PayloadRedirects", () => {
     )
   })
 
+  it("tries each path in order and follows the first with a redirect", async () => {
+    mockGetRedirects.mockResolvedValue([
+      redirect("/docs/old", { type: "custom", url: "/docs/second" }),
+      redirect("/docs/area/old", { type: "custom", url: "/docs/first" }),
+    ])
+    await expect(PayloadRedirects({ url: ["/docs/area/old", "/docs/old"] })).rejects.toThrow(
+      "permanentRedirect:/docs/first",
+    )
+    await expect(PayloadRedirects({ url: ["/docs/elsewhere/old", "/docs/old"] })).rejects.toThrow(
+      "permanentRedirect:/docs/second",
+    )
+  })
+
   it("shows not found when no redirect matches", async () => {
     mockGetRedirects.mockResolvedValue([
       redirect("/elsewhere", { type: "custom", url: "/somewhere" }),

@@ -415,7 +415,7 @@ export async function main(): Promise<number> {
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Lighthouse\n\n${report}\n`)
   }
-  const target = prCommentTarget()
+  const target = await prCommentTarget()
   if (target) {
     try {
       const section = collapsible({

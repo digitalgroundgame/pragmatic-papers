@@ -82,6 +82,14 @@ describe("scripts the workflows run without installing", () => {
     )
   })
 
+  // The Coverage job installs nothing either, and runs its merge with plain Node.
+  it("ci.yml coverage: scripts/merge-coverage.ts imports no package", () => {
+    const script = "scripts/merge-coverage.ts"
+    expect(cases.map((c) => c.name)).toContain(`ci.yml coverage: ${script}`)
+    for (const file of [script, ...localImports(script)])
+      expect({ file, packages: packageImports(file) }).toEqual({ file, packages: [] })
+  })
+
   it.each(cases.filter((c) => c.listed))(
     "$name: the sparse checkout lists every file the script imports",
     ({ script, listed }) => {

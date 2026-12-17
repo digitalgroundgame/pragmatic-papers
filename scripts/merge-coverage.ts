@@ -3,12 +3,16 @@
 //
 // Each run instruments the same files through its own transform: the unit tests in Node with
 // the React Compiler, the integration tests in Node without it, the stories in Chromium.
-// Their maps agree on which line a statement, function or branch starts on but not always on
-// the column (type annotations strip to different widths) or the end, so istanbul's merge,
-// which keys entries by their whole location, lists most of them twice. Instead the unit map
-// is the authority: each of its entries takes the hits of each other run's entry that starts
-// on the same line in the same order, and entries with no counterpart are dropped. The
-// totals are the unit run's, and the other runs can only mark more of them covered.
+// Their maps disagree on columns and ends, so istanbul's merge, which keys entries by their
+// whole location, lists most of them twice. They can disagree on the entries themselves too:
+// the Chromium map of a compiled component has a statement per source statement, the Node map
+// one per piece of the compiled output. So the unit map is the authority, and the other runs
+// can only mark more of its entries covered:
+//
+// - Where both maps have the same number of entries starting on a line, they pair in order.
+// - Otherwise a statement takes the hits of the innermost statement, function or branch arm
+//   of the other run that holds its start, the way V8 counts a node by its innermost block.
+//   A function or branch takes those of the other run's nearest one starting on its line.
 //
 // CI runs the unit tests as shards, which share a transform, so their maps are joined as
 // istanbul would (`joinShards`) into the unit map one run would have written.
@@ -57,33 +61,133 @@ interface FileSummary {
   branches: Metric
 }
 
-/** Keys each entry by its start line and its place among the entries starting there. */
-function keyByLine<E>(map: Record<string, E>, lineOf: (entry: E) => number): Map<string, string> {
-  const ids = Object.keys(map).sort((a, b) => Number(a) - Number(b))
-  const seen = new Map<number, number>()
-  const keys = new Map<string, string>()
-  for (const id of ids) {
-    const line = lineOf(map[id]!)
-    const nth = seen.get(line) ?? 0
-    seen.set(line, nth + 1)
-    keys.set(`${line}#${nth}`, id)
-  }
-  return keys
+type Pos = [line: number, column: number]
+
+const startOf = (r: Range): Pos => [r.start.line, r.start.column ?? 0]
+// A null end column means the end of its line.
+const endOf = (r: Range): Pos => [r.end.line, r.end.column ?? Infinity]
+const before = (a: Pos, b: Pos) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])
+
+interface Region {
+  start: Pos
+  end: Pos
+  hits: number
 }
 
-/** Adds `extra`'s hits onto `base`'s matching entries, in place. */
-function addHits<E, H>(
+/** Every well-formed span a file's coverage counts, with its hits. */
+function spans(fc: FileCoverage): [Range, number][] {
+  const out: [Range, number][] = []
+  const push = (r: Range, hits: number | undefined) => {
+    // An implicit `else` has no location.
+    if (typeof r.start.line !== "number" || typeof r.end.line !== "number") return
+    if (!before(endOf(r), startOf(r))) out.push([r, hits ?? 0])
+  }
+  for (const [id, r] of Object.entries(fc.statementMap)) push(r, fc.s[id])
+  for (const [id, fn] of Object.entries(fc.fnMap)) push(fn.loc, fc.f[id])
+  for (const [id, br] of Object.entries(fc.branchMap)) {
+    br.locations.forEach((arm, i) => {
+      const same =
+        arm.start.line === br.loc.start.line &&
+        arm.start.column === br.loc.start.column &&
+        arm.end.line === br.loc.end.line &&
+        arm.end.column === br.loc.end.column
+      if (!same) push(arm, fc.b[id]?.[i])
+    })
+  }
+  return out
+}
+
+/**
+ * The spans the other run counted: its statements, function bodies and branch arms. An `if`'s
+ * first arm spans the whole statement, so arms that repeat their branch's span are left out.
+ * Chromium's source maps often end a span early, so one that starts where a base entry starts
+ * reaches at least as far as that entry.
+ */
+function regions(fc: FileCoverage, base: FileCoverage): Region[] {
+  const baseEnds = new Map<string, Pos>()
+  for (const [r] of spans(base)) {
+    const key = startOf(r).join(":")
+    const end = endOf(r)
+    const known = baseEnds.get(key)
+    if (!known || before(known, end)) baseEnds.set(key, end)
+  }
+  return spans(fc).map(([r, hits]) => {
+    const start = startOf(r)
+    const baseEnd = baseEnds.get(start.join(":"))
+    const end = baseEnd && before(endOf(r), baseEnd) ? baseEnd : endOf(r)
+    return { start, end, hits }
+  })
+}
+
+/** The hits of the innermost region holding `pos`, as V8 counts a node by its innermost block. */
+function hitsAt(candidates: Region[], pos: Pos): number | undefined {
+  let best: Region | undefined
+  for (const region of candidates) {
+    if (before(pos, region.start) || before(region.end, pos)) continue
+    if (
+      !best ||
+      before(best.start, region.start) ||
+      (best.start[0] === region.start[0] &&
+        best.start[1] === region.start[1] &&
+        before(region.end, best.end))
+    ) {
+      best = region
+    }
+  }
+  return best?.hits
+}
+
+/** Groups entry ids by start line, in id order. */
+function byLine<E>(map: Record<string, E>, lineOf: (entry: E) => number): Map<number, string[]> {
+  const lines = new Map<number, string[]>()
+  for (const id of Object.keys(map).sort((a, b) => Number(a) - Number(b))) {
+    const line = lineOf(map[id]!)
+    lines.set(line, [...(lines.get(line) ?? []), id])
+  }
+  return lines
+}
+
+/**
+ * Pairs each base entry with the other run's entry on the same line in the same place, when
+ * both have the same number of entries on that line. Returns the base ids left unpaired.
+ */
+function addHitsByLine<E, H>(
   base: { map: Record<string, E>; hits: Record<string, H> },
   extra: { map: Record<string, E>; hits: Record<string, H> },
   lineOf: (entry: E) => number,
   add: (a: H, b: H, baseEntry: E, extraEntry: E) => H,
-): void {
-  const extraKeys = keyByLine(extra.map, lineOf)
-  for (const [key, id] of keyByLine(base.map, lineOf)) {
-    const extraId = extraKeys.get(key)
-    if (extraId === undefined) continue
-    base.hits[id] = add(base.hits[id]!, extra.hits[extraId]!, base.map[id]!, extra.map[extraId]!)
+): string[] {
+  const extraLines = byLine(extra.map, lineOf)
+  const unpaired: string[] = []
+  for (const [line, ids] of byLine(base.map, lineOf)) {
+    const extraIds = extraLines.get(line)
+    if (extraIds?.length !== ids.length) {
+      unpaired.push(...ids)
+      continue
+    }
+    ids.forEach((id, i) => {
+      const extraId = extraIds[i]!
+      base.hits[id] = add(base.hits[id]!, extra.hits[extraId]!, base.map[id]!, extra.map[extraId]!)
+    })
   }
+  return unpaired
+}
+
+/** The other run's entry starting on the same line nearest to `range`'s start. */
+function nearestOnLine<E>(
+  range: Range,
+  map: Record<string, E>,
+  rangeOf: (entry: E) => Range,
+  accept: (entry: E) => boolean = () => true,
+): string | undefined {
+  let nearest: [id: string, distance: number] | undefined
+  for (const [id, entry] of Object.entries(map)) {
+    const { start } = rangeOf(entry)
+    if (start.line !== range.start.line || !accept(entry)) continue
+    const distance = Math.abs((start.column ?? 0) - (range.start.column ?? 0))
+    if (!nearest || distance < nearest[1]) nearest = [id, distance]
+  }
+  return nearest?.[0]
 }
 
 export function mergeFile(base: FileCoverage, extra: FileCoverage): FileCoverage {
@@ -94,28 +198,52 @@ export function mergeFile(base: FileCoverage, extra: FileCoverage): FileCoverage
     b: Object.fromEntries(Object.entries(base.b).map(([id, arms]) => [id, [...arms]])),
   }
   const sum = (a: number, b: number) => a + b
-  addHits(
+  const extraRegions = regions(extra, base)
+
+  const statements = addHitsByLine(
     { map: merged.statementMap, hits: merged.s },
     { map: extra.statementMap, hits: extra.s },
     (r) => r.start.line,
     sum,
   )
-  addHits(
+  for (const id of statements) {
+    merged.s[id]! += hitsAt(extraRegions, startOf(merged.statementMap[id]!)) ?? 0
+  }
+
+  const functions = addHitsByLine(
     { map: merged.fnMap, hits: merged.f },
     { map: extra.fnMap, hits: extra.f },
     (fn) => fn.decl.start.line,
     sum,
   )
-  // A branch takes the other's arms only when it has the same number of them.
-  addHits(
+  // Otherwise a function takes the hits of the other run's function declared nearest to it on
+  // its line.
+  for (const id of functions) {
+    const extraId = nearestOnLine(merged.fnMap[id]!.decl, extra.fnMap, (fn) => fn.decl)
+    if (extraId !== undefined) merged.f[id]! += extra.f[extraId] ?? 0
+  }
+
+  // A branch only takes the arms of one of the same kind with the same number of them.
+  const sameKind = (a: FileCoverage["branchMap"][string], b: FileCoverage["branchMap"][string]) =>
+    a.type === b.type && a.locations.length === b.locations.length
+  const branches = addHitsByLine(
     { map: merged.branchMap, hits: merged.b },
     { map: extra.branchMap, hits: extra.b },
     (br) => br.loc.start.line,
     (a, b, baseBranch, extraBranch) =>
-      baseBranch.type === extraBranch.type && a.length === b.length
-        ? a.map((n, i) => n + b[i]!)
-        : a,
+      sameKind(baseBranch, extraBranch) ? a.map((n, i) => n + (b[i] ?? 0)) : a,
   )
+  for (const id of branches) {
+    const branch = merged.branchMap[id]!
+    const extraId = nearestOnLine(
+      branch.loc,
+      extra.branchMap,
+      (br) => br.loc,
+      (br) => sameKind(branch, br),
+    )
+    if (extraId === undefined) continue
+    merged.b[id] = merged.b[id]!.map((n, i) => n + (extra.b[extraId]?.[i] ?? 0))
+  }
   return merged
 }
 

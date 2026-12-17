@@ -34,7 +34,7 @@ async function find(
 /**
  * The pages a picture shows on, beyond the published documents that use it: an article's
  * hero is on its volume's page, and a contributor's profile picture is on their articles'
- * bylines and those articles' volumes.
+ * bylines, those articles' volumes and the volumes they created (whose byline they hold).
  */
 async function pagesShowing(payload: Payload, references: MediaReference[]) {
   const paths = new Set<string>()
@@ -52,6 +52,8 @@ async function pagesShowing(payload: Payload, references: MediaReference[]) {
         articleIds.push(article.id)
         if (article.slug) paths.add(`/articles/${article.slug}`)
       }
+      const created = await find(payload, "volumes", { createdBy: { equals: ref.docId } })
+      for (const { slug } of created) if (slug) paths.add(`/volumes/${slug}`)
       continue
     }
     if (ref.collection === "docs") tags.add(DOCS_CACHE_TAG)

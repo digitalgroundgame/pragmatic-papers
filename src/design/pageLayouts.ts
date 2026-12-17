@@ -109,15 +109,15 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     route: "/volumes/[slug]",
     name: "Volume",
     source: "src/app/(frontend)/volumes/[slug]/page.tsx",
-    wrapper: "mx-auto max-w-3xl space-y-3 px-4",
-    column: "max-w-3xl",
-    desktop: { left: 272, width: 736 },
+    wrapper: "<PageShell",
+    column: "container",
+    desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
-    h1: "60 / 72px",
-    bottomGap: 14,
+    h1: "48 / 60px",
+    bottomGap: 104,
     deviations: [
-      "The h1 is text-6xl lg:text-7xl, the largest title on the site.",
-      "space-y-3 between sections where other pages use space-y-6.",
+      "The h1 is text-5xl md:text-6xl, a step above the site's h1, as the issue's cover line.",
+      "With a cover, the top is two columns from md up, like a magazine: the cover and the heading take half each; the editor's note runs in the reading column below, centered.",
     ],
   },
   {
@@ -233,9 +233,9 @@ export const PAGE_LAYOUTS: PageLayout[] = [
 
 /** Things every page differs on, which no single entry above shows. */
 export const SITE_WIDE_FINDINGS: string[] = [
-  "No shared page shell. Each page sets its own width, padding and spacing, so the same column is written out by hand in six pages (mx-auto max-w-3xl … px-4) and the others each pick their own.",
+  "Not every page is on the shared page shell yet. The rest set their own width, padding and spacing, so the same column is written out by hand in two pages (mx-auto max-w-3xl … px-4) and the others each pick their own.",
   "The space between a page's last line and the footer ranges from none to 140px, because only Account and Interactive pad their own bottom; the rest end wherever their last element's margin does.",
-  "Four h1 sizes: 36 / 48px on coded pages, 48 / 56px from rich text, 60 / 72px on a volume, 32 / 36px in the docs.",
+  "Four h1 sizes: 36 / 48px on coded pages, 48 / 56px from rich text, 48 / 60px on a volume, 32 / 36px in the docs.",
   "Three content widths for a page's main text: max-w-xl (account), max-w-2xl (article and doc bodies) and max-w-3xl (everything else).",
   "Section spacing is space-y-3, space-y-6 or space-y-8 depending on the page, and Separators sit at my-6 or my-16.",
   "Two reds for errors: destructive (components) and error (the Banner block).",

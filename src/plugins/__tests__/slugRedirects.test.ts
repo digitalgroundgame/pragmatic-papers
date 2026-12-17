@@ -36,6 +36,7 @@ const to = (relationTo: string, value: number) => ({
 beforeEach(() => {
   vi.clearAllMocks()
   payload.find.mockResolvedValue({ docs: [] })
+  payload.delete.mockResolvedValue({ docs: [] })
 })
 
 describe("redirectOldSlug", () => {
@@ -85,6 +86,26 @@ describe("redirectOldSlug", () => {
     )
   })
 
+  it("logs each redirect it removes, with where it pointed", async () => {
+    payload.delete.mockResolvedValue({
+      docs: [
+        { id: 7, from: "/topics/health", to: { type: "custom", url: "https://example.com" } },
+        {
+          id: 8,
+          from: "/topics/health",
+          to: { type: "reference", reference: { relationTo: "topics", value: 3 } },
+        },
+      ],
+    })
+    await save("topics", undefined, { id: 2, slug: "health" })
+
+    const logged = payload.logger.info.mock.calls.map(([line]) => line)
+    expect(logged).toEqual([
+      expect.stringContaining("/topics/health (to https://example.com)"),
+      expect.stringContaining("/topics/health (to topics 3)"),
+    ])
+  })
+
   it("clears the path of a document published for the first time, and adds nothing", async () => {
     await save("articles", undefined, { id: 5, slug: "fresh" })
 
@@ -109,6 +130,19 @@ describe("redirectOldSlug", () => {
     )
     expect(payload.delete).not.toHaveBeenCalled()
     expect(payload.create).not.toHaveBeenCalled()
+  })
+
+  it("skips draft saves on a collection with drafts without reading anything", async () => {
+    await redirectOldSlug({
+      collection: { slug: "articles", versions: { drafts: {} } },
+      doc: { id: 4, slug: "new", _status: "draft" },
+      previousDoc: { id: 4, slug: "old", _status: "published" },
+      req,
+      operation: "update",
+      context: {},
+    } as never)
+    expect(payload.find).not.toHaveBeenCalled()
+    expect(payload.delete).not.toHaveBeenCalled()
   })
 
   it("never redirects the site root when the home page is renamed", async () => {

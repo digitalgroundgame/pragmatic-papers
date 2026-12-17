@@ -18,6 +18,10 @@ export const redirectOldSlug: CollectionAfterChangeHook = async ({
   previousDoc,
   req,
 }) => {
+  // A draft save never moves readers' copy; skip the read `readersChange` makes for it.
+  if (collection.versions?.drafts && (doc as { _status?: string })._status !== "published") {
+    return doc
+  }
   const change = await readersChange({ collection, doc, previousDoc, req })
   if (!change?.after?.slug || change.before?.slug === change.after.slug) return doc
 
@@ -29,12 +33,20 @@ export const redirectOldSlug: CollectionAfterChangeHook = async ({
   }
   const newPath = docPath(slug, change.after.slug)
 
-  await req.payload.delete({
+  const { docs: removed } = await req.payload.delete({
     collection: REDIRECTS,
     where: { from: { equals: newPath } },
+    depth: 0,
     overrideAccess: true,
     req,
   })
+  for (const redirect of removed) {
+    const target =
+      redirect.to?.url ?? `${redirect.to?.reference?.relationTo} ${redirect.to?.reference?.value}`
+    req.payload.logger.info(
+      `Removed the redirect from ${newPath} (to ${target}): ${slug} ${change.after.id} now lives there`,
+    )
+  }
 
   const oldPath = change.before?.slug ? docPath(slug, change.before.slug) : null
   if (!oldPath || oldPath === "/") return doc

@@ -3,6 +3,7 @@ title: Send old links to their new place with Redirects
 navTitle: Redirects
 summary: When a published document changes its address, a redirect keeps old links working.
 publishedAt: 2026-10-25
+revisedAt: 2026-12-27
 audience: [admin]
 ---
 
@@ -16,7 +17,7 @@ The address a document moves to is cleared of redirects, so renaming it back to 
 
 ## Where they are
 
-Open **Redirects** under **Site** in the admin's sidebar. Only admins and chief editors see it, and only they can add, change or delete a redirect.
+Open **Redirects** under **Site** in the admin's sidebar. Only admins and chief editors see it, and only they can add, change or delete a redirect by hand. Publishing a document at an address a redirect holds removes that redirect, whoever publishes it.
 
 ## Adding one
 

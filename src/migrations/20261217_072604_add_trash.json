@@ -1538,6 +1538,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "cover_id": {
+          "name": "cover_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "description": {
           "name": "description",
           "type": "varchar",
@@ -1571,6 +1577,12 @@
         "published_at": {
           "name": "published_at",
           "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_id": {
+          "name": "created_by_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -1617,11 +1629,41 @@
         }
       },
       "indexes": {
+        "volumes_cover_idx": {
+          "name": "volumes_cover_idx",
+          "columns": [
+            {
+              "expression": "cover_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "volumes_meta_meta_image_idx": {
           "name": "volumes_meta_meta_image_idx",
           "columns": [
             {
               "expression": "meta_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "volumes_created_by_idx": {
+          "name": "volumes_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1709,11 +1751,29 @@
         }
       },
       "foreignKeys": {
+        "volumes_cover_id_media_id_fk": {
+          "name": "volumes_cover_id_media_id_fk",
+          "tableFrom": "volumes",
+          "tableTo": "media",
+          "columnsFrom": ["cover_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "volumes_meta_image_id_media_id_fk": {
           "name": "volumes_meta_image_id_media_id_fk",
           "tableFrom": "volumes",
           "tableTo": "media",
           "columnsFrom": ["meta_image_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "volumes_created_by_id_users_id_fk": {
+          "name": "volumes_created_by_id_users_id_fk",
+          "tableFrom": "volumes",
+          "tableTo": "users",
+          "columnsFrom": ["created_by_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -1876,6 +1936,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "version_cover_id": {
+          "name": "version_cover_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "version_description": {
           "name": "version_description",
           "type": "varchar",
@@ -1909,6 +1975,12 @@
         "version_published_at": {
           "name": "version_published_at",
           "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_by_id": {
+          "name": "version_created_by_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -1994,11 +2066,41 @@
           "method": "btree",
           "with": {}
         },
+        "_volumes_v_version_version_cover_idx": {
+          "name": "_volumes_v_version_version_cover_idx",
+          "columns": [
+            {
+              "expression": "version_cover_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "_volumes_v_version_meta_version_meta_image_idx": {
           "name": "_volumes_v_version_meta_version_meta_image_idx",
           "columns": [
             {
               "expression": "version_meta_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_volumes_v_version_version_created_by_idx": {
+          "name": "_volumes_v_version_version_created_by_idx",
+          "columns": [
+            {
+              "expression": "version_created_by_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2155,11 +2257,29 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
+        "_volumes_v_version_cover_id_media_id_fk": {
+          "name": "_volumes_v_version_cover_id_media_id_fk",
+          "tableFrom": "_volumes_v",
+          "tableTo": "media",
+          "columnsFrom": ["version_cover_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "_volumes_v_version_meta_image_id_media_id_fk": {
           "name": "_volumes_v_version_meta_image_id_media_id_fk",
           "tableFrom": "_volumes_v",
           "tableTo": "media",
           "columnsFrom": ["version_meta_image_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_volumes_v_version_created_by_id_users_id_fk": {
+          "name": "_volumes_v_version_created_by_id_users_id_fk",
+          "tableFrom": "_volumes_v",
+          "tableTo": "users",
+          "columnsFrom": ["version_created_by_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -21219,6 +21339,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "4b28e764-c0d0-4ddd-8eee-afce8423e138",
+  "id": "fbdf5440-d0fc-4118-8a52-2787345cad13",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

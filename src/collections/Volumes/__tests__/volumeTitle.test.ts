@@ -70,6 +70,20 @@ describe("volumeMetaTitle", () => {
     expect(volumeMetaTitle({ ...volume, meta: { title: "Blue Tsunami" } })).toBe("Blue Tsunami")
   })
 
+  it("replaces a default written for an earlier title", () => {
+    expect(
+      volumeMetaTitle({
+        ...volume,
+        meta: { title: "Volume LVI: Working title | The Pragmatic Papers" },
+      }),
+    ).toBe(volumeMetaTitle({ ...volume, meta: {} }))
+  })
+
+  it("keeps an editor's title that names another volume", () => {
+    const title = "Volume LV: Looking back | The Pragmatic Papers"
+    expect(volumeMetaTitle({ ...volume, meta: { title } })).toBe(title)
+  })
+
   it("falls back to the number when there's no title", () => {
     expect(volumeMetaTitle({ volumeNumber: 3, title: "Volume III" })).toBe(
       "Volume III | The Pragmatic Papers",

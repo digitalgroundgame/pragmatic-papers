@@ -46,16 +46,19 @@ export function defaultVolumeMetaTitle(
 
 /**
  * Whether `stored` is a title the site wrote for this volume rather than one an editor did:
- * the current default, or "Volume LVI | The Pragmatic Papers", the default before titles were
- * shown, which every older volume has stored.
+ * "Volume LVI | The Pragmatic Papers" (the default before titles were shown, which every older
+ * volume has stored), or "Volume LVI: <any title> | The Pragmatic Papers". The title in it may
+ * be an earlier one: an autosaved draft or the edit form can hold a default written for the
+ * title before a rename.
  */
 export function isDefaultVolumeMetaTitle(
   stored: string,
   volume: Partial<Pick<Volume, "title" | "volumeNumber">>,
 ): boolean {
+  const { label } = volumeTitles(volume)
   return (
-    stored === defaultVolumeMetaTitle(volume) ||
-    stored === `${volumeTitles(volume).label} | ${SITE_NAME}`
+    stored === `${label} | ${SITE_NAME}` ||
+    (stored.startsWith(`${label}: `) && stored.endsWith(` | ${SITE_NAME}`))
   )
 }
 

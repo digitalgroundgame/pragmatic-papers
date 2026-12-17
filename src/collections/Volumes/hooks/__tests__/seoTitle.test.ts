@@ -32,6 +32,21 @@ describe("setDefaultSeoTitle", () => {
     ).toBe("Volume LVII: The Real Headline | The Pragmatic Papers")
   })
 
+  it("updates a default the form still holds after autosave wrote a newer one", () => {
+    // The form loaded the published default; the autosaved draft Payload hands the hook as
+    // `originalDoc` has a half-typed title and the default written for it.
+    const formMeta = { title: "Volume LVII: Working title | The Pragmatic Papers" }
+    const draft = {
+      volumeNumber: 57,
+      title: "The Real Head",
+      meta: { title: "Volume LVII: The Real Head | The Pragmatic Papers" },
+    }
+
+    expect(
+      run({ volumeNumber: 57, title: "The Real Headline", meta: formMeta }, draft).meta?.title,
+    ).toBe("Volume LVII: The Real Headline | The Pragmatic Papers")
+  })
+
   it("replaces the old number-only default on save", () => {
     const before = { volumeNumber: 56, title: "Blue Tsunami" }
     const meta = { title: "Volume LVI | The Pragmatic Papers" }

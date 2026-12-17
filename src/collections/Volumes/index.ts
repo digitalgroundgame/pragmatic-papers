@@ -21,7 +21,7 @@ import { Code } from "@/blocks/Code/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { SquiggleRule } from "@/blocks/SquiggleRule/config"
 
-import { isPublishedOrStaff } from "@/access/policies"
+import { deleteByEditorAccess, readPublishedOrStaff } from "@/access/policies"
 
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 import { rememberReadersCopy } from "@/utilities/readersCopy"
@@ -50,10 +50,12 @@ const stampPublishedAt: FieldHook = ({ siblingData, value }) => {
 
 export const Volumes: CollectionConfig = {
   slug: "volumes",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: editor,
-    delete: editor,
-    read: isPublishedOrStaff,
+    delete: deleteByEditorAccess,
+    read: readPublishedOrStaff,
     update: editor,
   },
   admin: {

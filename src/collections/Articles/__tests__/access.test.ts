@@ -1,7 +1,7 @@
 import type { Condition, Field } from "payload"
 import { describe, expect, it } from "vitest"
 
-import { canDeleteArticle, isDraftOrEditor } from "@/access/policies"
+import { deleteByEditorAccess, isDraftOrEditor } from "@/access/policies"
 import { onlyEditorsChangeLiveArticles } from "@/collections/Articles/hooks/onlyEditorsChangeLiveArticles"
 import { Articles } from "../index"
 
@@ -34,7 +34,7 @@ const as = (role: string) => ({ user: { id: 1, roles: [role] } }) as never
 
 describe("Articles access", () => {
   it("only editors take a live article down", () => {
-    expect(Articles.access?.delete).toBe(canDeleteArticle)
+    expect(Articles.access?.delete).toBe(deleteByEditorAccess)
     expect(Articles.access?.update).toBe(isDraftOrEditor)
     expect(Articles.hooks?.beforeOperation).toContain(onlyEditorsChangeLiveArticles)
   })

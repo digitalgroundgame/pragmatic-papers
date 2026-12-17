@@ -1,6 +1,8 @@
 import type { Access, FieldAccess, Where } from "payload"
 import { relationshipId } from "@/utilities/relationships"
+import { anyone, editor } from "./collections"
 import { hasRoleOrAdmin, isAdmin, isEditor, isStaff, STAFF_ROLES } from "./roles"
+import { hideTrashFromReaders, trashOrAdmin } from "./trash"
 
 /**
  * Access Control Policies
@@ -88,25 +90,6 @@ export const canCreateArticle: Access = ({ req: { user }, data }) => {
 }
 
 /**
- * Editors and above may delete any article. A writer may delete an article they created
- * while it isn't live: taking a live article down is an editor's call.
- */
-export const canDeleteArticle: Access = ({ req: { user } }) => {
-  if (!user) {
-    return false
-  }
-
-  if (isEditor(user)) {
-    return true
-  }
-
-  const ownAndNotLive: Where = {
-    and: [{ createdBy: { equals: user.id } }, { _status: { not_equals: "published" } }],
-  }
-  return ownAndNotLive
-}
-
-/**
  * Editors and above may update any article. Writers may update the articles
  * they created or are credited on as an author (regardless of status) but may
  * not publish them. All other roles (such as narrators and members) are
@@ -182,3 +165,21 @@ export const isPublishedOrStaff: Access = ({ req: { user } }) => {
     },
   }
 }
+
+/*
+ * Access for collections with `trash: true` (`./trash`): deleting moves a document to the
+ * trash under the collection's own rule, deleting for good is left to admins and chief
+ * editors, and readers never see what's in the trash.
+ */
+
+/** Articles, volumes and topics: editors trash them. */
+export const deleteByEditorAccess: Access = trashOrAdmin(editor)
+
+/** Media: whoever uploaded it trashes it, and editors any. */
+export const deleteMediaAccess: Access = trashOrAdmin(isCreatedByOrEditor)
+
+/** Articles, volumes and pages: readers see what's published and out of the trash. */
+export const readPublishedOrStaff: Access = hideTrashFromReaders(isPublishedOrStaff)
+
+/** Media and topics: readers see anything out of the trash. */
+export const readUntrashed: Access = hideTrashFromReaders(anyone)

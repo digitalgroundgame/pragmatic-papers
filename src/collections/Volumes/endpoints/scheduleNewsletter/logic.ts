@@ -4,6 +4,7 @@ import type { Payload } from "payload"
 import { VolumeArticleEmail } from "@/emails/VolumeArticle"
 import type { Article, Volume } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
+import { volumeShortLabel } from "../../volumeTitle"
 import { isResolved } from "@/utilities/relationships"
 import {
   createScheduledCampaign,
@@ -77,7 +78,7 @@ export async function scheduleVolumeNewsletter(
   const existingCampaigns = await listScheduledCampaigns()
   // Map this Volume's articles to their already-scheduled campaign via the
   // "art-<id>" tag. Tags are admin-only metadata — never sent to recipients.
-  const thisVolumeTag = volumeTag(volume.volumeNumber)
+  const thisVolumeTag = volumeTag(volume)
   const campaignByArticleId = new Map<number, ScheduledCampaignSummary>()
   for (const c of existingCampaigns) {
     if (!c.tags.includes(marker)) continue
@@ -111,7 +112,7 @@ export async function scheduleVolumeNewsletter(
   // advances on an actual create.
   for (let i = 0; i < articles.length; i++) {
     const article = articles[i]!
-    const name = campaignName(volume.volumeNumber, i, articles.length, article.title, env)
+    const name = campaignName(volumeShortLabel(volume), i, articles.length, article.title, env)
     const bodyHtml = await render(
       VolumeArticleEmail({
         article,

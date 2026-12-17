@@ -101,11 +101,12 @@ const source: SourceDoc = {
   enableMathRendering: true,
 }
 
+const volumeNumber = 7000 + Math.floor(Math.random() * 1000)
 const volume: SourceDoc = {
   id: 801,
   title: `Volume ${run}`,
-  volumeNumber: 7000 + Math.floor(Math.random() * 1000),
-  slug: slugOf("volume"),
+  volumeNumber,
+  slug: String(volumeNumber),
   description: "A production volume",
   editorsNote: null,
   publishedAt: "2026-05-01T00:00:00.000Z",

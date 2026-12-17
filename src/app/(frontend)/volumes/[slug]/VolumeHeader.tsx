@@ -14,7 +14,7 @@ const TITLE_SIZE = "text-5xl md:text-6xl"
 export function VolumeHeader({
   volume,
 }: {
-  volume: Pick<Volume, "title" | "volumeNumber">
+  volume: Pick<Volume, "title" | "volumeNumber"> & Partial<Pick<Volume, "slug">>
 }): React.ReactNode {
   const { label, title } = volumeTitles(volume)
   return (

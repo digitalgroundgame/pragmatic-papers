@@ -157,6 +157,8 @@ export function scoreArticles(candidates: ArticleCandidate[], now: number): Scor
 export async function latestVolumeNumber(siteUrl: string): Promise<number> {
   const url = new URL("/api/volumes", siteUrl)
   url.searchParams.set("sort", "-volumeNumber")
+  // Special editions have no number, and Postgres sorts nulls first when descending.
+  url.searchParams.set("where[volumeNumber][exists]", "true")
   url.searchParams.set("limit", "1")
   url.searchParams.set("depth", "0")
   url.searchParams.set("select[volumeNumber]", "true")
@@ -266,7 +268,7 @@ export async function buildCandidatesFromDB(
     draft: false,
     where: { _status: { equals: "published" } },
     limit: 1,
-    sort: "-volumeNumber",
+    sort: "-publishedAt",
     overrideAccess: true,
     select: {
       articles: true,

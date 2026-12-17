@@ -3,6 +3,7 @@ import React from "react"
 
 import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
 import { PaperIcon } from "@/components/Logo/icons/PaperIcon"
+import { SharedElement } from "@/components/PageTransition"
 import { Media, isMedia } from "@/components/Media"
 import type { ImageVariant } from "@/components/Media/CMSImage"
 import { Badge } from "@/components/ui/badge"
@@ -143,35 +144,37 @@ export function Tile({
         </span>
       )}
       {imagePosition !== "none" && (
-        <div className={cn(frameVariants({ layout, density, ratio }))}>
-          {isMedia(image) ? (
-            <Media
-              media={image}
-              variant={
-                imageVariant ?? (ratio === "square" ? "square" : row ? "thumbnail" : "medium")
-              }
-              sizes={
-                sizes ??
-                (compact
-                  ? "64px"
-                  : row
-                    ? "(max-width: 640px) 112px, 160px"
-                    : "(max-width: 768px) 100vw, 400px")
-              }
-              preload={preload}
-              loading={loading}
-              className="card-hover:brightness-[1.02] card-hover:contrast-[1.16] card-hover:saturate-[1.16] absolute inset-0 h-full w-full object-cover transition-[filter] duration-300 ease-out"
-            />
-          ) : (
-            <PaperIcon
-              aria-hidden="true"
-              className={cn(
-                "text-muted-foreground/40 absolute inset-0 m-auto",
-                compact ? "size-5" : "size-8",
-              )}
-            />
-          )}
-        </div>
+        <SharedElement path={href} part="image">
+          <div className={cn(frameVariants({ layout, density, ratio }))}>
+            {isMedia(image) ? (
+              <Media
+                media={image}
+                variant={
+                  imageVariant ?? (ratio === "square" ? "square" : row ? "thumbnail" : "medium")
+                }
+                sizes={
+                  sizes ??
+                  (compact
+                    ? "64px"
+                    : row
+                      ? "(max-width: 640px) 112px, 160px"
+                      : "(max-width: 768px) 100vw, 400px")
+                }
+                preload={preload}
+                loading={loading}
+                className="card-hover:brightness-[1.02] card-hover:contrast-[1.16] card-hover:saturate-[1.16] absolute inset-0 h-full w-full object-cover transition-[filter] duration-300 ease-out"
+              />
+            ) : (
+              <PaperIcon
+                aria-hidden="true"
+                className={cn(
+                  "text-muted-foreground/40 absolute inset-0 m-auto",
+                  compact ? "size-5" : "size-8",
+                )}
+              />
+            )}
+          </div>
+        </SharedElement>
       )}
       <div className={cn("min-w-0 flex-1 space-y-1", layout === "split" && "md:basis-1/2")}>
         {!compact && kicker && (
@@ -179,11 +182,13 @@ export function Tile({
             {kicker}
           </p>
         )}
-        <Heading className={cn(titleVariants({ layout, titleSize, density }))}>
-          <HoverPrefetchLink href={href} className="after:absolute after:inset-0">
-            {title}
-          </HoverPrefetchLink>
-        </Heading>
+        <SharedElement path={href} part="title">
+          <Heading className={cn(titleVariants({ layout, titleSize, density }))}>
+            <HoverPrefetchLink href={href} className="after:absolute after:inset-0">
+              {title}
+            </HoverPrefetchLink>
+          </Heading>
+        </SharedElement>
         {!compact && summary && (
           <p
             className={cn(

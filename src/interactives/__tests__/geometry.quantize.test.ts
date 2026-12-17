@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { padViewBox, ZOOM_MAX } from "../engine/geometry"
+import { ZOOM_MAX } from "../engine/camera"
+import { padViewBox } from "../engine/geometry"
 import { parsePathAbs, sameStructure } from "../engine/morph"
 import {
   geometryStep,

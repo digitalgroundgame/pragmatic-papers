@@ -208,7 +208,7 @@ export const HEADING_SCALE: TypeStep[] = [
     label: "Rich text h1",
     classes: "prose-lg md:prose-xl",
     size: "48 / 56px",
-    where: "Pages built from blocks (Articles, Feeds and sitemaps, About)",
+    where: "Pages built from blocks (Articles, Feeds, About)",
   },
   {
     label: "h1",

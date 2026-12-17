@@ -530,3 +530,86 @@
     }
   }
 }
+
+/*
+  Page transitions (`SharedElement`, the pageTransitions experiment): a card's picture and
+  headline morph into the page they open, and the rest of the page crossfades.
+*/
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(.morph-image),
+::view-transition-group(.morph-title) {
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* The card's frame and the hero differ in shape: fill the box and crop, as both do. */
+::view-transition-old(.morph-image),
+::view-transition-new(.morph-image) {
+  height: 100%;
+  object-fit: cover;
+}
+
+::view-transition-image-pair(.morph-image) {
+  animation-name: morph-blur;
+}
+
+@keyframes morph-blur {
+  30% {
+    filter: blur(3px);
+  }
+}
+
+/*
+  Headlines wrap differently at each size, so neither is stretched onto the other: the card's
+  fades out at its own size, then the page's fades in as the box moves into place.
+*/
+::view-transition-old(.morph-title),
+::view-transition-new(.morph-title) {
+  width: auto;
+  height: auto;
+}
+
+::view-transition-old(.morph-title) {
+  animation: 150ms ease-out both morph-fade-out;
+}
+
+::view-transition-new(.morph-title) {
+  animation: 250ms ease-in 150ms both morph-fade-in;
+}
+
+@keyframes morph-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes morph-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+
+/* Stilled while the experiment is off (`pageTransitionsAttributes`) and for reduced motion. */
+:root:not([data-page-transitions])::view-transition-group(*),
+:root:not([data-page-transitions])::view-transition-old(*),
+:root:not([data-page-transitions])::view-transition-new(*),
+:root:not([data-page-transitions])::view-transition-image-pair(*) {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-image-pair(*) {
+    animation: none !important;
+  }
+}

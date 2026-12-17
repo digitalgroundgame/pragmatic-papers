@@ -75,6 +75,15 @@ export const SiteSettings: GlobalConfig = {
           },
         }),
         experimentField({
+          name: "pageTransitions",
+          label: "Page transitions",
+          defaultValue: false,
+          admin: {
+            description:
+              "Opening an article or volume from a card morphs the card's picture and headline into the page's. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion.",
+          },
+        }),
+        experimentField({
           name: "interactives",
           label: "Interactive pages",
           defaultValue: false,

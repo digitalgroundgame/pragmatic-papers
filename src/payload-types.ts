@@ -3099,6 +3099,10 @@ export interface SiteSetting {
      */
     newsreel?: boolean | null;
     /**
+     * Opening an article or volume from a card morphs the card's picture and headline into the page's. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion.
+     */
+    pageTransitions?: boolean | null;
+    /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
     interactives?: boolean | null;
@@ -3372,6 +3376,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         feed?: T;
         newsreel?: T;
+        pageTransitions?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;

@@ -103,6 +103,15 @@ every public page is purged too, when the deployment has
 see the old answer until the edge's copy expires (10 minutes, or up to a day
 served stale). When the feature graduates, delete the checkbox and the checks.
 
+### Admin dashboard
+
+The admin's dashboard is Payload's Modular Dashboard (`admin.dashboard`, experimental in Payload 3),
+configured in `src/dashboard/`: widgets are server components in `src/dashboard/widgets/`, registered in
+`config.ts`, and `layout.ts` picks each role's default layout. Behind the `staffDashboard` experiment;
+off, everyone gets Payload's collection cards. A widget reads as the signed-in user (`req`,
+`overrideAccess: false`), so access rules still decide what it shows. Payload saves a layout someone
+rearranges as their preference, which wins over the default.
+
 ### Help docs and notifications
 
 In `src/plugins/docs/AGENTS.md`, which loads when you work under `src/plugins/docs/`. Read it before writing or editing a doc in `src/docs/`.

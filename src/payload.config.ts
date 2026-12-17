@@ -11,6 +11,7 @@ import { Topics } from "@/collections/Topics"
 import { Users } from "@/collections/Users"
 import { Volumes } from "@/collections/Volumes"
 import { Webhooks } from "@/collections/Webhooks"
+import { dashboard } from "@/dashboard/config"
 import { defaultLexical } from "@/fields/defaultLexical"
 import { Footer } from "@/Footer/config"
 import { ArticleRecommendations } from "@/globals/ArticleRecommendations/config"
@@ -75,6 +76,7 @@ export default buildConfig({
         "@/components/AdminBar/AdminBarHintProvider#AdminBarHintProvider",
       ],
     },
+    dashboard,
     meta: {
       title: "Dashboard",
       description: "The Pragmatic Papers Admin Dashboard",

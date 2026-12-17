@@ -1,10 +1,9 @@
-import type { ImageProps } from "next/image"
+import NextImage, { type ImageProps } from "next/image"
 import React from "react"
 
 import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { cn } from "@/utilities/utils"
 import type { ImageMediaType } from "../types"
-import { CachedCopyImage } from "./CachedCopyImage"
 
 export interface CMSImageProps extends Omit<ImageProps, "src" | "alt" | "width" | "height"> {
   media: ImageMediaType
@@ -21,8 +20,7 @@ export interface CMSImageProps extends Omit<ImageProps, "src" | "alt" | "width" 
  *
  * Always the original upload, never one of Payload's `sizes`: next/image resizes it to the
  * width the layout needs, so the same picture at the same width is one URL on every page and
- * the browser reuses it. Frames crop with `object-cover` at the focal point. Where this page
- * already loaded the picture at another width, that copy stands in for the blur.
+ * the browser reuses it. Frames crop with `object-cover` at the focal point.
  */
 export const CMSImage: React.FC<CMSImageProps> = ({
   media,
@@ -64,7 +62,7 @@ export const CMSImage: React.FC<CMSImageProps> = ({
   style = objectPosition ? { ...style, objectPosition } : style
 
   return (
-    <CachedCopyImage
+    <NextImage
       {...props}
       style={style}
       className={cn("rounded-sm", className)}

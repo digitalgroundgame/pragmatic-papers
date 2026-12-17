@@ -7,7 +7,6 @@ import {
   holdCamera,
   lerpCamera,
   panCamera,
-  wheelZoomFactor,
   wholeCamera,
   ZOOM_MAX,
   zoomCameraAbout,
@@ -37,6 +36,8 @@ import {
   zoomViewBox,
 } from "./morph"
 import type { ClusterBox } from "./cluster"
+import { HoverIntent, partitionMarks, type Point } from "./hover"
+import { wireInput } from "./input"
 import { layoutCluster } from "./cluster"
 import type { DrilldownAsset, RegionIndex, SeatBlockConfig, SeatCluster, ViewBox } from "./types"
 
@@ -147,11 +148,6 @@ interface MorphPlan {
 const BLOCK_ROWS = 4
 const BLOCK_PX = 6.5
 /**
- * The smallest an island can be and still show a 2px outline as an outline. Below it the mark
- * is a fill: the Virgin Islands are about five pixels across on the national map.
- */
-const OUTLINE_MIN_PX = 12
-/**
  * How long a second press still counts as a double press, while layout editing is on. Counted
  * from the pointer rather than heard as `dblclick`: the drag has to preventDefault the
  * pointerdown, and that takes the compatibility mouse events — `dblclick` among them — with it.
@@ -186,8 +182,6 @@ export const ZOOM_STEP = 1.5
 const FOCUS_ZOOM = 1.8
 /** How long the camera takes to fly somewhere it was sent, rather than dragged. */
 const CAMERA_MS = 340
-/** Pointer travel, in CSS px, that makes a press a drag of the map rather than a choice on it. */
-const PAN_SLOP = 4
 /** How far one press of the arrow keys moves the map, as a fraction of the frame. */
 const KEY_PAN_FRACTION = 0.18
 /** Breathing room either side of the parent's seat block in its gutter, in CSS px. */
@@ -200,15 +194,6 @@ const PARENT_GUTTER_MARGIN_PX = 18
  * anchored that tight to its own bounds, so this is child views only.
  */
 const CHILD_TOP_PAD_FRACTION = 0.05
-
-/**
- * Hover forgiveness. Regions share their borders, so a pointer resting on a seam crosses
- * between two of them several times a second and everything it lights strobes. A *change* of
- * target has to hold for a moment; the first region of a sweep still lights up instantly.
- */
-const HOVER_SWITCH_MS = 80
-/** Losing the target gets longer: the hairline between two regions reads as background. */
-const HOVER_CLEAR_MS = 160
 
 const nowMs = (): number =>
   typeof performance !== "undefined" && performance.now ? performance.now() : Date.now()
@@ -306,13 +291,10 @@ export class MapStage {
   private morphCancel: (() => void) | null = null
   private regions: RegionIndex
   private selected: string | null = null
-  private hovered: string | null = null
-  /** A hover change waiting out its forgiveness delay — see HOVER_SWITCH_MS. */
-  private pendingHover: {
-    id: string | null
-    point: { x: number; y: number } | null
-    timer: ReturnType<typeof setTimeout>
-  } | null = null
+  /** Which region the pointer means, behind the forgiveness delay (`HoverIntent`). */
+  private readonly hover = new HoverIntent<Layer>((layer, id, point) =>
+    this.drawHover(layer, id, point),
+  )
   private view: { parentId: string | null } = { parentId: null }
   /**
    * Null while the whole map is on screen. One camera and not one per layer: only one map is
@@ -322,8 +304,6 @@ export class MapStage {
   /** Whether the camera was sent somewhere rather than driven there, so it can be taken back. */
   private cameraAuto = false
   private cameraRAF: number | null = null
-  /** Set for the instant between a pan ending and the click it would otherwise have been. */
-  private suppressClick = false
   private readonly blockAnim = new WeakMap<SVGGElement, { raf: number | null; scale: number }>()
   private readonly disposers: (() => void)[] = []
   private resizeObserver: ResizeObserver | null = null
@@ -354,7 +334,7 @@ export class MapStage {
 
   destroy(): void {
     this.destroyed = true
-    this.cancelPendingHover()
+    this.hover.dispose()
     this.cancelCameraFlight()
     this.cancelMorph()
     this.resizeObserver?.disconnect()
@@ -434,8 +414,8 @@ export class MapStage {
 
   /** Put the marks back over the shapes: they are separate paths, so a drag leaves them. */
   private refreshMarks(layer: Layer): void {
-    if (this.hovered) {
-      const marks = this.overlayPathsFor(layer, this.hovered)
+    if (this.hover.current) {
+      const marks = this.overlayPathsFor(layer, this.hover.current)
       layer.overlay.setAttribute("d", marks.outline)
       layer.overlayTiny.setAttribute("d", marks.tiny)
     }
@@ -820,11 +800,7 @@ export class MapStage {
     this.flyCamera({ k, cx: at[0], cy: at[1] }, true)
   }
 
-  /**
-   * The middle of what a set of seat blocks covers, in the layer's drawn units. Four numbers
-   * and not a `DOMRect`: not every engine fills in `right`/`bottom`, and a union of those
-   * came out `NaN`.
-   */
+  /** The middle of what a set of seat blocks covers, in the layer's drawn units. */
   private blockCentre(layer: Layer, regionIds: string[]): [number, number] | null {
     return boxesCentre(
       regionIds.map((id) =>
@@ -1074,30 +1050,11 @@ export class MapStage {
           }
         }
       }
-      for (const sub of subs) {
-        let x0 = Infinity
-        let y0 = Infinity
-        let x1 = -Infinity
-        let y1 = -Infinity
-        for (let i = 0; i < sub.length; i += 2) {
-          const x = sub[i]!
-          const y = sub[i + 1]!
-          if (x < x0) x0 = x
-          if (x > x1) x1 = x
-          if (y < y0) y0 = y
-          if (y > y1) y1 = y
-        }
-        const px = Math.max(x1 - x0, y1 - y0) * scale
-        ;(px < OUTLINE_MIN_PX ? tiny : outline).push(serializePath([sub]))
-      }
+      const marks = partitionMarks(subs, scale)
+      for (const sub of marks.outline) outline.push(serializePath([sub]))
+      for (const sub of marks.tiny) tiny.push(serializePath([sub]))
     }
     return { outline: outline.join(" "), tiny: tiny.join(" ") }
-  }
-
-  private cancelPendingHover(): void {
-    if (!this.pendingHover) return
-    clearTimeout(this.pendingHover.timer)
-    this.pendingHover = null
   }
 
   /**
@@ -1110,52 +1067,12 @@ export class MapStage {
    * the reset.
    */
   private clearHover(): void {
-    this.cancelPendingHover()
-    this.hovered = null
+    this.hover.reset()
     this.opts.callbacks.onHover(null, null)
   }
 
-  /**
-   * Route a pointer's idea of the target through the forgiveness delay. Landing back on the
-   * region already highlighted cancels a pending change outright.
-   */
-  private requestHover(
-    layer: Layer,
-    regionId: string | null,
-    point: { x: number; y: number } | null,
-  ): void {
-    if (regionId === this.hovered) {
-      this.cancelPendingHover()
-      return
-    }
-    // Nothing is highlighted yet, so there is no flicker to forgive: light up at once.
-    if (regionId !== null && this.hovered === null) {
-      this.cancelPendingHover()
-      this.setHover(layer, regionId, point)
-      return
-    }
-    if (this.pendingHover?.id === regionId) {
-      // Same pending target, fresher cursor — let the timer run out rather than restarting it.
-      this.pendingHover.point = point
-      return
-    }
-    this.cancelPendingHover()
-    const delay = regionId === null ? HOVER_CLEAR_MS : HOVER_SWITCH_MS
-    const timer = setTimeout(() => {
-      const pending = this.pendingHover
-      this.pendingHover = null
-      if (this.destroyed || !pending) return
-      this.setHover(layer, pending.id, pending.point)
-    }, delay)
-    this.pendingHover = { id: regionId, point, timer }
-  }
-
-  private setHover(
-    layer: Layer,
-    regionId: string | null,
-    point: { x: number; y: number } | null,
-  ): void {
-    this.cancelPendingHover()
+  /** Draw a hover the delay has let through: `hover.current` already names it. */
+  private drawHover(layer: Layer, regionId: string | null, point: Point | null): void {
     if (regionId) {
       const marks = this.overlayPathsFor(layer, regionId)
       layer.overlay.setAttribute("d", marks.outline)
@@ -1166,267 +1083,162 @@ export class MapStage {
       layer.overlay.removeAttribute("data-visible")
       layer.overlayTiny.removeAttribute("data-visible")
     }
-    this.hovered = regionId
     this.highlightBlocks(layer)
     this.opts.callbacks.onHover(regionId, point)
   }
 
   private wire(layer: Layer): void {
-    const svg = layer.svg
-    const pathFrom = (t: EventTarget | null): SVGPathElement | null =>
-      t instanceof Element ? t.closest<SVGPathElement>("path[data-region-id]") : null
-    const blockFrom = (t: EventTarget | null): SVGGElement | null =>
-      t instanceof Element ? t.closest<SVGGElement>("g[data-drilldown-block]") : null
-    const targetFrom = (t: EventTarget | null): string | null => {
-      const block = blockFrom(t)
-      if (block) return block.getAttribute("data-region-id")
-      const path = pathFrom(t)
-      return path ? this.targetOf(layer, path) : null
-    }
-
-    const onOver = (e: PointerEvent): void => {
-      const id = targetFrom(e.target)
-      if (id || this.hovered) {
-        this.requestHover(layer, id, id ? { x: e.clientX, y: e.clientY } : null)
-      }
-    }
-    const onMove = (e: PointerEvent): void => {
-      const point = { x: e.clientX, y: e.clientY }
-      // Whatever is queued should arrive under the cursor, not where it was 80 ms ago.
-      if (this.pendingHover?.id) this.pendingHover.point = point
-      if (this.hovered) this.opts.callbacks.onHover(this.hovered, point)
-    }
-    // The pointer has left the map altogether — unambiguous, so no grace period.
-    const onLeave = (): void => {
-      this.cancelPendingHover()
-      if (this.hovered) this.setHover(layer, null, null)
-    }
-    const onClick = (e: MouseEvent): void => {
-      if (this.suppressClick) return
-      const id = targetFrom(e.target)
-      // A keyboard "click" on a focused path arrives here too, with detail 0.
-      if (id) this.opts.callbacks.onSelect(id, e.detail === 0 ? "keyboard" : "pointer")
-    }
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== "Enter" && e.key !== " ") return
-      const id = targetFrom(e.target)
-      if (!id) return
-      e.preventDefault()
-      this.opts.callbacks.onSelect(id, "keyboard")
-    }
-    const onFocus = (e: FocusEvent): void => {
-      const path = pathFrom(e.target)
-      const id = path ? this.targetOf(layer, path) : null
-      if (!id || !path) return
-      if (this.hovered === id) return
-      const r = path.getBoundingClientRect()
-      this.setHover(layer, id, { x: r.left + r.width / 2, y: r.top + r.height / 2 })
-    }
-    const onBlur = (): void => {
-      this.cancelPendingHover()
-      if (this.hovered) this.setHover(layer, null, null)
-    }
-
-    /**
-     * Dragging a region's shapes, the other half of the same tool: nudge one, and the offset
-     * it takes is printed for `geometry/offsets.json`, which the loader applies over the
-     * export. The whole region moves, outline clone and all.
-     */
-    const onRegionDown = (e: PointerEvent): void => {
-      const path = pathFrom(e.target)
-      const id = path?.getAttribute("data-region-id")
-      if (!path || !id) return
-      e.preventDefault()
-      e.stopPropagation()
-      // Everything drawn at this outline, not merely the path under the pointer.
-      const ids = this.coincidentIds(layer, path.getAttribute("d"))
-      if (this.isDoublePress(layer, id)) return void this.resetLayout(layer, ids, "region")
-      const shapes = ids.flatMap((each) => this.shapesOf(each))
-      const scale = this.fitScale(this.cameraBox(layer))
-      // A file's coordinates are unflipped; the group they are drawn in carries the flip.
-      const flip = layer.flipY ? -1 : 1
-      const startX = e.clientX
-      const startY = e.clientY
-      const had = this.movedRegions.get(this.layerKey(layer))?.get(id) ?? [0, 0]
-      // The transform goes on a path *inside* the flipped group, so the file's own units are
-      // already the right ones to move it by — flipping again sends the shape the wrong way.
-      const offsetAt = (ev: PointerEvent): [number, number] => [
-        had[0] + (ev.clientX - startX) / scale,
-        had[1] + ((ev.clientY - startY) / scale) * flip,
-      ]
-      const move = (ev: PointerEvent): void => {
-        const [x, y] = offsetAt(ev)
-        shapes.forEach((p) => p.setAttribute("transform", `translate(${x} ${y})`))
-        for (const each of ids) this.remember(this.movedRegions, layer, each, [x, y])
-        this.refreshMarks(layer)
-      }
-      const up = (ev: PointerEvent): void => {
-        svg.removeEventListener("pointermove", move)
-        svg.removeEventListener("pointerup", up)
-        svg.removeEventListener("pointercancel", up)
-        const by = offsetAt(ev)
-        move(ev)
-        // One line per region: two stacked shapes are still two paths in the file.
-        for (const each of ids) {
-          this.remember(this.movedRegions, layer, each, by)
-          this.opts.callbacks.onRegionMoved?.(each, [Math.round(by[0]), Math.round(by[1])], {
-            layer: this.layerKey(layer),
-            // `offsets.json` is applied to the national geometry, so that is the only map a
-            // nudge can be written down for.
-            writable: layer.parentId === null,
-          })
+    const stop = wireInput(layer.svg, {
+      regionOf: (path) => this.targetOf(layer, path),
+      hovered: () => this.hover.current,
+      requestHover: (id, point) => this.hover.request(layer, id, point),
+      showHover: (id, point) => this.hover.show(layer, id, point),
+      movePointer: (point) => {
+        this.hover.movePointer(point)
+        if (this.hover.current) this.opts.callbacks.onHover(this.hover.current, point)
+      },
+      endHover: () => this.hover.end(layer),
+      select: (id, via) => this.opts.callbacks.onSelect(id, via),
+      editing: () => this.layoutEditing,
+      editPress: (e) => this.dragBlock(layer, e),
+      zoom: () => this.zoom,
+      zoomMax: () => ZOOM_MAX,
+      zoomBy: (factor, about) => this.zoomBy(factor, about),
+      viewportHeight: () => this.viewportPx().ch,
+      beginPan: () => {
+        const from = this.camera
+        if (!from) return null
+        this.cancelCameraFlight()
+        this.hover.end(layer)
+        this.opts.viewport.setAttribute("data-panning", "")
+        return (dx, dy) => {
+          const scale = this.fitScale(this.cameraBox(layer))
+          this.setCamera(panCamera(from, -dx, -dy, scale))
         }
-      }
-      svg.setPointerCapture(e.pointerId)
-      svg.addEventListener("pointermove", move)
-      svg.addEventListener("pointerup", up)
-      svg.addEventListener("pointercancel", up)
-    }
-
-    /**
-     * Dragging the map itself, once there is more of it than the frame holds. The same press
-     * chooses a region, so the two are told apart by how far the pointer travels; past the
-     * slop it is a pan, and the click it would have been is dropped.
-     */
-    const onPanDown = (e: PointerEvent): void => {
-      if (this.layoutEditing || e.button !== 0 || this.zoom <= 1) return
-      const startX = e.clientX
-      const startY = e.clientY
-      const from = this.camera
-      if (!from) return
-      let panning = false
-      const move = (ev: PointerEvent): void => {
-        const dx = ev.clientX - startX
-        const dy = ev.clientY - startY
-        if (!panning && Math.hypot(dx, dy) < PAN_SLOP) return
-        if (!panning) {
-          panning = true
-          this.cancelCameraFlight()
-          this.cancelPendingHover()
-          if (this.hovered) this.setHover(layer, null, null)
-          this.opts.viewport.setAttribute("data-panning", "")
-        }
-        const scale = this.fitScale(this.cameraBox(layer))
-        this.setCamera(panCamera(from, -dx, -dy, scale))
-      }
-      const up = (): void => {
-        window.removeEventListener("pointermove", move)
-        window.removeEventListener("pointerup", up)
-        window.removeEventListener("pointercancel", up)
-        this.opts.viewport.removeAttribute("data-panning")
-        if (!panning) return
-        // The click is dispatched straight after this, so the flag has to outlive the gesture
-        // by exactly one turn of the event loop and no longer.
-        this.suppressClick = true
-        setTimeout(() => (this.suppressClick = false), 0)
-      }
-      // On the window rather than captured on the map: a capture retargets the click that
-      // follows to whatever holds it, which stops a press choosing the region under it.
-      window.addEventListener("pointermove", move)
-      window.addEventListener("pointerup", up)
-      window.addEventListener("pointercancel", up)
-    }
-
-    /**
-     * Dragging a block, when an editor has asked for it. The map's own hover and click run on
-     * the same element, so this claims the pointer outright: capture, stop the event, and put
-     * the anchor back where the pointer says once it is released.
-     */
-    const onBlockDown = (e: PointerEvent): void => {
-      if (!this.layoutEditing) return void onPanDown(e)
-      const block = blockFrom(e.target)
-      if (!block) return void onRegionDown(e)
-      const pressed = block.getAttribute("data-region-id")
-      if (!pressed) return
-      // A cluster is spaced in px and hung from one member, so the group travels and the
-      // number that comes out is the anchor member's.
-      const id = this.dragTarget(pressed)
-      const from = this.anchorOf(layer, id)
-      if (!from) return
-      e.preventDefault()
-      e.stopPropagation()
-      if (this.isDoublePress(layer, pressed)) return void this.resetLayout(layer, [id], "anchor")
-      const moving = this.clusterOf(pressed)
-        ? [...layer.annotations.querySelectorAll<SVGGElement>("g[data-drilldown-block]")].filter(
-            (g) => this.dragTarget(g.getAttribute("data-region-id") ?? "") === id,
-          )
-        : [block]
-      const scale = this.fitScale(this.cameraBox(layer))
-      const startX = e.clientX
-      const startY = e.clientY
-      // A block is placed in geographic Y on a flipped layer, so what the pointer does
-      // downwards is the opposite of what the number does.
-      const flip = layer.flipY ? -1 : 1
-      const move = (ev: PointerEvent): void => {
-        const dx = (ev.clientX - startX) / scale
-        const dy = (ev.clientY - startY) / scale
-        for (const g of moving) g.setAttribute("transform", `translate(${dx} ${dy})`)
-      }
-      const up = (ev: PointerEvent): void => {
-        svg.removeEventListener("pointermove", move)
-        svg.removeEventListener("pointerup", up)
-        svg.removeEventListener("pointercancel", up)
-        for (const g of moving) g.removeAttribute("transform")
-        const at: [number, number] = [
-          from[0] + (ev.clientX - startX) / scale,
-          from[1] + ((ev.clientY - startY) / scale) * flip,
-        ]
-        // Read before remembering, or the check sees the drag it is being asked about.
-        const gutter = this.gutterAnchor(layer, id) !== null
-        this.remember(this.movedAnchors, layer, id, at)
-        this.opts.callbacks.onAnchorMoved?.(id, [Math.round(at[0]), Math.round(at[1])], {
-          layer: this.layerKey(layer),
-          // A circuit's block on its own map sits in the gutter, placed from the map's box.
-          // Dragging it moves it for the session; `anchors.json` has no say over it.
-          writable: !gutter,
-        })
-        this.refreshBlocks()
-      }
-      svg.setPointerCapture(e.pointerId)
-      svg.addEventListener("pointermove", move)
-      svg.addEventListener("pointerup", up)
-      svg.addEventListener("pointercancel", up)
-    }
-
-    /**
-     * The wheel zooms about the pointer, which is what a reader expects of a map.
-     *
-     * A gesture that cannot change anything is handed back to the page — scrolling out at the
-     * whole map, or in at the limit — so a reader passing the map on their way down the page is
-     * never held by it. `ctrl`/`⌘` is the trackpad's pinch and the browser's own page zoom, so
-     * it is always taken: over a map, pinching means the map.
-     */
-    const onWheel = (e: WheelEvent): void => {
-      if (this.layoutEditing || e.deltaY === 0) return
-      const pinch = e.ctrlKey || e.metaKey
-      const inward = e.deltaY < 0
-      if (!pinch && ((inward && this.zoom >= ZOOM_MAX) || (!inward && this.zoom <= 1))) return
-      e.preventDefault()
-      const factor = wheelZoomFactor(e.deltaY, e.deltaMode, this.viewportPx().ch)
-      this.zoomBy(factor, { x: e.clientX, y: e.clientY })
-    }
-
-    svg.addEventListener("pointerdown", onBlockDown)
-    // Not passive: the whole point is to keep the page from scrolling under the gesture.
-    svg.addEventListener("wheel", onWheel, { passive: false })
-    svg.addEventListener("pointerover", onOver)
-    svg.addEventListener("pointermove", onMove)
-    svg.addEventListener("pointerleave", onLeave)
-    svg.addEventListener("click", onClick)
-    svg.addEventListener("keydown", onKey)
-    svg.addEventListener("focusin", onFocus)
-    svg.addEventListener("focusout", onBlur)
-    this.disposers.push(() => {
-      svg.removeEventListener("pointerover", onOver)
-      svg.removeEventListener("pointermove", onMove)
-      svg.removeEventListener("pointerdown", onBlockDown)
-      svg.removeEventListener("wheel", onWheel)
-      svg.removeEventListener("pointerleave", onLeave)
-      svg.removeEventListener("click", onClick)
-      svg.removeEventListener("keydown", onKey)
-      svg.removeEventListener("focusin", onFocus)
-      svg.removeEventListener("focusout", onBlur)
+      },
+      endPan: () => this.opts.viewport.removeAttribute("data-panning"),
     })
+    this.disposers.push(stop)
+  }
+
+  /**
+   * Dragging a block, when an editor has asked for it. The map's own hover and click run on
+   * the same element, so this claims the pointer outright: capture, stop the event, and put
+   * the anchor back where the pointer says once it is released.
+   */
+  private dragBlock(layer: Layer, e: PointerEvent): void {
+    const svg = layer.svg
+    const block =
+      e.target instanceof Element ? e.target.closest<SVGGElement>("g[data-drilldown-block]") : null
+    if (!block) return void this.dragRegion(layer, e)
+    const pressed = block.getAttribute("data-region-id")
+    if (!pressed) return
+    // A cluster is spaced in px and hung from one member, so the group travels and the
+    // number that comes out is the anchor member's.
+    const id = this.dragTarget(pressed)
+    const from = this.anchorOf(layer, id)
+    if (!from) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (this.isDoublePress(layer, pressed)) return void this.resetLayout(layer, [id], "anchor")
+    const moving = this.clusterOf(pressed)
+      ? [...layer.annotations.querySelectorAll<SVGGElement>("g[data-drilldown-block]")].filter(
+          (g) => this.dragTarget(g.getAttribute("data-region-id") ?? "") === id,
+        )
+      : [block]
+    const scale = this.fitScale(this.cameraBox(layer))
+    const startX = e.clientX
+    const startY = e.clientY
+    // A block is placed in geographic Y on a flipped layer, so what the pointer does
+    // downwards is the opposite of what the number does.
+    const flip = layer.flipY ? -1 : 1
+    const move = (ev: PointerEvent): void => {
+      const dx = (ev.clientX - startX) / scale
+      const dy = (ev.clientY - startY) / scale
+      for (const g of moving) g.setAttribute("transform", `translate(${dx} ${dy})`)
+    }
+    const up = (ev: PointerEvent): void => {
+      svg.removeEventListener("pointermove", move)
+      svg.removeEventListener("pointerup", up)
+      svg.removeEventListener("pointercancel", up)
+      for (const g of moving) g.removeAttribute("transform")
+      const at: [number, number] = [
+        from[0] + (ev.clientX - startX) / scale,
+        from[1] + ((ev.clientY - startY) / scale) * flip,
+      ]
+      // Read before remembering, or the check sees the drag it is being asked about.
+      const gutter = this.gutterAnchor(layer, id) !== null
+      this.remember(this.movedAnchors, layer, id, at)
+      this.opts.callbacks.onAnchorMoved?.(id, [Math.round(at[0]), Math.round(at[1])], {
+        layer: this.layerKey(layer),
+        // A circuit's block on its own map sits in the gutter, placed from the map's box.
+        // Dragging it moves it for the session; `anchors.json` has no say over it.
+        writable: !gutter,
+      })
+      this.refreshBlocks()
+    }
+    svg.setPointerCapture(e.pointerId)
+    svg.addEventListener("pointermove", move)
+    svg.addEventListener("pointerup", up)
+    svg.addEventListener("pointercancel", up)
+  }
+
+  /**
+   * Dragging a region's shapes, the other half of the same tool: nudge one, and the offset
+   * it takes is printed for `geometry/offsets.json`, which the loader applies over the
+   * export. The whole region moves, outline clone and all.
+   */
+  private dragRegion(layer: Layer, e: PointerEvent): void {
+    const svg = layer.svg
+    const path =
+      e.target instanceof Element ? e.target.closest<SVGPathElement>("path[data-region-id]") : null
+    const id = path?.getAttribute("data-region-id")
+    if (!path || !id) return
+    e.preventDefault()
+    e.stopPropagation()
+    // Everything drawn at this outline, not merely the path under the pointer.
+    const ids = this.coincidentIds(layer, path.getAttribute("d"))
+    if (this.isDoublePress(layer, id)) return void this.resetLayout(layer, ids, "region")
+    const shapes = ids.flatMap((each) => this.shapesOf(each))
+    const scale = this.fitScale(this.cameraBox(layer))
+    // A file's coordinates are unflipped; the group they are drawn in carries the flip.
+    const flip = layer.flipY ? -1 : 1
+    const startX = e.clientX
+    const startY = e.clientY
+    const had = this.movedRegions.get(this.layerKey(layer))?.get(id) ?? [0, 0]
+    // The transform goes on a path *inside* the flipped group, so the file's own units are
+    // already the right ones to move it by — flipping again sends the shape the wrong way.
+    const offsetAt = (ev: PointerEvent): [number, number] => [
+      had[0] + (ev.clientX - startX) / scale,
+      had[1] + ((ev.clientY - startY) / scale) * flip,
+    ]
+    const move = (ev: PointerEvent): void => {
+      const [x, y] = offsetAt(ev)
+      shapes.forEach((p) => p.setAttribute("transform", `translate(${x} ${y})`))
+      for (const each of ids) this.remember(this.movedRegions, layer, each, [x, y])
+      this.refreshMarks(layer)
+    }
+    const up = (ev: PointerEvent): void => {
+      svg.removeEventListener("pointermove", move)
+      svg.removeEventListener("pointerup", up)
+      svg.removeEventListener("pointercancel", up)
+      const by = offsetAt(ev)
+      move(ev)
+      // One line per region: two stacked shapes are still two paths in the file.
+      for (const each of ids) {
+        this.remember(this.movedRegions, layer, each, by)
+        this.opts.callbacks.onRegionMoved?.(each, [Math.round(by[0]), Math.round(by[1])], {
+          layer: this.layerKey(layer),
+          // `offsets.json` is applied to the national geometry, so that is the only map a
+          // nudge can be written down for.
+          writable: layer.parentId === null,
+        })
+      }
+    }
+    svg.setPointerCapture(e.pointerId)
+    svg.addEventListener("pointermove", move)
+    svg.addEventListener("pointerup", up)
+    svg.addEventListener("pointercancel", up)
   }
 
   // ---- seat blocks ----------------------------------------------------------------------------
@@ -1746,7 +1558,7 @@ export class MapStage {
     )) {
       const id = block.getAttribute("data-region-id")
       const selected = id !== null && id === this.selected
-      const hovered = id !== null && id === this.hovered
+      const hovered = id !== null && id === this.hover.current
       block.toggleAttribute("data-selected", selected)
       block.toggleAttribute("data-hover", hovered)
       // A child map's own parent sits in the gutter and is selected the whole time the

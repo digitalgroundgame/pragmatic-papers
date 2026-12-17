@@ -91,8 +91,9 @@ if [ "$BUILT_WITHOUT_DATABASE" = "true" ]; then
         # Docker creates a missing bind source as an empty root-owned folder, so this is
         # either a wrong source path or staging's media folder has been deleted.
         echo "ERROR: $staging_media is empty, so this preview gets none of staging's media."
-        echo "  Either its mount's source path is wrong, or staging's own media folder is"
-        echo "  gone (staging's files would then 500 too). See dockerfiles/README.md."
+        echo "  Either its mount's source path is wrong, Coolify added -pr-<n> to it (the"
+        echo "  mount's PR suffix is on), or staging's own media folder is gone (staging's"
+        echo "  files would then 500 too). See dockerfiles/README.md."
     fi
 else
     # Preview deployments run on their own database: apply the name the build chose

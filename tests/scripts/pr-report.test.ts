@@ -92,20 +92,20 @@ describe("prCommentTarget", () => {
     PR_NUMBER: "42",
   }
 
-  it("names the PR from the run's environment", () => {
-    expect(prCommentTarget(env)).toEqual({
+  it("names the PR from the run's environment", async () => {
+    expect(await prCommentTarget(env)).toEqual({
       github: expect.any(Octokit),
       repo: "owner/repo",
       prNumber: 42,
     })
   })
 
-  it("is null outside a pull_request run", () => {
-    expect(prCommentTarget({ ...env, PR_NUMBER: "" })).toBeNull()
-    expect(prCommentTarget({ ...env, PR_NUMBER: "abc" })).toBeNull()
-    expect(prCommentTarget({ ...env, PR_NUMBER: "0" })).toBeNull()
-    expect(prCommentTarget({ ...env, GITHUB_TOKEN: undefined })).toBeNull()
-    expect(prCommentTarget({ ...env, GITHUB_REPOSITORY: undefined })).toBeNull()
+  it("is null outside a pull_request run", async () => {
+    expect(await prCommentTarget({ ...env, PR_NUMBER: "" })).toBeNull()
+    expect(await prCommentTarget({ ...env, PR_NUMBER: "abc" })).toBeNull()
+    expect(await prCommentTarget({ ...env, PR_NUMBER: "0" })).toBeNull()
+    expect(await prCommentTarget({ ...env, GITHUB_TOKEN: undefined })).toBeNull()
+    expect(await prCommentTarget({ ...env, GITHUB_REPOSITORY: undefined })).toBeNull()
   })
 })
 

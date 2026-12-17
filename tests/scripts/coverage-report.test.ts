@@ -1,3 +1,4 @@
+import { Octokit } from "@octokit/rest"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -14,6 +15,7 @@ import {
   htmlTable,
   indexCoverageByFile,
   main,
+  run,
   parseAddedLines,
   renderFileCoverage,
   renderPatchByFile,
@@ -638,5 +640,81 @@ describe("main", () => {
     process.env.GITHUB_EVENT_PATH = eventPath
     process.env.COVERAGE_FINAL_PATH = join(tmpDir, "nonexistent.json")
     await expect(main()).resolves.toBeUndefined()
+  })
+})
+
+describe("run", () => {
+  let tmpDir: string
+  const saved = { ...process.env }
+
+  beforeEach(() => {
+    tmpDir = mkdtempSync(join(tmpdir(), "coverage-run-test-"))
+    vi.stubGlobal("fetch", vi.fn())
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    vi.spyOn(console, "warn").mockImplementation(() => undefined)
+  })
+  afterEach(() => {
+    rmSync(tmpDir, { recursive: true })
+    process.env = { ...saved }
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it("posts the report through the Octokit it is handed, with no GITHUB_TOKEN", async () => {
+    const file = join(tmpDir, "src/a.ts")
+    writeFileSync(
+      join(tmpDir, "coverage-final.json"),
+      JSON.stringify({
+        [file]: {
+          path: file,
+          statementMap: { "0": { start: { line: 1, column: 0 }, end: { line: 1, column: 5 } } },
+          s: { "0": 1 },
+          fnMap: {},
+          f: {},
+          branchMap: {},
+          b: {},
+        },
+      }),
+    )
+    writeFileSync(join(tmpDir, "event.json"), JSON.stringify({ pull_request: { number: 42 } }))
+    delete process.env.GITHUB_TOKEN
+    delete process.env.GITHUB_STEP_SUMMARY
+    delete process.env.BASE_COVERAGE_SUMMARY_PATH
+    Object.assign(process.env, {
+      GITHUB_EVENT_PATH: join(tmpDir, "event.json"),
+      COVERAGE_FINAL_PATH: join(tmpDir, "coverage-final.json"),
+      COVERAGE_SUMMARY_PATH: join(tmpDir, "none.json"),
+      GITHUB_WORKSPACE: tmpDir,
+      GITHUB_REPOSITORY: "owner/repo",
+    })
+
+    const comments: { id: number; body: string; user: { type: string } }[] = []
+    let description = ""
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = String(input)
+      const method = init?.method ?? "GET"
+      if (url.includes("/pulls/42/files"))
+        return mockRes([{ status: "added", patch: "@@ -0,0 +1,1 @@\n+x", filename: "src/a.ts" }])
+      if (url.includes("/issues/42/comments") && method === "POST") {
+        comments.push({ id: 1, body: JSON.parse(init!.body as string).body, user: { type: "Bot" } })
+        return mockRes({ id: 1 }, 201)
+      }
+      if (url.includes("/issues/42/comments")) return mockRes(comments)
+      if (method === "PATCH") description = JSON.parse(init!.body as string).body
+      return mockRes({ body: description })
+    })
+
+    let settled = false
+    const result = run({ github: new Octokit({ auth: "handed-over" }) }).finally(() => {
+      settled = true
+    })
+    while (!settled) await vi.advanceTimersByTimeAsync(10_000)
+
+    expect(await result).toBe(0)
+    expect(comments[0]!.body).toContain("Coverage Report")
+    expect(comments[0]!.body).toContain("src/a.ts")
+    for (const [, init] of vi.mocked(fetch).mock.calls)
+      expect(init?.headers).toMatchObject({ authorization: "token handed-over" })
   })
 })

@@ -256,12 +256,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up Node.js environment
-        uses: ./.github/actions/setup-project
+      # Node 24 runs the merge script's TypeScript as it is, and github-script brings the
+      # report an authenticated Octokit, so the job installs nothing.
+      - uses: actions/setup-node@v7
         with:
           node-version: "24.x"
-          gh-font-read-token: ${{ secrets.GH_FONT_READ }}
-          payload-secret: ci-coverage-secret
 
       - name: Download unit coverage
         uses: actions/download-artifact@v8
@@ -383,10 +382,13 @@ jobs:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
 
       - name: Post coverage report
-        run: pnpm coverage:report
+        uses: actions/github-script@v9
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_COVERAGE_SUMMARY_PATH: ${{ steps.base-coverage.outputs.path }}
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/coverage-report.ts`)
+            process.exitCode = await run({ github })
 
   # The integration tests in two halves, each on its own runner, so the seed's file (over a
   # minute on its own) doesn't share four cores with every other file. Add a shard here and

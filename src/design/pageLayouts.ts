@@ -122,7 +122,7 @@ export const PAGE_LAYOUTS: PageLayout[] = [
   },
   {
     route: "/[slug]",
-    name: "Pages built from blocks (About, Articles, Feeds and sitemaps)",
+    name: "Pages built from blocks (About, Articles, Feeds)",
     source: "src/app/(frontend)/[slug]/page.tsx",
     wrapper: "<article>",
     column: "max-w-3xl",

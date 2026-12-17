@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest"
 const ROOT = resolve(__dirname, "../..")
 const WORKFLOW = ".github/workflows/pr-events.yml"
 const WAITS = "Say the Claude review waits for a draft"
+const ASSIGN = "Assign the author to unassigned linked issues"
 
 const lines = () => readFileSync(join(ROOT, WORKFLOW), "utf8").split("\n")
 
@@ -36,6 +37,7 @@ interface Event {
   labels?: string[]
   base?: string
   sameRepo?: boolean
+  bot?: boolean
 }
 
 /**
@@ -53,6 +55,7 @@ function runs(step: string, event: Event): boolean {
       label: event.label === undefined ? undefined : { name: event.label },
       pull_request: {
         draft: event.draft,
+        user: { type: event.bot ? "Bot" : "User" },
         base: { ref: event.base ?? "dev" },
         labels: (event.labels ?? []).map((name) => ({ name })),
       },
@@ -133,15 +136,42 @@ describe("pr-events.yml and the in review label", () => {
   })
 })
 
+describe("pr-events.yml's trigger", () => {
+  // GitHub refuses to start pull_request_target runs on a public repository
+  // unless an Actions policy allows the event: every run ends in startup_failure.
+  it("runs on pull_request, not pull_request_target", () => {
+    const text = lines().join("\n")
+    expect(text).toMatch(/^on:\n {2}pull_request:\n/m)
+    expect(text).not.toMatch(/^\s*pull_request_target:/m)
+  })
+})
+
+describe("pr-events.yml and linked issues", () => {
+  it("assigns the author when this repository's PR is opened or edited", () => {
+    for (const action of ["opened", "reopened", "edited", "ready_for_review"]) {
+      expect(runs(ASSIGN, { action, draft: false }), action).toBe(true)
+    }
+  })
+
+  it("skips fork PRs, whose token can't write, and bots", () => {
+    expect(runs(ASSIGN, { action: "opened", draft: false, sameRepo: false })).toBe(false)
+    expect(runs(ASSIGN, { action: "opened", draft: false, bot: true })).toBe(false)
+  })
+
+  it("skips label changes", () => {
+    expect(runs(ASSIGN, { action: "labeled", label: "e2e", draft: false })).toBe(false)
+  })
+})
+
 describe("pr-events.yml and the showcase sync", () => {
-  it("runs the base branch's script, beside the workflow that calls it", () => {
+  it("runs the script from the same commit as the workflow", () => {
     const all = lines()
     const start = all.findIndex((line) => line.includes("- uses: actions/checkout@"))
     expect(start, `no checkout in ${WORKFLOW}`).toBeGreaterThan(-1)
     const end = all.findIndex((line, i) => i > start && line.trim().startsWith("- "))
     const step = all.slice(start, end === -1 ? undefined : end).join("\n")
     expect(step).toContain("scripts/showcase-pr.ts")
-    // pull_request_target runs the base's workflow; no `ref:` keeps the script from there too.
+    // No `ref:` checks out the merge commit the workflow itself came from.
     expect(step).not.toMatch(/^\s*ref:/m)
   })
 })

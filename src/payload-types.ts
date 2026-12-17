@@ -381,6 +381,7 @@ export interface Article {
   commenting?: ('open' | 'locked' | 'off') | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -449,7 +450,6 @@ export interface Page {
     | TimelineBlock
     | VolumeView
     | FormBlock
-    | FeedsListBlock
     | TopicsListBlock
   )[];
   aside?: PanelBlock[] | null;
@@ -482,6 +482,7 @@ export interface Page {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -526,6 +527,7 @@ export interface Media {
   _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   url?: string | null;
   thumbnailURL?: string | null;
   filename?: string | null;
@@ -746,7 +748,10 @@ export interface CollectionGridBlock {
 export interface Volume {
   id: number;
   title: string;
-  volumeNumber: number;
+  /**
+   * Special editions (a volume whose slug isn't a number) have no number.
+   */
+  volumeNumber?: number | null;
   /**
    * The volume's cover art. It heads the volume's page, and is its share image when the SEO tab has none.
    */
@@ -788,6 +793,7 @@ export interface Volume {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -1254,21 +1260,6 @@ export interface Form {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FeedsListBlock".
- */
-export interface FeedsListBlock {
-  /**
-   * Which links to show. They're kept up to date by the site itself: you only write the heading and introduction.
-   */
-  list: 'feeds' | 'sitemaps';
-  title?: string | null;
-  description?: string | null;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'feedsList';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TopicsListBlock".
  */
 export interface TopicsListBlock {
@@ -1311,6 +1302,7 @@ export interface Topic {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * Interactive pages drawn by a code-owned profile from a researcher's data feed. Editors own the words, the sources and when a data snapshot goes live; the feed owns the numbers.
@@ -2081,6 +2073,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   commenting?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -2130,6 +2123,7 @@ export interface VolumesSelect<T extends boolean = true> {
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -2152,6 +2146,7 @@ export interface TopicsSelect<T extends boolean = true> {
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2168,6 +2163,7 @@ export interface MediaSelect<T extends boolean = true> {
   _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   url?: T;
   thumbnailURL?: T;
   filename?: T;
@@ -2279,7 +2275,6 @@ export interface PagesSelect<T extends boolean = true> {
         timeline?: T | TimelineBlockSelect<T>;
         volumeView?: T | VolumeViewSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
-        feedsList?: T | FeedsListBlockSelect<T>;
         topicsList?: T | TopicsListBlockSelect<T>;
       };
   aside?: T | {};
@@ -2301,6 +2296,7 @@ export interface PagesSelect<T extends boolean = true> {
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -2451,17 +2447,6 @@ export interface FormBlockSelect<T extends boolean = true> {
   form?: T;
   enableIntro?: T;
   introContent?: T;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FeedsListBlock_select".
- */
-export interface FeedsListBlockSelect<T extends boolean = true> {
-  list?: T;
-  title?: T;
-  description?: T;
   id?: T;
   blockName?: T;
 }
@@ -3108,6 +3093,10 @@ export interface SiteSetting {
      */
     newsreel?: boolean | null;
     /**
+     * Opening an article or volume from a card morphs the card's picture and headline into the page's. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion. Off stills the animation; the browser still runs an instant view transition, which only a deploy removes.
+     */
+    pageTransitions?: boolean | null;
+    /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
     interactives?: boolean | null;
@@ -3381,6 +3370,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         feed?: T;
         newsreel?: T;
+        pageTransitions?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;

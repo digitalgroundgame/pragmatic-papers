@@ -21,7 +21,7 @@ import { Code } from "@/blocks/Code/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { SquiggleRule } from "@/blocks/SquiggleRule/config"
 
-import { isPublishedOrStaff } from "@/access/policies"
+import { deleteByEditorAccess, readPublishedOrStaff } from "@/access/policies"
 
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 import { rememberReadersCopy } from "@/utilities/readersCopy"
@@ -40,6 +40,7 @@ import { revalidateNavLinks, revalidateNavLinksDelete } from "@/hooks/revalidate
 import { revalidateArticle, revalidateDelete } from "./hooks/revalidateVolumes"
 import { setDefaultSeoTitle } from "./hooks/seoTitle"
 import { setCreatedBy } from "./hooks/setCreatedBy"
+import { clearSpecialEditionNumber, showVolumeNumber, validateVolumeNumber } from "./volumeNumber"
 
 /** Sets a volume's publish date when it's first published without one. */
 const stampPublishedAt: FieldHook = ({ siblingData, value }) => {
@@ -49,10 +50,12 @@ const stampPublishedAt: FieldHook = ({ siblingData, value }) => {
 
 export const Volumes: CollectionConfig = {
   slug: "volumes",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: editor,
-    delete: editor,
-    read: isPublishedOrStaff,
+    delete: deleteByEditorAccess,
+    read: readPublishedOrStaff,
     update: editor,
   },
   admin: {
@@ -86,8 +89,13 @@ export const Volumes: CollectionConfig = {
       defaultValue: getNextVolumeNumber,
       admin: {
         position: "sidebar",
+        description: "Special editions (a volume whose slug isn't a number) have no number.",
+        condition: showVolumeNumber,
       },
-      required: true,
+      validate: validateVolumeNumber,
+      hooks: {
+        beforeChange: [clearSpecialEditionNumber],
+      },
     },
     {
       name: "cover",

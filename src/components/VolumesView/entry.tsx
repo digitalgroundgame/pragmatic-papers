@@ -3,10 +3,11 @@ import { cn } from "@/utilities/utils"
 import React from "react"
 
 import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { SharedElement } from "@/components/PageTransition"
 import { Separator } from "@/components/ui/separator"
 import { formatLongDate } from "@/utilities/formatDate"
 import { docPath } from "@/utilities/routes"
-import { toRoman } from "@/utilities/toRoman"
+import { isSpecialEdition, volumeTitles } from "@/collections/Volumes/volumeTitle"
 
 // import { Media } from '@/components/Media'
 
@@ -33,12 +34,16 @@ export const Entry: React.FC<{
   return (
     <div className={cn("group/card space-y-3 overflow-hidden", className)}>
       {titleToUse && (
-        <h3 className="text-foreground card-hover:text-foreground/80">
-          <HoverPrefetchLink href={href}>{titleToUse}</HoverPrefetchLink>
-        </h3>
+        <SharedElement path={href} part="title">
+          <h3 className="text-foreground card-hover:text-foreground/80">
+            <HoverPrefetchLink href={href}>{titleToUse}</HoverPrefetchLink>
+          </h3>
+        </SharedElement>
       )}
       <div className="text-brand-text flex gap-2 text-left font-serif">
-        {volumeNumber && <span className="font-semibold">Volume {toRoman(volumeNumber)}</span>}
+        {(volumeNumber || isSpecialEdition(slug)) && (
+          <span className="font-semibold">{volumeTitles({ volumeNumber, slug }).label}</span>
+        )}
         <span>•</span>
         {publishedAt && (
           <HoverPrefetchLink

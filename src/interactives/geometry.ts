@@ -1,5 +1,6 @@
 import { sanitizeMapSvg } from "@/blocks/InteractiveMap/sanitize"
-import { padViewBox, ZOOM_MAX } from "@/interactives/engine/geometry"
+import { ZOOM_MAX } from "@/interactives/engine/camera"
+import { padViewBox } from "@/interactives/engine/geometry"
 import { parsePathAbs, serializePath } from "@/interactives/engine/morph"
 import { parseDrilldownAssetString } from "@/interactives/engine/parseAsset"
 import type { ViewBox } from "@/interactives/engine/types"

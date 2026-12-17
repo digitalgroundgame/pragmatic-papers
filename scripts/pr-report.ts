@@ -15,9 +15,9 @@
 // The comment is linked as "Coverage" on the links line at the top of the PR's
 // description (setPrLink in scripts/preview-deployment.ts).
 
-import { Octokit } from "@octokit/rest"
+import type { Octokit } from "@octokit/rest"
 
-import { commentLink, setPrLink } from "./pr-description"
+import { commentLink, setPrLink } from "./pr-description.ts"
 
 /**
  * Every report in the PR analytics comment, top to bottom. `replaces` lists the
@@ -58,12 +58,18 @@ interface Comment {
 const postedByCI = (comment: Comment, marker: string) =>
   comment.user?.type === "Bot" && (comment.body ?? "").trimStart().startsWith(marker)
 
-/** The PR a GitHub Actions run belongs to, or null outside a pull_request run. */
-export function prCommentTarget(env: NodeJS.ProcessEnv = process.env): PrCommentTarget | null {
+/**
+ * The PR a GitHub Actions run belongs to, or null outside a pull_request run. Loads Octokit
+ * only here, so a job that installs nothing can import this file and bring its own.
+ */
+export async function prCommentTarget(
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<PrCommentTarget | null> {
   const repo = env.GITHUB_REPOSITORY
   const token = env.GITHUB_TOKEN
   const prNumber = Number(env.PR_NUMBER)
   if (!repo || !token || !Number.isInteger(prNumber) || prNumber <= 0) return null
+  const { Octokit } = await import("@octokit/rest")
   return { github: new Octokit({ auth: token }), repo, prNumber }
 }
 

@@ -11,10 +11,10 @@
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs"
 import { relative, sep } from "node:path"
-import { Octokit } from "@octokit/rest"
+import type { Octokit } from "@octokit/rest"
 
 import { blue, gray, green, yellow } from "./ansi.mjs"
-import { postPrReportSection } from "./pr-report"
+import { postPrReportSection } from "./pr-report.ts"
 import { isMain } from "./is-main.ts"
 
 // ─── Istanbul types ───────────────────────────────────────────────────────────
@@ -247,17 +247,26 @@ export function computePatchCoverage(
 
 // ─── GitHub API ───────────────────────────────────────────────────────────────
 
+/** An Octokit of our own, loaded only when asked for: a job that installs nothing brings one. */
+async function octokitFor(token: string | undefined): Promise<Octokit> {
+  const { Octokit } = await import("@octokit/rest")
+  return new Octokit({ auth: token })
+}
+
 export async function fetchChangedFiles({
   repo,
   prNumber,
   token,
+  github,
 }: {
   repo: string | undefined
   prNumber: number
-  token: string | undefined
+  token?: string
+  /** The caller's Octokit; without one, one is made from `token`. */
+  github?: Octokit
 }): Promise<Record<string, Set<number>>> {
   const [owner = "", name = ""] = (repo ?? "").split("/")
-  const github = new Octokit({ auth: token })
+  github ??= await octokitFor(token)
   const files = await github.paginate(github.rest.pulls.listFiles, {
     owner,
     repo: name,
@@ -525,7 +534,8 @@ export function renderReport({
 
 // ─── Entry point ──────────────────────────────────────────────────────────────
 
-export async function main(): Promise<void> {
+/** `github` is the Octokit actions/github-script hands over; without it, GITHUB_TOKEN signs one in. */
+export async function main(github?: Octokit): Promise<void> {
   const finalPath = process.env.COVERAGE_FINAL_PATH ?? "coverage/coverage-final.json"
   const summaryPath = process.env.COVERAGE_SUMMARY_PATH ?? "coverage/coverage-summary.json"
   const root = process.env.GITHUB_WORKSPACE ?? process.cwd()
@@ -570,7 +580,7 @@ export async function main(): Promise<void> {
   const repo = process.env.GITHUB_REPOSITORY
   const sha = process.env.GITHUB_SHA
   const token = process.env.GITHUB_TOKEN
-  const addedLinesByFile = await fetchChangedFiles({ repo, prNumber, token })
+  const addedLinesByFile = await fetchChangedFiles({ repo, prNumber, token, github })
   const { metrics, files } = computePatchCoverage(coverageByFile, addedLinesByFile)
 
   if (metrics.lines.total === 0) {
@@ -604,14 +614,20 @@ export async function main(): Promise<void> {
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + "\n")
   }
-  if (token && repo) {
+  if ((github || token) && repo) {
     try {
-      const github = new Octokit({ auth: token })
-      await postPrReportSection({ github, repo, prNumber }, "coverage", report)
+      const client = github ?? (await octokitFor(token))
+      await postPrReportSection({ github: client, repo, prNumber }, "coverage", report)
     } catch (err) {
       console.warn(`${yellow("⚠")} Could not post PR comment: ${(err as Error).message}`)
     }
   }
+}
+
+/** For actions/github-script, which hands over an authenticated Octokit (no install needed). */
+export const run = async ({ github }: { github: Octokit }): Promise<number> => {
+  await main(github)
+  return 0
 }
 
 // Only run when invoked directly, so the pure helpers above can be unit-tested.

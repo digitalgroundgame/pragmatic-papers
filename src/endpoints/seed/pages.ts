@@ -3,16 +3,21 @@ import type { Payload, RequiredDataFromCollectionSlug } from "payload"
 
 import { seedPage } from "@/collections/Pages/starterPages"
 import { articlesPage as starterArticlesPage } from "@/collections/Pages/starterPages/articles"
-import { feedsPage as starterFeedsPage } from "@/collections/Pages/starterPages/feeds"
 import { topicsPage as starterTopicsPage } from "@/collections/Pages/starterPages/topics"
 
 import { createContactForm } from "./forms"
 import { devMerchCatalogue, seedMerchProducts } from "./merch"
 import {
+  createHeadingNode,
+  createLinkNode,
+  createListItemNode,
+  createListNode,
   createMerchBlockNode,
+  createParagraph,
   createRichText,
   createRichTextFromString,
   createRichTextFromParagraphs,
+  createTextNode,
 } from "./richtext"
 
 type PageData = RequiredDataFromCollectionSlug<"pages">
@@ -27,6 +32,46 @@ export const seedLocalPage = (
   data: PageData,
   context?: Record<string, unknown>,
 ): Promise<Page> => seedPage(payload, data, { status: "published", existing: "replace", context })
+
+/** The local seed's /feeds, written as an editor would: a Content block linking each feed. */
+const localFeedsPage: PageData = {
+  title: "Feeds",
+  slug: "feeds",
+  hero: {
+    type: "pageHero",
+    richText: createRichText([
+      createHeadingNode("Feeds", "h1"),
+      createParagraph("Follow Pragmatic Papers in a feed reader."),
+    ]),
+    links: [],
+    media: null,
+  },
+  layout: [
+    {
+      blockType: "content",
+      columns: [
+        {
+          size: "full",
+          richText: createRichText([
+            createParagraph(
+              "Paste a feed's address into your feed reader to get new pieces as they're published.",
+            ),
+            createListNode([
+              createListItemNode([createLinkNode("Articles", "/articles/feed.xml")], 1),
+              createListItemNode([createLinkNode("Volumes", "/volumes/feed.xml")], 2),
+            ]),
+            createParagraph([
+              createTextNode("Search engines can start from the "),
+              createLinkNode("sitemap index", "/sitemap_index.xml"),
+              createTextNode("."),
+            ]),
+          ]),
+        },
+      ],
+    },
+  ],
+  meta: { title: "Feeds", description: "Follow Pragmatic Papers in a feed reader.", image: null },
+}
 
 interface PageConfig {
   title: string
@@ -361,9 +406,11 @@ export const createPages = async (
     context,
   )
 
-  // Deployed sites get these pages as drafts on deploy (createMissingStarterPages); a local
-  // database gets them published.
-  const feedsPage = await seedLocalPage(payload, starterFeedsPage, context)
+  // The footer links here. A deployed site's /feeds is its editors' own page.
+  const feedsPage = await seedLocalPage(payload, localFeedsPage, context)
+
+  // Deployed sites get this page as a draft on deploy (createMissingStarterPages); a local
+  // database gets it published.
   const topicsPage = await seedLocalPage(payload, starterTopicsPage, context)
 
   return {

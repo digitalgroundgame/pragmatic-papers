@@ -274,7 +274,7 @@ export async function main(args = process.argv.slice(2)): Promise<number> {
   const report = renderReport({ routes, base })
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Bundle size\n\n${report}\n`)
-  const target = prCommentTarget()
+  const target = await prCommentTarget()
   if (target) {
     try {
       const section = collapsible({

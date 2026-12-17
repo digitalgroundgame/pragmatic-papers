@@ -17,7 +17,7 @@ import { COLLECTION_PATHS, docPath, type RoutedCollection } from "@/utilities/ro
 import { describePlugin } from "@/utilities/registerPlugin"
 import { SITE_NAME } from "@/utilities/structuredData"
 import { truncate } from "@/utilities/truncate"
-import { defaultVolumeMetaTitle } from "@/collections/Volumes/volumeTitle"
+import { defaultVolumeMetaTitle, isSpecialEdition } from "@/collections/Volumes/volumeTitle"
 import { formBuilderPlugin } from "@payloadcms/plugin-form-builder"
 import { nestedDocsPlugin } from "@payloadcms/plugin-nested-docs"
 import { redirectsPlugin } from "@payloadcms/plugin-redirects"
@@ -88,7 +88,9 @@ function isVolume(obj: SeoDoc): obj is Volume {
 
 export const generateTitle: GenerateTitle<SeoDoc> = ({ doc }) => {
   if (isVolume(doc)) {
-    return doc?.volumeNumber ? defaultVolumeMetaTitle(doc) : "The Pragmatic Papers"
+    return doc?.volumeNumber || isSpecialEdition(doc?.slug)
+      ? defaultVolumeMetaTitle(doc)
+      : "The Pragmatic Papers"
   }
   if ("name" in doc && doc.name) return `${doc.name} | The Pragmatic Papers`
   if ("title" in doc && doc.title) return `${doc.title} | The Pragmatic Papers`

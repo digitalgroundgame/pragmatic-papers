@@ -154,6 +154,7 @@ describe("seed", () => {
     expect(siteSettings?.data).toEqual({
       experiments: {
         newsreel: true,
+        pageTransitions: true,
         interactives: true,
         tableOfContents: true,
       },

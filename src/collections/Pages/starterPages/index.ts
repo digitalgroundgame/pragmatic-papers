@@ -4,7 +4,6 @@ import type { Page } from "@/payload-types"
 import { seedOnce } from "@/utilities/seedOnce"
 
 import { articlesPage } from "./articles"
-import { feedsPage } from "./feeds"
 import { topicsPage } from "./topics"
 
 type PageData = RequiredDataFromCollectionSlug<"pages">
@@ -14,7 +13,7 @@ type PageData = RequiredDataFromCollectionSlug<"pages">
  * draft, and never touches it again: an editor reviews and publishes the page, and it's theirs
  * to change from then on, or delete, unless it's a site page (`SITE_PAGES`), which can't be.
  */
-export const STARTER_PAGES: readonly PageData[] = [feedsPage, topicsPage, articlesPage]
+export const STARTER_PAGES: readonly PageData[] = [topicsPage, articlesPage]
 
 export interface SeedPageOptions {
   /** A deploy's pages are drafts, for an editor to publish; the local seed's are published. */

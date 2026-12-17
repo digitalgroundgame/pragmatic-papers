@@ -87,6 +87,8 @@ import * as migration_20261215_204110_newsreel_experiment from "./20261215_20411
 import * as migration_20261215_235623_notification_inbox from "./20261215_235623_notification_inbox"
 import * as migration_20261216_234425_volume_cover_and_creator from "./20261216_234425_volume_cover_and_creator"
 import * as migration_20261217_072604_add_trash from "./20261217_072604_add_trash"
+import * as migration_20261217_080659_page_transitions_experiment from "./20261217_080659_page_transitions_experiment"
+import * as migration_20261217_204116_remove_feeds_list_block from "./20261217_204116_remove_feeds_list_block"
 
 export const migrations = [
   {
@@ -533,5 +535,15 @@ export const migrations = [
     up: migration_20261217_072604_add_trash.up,
     down: migration_20261217_072604_add_trash.down,
     name: "20261217_072604_add_trash",
+  },
+  {
+    up: migration_20261217_080659_page_transitions_experiment.up,
+    down: migration_20261217_080659_page_transitions_experiment.down,
+    name: "20261217_080659_page_transitions_experiment",
+  },
+  {
+    up: migration_20261217_204116_remove_feeds_list_block.up,
+    down: migration_20261217_204116_remove_feeds_list_block.down,
+    name: "20261217_204116_remove_feeds_list_block",
   },
 ]

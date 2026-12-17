@@ -5,7 +5,6 @@ import { CollectionGrid } from "@/blocks/CollectionGrid/config"
 import { CallToAction } from "@/blocks/CallToAction/config"
 import { Content } from "@/blocks/Content/config"
 import { Contributors } from "@/blocks/Contributors/config"
-import { FeedsList } from "@/blocks/FeedsList/config"
 import { FormBlock } from "@/blocks/Form/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { Merch } from "@/blocks/Merch/config"
@@ -50,7 +49,6 @@ const LAYOUT_BLOCKS = [
   Timeline,
   VolumeView,
   FormBlock,
-  FeedsList,
 ].map((block) => block.slug)
 
 export const Pages: CollectionConfig<"pages"> = {
@@ -120,7 +118,6 @@ export const Pages: CollectionConfig<"pages"> = {
                 Timeline,
                 VolumeView,
                 FormBlock,
-                FeedsList,
                 TopicsList,
               ],
               // A list only a site page's route can page through goes on that page alone.

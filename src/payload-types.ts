@@ -450,7 +450,6 @@ export interface Page {
     | TimelineBlock
     | VolumeView
     | FormBlock
-    | FeedsListBlock
     | TopicsListBlock
   )[];
   aside?: PanelBlock[] | null;
@@ -1258,21 +1257,6 @@ export interface Form {
     | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FeedsListBlock".
- */
-export interface FeedsListBlock {
-  /**
-   * Which links to show. They're kept up to date by the site itself: you only write the heading and introduction.
-   */
-  list: 'feeds' | 'sitemaps';
-  title?: string | null;
-  description?: string | null;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'feedsList';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2279,7 +2263,6 @@ export interface PagesSelect<T extends boolean = true> {
         timeline?: T | TimelineBlockSelect<T>;
         volumeView?: T | VolumeViewSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
-        feedsList?: T | FeedsListBlockSelect<T>;
         topicsList?: T | TopicsListBlockSelect<T>;
       };
   aside?: T | {};
@@ -2452,17 +2435,6 @@ export interface FormBlockSelect<T extends boolean = true> {
   form?: T;
   enableIntro?: T;
   introContent?: T;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FeedsListBlock_select".
- */
-export interface FeedsListBlockSelect<T extends boolean = true> {
-  list?: T;
-  title?: T;
-  description?: T;
   id?: T;
   blockName?: T;
 }
@@ -3109,6 +3081,10 @@ export interface SiteSetting {
      */
     newsreel?: boolean | null;
     /**
+     * Opening an article or volume from a card morphs the card's picture and headline into the page's. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion. Off stills the animation; the browser still runs an instant view transition, which only a deploy removes.
+     */
+    pageTransitions?: boolean | null;
+    /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
     interactives?: boolean | null;
@@ -3382,6 +3358,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         feed?: T;
         newsreel?: T;
+        pageTransitions?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;

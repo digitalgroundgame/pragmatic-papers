@@ -1,6 +1,9 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload"
 import { mediaVariant } from "@/utilities/mediaVariant"
-import { protectPublishedMedia } from "./hooks/protectPublishedMedia"
+import {
+  protectPublishedMedia,
+  protectPublishedMediaFromTrash,
+} from "./hooks/protectPublishedMedia"
 
 import {
   FixedToolbarFeature,
@@ -10,8 +13,8 @@ import {
 import path from "path"
 import { fileURLToPath } from "url"
 
-import { anyone, staff } from "@/access/collections"
-import { isCreatedByOrEditor } from "@/access/policies"
+import { staff } from "@/access/collections"
+import { deleteMediaAccess, isCreatedByOrEditor, readUntrashed } from "@/access/policies"
 
 import type { Media as MediaType } from "@/payload-types"
 import { regenerateBlurHandler } from "./endpoints/regenerateBlur"
@@ -30,6 +33,8 @@ const dirname = path.dirname(filename)
 
 export const Media: CollectionConfig = {
   slug: "media",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   endpoints: [
     {
       path: "/unsplash/search",
@@ -59,8 +64,8 @@ export const Media: CollectionConfig = {
   ],
   access: {
     create: staff,
-    delete: isCreatedByOrEditor,
-    read: anyone,
+    delete: deleteMediaAccess,
+    read: readUntrashed,
     update: isCreatedByOrEditor,
   },
   admin: {
@@ -191,6 +196,7 @@ export const Media: CollectionConfig = {
     beforeDelete: [protectPublishedMedia],
     beforeValidate: [attributeUnsplashPhoto],
     beforeChange: [
+      protectPublishedMediaFromTrash,
       (args: Parameters<CollectionBeforeChangeHook<MediaType>>[0]): Partial<MediaType> | void => {
         const { req, operation, data } = args
         if (operation === "create") {

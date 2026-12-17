@@ -21,6 +21,7 @@ beforeEach(async () => {
   await payload.delete({
     collection: "volumes",
     where: { id: { exists: true } },
+    trash: true,
     overrideAccess: true,
     context: { disableRevalidate: true },
   })
@@ -30,6 +31,19 @@ describe("getNextVolumeNumber", () => {
   it("numbers the first volume 1", async () => {
     const volume = await createVolume()
     expect(volume.volumeNumber).toBe(1)
+  })
+
+  it("counts a trashed volume, which keeps its number and slug", async () => {
+    const trashed = await createVolume()
+    await payload.update({
+      collection: "volumes",
+      id: trashed.id,
+      overrideAccess: true,
+      context: { disableRevalidate: true },
+      data: { deletedAt: new Date().toISOString() },
+    })
+    const next = await createVolume()
+    expect(next.volumeNumber).toBe(2)
   })
 
   it("numbers the volume after a single one 2", async () => {

@@ -1,12 +1,18 @@
 import {
+  boxesCentre,
+  type Camera,
   cameraViewBox,
-  flipConstant,
-  flipTransform,
+  clientToBox,
+  fitScale,
   holdCamera,
-  padViewBox,
-  viewBoxAttr,
+  lerpCamera,
+  panCamera,
+  wheelZoomFactor,
+  wholeCamera,
   ZOOM_MAX,
-} from "./geometry"
+  zoomCameraAbout,
+} from "./camera"
+import { flipConstant, flipTransform, padViewBox, viewBoxAttr } from "./geometry"
 import {
   buildMorphPairs,
   crossApexViewBox,
@@ -111,17 +117,6 @@ interface BlockContext {
   k: number
 }
 
-/**
- * Where the reader has moved the map to: `k` is how far in, where 1 is the whole map, and
- * `cx`/`cy` are what sits under the middle of the frame, in the current layer's drawn units.
- * One camera and not one per layer — only one map is ever on screen, and moving resets it.
- */
-interface Camera {
-  k: number
-  cx: number
-  cy: number
-}
-
 interface MorphPlan {
   el: HTMLElement
   svg: SVGSVGElement
@@ -184,7 +179,7 @@ const BLOCK_SCALE_HOVER = 1.17
 const BLOCK_SCALE_SELECTED = 1.24
 const BLOCK_SCALE_MS = 90
 const NOMINAL_MAP_PX = 900
-/** How far in the camera can be pushed (defined with `holdCamera`), and how far one press takes it. */
+/** How far in the camera can be pushed, and how far one press takes it. */
 export { ZOOM_MAX }
 export const ZOOM_STEP = 1.5
 /** Where the camera lands on a court that has no territory to be found by. */
@@ -193,15 +188,6 @@ const FOCUS_ZOOM = 1.8
 const CAMERA_MS = 340
 /** Pointer travel, in CSS px, that makes a press a drag of the map rather than a choice on it. */
 const PAN_SLOP = 4
-/**
- * How much zoom a pixel of wheel travel is worth, applied as a ratio so a trackpad's stream of
- * small deltas and a mouse's ~100 px notch both feel like the same gesture. A notch is ~1.16x,
- * so three of them are about one press of the button.
- */
-const WHEEL_ZOOM_RATE = 0.0015
-/** A wheel event's travel in CSS px, whatever unit the device reports it in. */
-const wheelPx = (e: WheelEvent, viewportHeight: number): number =>
-  e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * viewportHeight : e.deltaY
 /** How far one press of the arrow keys moves the map, as a fraction of the frame. */
 const KEY_PAN_FRACTION = 0.18
 /** Breathing room either side of the parent's seat block in its gutter, in CSS px. */
@@ -328,7 +314,10 @@ export class MapStage {
     timer: ReturnType<typeof setTimeout>
   } | null = null
   private view: { parentId: string | null } = { parentId: null }
-  /** Null while the whole map is on screen — see `Camera`. */
+  /**
+   * Null while the whole map is on screen. One camera and not one per layer: only one map is
+   * ever on screen, and moving resets it.
+   */
   private camera: Camera | null = null
   /** Whether the camera was sent somewhere rather than driven there, so it can be taken back. */
   private cameraAuto = false
@@ -760,22 +749,13 @@ export class MapStage {
   /** Fly the camera somewhere, rather than putting it there. */
   private flyCamera(to: Camera, auto: boolean): void {
     this.cancelCameraFlight()
-    const layer = this.activeLayer()
-    const [, , w, h] = layer.render
-    const from = this.camera ?? { k: 1, cx: layer.render[0] + w / 2, cy: layer.render[1] + h / 2 }
+    const from = this.camera ?? wholeCamera(this.activeLayer().render)
     if (reducedMotion()) return void this.setCamera(to, { auto })
     const t0 = nowMs()
     const step = (): void => {
       const t = Math.min(1, (nowMs() - t0) / CAMERA_MS)
       const u = easeInOutCubic(t)
-      this.setCamera(
-        {
-          k: from.k + (to.k - from.k) * u,
-          cx: from.cx + (to.cx - from.cx) * u,
-          cy: from.cy + (to.cy - from.cy) * u,
-        },
-        { auto },
-      )
+      this.setCamera(lerpCamera(from, to, u), { auto })
       this.cameraRAF = t < 1 ? raf(step) : null
     }
     step()
@@ -787,7 +767,7 @@ export class MapStage {
     if (!cam) return
     this.cancelCameraFlight()
     const scale = this.fitScale(this.cameraBox(this.activeLayer()))
-    this.setCamera({ k: cam.k, cx: cam.cx + dxPx / scale, cy: cam.cy + dyPx / scale })
+    this.setCamera(panCamera(cam, dxPx, dyPx, scale))
   }
 
   /** One press of an arrow key, in CSS px. */
@@ -812,28 +792,13 @@ export class MapStage {
     this.cancelCameraFlight()
     const layer = this.activeLayer()
     const box = this.cameraBox(layer)
-    const k = this.zoom * factor
     const at = about ? this.pointIn(layer, about) : null
-    const cx = box[0] + box[2] / 2
-    const cy = box[1] + box[3] / 2
-    if (!at) return void this.setCamera({ k, cx, cy })
-    // Hold `at` still: the fraction of the frame it sits at now is the fraction it keeps.
-    const fx = (at[0] - box[0]) / box[2]
-    const fy = (at[1] - box[1]) / box[3]
-    const [, , w, h] = layer.render
-    this.setCamera({ k, cx: at[0] + (0.5 - fx) * (w / k), cy: at[1] + (0.5 - fy) * (h / k) })
+    this.setCamera(zoomCameraAbout(box, layer.render, this.zoom * factor, at))
   }
 
   /** A client point in a layer's drawn units, or null when the map is not on screen. */
   private pointIn(layer: Layer, at: { x: number; y: number }): [number, number] | null {
-    const rect = layer.svg.getBoundingClientRect()
-    if (!(rect.width > 0 && rect.height > 0)) return null
-    const box = this.cameraBox(layer)
-    // The svg element is the viewport, and the box letterboxes inside it.
-    const scale = Math.min(rect.width / box[2], rect.height / box[3])
-    const left = rect.left + (rect.width - box[2] * scale) / 2
-    const top = rect.top + (rect.height - box[3] * scale) / 2
-    return [box[0] + (at.x - left) / scale, box[1] + (at.y - top) / scale]
+    return clientToBox(layer.svg.getBoundingClientRect(), this.cameraBox(layer), at)
   }
 
   /** Whether the map on screen draws this region at all, or only its seat block. */
@@ -861,22 +826,13 @@ export class MapStage {
    * came out `NaN`.
    */
   private blockCentre(layer: Layer, regionIds: string[]): [number, number] | null {
-    let x0 = Infinity
-    let y0 = Infinity
-    let x1 = -Infinity
-    let y1 = -Infinity
-    for (const id of regionIds) {
-      const block = layer.annotations.querySelector<SVGGElement>(
-        `g[data-drilldown-block][data-region-id="${cssEscape(id)}"]`,
-      )
-      const bb = block?.getBBox()
-      if (!bb || !(bb.width > 0 && bb.height > 0)) continue
-      x0 = Math.min(x0, bb.x)
-      y0 = Math.min(y0, bb.y)
-      x1 = Math.max(x1, bb.x + bb.width)
-      y1 = Math.max(y1, bb.y + bb.height)
-    }
-    return Number.isFinite(x0) ? [(x0 + x1) / 2, (y0 + y1) / 2] : null
+    return boxesCentre(
+      regionIds.map((id) =>
+        layer.annotations
+          .querySelector<SVGGElement>(`g[data-drilldown-block][data-region-id="${cssEscape(id)}"]`)
+          ?.getBBox(),
+      ),
+    )
   }
 
   // ---- layers --------------------------------------------------------------------------------
@@ -1351,7 +1307,7 @@ export class MapStage {
           this.opts.viewport.setAttribute("data-panning", "")
         }
         const scale = this.fitScale(this.cameraBox(layer))
-        this.setCamera({ k: from.k, cx: from.cx - dx / scale, cy: from.cy - dy / scale })
+        this.setCamera(panCamera(from, -dx, -dy, scale))
       }
       const up = (): void => {
         window.removeEventListener("pointermove", move)
@@ -1446,8 +1402,8 @@ export class MapStage {
       const inward = e.deltaY < 0
       if (!pinch && ((inward && this.zoom >= ZOOM_MAX) || (!inward && this.zoom <= 1))) return
       e.preventDefault()
-      const px = wheelPx(e, this.viewportPx().ch)
-      this.zoomBy(Math.exp(-px * WHEEL_ZOOM_RATE), { x: e.clientX, y: e.clientY })
+      const factor = wheelZoomFactor(e.deltaY, e.deltaMode, this.viewportPx().ch)
+      this.zoomBy(factor, { x: e.clientX, y: e.clientY })
     }
 
     svg.addEventListener("pointerdown", onBlockDown)
@@ -2042,8 +1998,7 @@ export class MapStage {
   /** The px-per-unit a viewBox letterboxes to in the current viewport — SVG's own `meet`. */
   private fitScale(vb: readonly number[]): number {
     const { cw, ch } = this.viewportPx()
-    const [, , w, h] = vb as [number, number, number, number]
-    return w > 0 && h > 0 ? Math.min(cw / w, ch / h) : 1
+    return fitScale(vb, cw, ch)
   }
 
   /**

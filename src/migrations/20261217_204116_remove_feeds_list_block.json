@@ -19348,6 +19348,13 @@
           "notNull": false,
           "default": false
         },
+        "experiments_page_transitions": {
+          "name": "experiments_page_transitions",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "experiments_interactives": {
           "name": "experiments_interactives",
           "type": "boolean",
@@ -21085,6 +21092,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "4e0eb692-bf09-451c-a522-211b544202c5",
+  "id": "cfa49bf0-530c-4c6b-9bb6-7d64a36a2b23",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

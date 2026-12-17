@@ -1,0 +1,119 @@
+# Staging and production built in GitHub Actions: each push to `dev` (staging) or
+# `main` (production) builds dockerfiles/PragmaticPapers.ci.Dockerfile on a GitHub
+# runner, pushes it to GHCR, and has that environment's Coolify app deploy it, either
+# kind (scripts/coolify-image-deploy.ts reads which):
+#   - the existing Dockerfile app, whose Dockerfile is then
+#     dockerfiles/ghcr/<environment>.Dockerfile, a FROM line that Coolify's "build" only
+#     pulls on the app's own server;
+#   - a Docker Image app, whose tag is set to this commit's.
+# Either way Coolify's build server builds nothing.
+#
+# Each environment has its own switch, so either can fall back to Coolify building it:
+#   - variable COOLIFY_STAGING_GHCR_APP_UUID     the staging app's UUID (either kind)
+#   - variable COOLIFY_PRODUCTION_GHCR_APP_UUID  the production app's UUID (either kind)
+# Cleared, this skips that environment; point its app back at
+# PragmaticPapers.Dockerfile and turn its Auto Deploy back on (dockerfiles/README.md,
+# "Staging and production built in GitHub Actions").
+#
+# SETUP (Settings → Secrets and variables → Actions), besides the two switches:
+#   - secret   COOLIFY_API_TOKEN       `read`, `deploy`, and `write` for a Docker Image
+#                                      app's tag; shared with the preview workflows
+#   - variable COOLIFY_DASHBOARD_URL   shared with the preview workflows
+#   - variable SHOWCASE_STAGING_URL    staging's SERVER_URL, for next/image's host list
+#   - secret   SENTRY_UPLOAD_TOKEN     optional: a Sentry token with `org:ci`, to upload
+#                                      source maps as Coolify's builds do
+#   - secret   GH_FONT_READ            shared with every image build
+#
+# workflow_dispatch on `dev` or `main` rebuilds and redeploys that branch's head, for
+# when a push's run failed for reasons outside the code.
+name: Deploy image
+
+on:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+# A newer push supersedes the older one's image. Cancelling only stops waiting for
+# Coolify; a deploy it already queued still finishes, and the newer one follows it.
+concurrency:
+  group: deploy-image-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: Build and deploy ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    if: >-
+      (github.ref_name == 'dev' && vars.COOLIFY_STAGING_GHCR_APP_UUID != '') ||
+      (github.ref_name == 'main' && vars.COOLIFY_PRODUCTION_GHCR_APP_UUID != '')
+    runs-on: ubuntu-latest
+    # The build takes ~10 min; Coolify's pull and deploy up to 30 (scripts/coolify-image-deploy.ts).
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TARGET: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+
+    # What `next build` prerenders from, as in playwright.yml's image job. start.sh throws
+    # those pages away once the server runs on the environment's own database.
+    services:
+      postgres:
+        # Copied into GHCR by ci-images.yml; pulled logged in, so not rate-limited.
+        image: ghcr.io/digitalgroundgame/postgres:17-alpine
+        credentials:
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: build
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # One package per environment, since BUILD_ENV is built in. The commit's tag keeps
+      # every build findable; the branch's tag is the one dockerfiles/ghcr/ pulls.
+      - name: Name the image
+        id: image
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          echo "name=ghcr.io/${OWNER,,}/pragmatic-papers-${TARGET}" >> "$GITHUB_OUTPUT"
+          echo "tag=${GITHUB_REF_NAME}-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      # Reads the layer cache playwright.yml's push run writes; this run doesn't write it.
+      - uses: ./.github/actions/build-app-image
+        with:
+          gh-font-read-token: ${{ secrets.GH_FONT_READ }}
+          source-commit: ${{ github.sha }}
+          build-env: ${{ env.TARGET }}
+          server-url: ${{ github.ref_name == 'main' && 'https://pragmaticpapers.com' || vars.SHOWCASE_STAGING_URL }}
+          sentry-auth-token: ${{ secrets.SENTRY_UPLOAD_TOKEN }}
+          push-tag: |
+            ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
+            ${{ steps.image.outputs.name }}:${{ github.ref_name }}
+          registry-token: ${{ github.token }}
+          save-artifact: "false"
+
+      # github-script runs the script's TypeScript on Node 24, so nothing is installed.
+      - name: Deploy to Coolify
+        uses: actions/github-script@v9
+        env:
+          COOLIFY_DASHBOARD_URL: ${{ vars.COOLIFY_DASHBOARD_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          COOLIFY_APP_UUID: ${{ github.ref_name == 'main' && vars.COOLIFY_PRODUCTION_GHCR_APP_UUID || vars.COOLIFY_STAGING_GHCR_APP_UUID }}
+          IMAGE: ${{ steps.image.outputs.name }}
+          TAG: ${{ steps.image.outputs.tag }}
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/coolify-image-deploy.ts`)
+            process.exitCode = await run({ github, args: [process.env.IMAGE, process.env.TAG] })

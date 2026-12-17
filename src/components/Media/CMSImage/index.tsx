@@ -1,4 +1,3 @@
-import type { Media as MediaType } from "@/payload-types"
 import NextImage, { type ImageProps } from "next/image"
 import React from "react"
 
@@ -6,19 +5,9 @@ import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { cn } from "@/utilities/utils"
 import type { ImageMediaType } from "../types"
 
-export type ImageVariant = keyof Required<MediaType>["sizes"]
-
 export interface CMSImageProps extends Omit<ImageProps, "src" | "alt" | "width" | "height"> {
   media: ImageMediaType
-  variant?: ImageVariant
   containerClassName?: string
-}
-
-function getMediaByVariant(
-  media: MediaType,
-  variant: ImageVariant,
-): Required<MediaType>["sizes"][ImageVariant] {
-  return media.sizes?.[variant]
 }
 
 /**
@@ -28,10 +17,13 @@ function getMediaByVariant(
  * getMediaUrl() passes these through as-is so next/image handles them internally — no upstream
  * HTTP fetch, no private-IP SSRF block. External CDN URLs (Supabase, S3) are absolute and must
  * be allowed via remotePatterns in next.config.ts.
+ *
+ * Always the original upload, never one of Payload's `sizes`: next/image resizes it to the
+ * width the layout needs, so the same picture at the same width is one URL on every page and
+ * the browser reuses it. Frames crop with `object-cover` at the focal point.
  */
 export const CMSImage: React.FC<CMSImageProps> = ({
   media,
-  variant,
   sizes,
   className,
   quality = 80,
@@ -42,7 +34,7 @@ export const CMSImage: React.FC<CMSImageProps> = ({
   ...props
 }) => {
   if (!media.url) return null
-  let src = getMediaUrl(media.url, media.updatedAt)
+  const src = getMediaUrl(media.url, media.updatedAt)
   // Editors can't upload an image without alt text (`validateAlt`), but images from before
   // that check, and remote images shaped into a `Media`, may have none.
   const alt = media.alt || ""
@@ -58,13 +50,6 @@ export const CMSImage: React.FC<CMSImageProps> = ({
   // container, in our cases, which is correct in both themes for free.
   const blurDataURL = media.blurDataURL ?? undefined
   loading = preload !== undefined ? undefined : loading // loading and preload are mutually exclusive
-
-  if (variant) {
-    const mediaBySize = getMediaByVariant(media, variant)
-    src = getMediaUrl(mediaBySize?.url, media.updatedAt) || src
-    width = mediaBySize?.width || width
-    height = mediaBySize?.height || height
-  }
 
   if (fill) {
     width = undefined

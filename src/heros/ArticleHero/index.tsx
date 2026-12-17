@@ -45,7 +45,6 @@ export const ArticleHero: React.FC<ArticleHeroProps> = ({
           preload
           sizes="(max-width: 768px) 100vw, 1024px"
           media={heroImage}
-          variant="large"
           // The image keeps its own shape within limits (`heroAspectRatio`), so a wide banner
           // isn't zoomed in and cut off at the sides; outside them it's cropped around its
           // focal point.

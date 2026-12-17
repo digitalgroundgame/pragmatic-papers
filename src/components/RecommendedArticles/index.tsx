@@ -111,7 +111,6 @@ export function RecommendedArticles({
                   <div className="aspect-square size-24 min-w-24 overflow-hidden rounded-sm border md:aspect-video md:size-auto">
                     <Media
                       media={article.metaImage}
-                      variant="medium"
                       sizes="(min-width: 640px) 320px, 100vw"
                       className="card-hover:brightness-[1.02] card-hover:contrast-[1.16] card-hover:saturate-[1.16] h-full w-full object-cover object-center transition-[filter] duration-300 ease-out"
                     />

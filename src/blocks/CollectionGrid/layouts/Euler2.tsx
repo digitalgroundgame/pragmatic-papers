@@ -31,7 +31,6 @@ export const Euler2Layout: React.FC<LayoutProps> = ({
           preload={index === 0 ? preload : undefined}
           loading={index === 0 ? undefined : loading}
           sizes="(max-width: 768px) 100vw, 620px"
-          variant="medium"
         />
       ))}
     </section>

@@ -5,7 +5,6 @@ import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
 import { PaperIcon } from "@/components/Logo/icons/PaperIcon"
 import { SharedElement } from "@/components/PageTransition"
 import { Media, isMedia } from "@/components/Media"
-import type { ImageVariant } from "@/components/Media/CMSImage"
 import { Badge } from "@/components/ui/badge"
 import type { Media as MediaType } from "@/payload-types"
 import { cn } from "@/utilities/utils"
@@ -94,8 +93,7 @@ export interface TileProps
    * heading (the Collection Grid block, which has no title of its own).
    */
   as?: "h2" | "h3" | "h4"
-  /** The picture's rendition and `sizes`, and whether it's above the fold. */
-  imageVariant?: ImageVariant
+  /** The picture's `sizes`, and whether it's above the fold. */
   sizes?: string
   preload?: boolean
   loading?: "eager" | "lazy"
@@ -114,7 +112,6 @@ export function Tile({
   rank,
   kicker,
   date,
-  imageVariant,
   sizes,
   preload,
   loading,
@@ -149,9 +146,6 @@ export function Tile({
             {isMedia(image) ? (
               <Media
                 media={image}
-                variant={
-                  imageVariant ?? (ratio === "square" ? "square" : row ? "thumbnail" : "medium")
-                }
                 sizes={
                   sizes ??
                   (compact

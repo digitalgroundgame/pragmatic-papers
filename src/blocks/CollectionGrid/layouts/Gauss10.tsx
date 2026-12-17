@@ -59,18 +59,8 @@ export const Gauss10Layout: React.FC<LayoutProps> = ({
     >
       {/* Slots A, B, C — left column */}
       <div className="order-2 grid grid-cols-1 gap-6 md:col-span-3 md:grid-cols-3 lg:order-0 lg:col-span-1 lg:grid-cols-1">
-        <CollectionTile
-          tile={a}
-          loading={loading}
-          sizes="(max-width: 768px) 100vw, 300px"
-          variant="medium"
-        />
-        <CollectionTile
-          tile={b}
-          loading={loading}
-          sizes="(max-width: 768px) 100vw, 300px"
-          variant="medium"
-        />
+        <CollectionTile tile={a} loading={loading} sizes="(max-width: 768px) 100vw, 300px" />
+        <CollectionTile tile={b} loading={loading} sizes="(max-width: 768px) 100vw, 300px" />
         <CollectionTile tile={c} imagePosition="none" />
       </div>
 
@@ -82,7 +72,6 @@ export const Gauss10Layout: React.FC<LayoutProps> = ({
           imagePosition="above"
           preload={preload}
           sizes="(max-width: 768px) 100vw, 460px"
-          variant="medium"
         />
         {/* Slots G, H, I — bottom row; G always present, H and I optional */}
         <div className="flex flex-1 flex-col gap-6 md:flex-row">
@@ -91,7 +80,6 @@ export const Gauss10Layout: React.FC<LayoutProps> = ({
             tile={g}
             loading={loading}
             sizes="(max-width: 768px) 100vw, 250px"
-            variant="medium"
             imagePosition={!h && !i ? "left" : "above"}
           />
           <CollectionTile
@@ -99,7 +87,6 @@ export const Gauss10Layout: React.FC<LayoutProps> = ({
             tile={h}
             loading={loading}
             sizes="(max-width: 768px) 100vw, 250px"
-            variant="medium"
             imagePosition="above"
           />
           <CollectionTile
@@ -107,7 +94,6 @@ export const Gauss10Layout: React.FC<LayoutProps> = ({
             tile={i}
             loading={loading}
             sizes="(max-width: 768px) 100vw, 250px"
-            variant="medium"
             imagePosition="above"
           />
         </div>
@@ -115,18 +101,8 @@ export const Gauss10Layout: React.FC<LayoutProps> = ({
 
       {/* Slots D, E, F — right column */}
       <div className="order-3 grid grid-cols-1 gap-6 md:col-span-3 md:grid-cols-3 lg:order-0 lg:col-span-1 lg:grid-cols-1">
-        <CollectionTile
-          tile={d}
-          loading={loading}
-          sizes="(max-width: 768px) 100vw, 300px"
-          variant="medium"
-        />
-        <CollectionTile
-          tile={e}
-          loading={loading}
-          sizes="(max-width: 768px) 100vw, 300px"
-          variant="medium"
-        />
+        <CollectionTile tile={d} loading={loading} sizes="(max-width: 768px) 100vw, 300px" />
+        <CollectionTile tile={e} loading={loading} sizes="(max-width: 768px) 100vw, 300px" />
         <CollectionTile tile={f} imagePosition="none" />
       </div>
     </section>

@@ -34,7 +34,6 @@ export const AuthorArticleCard: React.FC<AuthorArticleCardProps> = ({
               <Media
                 media={metaImage}
                 className="aspect-3/2 object-cover md:aspect-4/3"
-                variant="thumbnail"
                 sizes="(max-width: 640px) 128px, 160px"
               />
             </HoverPrefetchLink>

@@ -43,7 +43,7 @@ function unitProject(name: string, environment: string, extension: "ts" | "tsx")
 
 export default defineConfig({
   test: {
-    // Evens out the halves CI runs the integration tests in, and starts the slowest first.
+    // Evens out the halves CI runs the integration tests in (`--shard`).
     sequence: { sequencer: ShardSequencer },
     coverage: {
       provider: "v8",

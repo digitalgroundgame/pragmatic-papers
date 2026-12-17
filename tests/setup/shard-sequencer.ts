@@ -5,9 +5,12 @@ import { BaseSequencer, type TestSpecification } from "vitest/node"
  * Seconds the slowest integration test files take on a CI runner (the time Vitest prints
  * beside each file). Vitest's own shards hold equal numbers of files, picked by a hash of
  * the path, which left most of these in one half. A file not listed counts as DEFAULT_SECONDS.
+ *
+ * The seed's file counts four times over: it starts last (a run with no cache starts large
+ * files first) and seeds on every core, so its minute is a minute of the whole runner.
  */
 export const INTEGRATION_SECONDS: Record<string, number> = {
-  "tests/integration/seed.test.ts": 51,
+  "tests/integration/seed.test.ts": 4 * 51,
   "tests/integration/collections/mediaReferences.test.ts": 27,
   "tests/integration/dropClosedPreviewDatabases.test.ts": 16,
   "tests/integration/comments.test.ts": 12,
@@ -54,23 +57,12 @@ const isIntegration = (spec: TestSpecification) => spec.project.name === "integr
 const fileOf = (spec: TestSpecification) =>
   path.relative(spec.project.config.root, spec.moduleId).split(path.sep).join("/")
 
-/**
- * Vitest's sequencer, except for a run of the integration tests alone: `--shard` splits
- * them by cost, and the slowest files start first. Left to file size, the order of a run
- * with no cache, the seed's file started last and ran for a minute beside idle cores.
- */
+/** Vitest's sequencer, except that `--shard` splits a run of the integration tests by cost. */
 export class ShardSequencer extends BaseSequencer {
   override async shard(files: TestSpecification[]): Promise<TestSpecification[]> {
     if (!files.every(isIntegration)) return super.shard(files)
     const { index, count } = this.ctx.config.shard!
     const mine = new Set(balanceShards(files.map(fileOf), count)[index - 1])
     return files.filter((spec) => mine.has(fileOf(spec)))
-  }
-
-  override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
-    const sorted = await super.sort(files)
-    if (!files.every(isIntegration)) return sorted
-    const seconds = (spec: TestSpecification) => INTEGRATION_SECONDS[fileOf(spec)] ?? 0
-    return sorted.sort((a, b) => seconds(b) - seconds(a))
   }
 }

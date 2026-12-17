@@ -23,8 +23,8 @@ async function isLive(req: PayloadRequest, id: number | string | null): Promise<
  * that isn't a draft save writes the live article: with `_status: "draft"` it unpublishes
  * it, and with no `_status` it changes it in place. Access can't tell either from a draft
  * save, because only the operation knows `draft`. Restoring an older draft version over
- * the live article unpublishes it too. Deleting a live article is refused to writers by
- * `canDeleteArticle`. A copy takes its source's `_status`, which `canCreateArticle` can't
+ * the live article unpublishes it too. Only editors delete or trash articles
+ * (`deleteByEditorAccess`), and only editors restore them. A copy takes its source's `_status`, which `canCreateArticle` can't
  * see (it's handed the request's data, not the source), so a writer's copy is saved as a draft.
  */
 export const onlyEditorsChangeLiveArticles: CollectionBeforeOperationHook = async ({
@@ -32,14 +32,19 @@ export const onlyEditorsChangeLiveArticles: CollectionBeforeOperationHook = asyn
   operation,
   req,
 }) => {
-  const { draft, duplicateFromID, id, overrideAccess } = args as {
+  const { draft, duplicateFromID, id, overrideAccess, trash } = args as {
     draft?: boolean
     duplicateFromID?: number | string | null
     id?: number | string
     overrideAccess?: boolean
+    trash?: boolean
   }
-  if (overrideAccess || draft) return args
+  if (overrideAccess) return args
   if (!req.user || isEditor(req.user)) return args
+  // Only editors move articles to the trash (`deleteByEditorAccess`) or restore them: an
+  // update that reaches into the trash is a restore, which can put a live article back up.
+  if (operation === "update" && trash) throw new Forbidden(req.t)
+  if (draft) return args
 
   if (operation === "restoreVersion" && id !== undefined) {
     // Restoring a draft version, unless restored as a draft, writes it over the live article.

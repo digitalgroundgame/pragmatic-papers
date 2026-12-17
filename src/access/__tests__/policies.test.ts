@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from "vitest"
 import {
   canChooseArticleCommenting,
   canCreateArticle,
-  canDeleteArticle,
+  deleteByEditorAccess,
+  deleteMediaAccess,
   isSelfOrAdmin,
   isCreatedByOrEditor,
   isDraftOrEditor,
   isPublishedOrStaff,
+  readPublishedOrStaff,
+  readUntrashed,
   readUsers,
 } from "../policies"
 import type { User } from "@/payload-types"
@@ -65,25 +68,6 @@ describe("canCreateArticle policy", () => {
     expect(creating(makeUser("narrator"), { _status: "draft" })).toBe(false)
     expect(creating(makeUser("member"), { _status: "draft" })).toBe(false)
     expect(creating(null, { _status: "draft" })).toBe(false)
-  })
-})
-
-describe("canDeleteArticle policy", () => {
-  it("allows admins, chief-editors, and editors", () => {
-    expect(canDeleteArticle(makeArgs(makeUser("admin")))).toBe(true)
-    expect(canDeleteArticle(makeArgs(makeUser("chief-editor")))).toBe(true)
-    expect(canDeleteArticle(makeArgs(makeUser("editor")))).toBe(true)
-  })
-
-  it("restricts other users to articles they created that aren't live", () => {
-    const user = { id: 456, roles: ["writer"] } as unknown as User
-    expect(canDeleteArticle(makeArgs(user))).toEqual({
-      and: [{ createdBy: { equals: 456 } }, { _status: { not_equals: "published" } }],
-    })
-  })
-
-  it("denies anonymous users", () => {
-    expect(canDeleteArticle(makeArgs(null))).toBe(false)
   })
 })
 
@@ -279,5 +263,37 @@ describe("canChooseArticleCommenting", () => {
       false,
     )
     expect(await choose(makeUser("editor"), { createdBy: 5 }, { _status: "published" })).toBe(true)
+  })
+})
+
+describe("access for collections with a trash", () => {
+  const args = (role: string | null, data?: Record<string, unknown>) =>
+    ({ req: { user: role ? { id: 1, roles: [role] } : null }, data }) as never
+  const trashing = { deletedAt: "2026-12-12T00:00:00.000Z" }
+
+  it("lets the collection's own rule move a document to the trash", async () => {
+    expect(await deleteByEditorAccess(args("editor", trashing))).toBe(true)
+    expect(await deleteByEditorAccess(args("writer", trashing))).toBe(false)
+    expect(await deleteMediaAccess(args("writer", trashing))).toEqual({
+      createdBy: { equals: 1 },
+    })
+  })
+
+  it("leaves deleting for good to admins and chief editors", async () => {
+    for (const policy of [deleteByEditorAccess, deleteMediaAccess]) {
+      expect(await policy(args("editor"))).toBe(false)
+      expect(await policy(args("admin"))).toBe(true)
+      expect(await policy(args("chief-editor"))).toBe(true)
+    }
+  })
+
+  it("keeps readers out of the trash, and staff in it", async () => {
+    const notTrashed = { deletedAt: { exists: false } }
+    expect(await readPublishedOrStaff(args(null))).toEqual({
+      and: [{ _status: { equals: "published" } }, notTrashed],
+    })
+    expect(await readUntrashed(args(null))).toEqual(notTrashed)
+    expect(await readPublishedOrStaff(args("writer"))).toBe(true)
+    expect(await readUntrashed(args("narrator"))).toBe(true)
   })
 })

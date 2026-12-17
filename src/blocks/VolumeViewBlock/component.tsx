@@ -7,6 +7,7 @@ import React from "react"
 import { PageRange } from "@/components/PageRange"
 import { PaginationVolumes } from "@/components/PaginationVolumes"
 import { VolumesView } from "@/components/VolumesView"
+import { isResolved } from "@/utilities/relationships"
 
 export const VolumeViewBlock: React.FC<
   VolumeBlockProps & {
@@ -71,9 +72,8 @@ export const VolumeViewBlock: React.FC<
     )
   } else {
     if (selectedDocs?.length) {
-      const volumes = selectedDocs.map((post) => {
-        if (typeof post.value === "object") return post.value
-      }) as Volume[]
+      // An unpopulated volume is an id, and a trashed one null.
+      const volumes = selectedDocs.map((post) => post.value).filter(isResolved<Volume>)
 
       return (
         <div className="my-4" id={`block-${id}`}>

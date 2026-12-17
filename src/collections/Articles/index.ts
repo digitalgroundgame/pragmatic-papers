@@ -1,8 +1,8 @@
 import {
   canCreateArticle,
-  canDeleteArticle,
+  deleteByEditorAccess,
   isDraftOrEditor,
-  isPublishedOrStaff,
+  readPublishedOrStaff,
 } from "@/access/policies"
 import { editorFieldLevel, shownToEditors } from "@/access/fields"
 import { AUTHOR_ROLES } from "@/access/roles"
@@ -82,10 +82,12 @@ import { setPublishedAtDefault } from "@/collections/Articles/hooks/setPublished
 
 export const Articles: CollectionConfig = {
   slug: "articles",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: canCreateArticle,
-    delete: canDeleteArticle,
-    read: isPublishedOrStaff,
+    delete: deleteByEditorAccess,
+    read: readPublishedOrStaff,
     update: isDraftOrEditor,
   },
   endpoints: [productionSearchEndpoint, cloneFromProductionEndpoint, ...articleStatsEndpoints],

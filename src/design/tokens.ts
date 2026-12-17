@@ -200,8 +200,8 @@ export interface TypeStep {
 export const HEADING_SCALE: TypeStep[] = [
   {
     label: "Volume title",
-    classes: "text-6xl lg:text-7xl",
-    size: "60 / 72px",
+    classes: "text-5xl md:text-6xl",
+    size: "48 / 60px",
     where: "/volumes/[slug] only",
   },
   {

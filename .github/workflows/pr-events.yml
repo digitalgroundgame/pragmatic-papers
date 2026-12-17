@@ -25,8 +25,8 @@ name: PR events
 # public repositories unless an Actions policy allows it, and nothing here
 # needs a secret. The workflow and the showcase script come from the PR's
 # merge commit, and only this repository's PRs get a token that can write, so
-# every step is for them. A PR with merge conflicts gets no run until they're
-# resolved.
+# every step is for them. A PR with merge conflicts gets no run, and the events
+# it missed don't run once they're resolved: label or edit it again then.
 on:
   pull_request:
     types: [opened, reopened, edited, labeled, unlabeled, ready_for_review]

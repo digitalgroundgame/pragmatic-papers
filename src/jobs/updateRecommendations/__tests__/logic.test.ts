@@ -279,7 +279,7 @@ describe("buildCandidatesFromDB", () => {
         collection: "volumes",
         draft: false,
         limit: 1,
-        sort: "-volumeNumber",
+        sort: "-publishedAt",
       }),
     )
   })
@@ -324,6 +324,7 @@ describe("latestVolumeNumber", () => {
     expect(url.origin + url.pathname).toBe("https://example.org/api/volumes")
     expect(url.searchParams.get("sort")).toBe("-volumeNumber")
     expect(url.searchParams.get("limit")).toBe("1")
+    expect(url.searchParams.get("where[volumeNumber][exists]")).toBe("true")
   })
 
   it("throws when the site answers with an error or no volume", async () => {

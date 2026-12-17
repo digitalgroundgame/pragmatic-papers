@@ -185,7 +185,7 @@ export function buildVolumeJsonLd(volume: Volume, path: string): PublicationVolu
     "@id": `${fullUrl}#volume`,
     name: volume.title,
     description: volume.description || undefined,
-    volumeNumber: volume.volumeNumber,
+    volumeNumber: volume.volumeNumber ?? undefined,
     datePublished: volume.publishedAt ?? undefined,
     url: fullUrl,
     isPartOf: { "@type": "Periodical", "@id": PERIODICAL_ID } satisfies PeriodicalLeaf,

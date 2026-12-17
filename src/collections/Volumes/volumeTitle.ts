@@ -3,8 +3,27 @@ import { toRoman } from "@/utilities/toRoman"
 
 const SITE_NAME = "The Pragmatic Papers"
 
+type VolumeTitleFields = Partial<Pick<Volume, "title" | "volumeNumber" | "slug">>
+
+/**
+ * Whether a volume is a special edition: an issue put out between numbered volumes. A volume's
+ * address is its number (`/volumes/56`), so one an editor gave a word address instead
+ * (`/volumes/information-warfare`) is a special edition.
+ */
+export const isSpecialEdition = (slug: string | null | undefined): boolean =>
+  Boolean(slug) && !/^\d+$/.test(slug!.trim())
+
+/** "Volume 56", or "Special Edition": how emails and newsletter campaigns name a volume. */
+export function volumeShortLabel({ volumeNumber, slug }: VolumeTitleFields): string {
+  if (isSpecialEdition(slug)) return "Special Edition"
+  return volumeNumber ? `Volume ${volumeNumber}` : "Volume"
+}
+
 export interface VolumeTitles {
-  /** "Volume LVI": the eyebrow over the title, or the heading itself when there's no title. */
+  /**
+   * "Volume LVI", or "Special Edition" for a special edition: the eyebrow over the title, or
+   * the heading itself when there's no title.
+   */
   label: string
   /** The editor's title without a leading "Volume LVI:", or null when nothing else is left. */
   title: string | null
@@ -13,18 +32,30 @@ export interface VolumeTitles {
 }
 
 /**
- * A volume's number and title, as its page shows them. Recent titles repeat the number
+ * A volume's label and title, as its page shows them. Recent titles repeat the number
  * ("Volume LV: 8 days after the Election"), so a leading "Volume <numeral>" naming this
- * volume, in Roman or Arabic numerals, is dropped rather than said twice.
+ * volume, in Roman or Arabic numerals, is dropped rather than said twice. A special edition
+ * (see `isSpecialEdition`) is labelled "Special Edition", whatever its number, and a leading
+ * "Special Edition" (or "Pragmatic Papers Special Edition") is dropped from its title the same way.
  */
-export function volumeTitles({
-  title,
-  volumeNumber,
-}: Partial<Pick<Volume, "title" | "volumeNumber">>): VolumeTitles {
+export function volumeTitles({ title, volumeNumber, slug }: VolumeTitleFields): VolumeTitles {
+  let rest = title?.trim() ?? ""
+
+  if (isSpecialEdition(slug)) {
+    rest = rest
+      .replace(
+        /^(?:the\s+)?(?:pragmatic\s+papers\s+)?special\s+edition(?![\p{L}\p{N}])[\s:.,|\-–—]*/iu,
+        "",
+      )
+      .trim()
+    const shown = rest || null
+    const label = "Special Edition"
+    return { label, title: shown, full: shown ? `${label}: ${shown}` : label }
+  }
+
   const roman = volumeNumber ? toRoman(volumeNumber) : ""
   const label = roman ? `Volume ${roman}` : "Volume"
 
-  let rest = title?.trim() ?? ""
   if (volumeNumber) {
     const prefix = new RegExp(
       `^vol(?:ume|\\.)?\\s*(?:${roman}|${volumeNumber})(?![\\p{L}\\p{N}])[\\s:.,|\\-–—]*`,
@@ -38,9 +69,7 @@ export function volumeTitles({
 }
 
 /** The title an empty SEO title is filled with, and the Auto-generate button writes. */
-export function defaultVolumeMetaTitle(
-  volume: Partial<Pick<Volume, "title" | "volumeNumber">>,
-): string {
+export function defaultVolumeMetaTitle(volume: VolumeTitleFields): string {
   return `${volumeTitles(volume).full} | ${SITE_NAME}`
 }
 
@@ -51,10 +80,7 @@ export function defaultVolumeMetaTitle(
  * be an earlier one: an autosaved draft or the edit form can hold a default written for the
  * title before a rename.
  */
-export function isDefaultVolumeMetaTitle(
-  stored: string,
-  volume: Partial<Pick<Volume, "title" | "volumeNumber">>,
-): boolean {
+export function isDefaultVolumeMetaTitle(stored: string, volume: VolumeTitleFields): boolean {
   const { label } = volumeTitles(volume)
   return (
     stored === `${label} | ${SITE_NAME}` ||
@@ -66,9 +92,7 @@ export function isDefaultVolumeMetaTitle(
  * The page's <title>. A stored old default is read as unset, so it gains the volume's title.
  * An SEO title an editor wrote is kept.
  */
-export function volumeMetaTitle(
-  volume: Partial<Pick<Volume, "title" | "volumeNumber" | "meta">>,
-): string {
+export function volumeMetaTitle(volume: VolumeTitleFields & Partial<Pick<Volume, "meta">>): string {
   const stored = volume.meta?.title?.trim()
   return stored && !isDefaultVolumeMetaTitle(stored, volume)
     ? stored

@@ -67,3 +67,20 @@ export const WithoutTitle: Story = {
     await expect(canvas.getAllByText(/Volume III/)).toHaveLength(1)
   },
 }
+
+/** A special edition is labelled as one, not by the number it shares with the volume before it. */
+export const SpecialEdition: Story = {
+  args: {
+    volume: volumeFixture({
+      volumeNumber: 26,
+      slug: "information-warfare",
+      title: "Pragmatic Papers Special Edition - Information Warfare",
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent("Information Warfare")
+    await expect(canvas.getByText("Special Edition")).toBeInTheDocument()
+    await expect(canvas.queryByText("Volume XXVI")).not.toBeInTheDocument()
+  },
+}

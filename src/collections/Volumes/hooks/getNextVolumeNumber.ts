@@ -7,6 +7,8 @@ export const getNextVolumeNumber: FieldHook = async ({ req }) => {
     limit: 1,
     pagination: false,
     sort: "-volumeNumber",
+    // Special editions have no number, and Postgres sorts nulls first when descending.
+    where: { volumeNumber: { exists: true } },
   })
   const highestVolumeNumber = volumes?.docs?.[0]?.volumeNumber || 0
   return highestVolumeNumber + 1

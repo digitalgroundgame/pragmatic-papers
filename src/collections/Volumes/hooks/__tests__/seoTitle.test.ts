@@ -65,6 +65,26 @@ describe("setDefaultSeoTitle", () => {
     ).toBe("Our big election issue")
   })
 
+  it("fills a special edition's, which has no number", () => {
+    expect(
+      run({
+        volumeNumber: null,
+        slug: "information-warfare",
+        title: "Information Warfare",
+        meta: {},
+      }).meta?.title,
+    ).toBe("Special Edition: Information Warfare | The Pragmatic Papers")
+  })
+
+  it("relabels a stored default when a volume becomes a special edition", () => {
+    const meta = { title: "Volume XXVII: Information Warfare | The Pragmatic Papers" }
+    const before = { volumeNumber: 27, slug: "27", title: "Information Warfare", meta }
+
+    expect(
+      run({ ...before, volumeNumber: null, slug: "information-warfare" }, before).meta?.title,
+    ).toBe("Special Edition: Information Warfare | The Pragmatic Papers")
+  })
+
   it("does nothing without a volume number or a meta group", () => {
     expect(run({ meta: {} }).meta?.title).toBeUndefined()
     expect(run({ volumeNumber: 3 }).meta).toBeUndefined()

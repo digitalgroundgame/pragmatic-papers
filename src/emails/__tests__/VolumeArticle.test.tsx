@@ -6,7 +6,7 @@ import type { Article } from "@/payload-types"
 import { VolumeArticleEmail, type VolumeArticleEmailProps } from "../VolumeArticle"
 
 const SITE = "https://site.example.com"
-const volume = { title: "Vol Title", volumeNumber: 3, slug: "vol-3" }
+const volume = { title: "Vol Title", volumeNumber: 3, slug: "3" }
 
 function makeArticle(overrides: Record<string, unknown> = {}): Article {
   return {
@@ -142,8 +142,25 @@ describe("VolumeArticleEmail", () => {
   it("links the footer to the volume and keeps Listmonk's unsubscribe placeholder", async () => {
     const doc = await renderEmail()
 
-    expect(linksTo(doc, `${SITE}/volumes/vol-3`)[0]).toHaveTextContent("Volume 3")
+    expect(linksTo(doc, `${SITE}/volumes/3`)[0]).toHaveTextContent("Volume 3")
     expect(linksTo(doc, "{{ UnsubscribeURL }}")[0]).toHaveTextContent("unsubscribe")
+  })
+
+  it("names a special edition, which has no number, by its label", async () => {
+    const article = makeArticle({ meta: {} })
+    const special = {
+      title: "Information Warfare",
+      volumeNumber: null,
+      slug: "information-warfare",
+    }
+    const doc = await renderEmail({ article, volume: special })
+    const text = doc.body.textContent ?? ""
+
+    expect(text).toContain("Special Edition · Day 2 of 5")
+    expect(text).toContain("A new piece from Special Edition.")
+    expect(linksTo(doc, `${SITE}/volumes/information-warfare`)[0]).toHaveTextContent(
+      "Special Edition",
+    )
   })
 
   it("falls back when optional fields are missing or unpopulated", async () => {

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url"
 import { defineConfig } from "vitest/config"
 
 import { clientReactCompiler } from "./react-compiler.config.mts"
+import { ShardSequencer } from "./tests/setup/shard-sequencer.ts"
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -42,6 +43,8 @@ function unitProject(name: string, environment: string, extension: "ts" | "tsx")
 
 export default defineConfig({
   test: {
+    // Evens out the halves CI runs the integration tests in, and starts the slowest first.
+    sequence: { sequencer: ShardSequencer },
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "json-summary", "lcov"],

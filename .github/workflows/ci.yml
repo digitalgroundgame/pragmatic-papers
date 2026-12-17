@@ -389,8 +389,9 @@ jobs:
           BASE_COVERAGE_SUMMARY_PATH: ${{ steps.base-coverage.outputs.path }}
 
   # The integration tests in two halves, each on its own runner, so the seed's file (over a
-  # minute on its own) doesn't share four cores with every other file. Add a shard here and
-  # in the Coverage job's INTEGRATION_SHARDS together.
+  # minute on its own) doesn't share four cores with every other file. The halves are evened
+  # out by tests/setup/shard-sequencer.ts. Add a shard here and in the Coverage job's
+  # INTEGRATION_SHARDS together.
   integration-shards:
     name: Integration tests (${{ matrix.shard }}/2)
     needs: changes

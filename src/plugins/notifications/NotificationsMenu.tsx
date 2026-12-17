@@ -176,6 +176,7 @@ export function NotificationsMenu({
                   )}
                   <time className="text-muted-foreground text-xs" dateTime={item.date.slice(0, 10)}>
                     {formatNotificationDate(item.date)}
+                    {item.byline && ` · ${item.byline}`}
                   </time>
                 </>
               )

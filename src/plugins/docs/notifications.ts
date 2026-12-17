@@ -52,6 +52,7 @@ export const docsNotifications = ({
         href: paths.get(doc.slug ?? "") ?? `/docs/${doc.slug}`,
         date: doc.publishedAt,
         image: docThumbnail(doc.heroImage),
+        ...(doc.writtenByClaude ? { byline: "By Claude" } : {}),
         ...(showTours && findTour(doc.tour) ? { showMe: tourHref(doc.tour!) } : {}),
       }))
   },

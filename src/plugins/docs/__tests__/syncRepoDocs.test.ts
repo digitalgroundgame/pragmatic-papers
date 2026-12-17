@@ -1,0 +1,489 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import type { Payload } from "payload"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { mediaFilename } from "../repoDoc"
+import { listDocFiles } from "../repoDocFiles"
+import { planRepoDoc, syncRepoDocs } from "../syncRepoDocs"
+
+const { revalidateDocs } = vi.hoisted(() => ({ revalidateDocs: vi.fn() }))
+vi.mock("../revalidateDoc", () => ({
+  DOCS_CACHE_TAG: "docs",
+  revalidateDocs,
+  revalidateDoc: vi.fn(),
+  revalidateDocDelete: vi.fn(),
+}))
+
+// The editor's own conversion is tested against the real config in markdown.test.ts.
+vi.mock("../markdown", () => ({
+  docsEditorConfig: () => ({}),
+  markdownToContent: (_slug: string, body: string) => ({
+    root: {
+      children: body.split("\n").flatMap((line) => {
+        const image = /^!\[(.*)\]\((.*)\)$/.exec(line)
+        return image ? [{ type: "upload", value: { $media: image[2], alt: image[1] } }] : []
+      }),
+    },
+  }),
+}))
+
+const image = Buffer.from("not really a png")
+const hero = Buffer.from("not really a hero image either")
+const source = `---
+title: Experiments
+summary: Switch beta features on per site.
+publishedAt: 2026-10-09
+heroImage: experiments-hero.png
+heroAlt: Switches
+---
+
+![Drawer](experiments-drawer.png)
+`
+
+const CLAUDE = 77
+
+let dir: string
+
+type FakeDoc = Record<string, unknown> & { id: number; slug: string }
+
+interface FakeOptions {
+  docs?: FakeDoc[]
+  media?: Record<string, unknown>[]
+  /** Whether Claude's account exists yet. */
+  claude?: boolean
+  /** Slugs recorded as seeded before. */
+  seeded?: string[]
+  /** Ids whose main document is published. */
+  published?: number[]
+}
+
+/**
+ * A Payload whose find answers from `docs` (by slug, or Claude's), `media` and the users (only
+ * Claude's account), and which records what was written.
+ */
+const fakePayload = ({
+  docs = [],
+  media = [],
+  claude = true,
+  seeded = [],
+  published = [],
+}: FakeOptions = {}) => {
+  let nextDoc = 1
+  const payload = {
+    find: vi.fn(
+      async ({
+        collection,
+        where,
+      }: {
+        collection: string
+        where?: { slug?: { equals?: string }; writtenByClaude?: { equals?: boolean } }
+      }) => {
+        if (collection === "media") return { docs: media }
+        if (collection === "users") return { docs: claude ? [{ id: CLAUDE }] : [] }
+        if (where?.writtenByClaude) return { docs: docs.filter((doc) => doc.writtenByClaude) }
+        return { docs: docs.filter((doc) => doc.slug === where?.slug?.equals) }
+      },
+    ),
+    findByID: vi.fn(async ({ id }: { id: number }) => ({
+      id,
+      _status: published.includes(id) ? "published" : "draft",
+    })),
+    create: vi.fn(async ({ collection }: { collection: string }) => ({
+      id: collection === "media" ? 41 : collection === "users" ? CLAUDE : nextDoc++,
+    })),
+    update: vi.fn(async () => ({})),
+    delete: vi.fn(async () => ({})),
+    kv: {
+      has: vi.fn(async (key: string) => seeded.some((slug) => key === `seeded:docs:${slug}`)),
+      set: vi.fn(async () => undefined),
+    },
+    logger: { warn: vi.fn() },
+  }
+  return payload as typeof payload & Payload
+}
+
+const docWrites = (payload: ReturnType<typeof fakePayload>, method: "create" | "update") =>
+  (
+    payload[method].mock.calls as unknown as [
+      { collection: string; data: Record<string, unknown> },
+    ][]
+  )
+    .map(([args]) => args)
+    .filter((args) => args.collection === "docs")
+
+beforeEach(async () => {
+  vi.clearAllMocks()
+  dir = await mkdtemp(path.join(tmpdir(), "docs-"))
+  await writeFile(path.join(dir, "experiments.md"), source)
+  await writeFile(path.join(dir, "experiments-drawer.png"), image)
+  await writeFile(path.join(dir, "experiments-hero.png"), hero)
+})
+
+afterEach(() => rm(dir, { recursive: true, force: true }))
+
+const empty = {
+  created: [],
+  updated: [],
+  unchanged: [],
+  owned: [],
+  deleted: [],
+  unpublished: [],
+}
+
+describe("planRepoDoc", () => {
+  const plan = (existing: Parameters<typeof planRepoDoc>[0]["existing"], seeded = false) =>
+    planRepoDoc({ existing, seeded, hash: "new", localSeed: false })
+
+  it("creates a doc the site has never had", () => {
+    expect(plan(null)).toBe("create")
+  })
+
+  it("leaves a doc of Claude's an editor deleted deleted, except in the local seed", () => {
+    expect(plan(null, true)).toBe("deleted")
+    expect(planRepoDoc({ existing: null, seeded: true, hash: "new", localSeed: true })).toBe(
+      "create",
+    )
+  })
+
+  it("updates one of Claude's docs whose file changed, and leaves one that didn't", () => {
+    expect(plan({ writtenByClaude: true, sourceHash: "old", everPublished: true })).toBe("update")
+    expect(plan({ writtenByClaude: true, sourceHash: "new", everPublished: true })).toBe(
+      "unchanged",
+    )
+  })
+
+  it("never touches a doc a person writes", () => {
+    expect(plan({ writtenByClaude: false, sourceHash: null, everPublished: true })).toBe("owned")
+    expect(plan({ writtenByClaude: false, sourceHash: null, everPublished: false })).toBe("owned")
+  })
+
+  it("adopts a draft an earlier deploy seeded that nobody published, but not one they did", () => {
+    expect(plan({ writtenByClaude: false, sourceHash: "seeded", everPublished: false })).toBe(
+      "update",
+    )
+    expect(plan({ writtenByClaude: false, sourceHash: "seeded", everPublished: true })).toBe(
+      "owned",
+    )
+  })
+})
+
+describe("syncRepoDocs", () => {
+  it("warns and syncs nothing where the folder doesn't exist", async () => {
+    const payload = fakePayload()
+    await expect(syncRepoDocs(payload, { dir: path.join(dir, "missing") })).resolves.toEqual(empty)
+    expect(payload.logger.warn).toHaveBeenCalledWith(expect.stringContaining("doesn't exist"))
+    expect(payload.find).not.toHaveBeenCalled()
+    expect(payload.update).not.toHaveBeenCalled()
+  })
+
+  it("creates a doc published and credited to Claude, with its files uploaded", async () => {
+    const payload = fakePayload()
+    await expect(syncRepoDocs(payload, { dir })).resolves.toEqual({
+      ...empty,
+      created: ["experiments"],
+    })
+    expect(payload.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: "media",
+        data: { alt: "Drawer" },
+        file: expect.objectContaining({
+          name: mediaFilename("experiments-drawer.png", image),
+          mimetype: "image/png",
+        }),
+      }),
+    )
+    expect(payload.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        collection: "docs",
+        context: { disableRevalidate: true },
+        data: expect.objectContaining({
+          slug: "experiments",
+          parent: null,
+          revisedAt: null,
+          navTitle: null,
+          _status: "published",
+          author: CLAUDE,
+          writtenByClaude: true,
+          sourceHash: expect.stringMatching(/^[0-9a-f]{64}$/),
+          audience: [],
+          showTableOfContents: true,
+          heroImage: 41,
+          content: { root: { children: [{ type: "upload", value: 41 }] } },
+        }),
+      }),
+    )
+    expect(payload.kv.set).toHaveBeenCalledWith("seeded:docs:experiments", expect.anything())
+    expect(revalidateDocs).toHaveBeenCalledOnce()
+  })
+
+  it("makes Claude's account the first time, with no way to sign in", async () => {
+    const payload = fakePayload({ claude: false })
+    await syncRepoDocs(payload, { dir })
+    expect(payload.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: "users",
+        data: expect.objectContaining({
+          email: "claude@pragmaticpapers.invalid",
+          name: "Claude",
+          roles: ["member"],
+          password: expect.stringMatching(/^.{40,}$/),
+        }),
+      }),
+    )
+  })
+
+  it("reuses a file it already uploaded", async () => {
+    const payload = fakePayload({ media: [{ id: 9 }] })
+    await syncRepoDocs(payload, { dir })
+    expect(docWrites(payload, "create")[0]!.data).toMatchObject({
+      heroImage: 9,
+      content: { root: { children: [{ type: "upload", value: 9 }] } },
+    })
+    expect(payload.create.mock.calls.map(([args]) => args.collection)).toEqual(["docs"])
+  })
+
+  it("creates a doc with no hero image", async () => {
+    await writeFile(
+      path.join(dir, "experiments.md"),
+      source.replace("heroImage: experiments-hero.png\nheroAlt: Switches\n", ""),
+    )
+    const payload = fakePayload()
+    await syncRepoDocs(payload, { dir })
+    expect(docWrites(payload, "create")[0]!.data).toMatchObject({ heroImage: null })
+  })
+
+  it("leaves one of Claude's docs that matches the repo, and revalidates nothing", async () => {
+    const first = fakePayload()
+    await syncRepoDocs(first, { dir })
+    const hash = docWrites(first, "create")[0]!.data.sourceHash
+    const payload = fakePayload({
+      docs: [
+        {
+          id: 3,
+          slug: "experiments",
+          writtenByClaude: true,
+          sourceHash: hash,
+          _status: "published",
+        },
+      ],
+    })
+    vi.clearAllMocks()
+    await expect(syncRepoDocs(payload, { dir })).resolves.toEqual({
+      ...empty,
+      unchanged: ["experiments"],
+    })
+    expect(payload.update).not.toHaveBeenCalled()
+    expect(revalidateDocs).not.toHaveBeenCalled()
+  })
+
+  it("republishes one of Claude's docs whose file changed", async () => {
+    const payload = fakePayload({
+      docs: [
+        {
+          id: 3,
+          slug: "experiments",
+          writtenByClaude: true,
+          sourceHash: "old",
+          _status: "published",
+        },
+      ],
+    })
+    await expect(syncRepoDocs(payload, { dir })).resolves.toEqual({
+      ...empty,
+      updated: ["experiments"],
+    })
+    expect(payload.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: "docs",
+        id: 3,
+        data: expect.objectContaining({
+          _status: "published",
+          author: CLAUDE,
+          writtenByClaude: true,
+        }),
+      }),
+    )
+    expect(payload.create.mock.calls.some(([args]) => args.collection === "docs")).toBe(false)
+  })
+
+  it("never touches a doc a person writes, even one with the same slug", async () => {
+    const payload = fakePayload({
+      docs: [{ id: 3, slug: "experiments", writtenByClaude: false, sourceHash: null }],
+    })
+    await expect(syncRepoDocs(payload, { dir })).resolves.toEqual({
+      ...empty,
+      owned: ["experiments"],
+    })
+    expect(payload.update).not.toHaveBeenCalled()
+    expect(payload.create.mock.calls.some(([args]) => args.collection === "docs")).toBe(false)
+  })
+
+  it("adopts a draft an earlier deploy seeded that nobody published", async () => {
+    const payload = fakePayload({
+      docs: [{ id: 3, slug: "experiments", writtenByClaude: false, sourceHash: "seeded" }],
+    })
+    expect((await syncRepoDocs(payload, { dir })).updated).toEqual(["experiments"])
+    expect(payload.findByID).toHaveBeenCalledWith(expect.objectContaining({ id: 3, draft: false }))
+  })
+
+  it("leaves a seeded doc an editor published as theirs", async () => {
+    const payload = fakePayload({
+      docs: [{ id: 3, slug: "experiments", writtenByClaude: false, sourceHash: "seeded" }],
+      published: [3],
+    })
+    expect((await syncRepoDocs(payload, { dir })).owned).toEqual(["experiments"])
+    expect(payload.update).not.toHaveBeenCalled()
+  })
+
+  it("leaves a doc of Claude's an editor deleted deleted", async () => {
+    const payload = fakePayload({ seeded: ["experiments"] })
+    expect((await syncRepoDocs(payload, { dir })).deleted).toEqual(["experiments"])
+    expect(payload.create).not.toHaveBeenCalled()
+  })
+
+  it("creates it again in the local seed, which wiped every doc", async () => {
+    const payload = fakePayload({ seeded: ["experiments"] })
+    expect((await syncRepoDocs(payload, { dir, localSeed: true })).created).toEqual(["experiments"])
+    expect(revalidateDocs).not.toHaveBeenCalled()
+  })
+
+  it("unpublishes Claude's docs the repo no longer has, and leaves people's", async () => {
+    const payload = fakePayload({
+      docs: [
+        { id: 5, slug: "gone", writtenByClaude: true, _status: "published" },
+        { id: 6, slug: "gone-already", writtenByClaude: true, _status: "draft" },
+        { id: 7, slug: "theirs", writtenByClaude: false, _status: "published" },
+      ],
+    })
+    expect((await syncRepoDocs(payload, { dir })).unpublished).toEqual(["gone"])
+    expect(payload.update).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: 5, data: { _status: "draft" } }),
+    )
+  })
+})
+
+describe("syncRepoDocs in a tree", () => {
+  const section = (title: string) => `---
+title: ${title}
+summary: The docs on ${title.toLowerCase()}.
+publishedAt: 2026-10-25
+---
+
+Intro.
+`
+  beforeEach(async () => {
+    await writeFile(path.join(dir, "editing.md"), section("Editing"))
+    await mkdir(path.join(dir, "editing", "site-settings"), { recursive: true })
+    await writeFile(path.join(dir, "editing", "site-settings.md"), section("Site settings"))
+    await rm(path.join(dir, "experiments.md"))
+    await writeFile(path.join(dir, "editing", "site-settings", "experiments.md"), source)
+    for (const [name, bytes] of [
+      ["experiments-drawer.png", image],
+      ["experiments-hero.png", hero],
+    ] as const) {
+      await writeFile(path.join(dir, "editing", "site-settings", name), bytes)
+    }
+  })
+
+  const createdDocs = (payload: ReturnType<typeof fakePayload>) =>
+    docWrites(payload, "create").map(({ data }) => [data.slug, data.parent])
+
+  it("creates each doc under the one its folder names, parents first", async () => {
+    const payload = fakePayload()
+    expect((await syncRepoDocs(payload, { dir })).created).toEqual([
+      "editing",
+      "site-settings",
+      "experiments",
+    ])
+    expect(createdDocs(payload)).toEqual([
+      ["editing", null],
+      ["site-settings", 1],
+      ["experiments", 2],
+    ])
+  })
+
+  it("files a new doc under the site's copy of its parent, even one a person took over", async () => {
+    const payload = fakePayload({
+      docs: [
+        { id: 30, slug: "editing", writtenByClaude: false },
+        { id: 31, slug: "site-settings", writtenByClaude: false },
+      ],
+    })
+    await syncRepoDocs(payload, { dir })
+    expect(createdDocs(payload)).toEqual([["experiments", 31]])
+  })
+})
+
+describe("listDocFiles", () => {
+  const doc = (title: string, order?: number) =>
+    `---\ntitle: ${title}\nsummary: About ${title}.\npublishedAt: 2026-10-25\n${
+      order === undefined ? "" : `order: ${order}\n`
+    }---\n\nText.\n`
+
+  it("finds a doc at the top, under no other", async () => {
+    await expect(listDocFiles(dir)).resolves.toEqual([
+      {
+        slug: "experiments",
+        parent: null,
+        folder: dir,
+        file: path.join(dir, "experiments.md"),
+        urlPath: "experiments",
+      },
+    ])
+  })
+
+  it("lists each doc before the docs in its folder, siblings in their order, then by slug", async () => {
+    await writeFile(path.join(dir, "home.md"), doc("Home"))
+    await writeFile(path.join(dir, "writing.md"), doc("Writing", 1))
+    await mkdir(path.join(dir, "writing"))
+    await writeFile(path.join(dir, "writing", "media.md"), doc("Media", 2))
+    await writeFile(path.join(dir, "writing", "articles.md"), doc("Articles", 1))
+    await writeFile(path.join(dir, "writing", "blocks.md"), doc("Blocks"))
+    const entries = await listDocFiles(dir)
+    expect(entries.map((entry) => [entry.slug, entry.parent])).toEqual([
+      ["writing", null],
+      ["articles", "writing"],
+      ["media", "writing"],
+      ["blocks", "writing"],
+      ["experiments", null],
+      ["home", null],
+    ])
+    expect(entries.map((entry) => entry.urlPath)).toEqual([
+      "writing",
+      "writing/articles",
+      "writing/media",
+      "writing/blocks",
+      "experiments",
+      "home",
+    ])
+    expect(entries[1]!.folder).toBe(path.join(dir, "writing"))
+  })
+
+  it("refuses a folder with no doc beside it", async () => {
+    await mkdir(path.join(dir, "drafts"))
+    await writeFile(path.join(dir, "drafts", "idea.md"), source)
+    await expect(listDocFiles(dir)).rejects.toThrow(
+      /drafts\/ holds docs, but there's no drafts\.md/,
+    )
+  })
+
+  it("refuses a home doc anywhere but the top, and docs under it", async () => {
+    await mkdir(path.join(dir, "experiments"))
+    await writeFile(path.join(dir, "experiments", "home.md"), source)
+    await expect(listDocFiles(dir)).rejects.toThrow(/the home doc belongs at the top/)
+    await rm(path.join(dir, "experiments"), { recursive: true })
+    await writeFile(path.join(dir, "home.md"), source)
+    await mkdir(path.join(dir, "home"))
+    await writeFile(path.join(dir, "home", "idea.md"), source)
+    await expect(listDocFiles(dir)).rejects.toThrow(/no docs sit under the home doc/)
+  })
+
+  it("refuses two docs with one slug", async () => {
+    await writeFile(path.join(dir, "blocks.md"), doc("Blocks"))
+    await mkdir(path.join(dir, "blocks"))
+    await writeFile(path.join(dir, "blocks", "experiments.md"), source)
+    await expect(listDocFiles(dir)).rejects.toThrow(/Two docs are called "experiments"/)
+  })
+})

@@ -108,6 +108,16 @@ describe("docsNotifications", () => {
     expect(missing).not.toHaveProperty("showMe")
   })
 
+  it("bylines Claude's docs, and no others", async () => {
+    queryPublishedDocs.mockResolvedValue([
+      { ...docs[2], writtenByClaude: true },
+      { ...docs[2], id: 4, slug: "theirs", writtenByClaude: false },
+    ])
+    const [claudes, theirs] = await source.itemsFor({ payload, user: user(["writer"]) })
+    expect(claudes).toMatchObject({ byline: "By Claude" })
+    expect(theirs).not.toHaveProperty("byline")
+  })
+
   it("leaves out Show me while tours are off", async () => {
     queryPublishedDocs.mockResolvedValue([{ ...docs[2], tour: "articles" }])
     const tours = vi.fn(async () => false)

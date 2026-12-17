@@ -25,6 +25,7 @@ import {
 } from "@payloadcms/richtext-lexical"
 import type { CollectionConfig } from "payload"
 
+import { creditCreator, editorUnlessClaudes, takeOverEndpoint } from "./ownership"
 import { revalidateDoc, revalidateDocDelete } from "./revalidateDoc"
 
 export const DOCS_SLUG = "docs"
@@ -42,9 +43,9 @@ const ROLE_LABELS: Record<Role, string> = {
  * Help articles at /docs, about how the site works. They nest (the nested docs plugin adds each
  * one's `parent` and `breadcrumbs`): an area like Writing has no parent, its sections sit under
  * it, and their docs under them, so a doc is read at `/docs/<area>/<section>/<slug>`. Editors
- * drag docs into order among their siblings, and move one by picking its parent. Each site's
- * editors write its docs here; deploys never add, change or delete one. The local seed loads
- * the Markdown in src/docs/ (`loadRepoDocs`).
+ * drag docs into order among their siblings, and move one by picking its parent. Claude writes
+ * the docs in src/docs/, which each deploy syncs here credited to Claude's account
+ * (`syncRepoDocs`); an editor can take one over, and from then on it's theirs.
  */
 export const Docs: CollectionConfig<"docs"> = {
   slug: DOCS_SLUG,
@@ -53,9 +54,10 @@ export const Docs: CollectionConfig<"docs"> = {
   orderable: true,
   access: {
     create: editor,
-    delete: editor,
+    // Claude's docs follow the repo, so they're read-only until an editor takes one over.
+    delete: editorUnlessClaudes,
     read: isPublishedOrStaff,
-    update: editor,
+    update: editorUnlessClaudes,
   },
   defaultPopulate: {
     title: true,
@@ -64,14 +66,25 @@ export const Docs: CollectionConfig<"docs"> = {
   admin: {
     group: "Help",
     useAsTitle: "title",
-    defaultColumns: ["title", "navTitle", "parent", "audience", "updatedAt", "_status"],
+    defaultColumns: ["title", "navTitle", "parent", "author", "updatedAt", "_status"],
     livePreview: {
       url: ({ data, req }) => generatePreviewPath({ slug: data?.slug, collection: DOCS_SLUG, req }),
     },
     preview: (data, { req }) =>
       generatePreviewPath({ slug: data?.slug as string, collection: DOCS_SLUG, req }),
   },
+  endpoints: [takeOverEndpoint],
   fields: [
+    {
+      // Above the rest, so an editor opening one of Claude's docs sees why it's read-only.
+      name: "claudeNote",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        condition: (data) => Boolean(data?.writtenByClaude),
+        components: { Field: "@/plugins/docs/components/TakeOver#TakeOver" },
+      },
+    },
     {
       name: "title",
       type: "text",
@@ -177,22 +190,31 @@ export const Docs: CollectionConfig<"docs"> = {
         !value || Object.hasOwn(TOURS, value) || `No tour is called "${value}".`,
     },
     {
-      // The hash of the files in src/docs/ a deploy seeded the doc from, when deploys still
-      // seeded docs. Empty on docs written here.
+      // Who the doc is credited to: Claude's account for the docs deploys sync from src/docs/,
+      // otherwise the editor who wrote it or took it over.
+      name: "author",
+      type: "relationship",
+      relationTo: "users",
+      admin: { position: "sidebar", readOnly: true },
+    },
+    {
+      // Whether deploys keep the doc in step with src/docs/. Set by the sync, cleared by Take
+      // over. Kept beside `author` so access and readers' pages needn't read users.
+      name: "writtenByClaude",
+      type: "checkbox",
+      defaultValue: false,
+      index: true,
+      admin: { hidden: true },
+    },
+    {
+      // The hash of the files in src/docs/ the doc was last synced from.
       name: "sourceHash",
       type: "text",
-      label: "From the repo",
-      admin: {
-        position: "sidebar",
-        readOnly: true,
-        condition: (data) => Boolean(data?.sourceHash),
-        description:
-          "Seeded from src/docs/ by an earlier deploy. The doc is yours: deploys never change it.",
-      },
+      admin: { hidden: true },
     },
   ],
   hooks: {
-    beforeChange: [rememberReadersCopy],
+    beforeChange: [rememberReadersCopy, creditCreator],
     afterChange: [revalidateDoc],
     afterDelete: [revalidateDocDelete],
   },

@@ -1,5 +1,5 @@
 import { nestedDocsPlugin } from "@payloadcms/plugin-nested-docs"
-import type { Access, Config, Field, PayloadRequest, TextField } from "payload"
+import type { Access, Config, Field, PayloadRequest, TextField, UIField } from "payload"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { Docs } from "../collection"
@@ -16,20 +16,25 @@ describe("Docs access: update", () => {
     expect(update({ req: req(["writer"]) })).toBe(false)
   })
 
-  it("lets editors change any doc, including ones seeded from the repo", () => {
-    vi.stubEnv("NODE_ENV", "production")
-    expect(update({ req: req(["editor"]) })).toBe(true)
+  it("lets editors change the docs people write, not Claude's", () => {
+    expect(update({ req: req(["editor"]) })).toEqual({
+      or: [{ writtenByClaude: { equals: false } }, { writtenByClaude: { exists: false } }],
+    })
+  })
+
+  it("applies the same rule to deleting", () => {
+    expect(Docs.access!.delete).toBe(update)
   })
 })
 
-describe("Docs fields: sourceHash", () => {
-  const field = Docs.fields.find((f) => "name" in f && f.name === "sourceHash") as TextField
+describe("Docs fields: take-over note", () => {
+  const field = Docs.fields.find((f) => "name" in f && f.name === "claudeNote") as UIField
   const condition = field.admin!.condition!
 
-  it("shows only on a doc that came from the repo", () => {
+  it("shows only on one of Claude's docs", () => {
     const args = {} as Parameters<typeof condition>[2]
-    expect(condition({ sourceHash: "abc" }, {}, args)).toBe(true)
-    expect(condition({}, {}, args)).toBe(false)
+    expect(condition({ writtenByClaude: true }, {}, args)).toBe(true)
+    expect(condition({ writtenByClaude: false }, {}, args)).toBe(false)
   })
 })
 
@@ -94,6 +99,7 @@ describe("Docs admin: layout", () => {
 
   it("orders the sidebar from the hero down to the tour", () => {
     expect(sidebar(installed.fields)).toEqual([
+      "claudeNote",
       "heroImage",
       "publishedAt",
       "revisedAt",
@@ -102,7 +108,7 @@ describe("Docs admin: layout", () => {
       "audience",
       "showTableOfContents",
       "tour",
-      "sourceHash",
+      "author",
     ])
   })
 
@@ -114,12 +120,12 @@ describe("Docs admin: layout", () => {
     expect(parents[0]).toHaveProperty("filterOptions")
   })
 
-  it("lists docs by title, sidebar title, parent, audience, update and status", () => {
+  it("lists docs by title, sidebar title, parent, author, update and status", () => {
     expect(Docs.admin!.defaultColumns).toEqual([
       "title",
       "navTitle",
       "parent",
-      "audience",
+      "author",
       "updatedAt",
       "_status",
     ])

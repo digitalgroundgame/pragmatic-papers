@@ -2,16 +2,17 @@
 
 ## Help docs and notifications
 
-Each site's editors write its help docs in the admin (**Help → Docs**); code doesn't
-ship them to deployed sites. Docs are the `docs` collection (`src/plugins/docs/`, the docs plugin), so they
+Claude writes the help docs, in `src/docs/`, and each deploy keeps every site's copy in step
+with them; an editor can take a doc over and rewrite it, and editors can write docs of their
+own in the admin (**Help → Docs**). Docs are the `docs` collection (`src/plugins/docs/`, the docs plugin), so they
 can hold blocks and images like an article, and they nest in one tree (the nested
 docs plugin, which the docs plugin applies): an area like Writing has no parent, its
 sections sit under it, and their docs under them, so a doc is read at its place in
 the tree, `/docs/<area>/<section>/<slug>` (`docsTree` and `docPaths` in
 `src/plugins/docs/sections.ts`). Slugs stay unique across the docs, so the route
 reads the last segment and redirects (temporarily) any other path to the doc's
-place now. Editors own the tree: they move a doc by picking its parent, and drag siblings
-into order (the collection is orderable). `/docs` shows the home doc
+place now. Claude's docs sit where their folders put them; editors move their own by picking
+a parent, and drag siblings into order (the collection is orderable). `/docs` shows the home doc
 (`src/docs/home.md`), and `/docs/whats-new` lists every doc but the areas and
 sections, newest first; the bell leaves those out too. Each area and section is a
 doc of its own that introduces the docs under it, which its page lists. Writing
@@ -20,16 +21,27 @@ the areas today. There's no Admin area: an admin-only doc goes where its subject
 and one whose `audience` leaves out writers sits in Editing (`repoDocs.test.ts`
 checks). Each doc ends with Previous and Next links in the sidebar's order.
 
-The Markdown in `src/docs/` is reference material for editors, and what `pnpm
-dev:db-seed` loads so local dev has docs (`loadRepoDocs`, published, with its
-pictures uploaded to Media). Deploys never seed, change or delete docs, so readers get
-only what a site's editors wrote. The folders mirror the
+Each deploy (`/next/revalidate-all`, on the app that migrates the database) runs
+`syncRepoDocs`: it creates each doc in `src/docs/` the site doesn't have, published and
+credited to Claude's account (`author`, with `writtenByClaude` set; `claude.ts` makes the
+account the first time, a member with an `.invalid` address and a thrown-away password, so no
+one signs in as it), republishes one of Claude's whose file or pictures changed
+(`sourceHash`), and unpublishes one of Claude's the repo no longer has. It never touches a doc
+a person writes, and a doc of Claude's an editor deleted stays deleted (`seeded:docs:<slug>`).
+A draft an earlier deploy seeded (it has a `sourceHash`) that nobody ever published becomes
+Claude's. `pnpm dev:db-seed` runs the same sync. Claude's docs are read-only in the admin
+(`editorUnlessClaudes`): the note atop one offers editors **Take over**
+(`POST /api/docs/:id/take-over`), which makes them its author and leaves the published copy for
+them to rewrite; deploys leave it alone from then on. A doc an editor makes in the admin is
+credited to them. Readers see the author as the doc's byline (`DocByline`): "By Claude", or the
+person's name when their profile is public; the bell adds "By Claude" after the date.
+
+So a doc stays current, a change readers or staff will notice updates its doc in
+`src/docs/` in the same PR. The folders mirror the
 tree: each doc is `<slug>.md`, the docs under it are in a `<slug>/` folder beside it
 (`src/docs/writing/articles/footnotes.md`), and its pictures sit beside it, each
 named for the doc (`<slug>-hero.webp`, `<slug>-drawer.webp`). Siblings load in their
-`order` (front matter), then by slug. Docs a deploy seeded before still carry the
-`sourceHash` they were seeded with, and their `seeded:docs:<slug>` records stay in the
-key-value store.
+`order` (front matter), then by slug, when a site first gets them.
 
 A doc's front matter (`src/plugins/docs/docFile.ts`) holds its `title`, a
 `navTitle` of 24 characters at most for the sidebar, a `summary` of a sentence
@@ -48,13 +60,13 @@ Link to other pages by URL. Other blocks can't be written in Markdown.
 `src/plugins/docs/__tests__/repoDocs.test.ts` and `markdown.test.ts` check every
 doc.
 
-To write one in the local admin instead (**Help → Docs**), `pnpm docs:export
+To draft one in the local admin instead (**Help → Docs**), `pnpm docs:export
 <slug>` writes it into the folder its place in the tree names, copying the pictures
 it uses beside it.
 
 The bell lists each doc under its `publishedAt`, newest first.
 
-Editors can change any doc in the admin, seeded or not. Readers' pages and the
+Readers' pages and the
 bell read docs through `unstable_cache` with the `docs` tag, which saving a doc
 clears, along with the edge cache.
 

@@ -1,5 +1,5 @@
-import { cleanup, render } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { Media as MediaType } from "@/payload-types"
 
@@ -98,5 +98,44 @@ describe("CMSImage source", () => {
     const { container } = render(<CMSImage media={sized} fill sizes="64px" />)
 
     expect(container.querySelector("img")!.style.objectPosition).toBe("30% 70%")
+  })
+})
+
+describe("CMSImage over a copy this page already loaded", () => {
+  const media = makeMedia({
+    url: "https://bucket.supabase.co/b/mug.webp",
+    blurDataURL: "data:image/png;base64,AAAA",
+    focalX: 30,
+    focalY: 70,
+  })
+  const src = `${media.url}?${media.updatedAt}`
+  const card = `/_next/image?url=${encodeURIComponent(src)}&w=640&q=80`
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("shows the loaded copy instead of the blur until the image loads", async () => {
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+      { name: `https://pragmaticpapers.com${card}` } as PerformanceEntry,
+    ])
+    const { container } = render(<CMSImage media={media} sizes="100vw" />)
+    const img = container.querySelector("img")!
+
+    expect(img.style.backgroundImage).toBe(`url("${card}")`)
+    expect(img.style.backgroundPosition).toBe("30% 70%")
+    expect(img.style.backgroundImage).not.toContain("base64")
+
+    fireEvent.load(img)
+    await waitFor(() => expect(img.style.backgroundImage).toBe(""))
+  })
+
+  it("keeps the blur when the page hasn't loaded the picture", () => {
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue([])
+    const { container } = render(<CMSImage media={media} sizes="100vw" />)
+
+    expect(container.querySelector("img")!.style.backgroundImage).toContain(
+      "data:image/png;base64,AAAA",
+    )
   })
 })

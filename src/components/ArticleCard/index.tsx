@@ -32,7 +32,6 @@ export const ArticleCard: React.FC<{
         {image && typeof image !== "string" && (
           <Media
             media={image}
-            variant="square"
             className="card-hover:brightness-[1.02] card-hover:contrast-[1.16] card-hover:saturate-[1.16] aspect-4/3 border object-cover transition-[filter] duration-300 ease-out"
             sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 352px"
             preload={preload}

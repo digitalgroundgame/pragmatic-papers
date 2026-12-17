@@ -30,14 +30,7 @@ export const HighImpactHero: React.FC<Page["hero"]> = ({ links, media, richText 
       </div>
       {media && typeof media === "object" && (
         <div className="min-h-[80vh] select-none">
-          <Media
-            fill
-            className="-z-10 object-cover"
-            preload
-            sizes="100vw"
-            media={media}
-            variant="xlarge"
-          />
+          <Media fill className="-z-10 object-cover" preload sizes="100vw" media={media} />
         </div>
       )}
     </div>

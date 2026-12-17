@@ -40,7 +40,7 @@ export const AuthorCard: React.FC<AuthorCardProps> = ({ author }) => {
           >
             <AvatarImage
               src={profileImageUrl}
-              render={<Media media={profileImage} sizes="96px" variant="square" />}
+              render={<Media media={profileImage} sizes="96px" />}
             />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>

@@ -166,7 +166,6 @@ export async function DocView({
                 priority
                 sizes="(max-width: 1024px) 100vw, 900px"
                 media={doc.heroImage}
-                variant="large"
                 className="border shadow"
               />
             )}

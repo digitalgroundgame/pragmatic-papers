@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { mediaVariant } from "@/utilities/mediaVariant"
 
 import type { Article, Interactive, Page, Topic, Volume } from "../payload-types"
 
@@ -25,7 +26,9 @@ export const generateMeta = async (args: {
 }): Promise<Metadata> => {
   const { doc, canonicalPath } = args
   const ogImage =
-    typeof doc?.meta?.image === "object" ? getMediaUrl(doc?.meta?.image?.sizes?.og?.url) : undefined
+    typeof doc?.meta?.image === "object"
+      ? getMediaUrl(mediaVariant(doc?.meta?.image, "og")?.url)
+      : undefined
 
   const title = doc?.meta?.title ? doc?.meta?.title : "The Pragmatic Papers"
   const canonicalUrl = `${getSiteURL()}${canonicalPath}`

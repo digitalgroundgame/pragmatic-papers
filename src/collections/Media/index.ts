@@ -1,4 +1,5 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload"
+import { mediaVariant } from "@/utilities/mediaVariant"
 import { protectPublishedMedia } from "./hooks/protectPublishedMedia"
 
 import {
@@ -216,7 +217,8 @@ export const Media: CollectionConfig = {
     },
     // Upload to the public/media directory in Next.js making them publicly accessible even outside of Payload
     staticDir: path.resolve(dirname, "../../../public/media"),
-    adminThumbnail: ({ doc }: { doc: Partial<MediaType> }) => doc.sizes?.thumbnail?.url || "",
+    adminThumbnail: ({ doc }: { doc: Partial<MediaType> }) =>
+      mediaVariant(doc, "thumbnail")?.url || "",
     formatOptions: {
       format: "webp",
     },

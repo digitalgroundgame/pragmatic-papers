@@ -1,4 +1,5 @@
 import type { User } from "@/payload-types"
+import { mediaVariant } from "@/utilities/mediaVariant"
 import { convertLexicalToPlaintext } from "@payloadcms/richtext-lexical/plaintext"
 import React from "react"
 
@@ -26,7 +27,7 @@ export const AuthorCard: React.FC<AuthorCardProps> = ({ author }) => {
   const bioSnippet = extractBioSnippet(author)
   const profileImage = author.profileImage ?? undefined
   const profileImageUrl = isMedia(profileImage)
-    ? (profileImage.sizes?.square?.url ?? undefined)
+    ? (mediaVariant(profileImage, "square")?.url ?? undefined)
     : undefined
 
   return (

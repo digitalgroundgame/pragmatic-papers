@@ -1,4 +1,5 @@
 import { EndRule } from "@/blocks/SquiggleRule/EndRule"
+import { mediaVariant } from "@/utilities/mediaVariant"
 import { ArticleSidebar } from "@/components/ArticleSidebar"
 import { BetaBadge } from "@/components/BetaBadge"
 import type { Crumb } from "@/components/Breadcrumbs"
@@ -60,7 +61,9 @@ export async function docMetadata(slug: string): Promise<Metadata | null> {
   const title = `${doc.title} — Pragmatic Papers`
   const canonicalUrl = `${getSiteURL()}${pathOf(doc, docPaths(docsTree(docs)))}`
   const ogImage =
-    typeof doc.heroImage === "object" ? getMediaUrl(doc.heroImage?.sizes?.og?.url) : undefined
+    typeof doc.heroImage === "object"
+      ? getMediaUrl(mediaVariant(doc.heroImage, "og")?.url)
+      : undefined
   return {
     title,
     description: doc.summary,

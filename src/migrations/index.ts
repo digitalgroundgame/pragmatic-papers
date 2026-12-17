@@ -86,10 +86,10 @@ import * as migration_20261215_194003_invites from "./20261215_194003_invites"
 import * as migration_20261215_204110_newsreel_experiment from "./20261215_204110_newsreel_experiment"
 import * as migration_20261215_235623_notification_inbox from "./20261215_235623_notification_inbox"
 import * as migration_20261216_234425_volume_cover_and_creator from "./20261216_234425_volume_cover_and_creator"
-import * as migration_20261217_005142_redirect_any_routed_collection from "./20261217_005142_redirect_any_routed_collection"
 import * as migration_20261217_072604_add_trash from "./20261217_072604_add_trash"
 import * as migration_20261217_080659_page_transitions_experiment from "./20261217_080659_page_transitions_experiment"
 import * as migration_20261217_204116_remove_feeds_list_block from "./20261217_204116_remove_feeds_list_block"
+import * as migration_20261217_232639_redirect_any_routed_collection from "./20261217_232639_redirect_any_routed_collection"
 
 export const migrations = [
   {
@@ -533,11 +533,6 @@ export const migrations = [
     name: "20261216_234425_volume_cover_and_creator",
   },
   {
-    up: migration_20261217_005142_redirect_any_routed_collection.up,
-    down: migration_20261217_005142_redirect_any_routed_collection.down,
-    name: "20261217_005142_redirect_any_routed_collection",
-  },
-  {
     up: migration_20261217_072604_add_trash.up,
     down: migration_20261217_072604_add_trash.down,
     name: "20261217_072604_add_trash",
@@ -551,5 +546,10 @@ export const migrations = [
     up: migration_20261217_204116_remove_feeds_list_block.up,
     down: migration_20261217_204116_remove_feeds_list_block.down,
     name: "20261217_204116_remove_feeds_list_block",
+  },
+  {
+    up: migration_20261217_232639_redirect_any_routed_collection.up,
+    down: migration_20261217_232639_redirect_any_routed_collection.down,
+    name: "20261217_232639_redirect_any_routed_collection",
   },
 ]

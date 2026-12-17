@@ -54,8 +54,7 @@ exports[`VolumeArticleEmail > renders the full email 1`] = `
                       width="256" />
                     <p
                       style="font-size:1rem;line-height:1.5;margin-bottom:0.25rem;margin-top:0.25rem;letter-spacing:0.05em;color:rgb(82,82,82);text-transform:uppercase">
-                      Volume
-                      <!-- -->3<!-- -->
+                      Volume 3<!-- -->
                       · Day
                       <!-- -->2<!-- -->
                       of
@@ -171,11 +170,10 @@ exports[`VolumeArticleEmail > renders the full email 1`] = `
                       You&#x27;re receiving this because you subscribed to The
                       Pragmatic Papers. Catch up on the full<!-- -->
                       <a
-                        href="https://site.example.com/volumes/vol-3"
+                        href="https://site.example.com/volumes/3"
                         style="color:#ff401a;text-decoration-line:none"
                         target="_blank"
-                        >Volume
-                        <!-- -->3</a
+                        >Volume 3</a
                       >
                       <!-- -->any time, or<!-- -->
                       <a

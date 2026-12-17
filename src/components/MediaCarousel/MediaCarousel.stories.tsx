@@ -119,3 +119,59 @@ export const WithLightbox: Story = {
     )
   },
 }
+
+const { id: _squareId, ...square } = squareImage
+const longCaptionedSquare = mediaFixture({
+  ...square,
+  caption: richText(
+    createParagraph([
+      createTextNode(
+        "A caption long enough to wrap onto several lines at this width, so that moving to and " +
+          "from it would shift everything below the carousel if the caption box followed each " +
+          "caption's own height rather than keeping the tallest.",
+      ),
+    ]),
+  ),
+})
+
+/**
+ * With `showCaptions`, the current slide's caption shows under the carousel, cross-fading as the
+ * slides change, and the box below keeps the longest caption's height so the page doesn't move.
+ * A slide without a caption leaves the box empty.
+ */
+export const WithCaptions: Story = {
+  args: {
+    showCaptions: true,
+    enableModal: true,
+    images: [
+      { id: "short", media: captionedLandscape },
+      { id: "long", media: longCaptionedSquare },
+      ...images,
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const box = canvasElement.querySelector("[aria-live=polite]")!
+    const height = box.getBoundingClientRect().height
+    await expect(height).toBeGreaterThan(0)
+    await expect(
+      within(box as HTMLElement).getByRole("link", { name: "County Archive" }),
+    ).toBeVisible()
+
+    const next = canvas.getByRole("button", { name: "Next slide" })
+    await waitFor(() => expect(next).toBeEnabled())
+    for (let slide = 1; slide < 4; slide++) {
+      await userEvent.click(next)
+      await waitFor(() =>
+        expect(canvas.getByRole("button", { name: `Go to slide ${slide + 1}` })).toHaveClass(
+          "bg-primary",
+        ),
+      )
+      await expect(box.getBoundingClientRect().height).toBe(height)
+    }
+    // Only the current caption reaches the accessibility tree.
+    await waitFor(() =>
+      expect(within(box as HTMLElement).queryByRole("link")).not.toBeInTheDocument(),
+    )
+  },
+}

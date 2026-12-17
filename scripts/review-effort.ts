@@ -108,6 +108,7 @@ export function main(args: string[], deps: Deps): number {
   return 0
 }
 
+// Not isMain: claude-review.yml runs dev's copy of this file alone.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exitCode = main(process.argv.slice(2), {
     // Three dots: what the PR changes since it left the base, not what the

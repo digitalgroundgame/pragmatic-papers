@@ -1,8 +1,8 @@
 import {
   canCreateArticle,
-  canDeleteArticle,
+  deleteByEditorAccess,
   isDraftOrEditor,
-  isPublishedOrStaff,
+  readPublishedOrStaff,
 } from "@/access/policies"
 import { editorFieldLevel, shownToEditors } from "@/access/fields"
 import { AUTHOR_ROLES } from "@/access/roles"
@@ -32,7 +32,7 @@ import { generateBlockImages } from "@/collections/Articles/hooks/generateBlockI
 import { trimSubstackUrl, validateSubstackUrl } from "@/collections/Articles/substackUrl"
 import { generateFootnotes } from "@/collections/Articles/hooks/generateFootnotes"
 import { populateMetaImageFromHero } from "@/collections/Articles/hooks/populateMetaImageFromHero"
-import { keepWritersOffLiveArticles } from "@/collections/Articles/hooks/keepWritersOffLiveArticles"
+import { onlyEditorsChangeLiveArticles } from "@/collections/Articles/hooks/onlyEditorsChangeLiveArticles"
 import { removeFromRankings } from "@/collections/Articles/hooks/removeFromRankings"
 import { revalidateArticle, revalidateDelete } from "@/collections/Articles/hooks/revalidateArticle"
 import { setContentUpdatedAt } from "@/collections/Articles/hooks/setContentUpdatedAt"
@@ -69,20 +69,28 @@ import {
   UnorderedListFeature,
 } from "@payloadcms/richtext-lexical"
 import type { CollectionConfig } from "payload"
-import { slugField } from "@/fields/slug"
+import { slugField } from "payload"
+import { showStatsTab, statsFlagField } from "@/collections/Articles/stats/access"
+import { articleStatsEndpoints } from "@/collections/Articles/stats/endpoint"
 import { grantAuthorsPublicProfile } from "@/collections/Articles/hooks/grantAuthorsPublicProfile"
+import {
+  clearPublishNotices,
+  notifyAuthorsOnPublish,
+} from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
 import { setCreatedBy } from "@/collections/Articles/hooks/setCreatedBy"
 import { setPublishedAtDefault } from "@/collections/Articles/hooks/setPublishedAtDefault"
 
 export const Articles: CollectionConfig = {
   slug: "articles",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: canCreateArticle,
-    delete: canDeleteArticle,
-    read: isPublishedOrStaff,
+    delete: deleteByEditorAccess,
+    read: readPublishedOrStaff,
     update: isDraftOrEditor,
   },
-  endpoints: [productionSearchEndpoint, cloneFromProductionEndpoint],
+  endpoints: [productionSearchEndpoint, cloneFromProductionEndpoint, ...articleStatsEndpoints],
   admin: {
     group: "Content",
     components: {
@@ -231,9 +239,27 @@ export const Articles: CollectionConfig = {
             },
           ],
         },
+        {
+          label: "Stats",
+          description:
+            "How many people read this article, by our own count and Google Analytics', with its narration plays, comments and ranking. Writers see the stats of articles they're credited on, narrators of articles they narrated.",
+          admin: { condition: showStatsTab },
+          fields: [
+            {
+              name: "stats",
+              type: "ui",
+              admin: {
+                components: {
+                  Field: "@/collections/Articles/components/ArticleStats#ArticleStats",
+                },
+              },
+            },
+          ],
+        },
       ],
     },
     // END TABS FIELDS
+    statsFlagField,
     {
       name: "heroImage",
       type: "upload",
@@ -368,7 +394,7 @@ export const Articles: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeOperation: [keepWritersOffLiveArticles],
+    beforeOperation: [onlyEditorsChangeLiveArticles],
     beforeChange: [
       rememberReadersCopy,
       setCreatedBy,
@@ -382,9 +408,10 @@ export const Articles: CollectionConfig = {
       revalidateArticle,
       revalidateNavLinks,
       grantAuthorsPublicProfile,
+      notifyAuthorsOnPublish,
     ],
     beforeDelete: [removeFromRankings],
-    afterDelete: [revalidateDelete, revalidateNavLinksDelete],
+    afterDelete: [revalidateDelete, revalidateNavLinksDelete, clearPublishNotices],
   },
   versions: {
     drafts: {

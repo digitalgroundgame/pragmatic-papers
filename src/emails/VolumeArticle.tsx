@@ -22,6 +22,8 @@ import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { isResolved } from "@/utilities/relationships"
 import { cn } from "@/utilities/utils"
 
+import { volumeShortLabel } from "@/collections/Volumes/volumeTitle"
+
 export interface VolumeArticleEmailProps {
   article: Article
   volume: Pick<Volume, "title" | "volumeNumber" | "slug">
@@ -35,7 +37,7 @@ function articleExcerpt(
   volume: Pick<Volume, "title" | "volumeNumber" | "slug">,
 ): string {
   if (article.meta?.description) return article.meta.description
-  return `A new piece from Volume ${volume.volumeNumber ?? ""}.`
+  return `A new piece from ${volumeShortLabel(volume)}.`
 }
 
 /**
@@ -112,6 +114,8 @@ export function VolumeArticleEmail({
     <Html>
       <Head />
       <Preview>{`${article.title} — ${excerpt}`}</Preview>
+      {/* No config: React Email's Tailwind uses the default scale, where `rounded-md` is 6px, the
+          site's `rounded-sm`. Keep `rounded-md` here so the email's corners match the site's. */}
       <Tailwind>
         <Body className="bg-white font-sans">
           <Container className="mx-auto max-w-[560px] px-5 py-8">
@@ -122,7 +126,7 @@ export function VolumeArticleEmail({
               height="28"
             />
             <Text className="my-1 text-base tracking-wider text-neutral-600 uppercase">
-              Volume {volume.volumeNumber} · Day {dayIndex} of {totalDays}
+              {volumeShortLabel(volume)} · Day {dayIndex} of {totalDays}
             </Text>
             {heroUrl && (
               <Section>
@@ -191,7 +195,7 @@ export function VolumeArticleEmail({
               You&apos;re receiving this because you subscribed to The Pragmatic Papers. Catch up on
               the full{" "}
               <Link href={volumeUrl} style={{ color: "#ff401a" }}>
-                Volume {volume.volumeNumber}
+                {volumeShortLabel(volume)}
               </Link>{" "}
               any time, or{" "}
               <Link href="{{ UnsubscribeURL }}" style={{ color: "#ff401a" }}>

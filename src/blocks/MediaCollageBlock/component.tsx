@@ -31,7 +31,7 @@ export const MediaCollageBlock: React.FC<MediaCollageBlockType> = (props) => {
             key={`${id}-${idx}`}
             media={media}
             containerClassName={cn(isLastOddItem && "mx-auto md:col-span-2 w-1/2")}
-            className="my-0! [&>figcaption]:hidden"
+            className="my-0!"
             sizes="(max-width: 768px) 100vw, (max-width: 1376px) 50vw, 688px"
           />
         )

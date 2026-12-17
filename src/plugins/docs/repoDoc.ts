@@ -79,12 +79,19 @@ const mapTree = (value: unknown, replace: (node: unknown) => unknown): unknown =
 export const mediaFilename = (file: string, bytes: Buffer): string =>
   `docs-${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}-${file}`
 
+/** `name` without `prefix` and the content hash after it, or null when it doesn't start that way. */
+function withoutHash(name: string, prefix: string): string | null {
+  if (!name.startsWith(prefix)) return null
+  const rest = name.slice(prefix.length)
+  return /^[0-9a-f]{8}-/.test(rest) ? rest.slice(9) : null
+}
+
 /**
  * A file's name in the repo, beside `<slug>.md`: its Media filename without what
  * `mediaFilename` added, starting with the slug so docs sharing a folder don't collide.
  */
 export const repoFilename = (slug: string, filename: string): string => {
-  const file = filename.replace(new RegExp(`^docs-(?:${slug}-)?[0-9a-f]{8}-`), "")
+  const file = withoutHash(filename, `docs-${slug}-`) ?? withoutHash(filename, "docs-") ?? filename
   return file.startsWith(`${slug}-`) ? file : `${slug}-${file}`
 }
 

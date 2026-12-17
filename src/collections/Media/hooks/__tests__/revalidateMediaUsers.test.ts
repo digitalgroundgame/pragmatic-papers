@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { revalidateForReaders, collectMediaReferences } = vi.hoisted(() => ({
@@ -87,6 +86,26 @@ describe("revalidateMediaUsers", () => {
       logger,
       "media 9",
       expect.objectContaining({ paths: ["/articles/by-jane", "/volumes/vol-1"] }),
+    )
+  })
+
+  it("revalidates the volumes a contributor created, whose byline they hold", async () => {
+    collectMediaReferences.mockResolvedValue([ref("users", 7)])
+    find.mockImplementation(
+      async ({ collection, where }: { collection: string; where: object }) => ({
+        docs: collection === "volumes" && "createdBy" in where ? [{ id: 6, slug: "vol-2" }] : [],
+      }),
+    )
+
+    await save({ ...media, alt: "A portrait" })
+
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: "volumes", where: { createdBy: { equals: 7 } } }),
+    )
+    expect(revalidateForReaders).toHaveBeenCalledWith(
+      logger,
+      "media 9",
+      expect.objectContaining({ paths: ["/volumes/vol-2"] }),
     )
   })
 

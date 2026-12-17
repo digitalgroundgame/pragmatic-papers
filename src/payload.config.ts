@@ -15,11 +15,14 @@ import { defaultLexical } from "@/fields/defaultLexical"
 import { Footer } from "@/Footer/config"
 import { ArticleRecommendations } from "@/globals/ArticleRecommendations/config"
 import { Integrations } from "@/globals/Integrations/config"
+import { Panel } from "@/blocks/Panel/config"
 import { Newsletter } from "@/globals/Newsletter/config"
 import { Plugins } from "@/globals/Plugins/config"
 import { pluginSwitches } from "@/globals/Plugins/pluginSwitches"
 import { SiteSettings } from "@/globals/SiteSettings/config"
 import { Header } from "@/Header/config"
+import { integrationStatus, siteEmail } from "@/integrations"
+import { cloudflareEmailAdapter } from "@/integrations/cloudflare"
 import { canRunJobs } from "@/jobs/access"
 import { syncInteractiveDataTask } from "@/jobs/syncInteractiveData"
 import { syncShopifyProductsTask } from "@/jobs/syncShopifyProducts"
@@ -27,6 +30,7 @@ import { updateRecommendationsTask } from "@/jobs/updateRecommendations"
 import { plugins } from "@/plugins"
 import { searchVectorAfterSchemaInit } from "@/plugins/searchVector"
 import { ssoAfterSchemaInit } from "@/plugins/sso"
+import { articleViewsAfterSchemaInit } from "@/collections/Articles/stats/views/schema"
 import { sentryPayloadPlugin, skipPluginErrorsInPino } from "@/sentryPayload"
 import { getSiteURL } from "@/utilities/getURL"
 import { describePlugin } from "@/utilities/registerPlugin"
@@ -55,7 +59,7 @@ export default buildConfig({
     }),
   },
   admin: {
-    // The header's account picture: profile image, linked account's picture, Gravatar, initials.
+    // The header's account picture: profile image, saved avatar, initials.
     avatar: { Component: "@/collections/Users/components/AdminAvatar#AdminAvatar" },
     components: {
       // The `BeforeLogin` component renders a message that you see while logging into your admin panel.
@@ -134,7 +138,11 @@ export default buildConfig({
     // touch the real database while building, so they migrate when Payload starts (Payload
     // only does under NODE_ENV=production). Coolify's builds run `payload migrate` instead.
     prodMigrations: process.env.BUILT_WITHOUT_DATABASE === "true" ? migrations : undefined,
-    afterSchemaInit: [searchVectorAfterSchemaInit, ssoAfterSchemaInit()],
+    afterSchemaInit: [
+      searchVectorAfterSchemaInit,
+      ssoAfterSchemaInit(),
+      articleViewsAfterSchemaInit,
+    ],
   }),
   /**
    * The admin saves a document as multipart, and busboy — which parses it — truncates any
@@ -178,6 +186,8 @@ export default buildConfig({
   // signed in there. With the list set, a request that names another origin is anonymous.
   // The admin has to be used on SERVER_URL's hostname.
   csrf: [getSiteURL()].filter(Boolean),
+  // Unset, Payload writes each email to the log instead (local dev, PR previews).
+  email: integrationStatus(siteEmail).configured ? cloudflareEmailAdapter(siteEmail) : undefined,
   globals: [
     Header,
     Footer,
@@ -187,6 +197,9 @@ export default buildConfig({
     Plugins,
     ArticleRecommendations,
   ],
+  // Blocks used in more than one place, defined once and referenced by slug
+  // (`blockReferences`): the panels of every aside.
+  blocks: [Panel],
   // Nothing here reads Payload's GraphQL API (the site and admin use the Local and REST
   // APIs), and its errors reach `afterError` with their status nested on `originalError`,
   // which the Sentry plugin reads as a 500: anyone could fill Sentry from /api/graphql.

@@ -132,3 +132,16 @@ describe("pr-events.yml and the in review label", () => {
     }
   })
 })
+
+describe("pr-events.yml and the showcase sync", () => {
+  it("runs the base branch's script, beside the workflow that calls it", () => {
+    const all = lines()
+    const start = all.findIndex((line) => line.includes("- uses: actions/checkout@"))
+    expect(start, `no checkout in ${WORKFLOW}`).toBeGreaterThan(-1)
+    const end = all.findIndex((line, i) => i > start && line.trim().startsWith("- "))
+    const step = all.slice(start, end === -1 ? undefined : end).join("\n")
+    expect(step).toContain("scripts/showcase-pr.ts")
+    // pull_request_target runs the base's workflow; no `ref:` keeps the script from there too.
+    expect(step).not.toMatch(/^\s*ref:/m)
+  })
+})

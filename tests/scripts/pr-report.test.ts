@@ -1,3 +1,4 @@
+import { Octokit } from "@octokit/rest"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
@@ -9,7 +10,8 @@ import {
   withSection,
 } from "../../scripts/pr-report"
 
-const target = { repo: "owner/repo", prNumber: 42, token: "t0ken" }
+// Octokit reads the global fetch on each request, so the stub below serves it.
+const target = { github: new Octokit({ auth: "t0ken" }), repo: "owner/repo", prNumber: 42 }
 const API = "https://api.github.com/repos/owner/repo"
 
 /**
@@ -24,25 +26,28 @@ function fakeGitHub(initial: { id: number; body: string; person?: boolean }[] = 
   description = "## Context"
   const people = new Set(initial.filter((comment) => comment.person).map(({ id }) => id))
   let nextId = Math.max(0, ...comments.keys()) + 1
-  const json = (body: unknown, status = 200) =>
-    ({
-      ok: status < 400,
-      status,
-      json: async () => body,
-      text: async () => JSON.stringify(body),
-    }) as Response
+  const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+    status === 204
+      ? new Response(null, { status })
+      : new Response(JSON.stringify(body), {
+          status,
+          headers: { "content-type": "application/json", ...headers },
+        })
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const url = String(input)
     const method = init?.method ?? "GET"
-    const list = /\/issues\/42\/comments\?per_page=100&page=(\d+)$/.exec(url)
+    const list = /\/issues\/42\/comments\?per_page=100(?:&page=(\d+))?$/.exec(url)
     if (list && method === "GET") {
-      const page = Number(list[1])
+      const page = Number(list[1] ?? 1)
       const all = [...comments].map(([id, body]) => ({
         id,
         body,
         user: { type: people.has(id) ? "User" : "Bot" },
       }))
-      return json(all.slice((page - 1) * 100, page * 100))
+      const next = page * 100 < all.length && {
+        link: `<${API}/issues/42/comments?per_page=100&page=${page + 1}>; rel="next"`,
+      }
+      return json(all.slice((page - 1) * 100, page * 100), 200, next || {})
     }
     if (url === `${API}/issues/42/comments` && method === "POST") {
       const id = nextId++
@@ -88,7 +93,11 @@ describe("prCommentTarget", () => {
   }
 
   it("names the PR from the run's environment", () => {
-    expect(prCommentTarget(env)).toEqual(target)
+    expect(prCommentTarget(env)).toEqual({
+      github: expect.any(Octokit),
+      repo: "owner/repo",
+      prNumber: 42,
+    })
   })
 
   it("is null outside a pull_request run", () => {
@@ -163,7 +172,7 @@ describe("postPrReportSection", () => {
     expect(comments.get(1)).toBe("a person's comment")
     expect(readSections(comments.get(2))).toEqual(new Map([["bundle-size", "BS"]]))
     expect(vi.mocked(fetch).mock.calls[0]![1]?.headers).toMatchObject({
-      Authorization: "Bearer t0ken",
+      authorization: "token t0ken",
     })
   })
 
@@ -286,13 +295,14 @@ describe("postPrReportSection", () => {
   })
 
   it("throws with GitHub's answer when listing or writing fails", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce({
-      ok: false,
-      status: 401,
-      text: async () => "Bad credentials",
-    } as Response)
-    await expect(postPrReportSection(target, "coverage", "x", { sleep: noWait })).rejects.toThrow(
-      "GitHub API 401: Bad credentials",
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: "Bad credentials" }), {
+        status: 401,
+        headers: { "content-type": "application/json" },
+      }),
     )
+    await expect(
+      postPrReportSection(target, "coverage", "x", { sleep: noWait }),
+    ).rejects.toMatchObject({ status: 401, message: expect.stringContaining("Bad credentials") })
   })
 })

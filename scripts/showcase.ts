@@ -9,6 +9,7 @@ import type { User } from "@/payload-types"
 import { createStockMedia } from "@/endpoints/seed/media"
 import { type ShowcaseEntry, showcaseEntries } from "@/endpoints/seed/showcase"
 import type { File, Payload } from "payload"
+import { isMain } from "./is-main.ts"
 
 /** The author roles that may create an article already published. */
 const PUBLISHING_ROLES: Role[] = ["editor", "chief-editor"]
@@ -260,7 +261,7 @@ export async function main(
   return list()
 }
 
-if (!process.env.VITEST) {
+if (isMain(import.meta.url)) {
   try {
     const links = await main()
     if (process.env.SHOWCASE_LINKS_FILE) {

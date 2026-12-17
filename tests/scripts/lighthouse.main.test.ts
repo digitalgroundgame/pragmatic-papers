@@ -138,14 +138,23 @@ describe("main", () => {
     expect(chrome.kill).toHaveBeenCalledTimes(1)
   })
 
-  it("scales the CPU slowdown by the median of three benchmarks of the home page", async () => {
-    let calibrating = 0
-    answerWith(() => ({ benchmarkIndex: [2000, 3000, 9000][calibrating++] ?? 2000 }))
+  it("scales the CPU slowdown by the median benchmark of the pages' warm-ups", async () => {
+    const benchmarks = [9000, 3000, 2000, 3000, 2000, 9000, 3000]
+    let warmUp = 0
+    answerWith(() => ({ benchmarkIndex: benchmarks[warmUp++] ?? 2000 }))
     await main()
 
-    expect(audits.slice(0, 3).map((a) => a.url)).toEqual(Array(3).fill(`${PR}/`))
-    expect(audits[3]!.flags.throttling).toMatchObject({ cpuSlowdownMultiplier: 6 })
+    const warmUps = audits.slice(0, PAGES.length)
+    expect(warmUps.map((a) => a.url)).toEqual(PAGES.map((p) => new URL(p.path, PR).toString()))
+    expect(warmUps.every((a) => a.flags.throttling === undefined)).toBe(true)
+    expect(audits[PAGES.length]!.flags.throttling).toMatchObject({ cpuSlowdownMultiplier: 6 })
     expect(summary()).toMatchObject({ benchmarkIndex: 3000, cpuSlowdownMultiplier: 6 })
+  })
+
+  it("audits each page once to warm it up and LIGHTHOUSE_RUNS times to measure it", async () => {
+    await main()
+    expect(audits).toHaveLength(PAGES.length * 3)
+    expect(audits.every((a) => a.flags.disableFullPageScreenshot === true)).toBe(true)
   })
 
   it("takes LIGHTHOUSE_CPU_MULTIPLIER over the benchmark", async () => {
@@ -222,7 +231,7 @@ describe("main", () => {
     expect(annotations).toEqual(["::warning title=Lighthouse: Home::lcp 2.0 s → 4.0 s"])
     expect(readFileSync(join(dir, "step-summary.md"), "utf8")).toContain("⚠️ 1 page is much slower")
     expect(postPrReportSection).toHaveBeenCalledWith(
-      { repo: "owner/repo", prNumber: 7, token: "t0ken" },
+      { github: expect.anything(), repo: "owner/repo", prNumber: 7 },
       "lighthouse",
       expect.stringContaining(
         "<details open><summary><strong>Lighthouse</strong>: ⚠️ 1 page is much slower than on dev",

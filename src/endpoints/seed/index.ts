@@ -79,11 +79,12 @@ export const seed = async (
           context,
           data: { rankings: [] },
         })
-        await payload.delete({ collection: "articles", context, where: {} })
-        await payload.delete({ collection: "volumes", context, where: {} })
-        await payload.delete({ collection: "topics", context, where: {} })
+        // `trash: true` takes what's in the trash too, which a delete otherwise leaves.
+        await payload.delete({ collection: "articles", context, trash: true, where: {} })
+        await payload.delete({ collection: "volumes", context, trash: true, where: {} })
+        await payload.delete({ collection: "topics", context, trash: true, where: {} })
         await payload.delete({ collection: "map-assets", context, where: {} })
-        await payload.delete({ collection: "pages", context, where: {} })
+        await payload.delete({ collection: "pages", context, trash: true, where: {} })
         await payload.delete({ collection: "forms", context, where: {} })
         await payload.delete({ collection: "form-submissions", context, where: {} })
         // Snapshots point at their interactive, so they go first.
@@ -96,6 +97,7 @@ export const seed = async (
         await payload.delete({
           collection: "media",
           context: { ...context, [DELETE_MEDIA_IN_USE]: true },
+          trash: true,
           where: {},
         })
       },
@@ -481,7 +483,7 @@ export const seed = async (
           context,
           data: {
             experiments: {
-              feed: true,
+              newsreel: true,
               interactives: true,
               tableOfContents: true,
             },
@@ -499,6 +501,7 @@ export const seed = async (
               sso: true,
               comments: true,
               achievements: true,
+              invites: true,
             },
           },
         })

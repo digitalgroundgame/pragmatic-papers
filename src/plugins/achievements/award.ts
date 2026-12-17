@@ -1,6 +1,6 @@
 import type { CollectionSlug, Payload, PayloadRequest, Where } from "payload"
 
-import { markSeeded, wasSeeded } from "@/utilities/seedOnce"
+import { markSeeded, seedOnce, wasSeeded } from "@/utilities/seedOnce"
 
 import { ACHIEVEMENTS_SLUG, AWARDING, AWARDS_SLUG } from "./constants"
 import { relationId } from "./evaluate"
@@ -153,39 +153,40 @@ export async function seedAchievements(
   if (config.disabled) return []
   const created: string[] = []
   for (const { key, ...data } of starterAchievements(config)) {
-    if (await wasSeeded(payload, ACHIEVEMENTS_SLUG, key)) continue
-    // A site that already has one by name and rule (made before seeding was recorded) counts as
-    // seeded too, and it takes the key. Only one deploy seeds each database, so nothing else
-    // races this.
-    const {
-      docs: [existing],
-    } = await payload.find({
-      collection: ACHIEVEMENTS_SLUG as CollectionSlug,
-      where: { and: [{ name: { equals: data.name } }, { rule: { equals: data.rule } }] },
-      sort: "createdAt",
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-    })
-    if (existing) {
-      if (!(existing as unknown as AchievementDoc).key) {
-        await payload.update({
+    const outcome = await seedOnce(payload, ACHIEVEMENTS_SLUG, key, {
+      // A site that already has one by name and rule (made before seeding was recorded) counts
+      // as seeded too, and it takes the key. Only one deploy seeds each database, so nothing
+      // else races this.
+      exists: async () => {
+        const {
+          docs: [existing],
+        } = await payload.find({
           collection: ACHIEVEMENTS_SLUG as CollectionSlug,
-          id: existing.id,
-          data: { key } as never,
+          where: { and: [{ name: { equals: data.name } }, { rule: { equals: data.rule } }] },
+          sort: "createdAt",
+          limit: 1,
+          depth: 0,
           overrideAccess: true,
         })
-      }
-      await markSeeded(payload, ACHIEVEMENTS_SLUG, key)
-      continue
-    }
-    await payload.create({
-      collection: ACHIEVEMENTS_SLUG as CollectionSlug,
-      data: { ...data, key } as never,
-      overrideAccess: true,
+        if (!existing) return false
+        if (!(existing as unknown as AchievementDoc).key) {
+          await payload.update({
+            collection: ACHIEVEMENTS_SLUG as CollectionSlug,
+            id: existing.id,
+            data: { key } as never,
+            overrideAccess: true,
+          })
+        }
+        return true
+      },
+      create: () =>
+        payload.create({
+          collection: ACHIEVEMENTS_SLUG as CollectionSlug,
+          data: { ...data, key } as never,
+          overrideAccess: true,
+        }),
     })
-    await markSeeded(payload, ACHIEVEMENTS_SLUG, key)
-    created.push(data.name)
+    if (outcome === "created") created.push(data.name)
   }
   for (const achievement of await firstMembersAchievements(payload)) {
     if (await wasFilled(payload, achievement)) continue

@@ -76,7 +76,18 @@ import * as migration_20261113_061907_whip_counts_auto_publish from "./20261113_
 import * as migration_20261114_003655_interactives_whip_count from "./20261114_003655_interactives_whip_count"
 import * as migration_20261114_055741_comments_redesign from "./20261114_055741_comments_redesign"
 import * as migration_20261114_171352_reading_history from "./20261114_171352_reading_history"
-import * as migration_20261121_184225_remove_feeds_list_block from "./20261121_184225_remove_feeds_list_block"
+import * as migration_20261114_172255_add_article_views from "./20261114_172255_add_article_views"
+import * as migration_20261122_225750_shorten_long_constraint_names from "./20261122_225750_shorten_long_constraint_names"
+import * as migration_20261122_235342_untick_generate_slug from "./20261122_235342_untick_generate_slug"
+import * as migration_20261129_040231_topic_asides from "./20261129_040231_topic_asides"
+import * as migration_20261129_040631_site_pages from "./20261129_040631_site_pages"
+import * as migration_20261201_214919_topic_custom_aside from "./20261201_214919_topic_custom_aside"
+import * as migration_20261215_194003_invites from "./20261215_194003_invites"
+import * as migration_20261215_204110_newsreel_experiment from "./20261215_204110_newsreel_experiment"
+import * as migration_20261215_235623_notification_inbox from "./20261215_235623_notification_inbox"
+import * as migration_20261216_234425_volume_cover_and_creator from "./20261216_234425_volume_cover_and_creator"
+import * as migration_20261217_072604_add_trash from "./20261217_072604_add_trash"
+import * as migration_20261217_075620_remove_feeds_list_block from "./20261217_075620_remove_feeds_list_block"
 
 export const migrations = [
   {
@@ -470,8 +481,63 @@ export const migrations = [
     name: "20261114_171352_reading_history",
   },
   {
-    up: migration_20261121_184225_remove_feeds_list_block.up,
-    down: migration_20261121_184225_remove_feeds_list_block.down,
-    name: "20261121_184225_remove_feeds_list_block",
+    up: migration_20261114_172255_add_article_views.up,
+    down: migration_20261114_172255_add_article_views.down,
+    name: "20261114_172255_add_article_views",
+  },
+  {
+    up: migration_20261122_225750_shorten_long_constraint_names.up,
+    down: migration_20261122_225750_shorten_long_constraint_names.down,
+    name: "20261122_225750_shorten_long_constraint_names",
+  },
+  {
+    up: migration_20261122_235342_untick_generate_slug.up,
+    down: migration_20261122_235342_untick_generate_slug.down,
+    name: "20261122_235342_untick_generate_slug",
+  },
+  {
+    up: migration_20261129_040231_topic_asides.up,
+    down: migration_20261129_040231_topic_asides.down,
+    name: "20261129_040231_topic_asides",
+  },
+  {
+    up: migration_20261129_040631_site_pages.up,
+    down: migration_20261129_040631_site_pages.down,
+    name: "20261129_040631_site_pages",
+  },
+  {
+    up: migration_20261201_214919_topic_custom_aside.up,
+    down: migration_20261201_214919_topic_custom_aside.down,
+    name: "20261201_214919_topic_custom_aside",
+  },
+  {
+    up: migration_20261215_194003_invites.up,
+    down: migration_20261215_194003_invites.down,
+    name: "20261215_194003_invites",
+  },
+  {
+    up: migration_20261215_204110_newsreel_experiment.up,
+    down: migration_20261215_204110_newsreel_experiment.down,
+    name: "20261215_204110_newsreel_experiment",
+  },
+  {
+    up: migration_20261215_235623_notification_inbox.up,
+    down: migration_20261215_235623_notification_inbox.down,
+    name: "20261215_235623_notification_inbox",
+  },
+  {
+    up: migration_20261216_234425_volume_cover_and_creator.up,
+    down: migration_20261216_234425_volume_cover_and_creator.down,
+    name: "20261216_234425_volume_cover_and_creator",
+  },
+  {
+    up: migration_20261217_072604_add_trash.up,
+    down: migration_20261217_072604_add_trash.down,
+    name: "20261217_072604_add_trash",
+  },
+  {
+    up: migration_20261217_075620_remove_feeds_list_block.up,
+    down: migration_20261217_075620_remove_feeds_list_block.down,
+    name: "20261217_075620_remove_feeds_list_block",
   },
 ]

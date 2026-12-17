@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { createRequire } from "node:module"
 import { Writable } from "node:stream"
 
@@ -138,6 +137,18 @@ describe("Payload errors in Sentry", () => {
     await routeError(error)
 
     expect(events).toHaveLength(0)
+  })
+
+  it("doesn't report a logout from a session that already ended", async () => {
+    await routeError(new APIError("No User", 400))
+
+    expect(events).toHaveLength(0)
+  })
+
+  it("still reports other 400 APIErrors Payload logs at error", async () => {
+    await routeError(new APIError("Something else", 400))
+
+    expect(events).toHaveLength(1)
   })
 
   it("reports an error-level line of our own, and a recovered failure Payload logs", async () => {

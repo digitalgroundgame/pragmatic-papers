@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { expect, spyOn, userEvent, waitFor, within } from "storybook/test"
+import { expect, screen, spyOn, userEvent, waitFor, within } from "storybook/test"
 
 import type { CommentThread, PublicComment } from "@/plugins/comments"
+import { withBetaFeatures } from "@/stories/fixtures/betaFeatures"
 import {
   commentThread,
   commentViewer,
@@ -88,6 +89,22 @@ export const SignedOut: Story = {
     await expect(canvas.getByText("This comment was removed.")).toBeInTheDocument()
     await expect(canvas.getByRole("button", { name: "Sign in with Google" })).toBeEnabled()
     await expect(canvas.queryByRole("button", { name: "Reply" })).not.toBeInTheDocument()
+  },
+}
+
+/** While comments are a beta, a flask beside their heading says so. */
+export const Beta: Story = {
+  decorators: [withBetaFeatures()],
+  beforeEach: serve(commentThread()),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const heading = await canvas.findByRole("heading", { name: "Comments (3)" })
+    await userEvent.hover(within(heading).getByRole("button", { name: "Beta feature" }))
+    await expect(
+      await screen.findByText(/Comments are in beta/, {
+        selector: '[data-slot="tooltip-content"]',
+      }),
+    ).toBeInTheDocument()
   },
 }
 
@@ -234,18 +251,35 @@ export const Sorted: Story = {
   },
 }
 
-/** The line beside a comment's replies folds it, and them, into one row. */
+/**
+ * The line beside a comment's replies folds it, and them, into one row. The expand button takes
+ * the avatar's place, so the author's name and the time stay where they were.
+ */
 export const Collapsed: Story = {
   beforeEach: serve(commentThread()),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByText(/zoning reform/)
-    const comment = within(canvasElement.querySelector<HTMLElement>("#comment-1")!)
+    const item = canvasElement.querySelector<HTMLElement>("#comment-1")!
+    const comment = within(item)
+    const box = (el: Element) => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      return { x, y, width, height }
+    }
+    const avatar = box(item.querySelector('[data-slot="avatar"]')!)
+    const name = () => box(comment.getAllByText("Ada Reader").find((el) => el.checkVisibility())!)
+    const before = name()
+
     const [line] = comment.getAllByRole("button", { name: "Collapse Ada Reader's comment" })
     await userEvent.click(line!)
     const expand = comment.getByRole("button", { name: "Expand Ada Reader's comment" })
     await expect(expand).toHaveAttribute("aria-expanded", "false")
     await expect(expand).toHaveFocus()
+    await expect(box(expand)).toEqual(avatar)
+    await expect(name()).toEqual(before)
+    await expect(item.querySelectorAll('[data-slot="avatar"]')).toSatisfy(
+      (avatars: NodeListOf<HTMLElement>) => [...avatars].every((el) => !el.checkVisibility()),
+    )
     await expect(canvas.getByText("(1 reply)")).toBeVisible()
     await expect(canvas.getByText(/second chart's source/)).not.toBeVisible()
   },

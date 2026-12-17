@@ -1,6 +1,7 @@
 import { blueskyAccounts } from "./bluesky"
-import { cloudflareWorker, cloudflareZone } from "./cloudflare"
+import { cloudflareEmail, cloudflareWorker, cloudflareZone } from "./cloudflare"
 import { githubRepo } from "./github"
+import { googleAnalyticsProperty } from "./google/analytics"
 import { listmonkServer } from "./listmonk/connection"
 import { oauthApp } from "./oauth"
 import { shopifyStore } from "./shopify"
@@ -165,17 +166,49 @@ export const destinySignIn = oauthApp({
   clientSecretEnv: "DESTINY_CLIENT_SECRET",
 })
 
+/**
+ * The site's GA4 property, read back through the Data API with a service account that has
+ * Viewer on it: the Stats tab on each article (`collections/Articles/stats`). Only production
+ * has a property with readers in it. The recommendations job reads the same variables.
+ */
+export const googleAnalytics = googleAnalyticsProperty({
+  id: "google-analytics",
+  label: "Google Analytics reports",
+  propertyEnv: "GA4_PROPERTY_ID",
+  emailEnv: "GOOGLE_SERVICE_ACCOUNT_EMAIL",
+  keyEnv: "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY",
+})
+
+/**
+ * The site's own mail, through Cloudflare Email Sending: Payload's password resets and form
+ * notifications, and Better Auth's verification links (`payload.config.ts` installs it as
+ * Payload's email adapter). Unset, Payload writes each email to the log instead, as local dev
+ * and PR previews do. `EMAIL_FROM` must be on a domain onboarded to Email Sending, and the
+ * token is an account API token with **Email Sending: Edit** only.
+ */
+export const siteEmail = cloudflareEmail({
+  id: "cloudflare-email",
+  label: "Site email",
+  accountEnv: "CLOUDFLARE_ACCOUNT_ID",
+  tokenEnv: "CLOUDFLARE_EMAIL_TOKEN",
+  fromEnv: "EMAIL_FROM",
+  fromNameEnv: "EMAIL_FROM_NAME",
+  defaultFromName: "The Pragmatic Papers",
+})
+
 /** Declaration order is display order. */
 export const INTEGRATIONS: readonly Integration[] = [
   courtTracker,
   shopifyStore,
   cloudflareCache,
   cloudflareWorkerCache,
+  siteEmail,
   youtubeLive,
   blueskyPosts,
   substackPosts,
   xPosts,
   unsplash,
+  googleAnalytics,
   listmonkServer,
   cloudflareTurnstile,
   googleSignIn,

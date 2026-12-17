@@ -5,7 +5,7 @@ import path from "path"
 import { fileURLToPath } from "url"
 
 import { withCloudflare } from "./src/cloudflare/withCloudflare"
-import { CARD_FONTS } from "./src/interactives/whip-count/cardFonts"
+import { OG_FONTS } from "./src/app/(frontend)/ogFonts"
 
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
@@ -47,11 +47,6 @@ const NOT_EDGE_CACHED = [
   //   would reach readers and the staging Worker deploy's wait loop.
   "next/migrations$",
 
-  // The feed page (`/feed`, `/feed/...`) is rendered per request, its 404 follows a Site
-  // Settings switch that should apply on save, and a stale copy would call load-more's
-  // server action with an ID the current build no longer has.
-  "feed(?:/|$)",
-
   // The image optimizer sets its own Cache-Control on each image it serves
   // (images.minimumCacheTTL, or the upstream image's max-age) and none on an error, so under
   // this rule Cloudflare kept the 400 for a missing media file for up to a day.
@@ -60,18 +55,22 @@ const NOT_EDGE_CACHED = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  // The seed reads src/docs/ to load the help docs (loadRepoDocs), which no import traces.
+  // Files read at runtime that no import traces: src/docs/ for the seed's help docs
+  // (loadRepoDocs), and the TTFs any next/og route draws with (loadOgFonts; next/og can't
+  // read woff2). Every route gets them, so a new card needs no line here; standalone output
+  // copies each file once.
   outputFileTracingIncludes: {
-    "/**": ["./src/docs/**/*"],
-    // A whip count's link preview reads its fonts' TTFs (next/og can't read woff2).
-    // Keys are picomatch globs, so the route's brackets are escaped.
-    "/next/whip-counts/\\[slug\\]/image": CARD_FONTS.map((font) => `./${font.file}`),
+    "/**": ["./src/docs/**/*", ...OG_FONTS.map((font) => `./${font.file}`)],
   },
   // The CI image's build sets this (dockerfiles/PragmaticPapers.ci.Dockerfile): CI's Static
   // checks run `next typegen` and `tsc` on the same commit, which cover what next build's
   // own pass (~25 s) checks, route types included.
   // Coolify's builds and local builds still type-check.
   typescript: { ignoreBuildErrors: process.env.SKIP_BUILD_TYPE_CHECK === "true" },
+  // Memoizes components and hooks at build time, so they don't need useMemo or useCallback.
+  // A component the compiler can't handle is left as written; `pnpm test:unit` lists which
+  // (src/__tests__/reactCompiler.test.ts). Storybook and Vitest run the same Babel plugin.
+  reactCompiler: true,
   // Temporarily required on Windows until Next.js fixes Turbopack Sass resolution.
   // See: https://github.com/vercel/next.js/issues/86431
   sassOptions: {
@@ -110,16 +109,15 @@ const nextConfig: NextConfig = {
       // snapshot carries the researcher's feed as one JSON field on that form — 1.3 MB for
       // the federal judiciary today, and it only grows. Next's default limit is 1 MB, so
       // unpublishing a snapshot failed with "Body exceeded 1 MB limit". The field never
-      // needs to be in that form at all (issue #905), but the limit is what stands between
+      // needs to be in that form at all (tracked in #905), but the limit is what stands between
       // an editor and a broken publish button today.
       //
       // There is no per-action override for this in Next — `bodySizeLimit` is one number
-      // for every Server Action in the app, so this also covers the feed's `loadFeedBatch`
-      // (`src/app/feed/actions.ts`), which anyone can call.
-      // `loadFeedBatch` takes a single number, yet a caller can now make Next read and parse up
-      // to 8 MB per request instead of 1 MB: low exposure, but wider than the one flow this was
-      // raised for.
+      // for every Server Action in the app.
       bodySizeLimit: "8mb",
+      // The admin is opened at SERVER_URL but served by Coolify, whose proxy rewrites
+      // X-Forwarded-Host, so Next would reject the admin's actions as cross-origin.
+      allowedOrigins: [SERVER_URL.host],
     },
   },
   redirects: async () => [

@@ -2,12 +2,14 @@
 
 import { cva, type VariantProps } from "class-variance-authority"
 import { Pause, Play, Settings, Volume1, Volume2, VolumeX } from "lucide-react"
-import React, { useCallback, useEffect, useId, useRef, useState } from "react"
+import React, { useEffect, useId, useRef, useState } from "react"
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { sendGAEvent } from "@next/third-parties/google"
+
 import { cn } from "@/utilities/utils"
 import { useAudioGain } from "./useAudioGain"
 import type { AudioMediaType } from "./types"
@@ -125,13 +127,10 @@ interface ScrubberProps {
 }
 
 function Scrubber({ currentTime, duration, onSeek }: ScrubberProps) {
-  const handleValueChange = useCallback(
-    (value: number | readonly number[]) => {
-      const seconds = singleValue(value)
-      if (seconds !== undefined) onSeek(seconds)
-    },
-    [onSeek],
-  )
+  const handleValueChange = (value: number | readonly number[]) => {
+    const seconds = singleValue(value)
+    if (seconds !== undefined) onSeek(seconds)
+  }
 
   return (
     <>
@@ -169,14 +168,11 @@ function SettingsHeading({ id, children }: { id?: string; children: React.ReactN
 function SpeedSetting({ value, onChange }: { value: number; onChange: (rate: number) => void }) {
   const labelId = useId()
 
-  const handleValueChange = useCallback(
-    (next: readonly string[]) => {
-      // A toggle group lets its pressed button be pressed again to clear it;
-      // there is always a speed, so that press changes nothing.
-      if (next[0] !== undefined) onChange(Number(next[0]))
-    },
-    [onChange],
-  )
+  const handleValueChange = (next: readonly string[]) => {
+    // A toggle group lets its pressed button be pressed again to clear it;
+    // there is always a speed, so that press changes nothing.
+    if (next[0] !== undefined) onChange(Number(next[0]))
+  }
 
   return (
     <div>
@@ -199,13 +195,10 @@ function SpeedSetting({ value, onChange }: { value: number; onChange: (rate: num
 }
 
 function VolumeSetting({ value, onChange }: { value: number; onChange: (volume: number) => void }) {
-  const handleValueChange = useCallback(
-    (next: number | readonly number[]) => {
-      const volume = singleValue(next)
-      if (volume !== undefined) onChange(volume)
-    },
-    [onChange],
-  )
+  const handleValueChange = (next: number | readonly number[]) => {
+    const volume = singleValue(next)
+    if (volume !== undefined) onChange(volume)
+  }
 
   return (
     <div>
@@ -287,6 +280,11 @@ export interface AudioMediaProps extends Pick<
   onDurationChange?: (duration: number) => void
   /** Extra content shown above the built-in settings, e.g. a narrator credit. */
   extraSettings?: React.ReactNode
+  /**
+   * A Google Analytics event sent the first time playback starts on this page, e.g. a
+   * narration play. Data rather than a callback, so a Server Component can pass it.
+   */
+  playEvent?: { name: string; params?: Record<string, string> }
   className?: string
 }
 
@@ -294,10 +292,12 @@ export const AudioMedia: React.FC<AudioMediaProps> = ({
   media,
   onDurationChange,
   extraSettings,
+  playEvent,
   variant = "default",
   className,
 }) => {
   const audioRef = useRef<HTMLAudioElement>(null)
+  const playReported = useRef(false)
   const { connect, setGain } = useAudioGain(audioRef)
   const durationRef = useRef(media.duration ?? 0)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -370,7 +370,7 @@ export const AudioMedia: React.FC<AudioMediaProps> = ({
     if (duration > 0) onDurationChange?.(duration)
   }, [duration, onDurationChange])
 
-  const togglePlay = useCallback(() => {
+  const togglePlay = () => {
     const audio = audioRef.current
     if (!audio) return
     if (isPlaying) {
@@ -383,30 +383,33 @@ export const AudioMedia: React.FC<AudioMediaProps> = ({
       connect()
       void audio
         .play()
-        .then(() => setIsPlaying(true))
+        .then(() => {
+          setIsPlaying(true)
+          if (playEvent && !playReported.current) {
+            playReported.current = true
+            sendGAEvent("event", playEvent.name, playEvent.params ?? {})
+          }
+        })
         .catch(() => setIsPlaying(false))
     }
-  }, [isPlaying, connect])
+  }
 
-  const handleSeek = useCallback((seconds: number) => {
+  const handleSeek = (seconds: number) => {
     const audio = audioRef.current
     if (!audio) return
     audio.currentTime = seconds
     setCurrentTime(seconds)
-  }, [])
+  }
 
-  const handlePlaybackRateChange = useCallback((rate: number) => {
+  const handlePlaybackRateChange = (rate: number) => {
     setPlaybackRate(rate)
     if (audioRef.current) audioRef.current.playbackRate = rate
-  }, [])
+  }
 
-  const handleVolumeChange = useCallback(
-    (next: number) => {
-      setVolume(next)
-      setGain(next)
-    },
-    [setGain],
-  )
+  const handleVolumeChange = (next: number) => {
+    setVolume(next)
+    setGain(next)
+  }
 
   if (!media.url) return null
 

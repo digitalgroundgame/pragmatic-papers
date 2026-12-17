@@ -2,6 +2,8 @@ import type { Payload } from "payload"
 
 import type { PluginEnabled } from "@/utilities/registerPlugin"
 
+import type { EmailContent } from "./verificationEmail"
+
 /**
  * A sign-in provider: Google and Discord are built in to Better Auth, Destiny.gg is ours
  * (`destiny.ts`).
@@ -97,6 +99,11 @@ export interface SsoPluginConfig {
    * Default: never.
    */
   hasPicture?: (args: { payload: Payload; userId: string }) => Promise<boolean>
+  /**
+   * Writes the email that confirms an address, from Better Auth's link. Default: a plain
+   * one (`plainVerificationEmail`).
+   */
+  verificationEmail?: (url: string) => Promise<EmailContent>
 }
 
 export interface SsoSignUpConfig {

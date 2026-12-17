@@ -36,11 +36,14 @@ import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c08
 import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { ExtractNarrationButton as ExtractNarrationButton_100e898a8737273f0d647b5ef7ea8c8c } from '@/collections/Articles/components/ExtractNarrationButton'
+import { ArticleStats as ArticleStats_69534125f0e71f5767ae2d1bf6803aca } from '@/collections/Articles/components/ArticleStats'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { TableOfContentsCheckbox as TableOfContentsCheckbox_679ff03e93c2593eb9331b15a9a3e34d } from '@/components/TableOfContents/admin'
 import { SubstackImportUrl as SubstackImportUrl_1c3253008a5f10553f86efb4b10e0c79 } from '@/collections/Articles/components/SubstackImportUrl'
+import { CommentingField as CommentingField_cd230980d2561ccb2b3d3d0510afd51b } from '@/plugins/comments/exports/rsc'
 import { CloneFromProduction as CloneFromProduction_0daa172d9e9e4412dde3157655d5106a } from '@/collections/Articles/components/CloneFromProduction'
 import { ScheduleNewsletterButton as ScheduleNewsletterButton_a66b86b65dab65173a5cdf3751fad59f } from '@/collections/Volumes/components/ScheduleNewsletterButton'
+import { AsideSource as AsideSource_0b8f365c0aedaae472adbc6f12f3a88b } from '@/collections/Topics/components/AsideSource'
 import { BlurDataURLField as BlurDataURLField_3bf98f0d72a9b7fcf13045923bb48189 } from '@/collections/Media/components/BlurDataURLField'
 import { NarratorField as NarratorField_ac420e631edc2776947f590c2e50edcc } from '@/collections/Media/components/NarratorField'
 import { DurationField as DurationField_eac2b3e17fa524aff4add76374d4c8eb } from '@/collections/Media/components/DurationField'
@@ -68,6 +71,7 @@ import { NewsletterView as NewsletterView_bb918406547ab798cea1ede5dc83eb82 } fro
 import { PluginsField as PluginsField_db2d2f585e60eb9bedffbd7fa7993815 } from '@/globals/Plugins/components/PluginsField'
 import { NoField as NoField_6b183700acd4c34045544bc38d059ef4 } from '@/globals/Plugins/components/NoField'
 import { RunNowField as RunNowField_a9d86fb0496ebd76a3dd880c805864b5 } from '@/globals/ArticleRecommendations/components/RunNowField'
+import { PanelBlockLabel as PanelBlockLabel_cf30a2526c277c400e61b99ba89a81d8 } from '@/blocks/Panel/BlockLabel'
 import { AdminAvatar as AdminAvatar_7be6553aa96e662e742b516022263c1c } from '@/collections/Users/components/AdminAvatar'
 import { PaperIconAdmin as PaperIconAdmin_de5f3b464da8d97ce80441fdb9ee9751 } from '@/components/Logo/icons/PaperIcon'
 import { LogomarkIcon as LogomarkIcon_715cf00332be8c15b8f2b121ec0215b0 } from '@/components/Logo/icons/LogomarkIcon'
@@ -79,6 +83,7 @@ import { MathJaxProviderRoot as MathJaxProviderRoot_5e6ec76a4009b641df710b887409
 import { AdminBarHintProvider as AdminBarHintProvider_0a143f595a642b35392c6258a68b49d3 } from '@/components/AdminBar/AdminBarHintProvider'
 import { TourGate as TourGate_0c37a05e6e36249360109969f95aaf61 } from '@/plugins/tours/TourGate'
 import { AdminSentryProvider as AdminSentryProvider_667ceb8bba780e4bbe5e9cc4600c3631 } from '@/providers/AdminSentryProvider'
+import { InviteView as InviteView_6c8b31f5f245cb7f3a1ccb7b19ce9b32 } from '@/plugins/invites/exports/rsc'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -122,11 +127,14 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaDescriptionComponent": MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@/collections/Articles/components/ExtractNarrationButton#ExtractNarrationButton": ExtractNarrationButton_100e898a8737273f0d647b5ef7ea8c8c,
+  "@/collections/Articles/components/ArticleStats#ArticleStats": ArticleStats_69534125f0e71f5767ae2d1bf6803aca,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "@/components/TableOfContents/admin#TableOfContentsCheckbox": TableOfContentsCheckbox_679ff03e93c2593eb9331b15a9a3e34d,
   "@/collections/Articles/components/SubstackImportUrl#SubstackImportUrl": SubstackImportUrl_1c3253008a5f10553f86efb4b10e0c79,
+  "@/plugins/comments/exports/rsc#CommentingField": CommentingField_cd230980d2561ccb2b3d3d0510afd51b,
   "@/collections/Articles/components/CloneFromProduction#CloneFromProduction": CloneFromProduction_0daa172d9e9e4412dde3157655d5106a,
   "@/collections/Volumes/components/ScheduleNewsletterButton#ScheduleNewsletterButton": ScheduleNewsletterButton_a66b86b65dab65173a5cdf3751fad59f,
+  "@/collections/Topics/components/AsideSource#AsideSource": AsideSource_0b8f365c0aedaae472adbc6f12f3a88b,
   "@/collections/Media/components/BlurDataURLField#BlurDataURLField": BlurDataURLField_3bf98f0d72a9b7fcf13045923bb48189,
   "@/collections/Media/components/NarratorField#NarratorField": NarratorField_ac420e631edc2776947f590c2e50edcc,
   "@/collections/Media/components/DurationField#DurationField": DurationField_eac2b3e17fa524aff4add76374d4c8eb,
@@ -154,6 +162,7 @@ export const importMap = {
   "@/globals/Plugins/components/PluginsField#PluginsField": PluginsField_db2d2f585e60eb9bedffbd7fa7993815,
   "@/globals/Plugins/components/NoField#NoField": NoField_6b183700acd4c34045544bc38d059ef4,
   "@/globals/ArticleRecommendations/components/RunNowField#RunNowField": RunNowField_a9d86fb0496ebd76a3dd880c805864b5,
+  "@/blocks/Panel/BlockLabel#PanelBlockLabel": PanelBlockLabel_cf30a2526c277c400e61b99ba89a81d8,
   "@/collections/Users/components/AdminAvatar#AdminAvatar": AdminAvatar_7be6553aa96e662e742b516022263c1c,
   "@/components/Logo/icons/PaperIcon#PaperIconAdmin": PaperIconAdmin_de5f3b464da8d97ce80441fdb9ee9751,
   "@/components/Logo/icons/LogomarkIcon#LogomarkIcon": LogomarkIcon_715cf00332be8c15b8f2b121ec0215b0,
@@ -165,6 +174,7 @@ export const importMap = {
   "@/components/AdminBar/AdminBarHintProvider#AdminBarHintProvider": AdminBarHintProvider_0a143f595a642b35392c6258a68b49d3,
   "@/plugins/tours/TourGate#TourGate": TourGate_0c37a05e6e36249360109969f95aaf61,
   "@/providers/AdminSentryProvider#AdminSentryProvider": AdminSentryProvider_667ceb8bba780e4bbe5e9cc4600c3631,
+  "@/plugins/invites/exports/rsc#InviteView": InviteView_6c8b31f5f245cb7f3a1ccb7b19ce9b32,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

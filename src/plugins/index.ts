@@ -1,11 +1,13 @@
 import type { PluginSwitchName } from "@/globals/Plugins/isPluginEnabled"
 import { admin, editor } from "@/access/collections"
-import { isAdmin, isStaff } from "@/access/roles"
+import { canInviteTo, isAdmin, isStaff } from "@/access/roles"
 import { canChooseArticleCommenting } from "@/access/policies"
 import { revalidateRedirects, revalidateRedirectsDelete } from "@/hooks/revalidateRedirects"
 import { docsPlugin } from "@/plugins/docs"
 import { docsNotifications } from "@/plugins/docs/notifications"
 import { notificationsPlugin } from "@/plugins/notifications"
+import { inboxSource } from "@/plugins/notifications/inbox"
+import { ARTICLE_PUBLISHED_TYPE } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
 import { toursPlugin } from "@/plugins/tours"
 import type { Article, Interactive, Page, Topic, User, Volume } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
@@ -13,8 +15,9 @@ import { relationshipId } from "@/utilities/relationships"
 import { DEFAULT_DESCRIPTION } from "@/utilities/mergeOpenGraph"
 import { docPath } from "@/utilities/routes"
 import { describePlugin } from "@/utilities/registerPlugin"
+import { SITE_NAME } from "@/utilities/structuredData"
 import { truncate } from "@/utilities/truncate"
-import { toRoman } from "@/utilities/toRoman"
+import { defaultVolumeMetaTitle, isSpecialEdition } from "@/collections/Volumes/volumeTitle"
 import { formBuilderPlugin } from "@payloadcms/plugin-form-builder"
 import { nestedDocsPlugin } from "@payloadcms/plugin-nested-docs"
 import { redirectsPlugin } from "@payloadcms/plugin-redirects"
@@ -34,6 +37,7 @@ import { type Payload, type Plugin } from "payload"
 
 import { achievementsPlugin } from "./achievements"
 import { commentsPlugin } from "./comments"
+import { type InviteRole, invitesPlugin } from "./invites"
 import { achievementsOptions, readerAchievements } from "./readerAchievements"
 import { commentsOn, signUpProviders, ssoOptions } from "./signIn"
 import { getSignedInUser, ssoPlugin } from "./sso"
@@ -45,6 +49,36 @@ import { staffByDefault } from "./staffByDefault"
 const pluginSwitch = (name: PluginSwitchName) => async (): Promise<boolean> =>
   (await import("@/globals/Plugins/isPluginEnabled")).isPluginEnabled(name)
 
+/** The roles an invite can give, as its page describes them. */
+const INVITE_ROLES: InviteRole[] = [
+  {
+    value: "writer",
+    label: "Writer",
+    description: "Write articles and send them to the editors, who publish them.",
+  },
+  {
+    value: "narrator",
+    label: "Narrator",
+    description: "Record the audio versions of articles and upload them.",
+  },
+  {
+    value: "editor",
+    label: "Editor",
+    description: "Edit, publish and schedule articles and volumes, and moderate comments.",
+  },
+  {
+    value: "chief-editor",
+    label: "Chief editor",
+    description: "Everything an editor does, plus the site's settings and staff accounts.",
+  },
+  {
+    value: "admin",
+    label: "Admin",
+    description:
+      "Run the site: its settings, plugins and accounts, for developers and maintainers.",
+  },
+]
+
 type SeoDoc = Volume | Article | Page | Topic | Interactive
 
 function isVolume(obj: SeoDoc): obj is Volume {
@@ -53,8 +87,8 @@ function isVolume(obj: SeoDoc): obj is Volume {
 
 export const generateTitle: GenerateTitle<SeoDoc> = ({ doc }) => {
   if (isVolume(doc)) {
-    return doc?.volumeNumber
-      ? `Volume ${toRoman(doc.volumeNumber)} | The Pragmatic Papers`
+    return doc?.volumeNumber || isSpecialEdition(doc?.slug)
+      ? defaultVolumeMetaTitle(doc)
       : "The Pragmatic Papers"
   }
   if ("name" in doc && doc.name) return `${doc.name} | The Pragmatic Papers`
@@ -89,10 +123,7 @@ export const generateURL: GenerateURL<SeoDoc> = ({ collectionConfig, doc }) => {
  * Joins the names of a document's `users` or `topics` relationship for the search index.
  *
  * The reindex handler fetches documents at `depth: 0`, so the relationship arrives as bare
- * IDs. Articles used to paper over that with `populateAuthors` and `populateTopics`
- * afterRead hooks, which ran on *every* article read, one query per article, just so this
- * one caller could see names. Resolving here keeps it at the call site that needs it, in
- * one batched query.
+ * IDs, so the names are resolved here in one batched query.
  */
 async function resolveNames(
   raw: unknown,
@@ -410,7 +441,10 @@ export const plugins: Plugin[] = [
   ),
   docsPlugin({ enabled: pluginSwitch("docs") }),
   notificationsPlugin({
-    sources: [docsNotifications({ enabled: pluginSwitch("docs"), tours: pluginSwitch("tours") })],
+    sources: [
+      docsNotifications({ enabled: pluginSwitch("docs"), tours: pluginSwitch("tours") }),
+      inboxSource({ type: ARTICLE_PUBLISHED_TYPE }),
+    ],
     enabled: pluginSwitch("notifications"),
   }),
   toursPlugin({ enabled: pluginSwitch("tours") }),
@@ -457,6 +491,20 @@ export const plugins: Plugin[] = [
     admins: admin,
   }),
   achievementsPlugin(achievementsOptions),
+  invitesPlugin({
+    // Read from the database on each request, like the comments switch, so switching it off
+    // stops links already sent at once.
+    enabled: async (payload: Payload) =>
+      (await payload.findGlobal({ slug: "plugins", depth: 0 })).switches?.invites === true,
+    roles: INVITE_ROLES,
+    canInvite: (user, role) => canInviteTo(user as unknown as User, role),
+    isManager: (user) => isAdmin(user as unknown as User),
+    // Someone who comments on the site is signed in without being Payload's user; accepting
+    // adds the role to that account.
+    currentUser: (req) => getSignedInUser(req, ssoOptions),
+    baseURL: getSiteURL,
+    siteName: SITE_NAME,
+  }),
   // Last, so it sees every other plugin's collections.
   describePlugin(staffByDefault, {
     slug: "staff-by-default",

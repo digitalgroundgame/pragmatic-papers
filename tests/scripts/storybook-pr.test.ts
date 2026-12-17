@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import { fakeOctokit } from "./octokit"
+
 import {
   changedComponents,
   type Deps,
@@ -215,7 +217,7 @@ describe("main", () => {
     const calls: { method: string; url: string; body?: unknown }[] = []
     const logs: string[] = []
     const deps: Deps = {
-      fetch: (async (input: string | URL | Request, init?: RequestInit) => {
+      github: fakeOctokit(async (input, init) => {
         const url = String(input)
         const method = init?.method ?? "GET"
         const sent = init?.body ? JSON.parse(String(init.body)) : undefined
@@ -229,7 +231,7 @@ describe("main", () => {
               ? { id: 8 }
               : { body, head: { ref: "feat/thing" } }
         return new Response(JSON.stringify(payload), { status: 200 })
-      }) as typeof fetch,
+      }),
       log: (message) => logs.push(message),
       summary: (markdown) => logs.push(markdown),
       readFile: () =>

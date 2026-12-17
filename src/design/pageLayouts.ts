@@ -29,35 +29,37 @@ export interface PageLayout {
 }
 
 /**
- * The pattern most pages follow, which the deviations are measured against: breadcrumbs, then
- * a `mx-auto max-w-3xl space-y-6 px-4` column (text from x=272 to 1008 at 1280px) with a 36 /
- * 48px h1, a muted text-sm description under it, and sections split by Separators.
+ * The pattern pages move to, which the deviations are measured against: breadcrumbs, then the
+ * page shell (`PageShell`, the full container: x=16 to 1264 at 1280px) with a 36 / 48px h1 and
+ * a muted line under it (`PageHeader`), a listing beside its aside (`WithAside`) and running
+ * text in a `ReadingColumn`. Pages still on the older `mx-auto max-w-3xl space-y-6 px-4`
+ * column (272 to 1008) differ from it until they move.
  */
-export const COMMON_PATTERN = "mx-auto max-w-3xl space-y-6 px-4"
+export const COMMON_PATTERN = "<PageShell"
 
 export const PAGE_LAYOUTS: PageLayout[] = [
   {
     route: "/topics",
     name: "Topics",
     source: "src/app/(frontend)/topics/page.tsx",
-    wrapper: "mx-auto max-w-3xl space-y-6 px-4",
-    column: "max-w-3xl",
-    desktop: { left: 272, width: 736 },
+    wrapper: "<PageShell",
+    column: "container",
+    desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
     h1: "36 / 48px",
-    bottomGap: 92,
+    bottomGap: 104,
     deviations: [],
   },
   {
     route: "/topics/[slug]",
     name: "Topic",
     source: "src/app/(frontend)/topics/[slug]/page.tsx",
-    wrapper: "mx-auto max-w-3xl space-y-6 px-4",
-    column: "max-w-3xl",
-    desktop: { left: 272, width: 736 },
+    wrapper: "<PageShell",
+    column: "container",
+    desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
     h1: "36 / 48px",
-    bottomGap: 55,
+    bottomGap: 119,
     deviations: [],
   },
   {
@@ -95,31 +97,27 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     route: "/search",
     name: "Search",
     source: "src/app/(frontend)/search/page.tsx",
-    wrapper: "mx-auto max-w-3xl space-y-6 px-4",
-    column: "max-w-3xl",
-    desktop: { left: 272, width: 736 },
+    wrapper: "<PageShell",
+    column: "container",
+    desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
     h1: "36 / 48px",
-    bottomGap: 43,
-    deviations: [
-      "The column is a second <main> inside the layout's <main>, so the page has two main landmarks.",
-      "The search field and button are hand-styled <input> and <button> (h-10, rounded-md) rather than the Input and Button components (h-8, rounded-sm), so they're taller and rounder than every other control.",
-      "A search with no results says “Search produced no results.” twice.",
-    ],
+    bottomGap: 107,
+    deviations: ["A search with no results says “Search produced no results.” twice."],
   },
   {
     route: "/volumes/[slug]",
     name: "Volume",
     source: "src/app/(frontend)/volumes/[slug]/page.tsx",
-    wrapper: "mx-auto max-w-3xl space-y-3 px-4",
-    column: "max-w-3xl",
-    desktop: { left: 272, width: 736 },
+    wrapper: "<PageShell",
+    column: "container",
+    desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
-    h1: "60 / 72px",
-    bottomGap: 14,
+    h1: "48 / 60px",
+    bottomGap: 104,
     deviations: [
-      "The h1 is text-6xl lg:text-7xl, the largest title on the site.",
-      "space-y-3 between sections where other pages use space-y-6.",
+      "The h1 is text-5xl md:text-6xl, a step above the site's h1, as the issue's cover line.",
+      "With a cover, the top is two columns from md up, like a magazine: the cover and the heading take half each; the editor's note runs in the reading column below, centered.",
     ],
   },
   {
@@ -167,7 +165,7 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     // width is independent of the body's, so other hero templates can be added.
     deviations: [
       "No visible breadcrumbs (the trail is only in the JSON-LD), unlike every other content page.",
-      "Recommended articles sit in container max-w-3xl, a little wider than the body above them (max-w-2xl), so neither their edges nor their top rule line up with it. Planned: the full container, with more kinds of recommendation.",
+      "What to read next (`ReadNext`: Newsreel, Recommended and the aside's panels) sits in container max-w-7xl, three columns on desktop, wider than the article above it (max-w-5xl), so its edges and top rule don't line up with it. With neither Newsreel nor panels it narrows to max-w-3xl, still wider than the body (max-w-2xl).",
     ],
   },
   {
@@ -235,9 +233,9 @@ export const PAGE_LAYOUTS: PageLayout[] = [
 
 /** Things every page differs on, which no single entry above shows. */
 export const SITE_WIDE_FINDINGS: string[] = [
-  "No shared page shell. Each page sets its own width, padding and spacing, so the same column is written out by hand in six pages (mx-auto max-w-3xl … px-4) and the others each pick their own.",
+  "Not every page is on the shared page shell yet. The rest set their own width, padding and spacing, so the same column is written out by hand in two pages (mx-auto max-w-3xl … px-4) and the others each pick their own.",
   "The space between a page's last line and the footer ranges from none to 140px, because only Account and Interactive pad their own bottom; the rest end wherever their last element's margin does.",
-  "Four h1 sizes: 36 / 48px on coded pages, 48 / 56px from rich text, 60 / 72px on a volume, 32 / 36px in the docs.",
+  "Four h1 sizes: 36 / 48px on coded pages, 48 / 56px from rich text, 48 / 60px on a volume, 32 / 36px in the docs.",
   "Three content widths for a page's main text: max-w-xl (account), max-w-2xl (article and doc bodies) and max-w-3xl (everything else).",
   "Section spacing is space-y-3, space-y-6 or space-y-8 depending on the page, and Separators sit at my-6 or my-16.",
   "Two reds for errors: destructive (components) and error (the Banner block).",

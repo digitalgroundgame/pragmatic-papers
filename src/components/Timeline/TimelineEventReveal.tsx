@@ -10,7 +10,7 @@ interface Props {
 }
 
 export const TimelineEventReveal: React.FC<Props> = ({ children, className }) => {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLLIElement>(null)
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export const TimelineEventReveal: React.FC<Props> = ({ children, className }) =>
   }, [])
 
   return (
-    <div
+    <li
       ref={ref}
       className={cn(
         "transition-[opacity,transform] duration-250",
@@ -42,6 +42,6 @@ export const TimelineEventReveal: React.FC<Props> = ({ children, className }) =>
       }}
     >
       {children}
-    </div>
+    </li>
   )
 }

@@ -89,6 +89,7 @@ import * as migration_20261216_234425_volume_cover_and_creator from "./20261216_
 import * as migration_20261217_072604_add_trash from "./20261217_072604_add_trash"
 import * as migration_20261217_080659_page_transitions_experiment from "./20261217_080659_page_transitions_experiment"
 import * as migration_20261217_204116_remove_feeds_list_block from "./20261217_204116_remove_feeds_list_block"
+import * as migration_20261217_232639_redirect_any_routed_collection from "./20261217_232639_redirect_any_routed_collection"
 
 export const migrations = [
   {
@@ -545,5 +546,10 @@ export const migrations = [
     up: migration_20261217_204116_remove_feeds_list_block.up,
     down: migration_20261217_204116_remove_feeds_list_block.down,
     name: "20261217_204116_remove_feeds_list_block",
+  },
+  {
+    up: migration_20261217_232639_redirect_any_routed_collection.up,
+    down: migration_20261217_232639_redirect_any_routed_collection.down,
+    name: "20261217_232639_redirect_any_routed_collection",
   },
 ]

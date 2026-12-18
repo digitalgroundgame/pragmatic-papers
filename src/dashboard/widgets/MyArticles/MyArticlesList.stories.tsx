@@ -3,7 +3,7 @@ import { expect, within } from "storybook/test"
 
 import { withPayloadAdminTheme } from "@/stories/payloadAdminTheme"
 
-import { MyArticlesList } from "./MyArticlesList"
+import { MyArticlesList, MyArticlesLoading } from "./MyArticlesList"
 
 const hoursAgo = (hours: number): string => new Date(Date.now() - hours * 3_600_000).toISOString()
 
@@ -49,5 +49,14 @@ export const Empty: Story = {
     await expect(
       within(canvasElement).getByRole("link", { name: "New article" }),
     ).toBeInTheDocument()
+  },
+}
+
+export const Loading: Story = {
+  render: ({ adminRoute }) => <MyArticlesLoading adminRoute={adminRoute} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole("heading", { name: "My articles" })).toBeInTheDocument()
+    await expect(canvas.queryByRole("table")).not.toBeInTheDocument()
   },
 }

@@ -112,6 +112,15 @@ off, everyone gets Payload's collection cards. A widget reads as the signed-in u
 `overrideAccess: false`), so access rules still decide what it shows. Payload saves a layout someone
 rearranges as their preference, which wins over the default.
 
+### Admin UI
+
+Admin components (custom views, fields, widgets) look like Payload's own admin, not the public
+site: build them from `@payloadcms/ui` (Table, Pill, Button, Banner, Card…), imported by deep path
+(`@payloadcms/ui/elements/Table`) so tests don't load the whole barrel, and style what's left in a
+plain `.css` file beside the component using Payload's spacing (`--base`) and theme variables. No
+shadcn components or site design tokens in the admin, and no new `.scss`: Payload 4 drops SCSS and
+renames the `--theme-*` variables to `--color-*`, so keep custom CSS small.
+
 ### Help docs and notifications
 
 In `src/plugins/docs/AGENTS.md`, which loads when you work under `src/plugins/docs/`. Read it before writing or editing a doc in `src/docs/`.

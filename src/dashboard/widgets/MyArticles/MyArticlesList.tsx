@@ -1,20 +1,14 @@
-import { Badge } from "@/components/ui/badge"
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { LinkButton } from "@/components/ui/link-button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { Button } from "@payloadcms/ui/elements/Button"
+import { Pill } from "@payloadcms/ui/elements/Pill"
+import { Table } from "@payloadcms/ui/elements/Table"
+import type { ClientField, Column } from "payload"
+
 import { formatLongDate, formatTimeAgo } from "@/utilities/formatDate"
 
 import type { MyArticle } from "./load"
+import "./MyArticlesList.css"
 
-/** Cells flush with the card's own padding. */
-const EDGE = "first:pl-0 last:pr-0"
+const baseClass = "my-articles"
 
 export interface MyArticlesListProps {
   articles: MyArticle[]
@@ -22,61 +16,83 @@ export interface MyArticlesListProps {
   adminRoute: string
 }
 
-/** The signed-in staff member's latest articles, with a link to start a new one. */
+/** A column of Payload's list table, for rows that aren't a collection's fields. */
+function column(accessor: string, Heading: string, renderedCells: React.ReactNode[]): Column {
+  return {
+    accessor,
+    active: true,
+    Heading,
+    renderedCells,
+    field: { name: accessor, type: "text" } as ClientField,
+  }
+}
+
+/**
+ * The signed-in staff member's latest articles, with a link to start a new one. Built from
+ * Payload's own Table, Pill and Button, so it reads like the admin's list views.
+ */
 export function MyArticlesList({ articles, adminRoute }: MyArticlesListProps): React.ReactNode {
   const collection = `${adminRoute}/collections/articles`
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2 className="m-0 text-base">My articles</h2>
-        </CardTitle>
-        <CardAction>
-          <LinkButton href={`${collection}/create`} size="sm">
-            New article
-          </LinkButton>
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        {articles.length === 0 ? (
-          <p className="text-muted-foreground m-0 text-sm">
-            Articles you write or are credited on show up here.
-          </p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className={EDGE}>Title</TableHead>
-                <TableHead className={EDGE}>Status</TableHead>
-                <TableHead className={`${EDGE} text-right`}>Edited</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {articles.map((article) => (
-                <TableRow key={article.id}>
-                  <TableCell className={`${EDGE} whitespace-normal`}>
-                    <a href={`${collection}/${article.id}`} className="text-foreground">
-                      {article.title || "Untitled"}
-                    </a>
-                  </TableCell>
-                  <TableCell className={EDGE}>
-                    {article.status === "published" ? (
-                      <Badge variant="secondary">Published</Badge>
-                    ) : (
-                      <Badge variant="outline">Draft</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className={`${EDGE} text-muted-foreground text-right`}>
-                    <time dateTime={article.updatedAt} title={formatLongDate(article.updatedAt)}>
-                      {formatTimeAgo(article.updatedAt)}
-                    </time>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+    <section className={baseClass}>
+      <header className={`${baseClass}__header`}>
+        <h2 className={`${baseClass}__title`}>My articles</h2>
+        <Button
+          el="anchor"
+          url={`${collection}/create`}
+          buttonStyle="pill"
+          size="small"
+          margin={false}
+        >
+          New article
+        </Button>
+      </header>
+      {articles.length === 0 ? (
+        <p className={`${baseClass}__empty`}>Articles you write or are credited on show up here.</p>
+      ) : (
+        <Table
+          data={articles}
+          columns={[
+            column(
+              "title",
+              "Title",
+              articles.map((article) => (
+                <a key={article.id} href={`${collection}/${article.id}`}>
+                  {article.title || "Untitled"}
+                </a>
+              )),
+            ),
+            column(
+              "_status",
+              "Status",
+              articles.map((article) =>
+                article.status === "published" ? (
+                  <Pill key={article.id} pillStyle="success" size="small">
+                    Published
+                  </Pill>
+                ) : (
+                  <Pill key={article.id} pillStyle="light-gray" size="small">
+                    Draft
+                  </Pill>
+                ),
+              ),
+            ),
+            column(
+              "updatedAt",
+              "Edited",
+              articles.map((article) => (
+                <time
+                  key={article.id}
+                  dateTime={article.updatedAt}
+                  title={formatLongDate(article.updatedAt)}
+                >
+                  {formatTimeAgo(article.updatedAt)}
+                </time>
+              )),
+            ),
+          ]}
+        />
+      )}
+    </section>
   )
 }

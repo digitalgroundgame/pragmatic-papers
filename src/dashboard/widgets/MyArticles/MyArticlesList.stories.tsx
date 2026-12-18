@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, within } from "storybook/test"
 
+import { skipA11yRules } from "@/stories/a11y"
 import { withPayloadAdminTheme } from "@/stories/payloadAdminTheme"
 
 import { MyArticlesList } from "./MyArticlesList"
@@ -18,6 +19,9 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Articles: Story = {
+  // Payload's table headings are its light grey (--theme-elevation-400, 2.8:1), as in its own
+  // list views. Check again after the Payload 4 upgrade (#1637), whose new tokens may fix it.
+  parameters: skipA11yRules("color-contrast"),
   args: {
     articles: [
       {

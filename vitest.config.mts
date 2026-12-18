@@ -36,6 +36,9 @@ function unitProject(name: string, environment: string, extension: "ts" | "tsx")
       environment,
       include: [`src/**/__tests__/**/*.test.${extension}`],
       setupFiles: ["./vitest.setup.ts"],
+      // Payload's admin components import their own stylesheets, which Node can't load: let
+      // Vite handle them, so admin components built from Payload's UI render in tests.
+      server: { deps: { inline: [/@payloadcms\/ui/] } },
     },
   }
 }

@@ -90,7 +90,7 @@ import * as migration_20261217_072604_add_trash from "./20261217_072604_add_tras
 import * as migration_20261217_080659_page_transitions_experiment from "./20261217_080659_page_transitions_experiment"
 import * as migration_20261217_204116_remove_feeds_list_block from "./20261217_204116_remove_feeds_list_block"
 import * as migration_20261217_232639_redirect_any_routed_collection from "./20261217_232639_redirect_any_routed_collection"
-import * as migration_20261218_004730_docs_repo_author from "./20261218_004730_docs_repo_author"
+import * as migration_20261218_010248_docs_repo_author from "./20261218_010248_docs_repo_author"
 
 export const migrations = [
   {
@@ -554,8 +554,8 @@ export const migrations = [
     name: "20261217_232639_redirect_any_routed_collection",
   },
   {
-    up: migration_20261218_004730_docs_repo_author.up,
-    down: migration_20261218_004730_docs_repo_author.down,
-    name: "20261218_004730_docs_repo_author",
+    up: migration_20261218_010248_docs_repo_author.up,
+    down: migration_20261218_010248_docs_repo_author.down,
+    name: "20261218_010248_docs_repo_author",
   },
 ]

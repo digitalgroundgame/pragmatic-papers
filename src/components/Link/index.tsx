@@ -1,6 +1,6 @@
 import type { LinkField } from "@/payload-types"
 import { linkHref } from "@/utilities/linkField"
-import { HoverPrefetchLink } from "./HoverPrefetchLink"
+import { PrefetchLink } from "./PrefetchLink"
 
 interface CMSLinkProps extends React.ComponentProps<"a"> {
   link?: LinkField
@@ -10,7 +10,7 @@ interface CMSLinkProps extends React.ComponentProps<"a"> {
  * CMSLink: A flexible link component for CMS-driven navigation.
  *
  * This component chooses the appropriate element for a given CMS link:
- * - Renders through HoverPrefetchLink, which navigates client-side to paths on this site
+ * - Renders through PrefetchLink, which navigates client-side to paths on this site
  *   and is a plain <a> for external URLs.
  *
  * Props:
@@ -29,13 +29,13 @@ export const CMSLink: React.FC<CMSLinkProps> = ({ link, children, ...props }) =>
   const url = linkHref(link)
   if (!url) return null
   return (
-    <HoverPrefetchLink
+    <PrefetchLink
       href={url}
       target={link?.newTab ? "_blank" : undefined}
       rel={link?.newTab ? "noopener noreferrer" : undefined}
       {...props}
     >
       {children || link?.label}
-    </HoverPrefetchLink>
+    </PrefetchLink>
   )
 }

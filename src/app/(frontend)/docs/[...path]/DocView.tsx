@@ -5,7 +5,7 @@ import { BetaBadge } from "@/components/BetaBadge"
 import type { Crumb } from "@/components/Breadcrumbs"
 import { DocPager, DocsLayout } from "@/components/DocsNav"
 import { JsonLd } from "@/components/JsonLd"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { Media } from "@/components/Media"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
@@ -94,7 +94,7 @@ function ChildDocs({ docs }: { docs: { doc: PublishedDoc; path: string }[] }): R
       <ul className="border-t font-sans">
         {docs.map(({ doc, path }) => (
           <li key={doc.id} className="border-b py-4">
-            <HoverPrefetchLink
+            <PrefetchLink
               href={path}
               className="group flex flex-col gap-1 no-underline underline-offset-4"
             >
@@ -102,7 +102,7 @@ function ChildDocs({ docs }: { docs: { doc: PublishedDoc; path: string }[] }): R
                 {docNavTitle(doc)}
               </span>
               <span className="text-muted-foreground font-serif leading-snug">{doc.summary}</span>
-            </HoverPrefetchLink>
+            </PrefetchLink>
           </li>
         ))}
       </ul>

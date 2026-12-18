@@ -1,6 +1,6 @@
 import React from "react"
 
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Media } from "@/components/Media"
 import { Card, CardContent } from "@/components/ui/card"
 import type { Article, Volume } from "@/payload-types"
@@ -27,7 +27,7 @@ export const AuthorArticleCard: React.FC<AuthorArticleCardProps> = ({
       <CardContent className="flex flex-col items-center gap-4 md:flex-row">
         <div className="bg-muted shrink-0 overflow-hidden rounded-sm border md:h-24 md:w-32">
           {metaImage && typeof metaImage !== "string" && (
-            <HoverPrefetchLink
+            <PrefetchLink
               href={href}
               className="card-hover:brightness-[1.02] card-hover:contrast-[1.16] card-hover:saturate-[1.16] transition-[filter] duration-300 ease-out"
             >
@@ -36,25 +36,25 @@ export const AuthorArticleCard: React.FC<AuthorArticleCardProps> = ({
                 className="aspect-3/2 object-cover md:aspect-4/3"
                 sizes="(max-width: 640px) 128px, 160px"
               />
-            </HoverPrefetchLink>
+            </PrefetchLink>
           )}
         </div>
         <div className="flex flex-col gap-1">
           {title && (
             <h3 className="text-foreground card-hover:text-foreground/80 line-clamp-3 text-pretty md:text-2xl">
-              <HoverPrefetchLink href={href}>{title}</HoverPrefetchLink>
+              <PrefetchLink href={href}>{title}</PrefetchLink>
             </h3>
           )}
           {description && (
             <p className="text-foreground line-clamp-2 font-serif text-sm">{description}</p>
           )}
           {volume && (
-            <HoverPrefetchLink
+            <PrefetchLink
               href={`/volumes/${volume.slug}`}
               className="text-muted-foreground hover:text-foreground mt-auto line-clamp-1 text-sm underline underline-offset-2"
             >
               {volume.title ?? volume.slug}
-            </HoverPrefetchLink>
+            </PrefetchLink>
           )}
         </div>
       </CardContent>

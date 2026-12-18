@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type * as HoverPrefetchLinkModule from "../HoverPrefetchLink"
+import type * as PrefetchLinkModule from "../PrefetchLink"
 
 vi.mock("next/link", () => ({
   default: ({ prefetch, ...props }: React.ComponentProps<"a"> & { prefetch?: boolean | null }) => (
@@ -9,10 +9,10 @@ vi.mock("next/link", () => ({
   ),
 }))
 
-async function load(clientNavigation: boolean): Promise<typeof HoverPrefetchLinkModule> {
+async function load(clientNavigation: boolean): Promise<typeof PrefetchLinkModule> {
   vi.resetModules()
   vi.stubEnv("NEXT_PUBLIC_CLIENT_NAVIGATION", clientNavigation ? "true" : "")
-  return import("../HoverPrefetchLink")
+  return import("../PrefetchLink")
 }
 
 afterEach(() => {
@@ -38,41 +38,40 @@ describe("isClientRoute", () => {
   })
 })
 
-describe("HoverPrefetchLink", () => {
+describe("PrefetchLink", () => {
   it("is a plain <a> without client navigation", async () => {
-    const { HoverPrefetchLink } = await load(false)
-    render(<HoverPrefetchLink href="/articles/a">A</HoverPrefetchLink>)
+    const { PrefetchLink } = await load(false)
+    render(<PrefetchLink href="/articles/a">A</PrefetchLink>)
     const link = screen.getByRole("link", { name: "A" })
     expect(link).toHaveAttribute("href", "/articles/a")
     expect(link).not.toHaveAttribute("data-next-link")
   })
 
-  it("uses next/link for site paths, prefetching only after hover", async () => {
-    const { HoverPrefetchLink } = await load(true)
+  it("uses next/link for site paths, with its default in-view prefetch", async () => {
+    const { PrefetchLink } = await load(true)
     const { fireEvent } = await import("@testing-library/react")
     const onMouseEnter = vi.fn()
     render(
-      <HoverPrefetchLink href="/articles/a" onMouseEnter={onMouseEnter}>
+      <PrefetchLink href="/articles/a" onMouseEnter={onMouseEnter}>
         A
-      </HoverPrefetchLink>,
+      </PrefetchLink>,
     )
     const link = screen.getByRole("link", { name: "A" })
     expect(link).toHaveAttribute("data-next-link")
-    expect(link).toHaveAttribute("data-prefetch", "false")
+    expect(link).toHaveAttribute("data-prefetch", "undefined")
     fireEvent.mouseEnter(link)
-    expect(link).toHaveAttribute("data-prefetch", "null")
     expect(onMouseEnter).toHaveBeenCalledOnce()
   })
 
   it("stays a plain <a> for external URLs, origin routes and new tabs", async () => {
-    const { HoverPrefetchLink } = await load(true)
+    const { PrefetchLink } = await load(true)
     render(
       <>
-        <HoverPrefetchLink href="https://example.com/">External</HoverPrefetchLink>
-        <HoverPrefetchLink href="/admin">Admin</HoverPrefetchLink>
-        <HoverPrefetchLink href="/articles/a" target="_blank">
+        <PrefetchLink href="https://example.com/">External</PrefetchLink>
+        <PrefetchLink href="/admin">Admin</PrefetchLink>
+        <PrefetchLink href="/articles/a" target="_blank">
           New tab
-        </HoverPrefetchLink>
+        </PrefetchLink>
       </>,
     )
     for (const name of ["External", "Admin", "New tab"]) {

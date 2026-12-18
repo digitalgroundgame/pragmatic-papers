@@ -2,7 +2,7 @@ import type { Volume } from "@/payload-types"
 import { cn } from "@/utilities/utils"
 import React from "react"
 
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Separator } from "@/components/ui/separator"
 import { formatLongDate } from "@/utilities/formatDate"
 import { docPath } from "@/utilities/routes"
@@ -34,7 +34,7 @@ export const Entry: React.FC<{
     <div className={cn("group/card space-y-3 overflow-hidden", className)}>
       {titleToUse && (
         <h3 className="text-foreground card-hover:text-foreground/80">
-          <HoverPrefetchLink href={href}>{titleToUse}</HoverPrefetchLink>
+          <PrefetchLink href={href}>{titleToUse}</PrefetchLink>
         </h3>
       )}
       <div className="text-brand-text flex gap-2 text-left font-serif">
@@ -43,12 +43,9 @@ export const Entry: React.FC<{
         )}
         <span>•</span>
         {publishedAt && (
-          <HoverPrefetchLink
-            href={href}
-            className="font-semibold underline-offset-2 hover:underline"
-          >
+          <PrefetchLink href={href} className="font-semibold underline-offset-2 hover:underline">
             <time dateTime={publishedAt}>{formatLongDate(publishedAt)}</time>
-          </HoverPrefetchLink>
+          </PrefetchLink>
         )}
       </div>
       {description && (

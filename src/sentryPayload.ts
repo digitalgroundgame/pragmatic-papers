@@ -20,6 +20,8 @@ import { sentryPlugin } from "@payloadcms/plugin-sentry"
 import * as Sentry from "@sentry/nextjs"
 import type { Plugin } from "payload"
 
+import { isSessionEnded } from "./sentryRequestError"
+
 // The plugin's admin provider is a Sentry `ErrorBoundary` with no fallback, imported from
 // `@sentry/nextjs` at the top of the admin's bundle. The browser SDK loads lazily
 // (src/sentryClient.ts), so it would drop a crash on first render, and it would render a
@@ -118,6 +120,19 @@ export function skipPluginErrorsInPino(
   level: number,
 ): void {
   const [logged] = args
+  const loggedErr =
+    level === PINO_ERROR_LEVEL &&
+    typeof logged === "object" &&
+    logged !== null &&
+    "err" in logged &&
+    typeof logged.err === "object"
+      ? logged.err
+      : undefined
+  if (isSessionEnded(loggedErr)) {
+    // Payload's admin handlers log it at error with their own message before rethrowing it.
+    ;(this as { info: (obj: object) => void }).info({ msg: (loggedErr as Error).message })
+    return
+  }
   const payloadErr =
     level === PINO_ERROR_LEVEL &&
     args.length === 1 &&

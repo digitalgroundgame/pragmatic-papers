@@ -6,7 +6,7 @@ import type { DrilldownAsset, RegionIndex, SeatBlockConfig } from "../types"
 
 /**
  * A two-circuit overview, flat (no Y-flip) so `buildMorphPairs`' flip check
- * (`stage.ts`'s `buildMorphPlan`) always declines and every drill takes the deterministic
+ * (`transitions.ts`'s `buildMorphPlan`) always declines and every drill takes the deterministic
  * crossfade fallback rather than the RAF-driven vertex morph — the morph's own math is
  * covered in `morph.test.ts`; this file is about the stage that drives it.
  */

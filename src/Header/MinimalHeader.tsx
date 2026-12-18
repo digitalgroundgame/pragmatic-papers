@@ -1,4 +1,6 @@
 import { PrefetchLink } from "@/components/Link/PrefetchLink"
+import { PINNED_HEADER_CLASS } from "@/components/PageTransition"
+import { cn } from "@/utilities/utils"
 import { LazyModeToggle } from "@/components/ModeToggleAnalytics.lazy"
 import { LinkButton } from "@/components/ui/link-button"
 import { HeaderLogo } from "@/Header/chrome"
@@ -11,7 +13,7 @@ import React from "react"
  */
 export function MinimalHeader(): React.JSX.Element {
   return (
-    <header className="bg-background sticky top-0 z-50">
+    <header className={cn("bg-background sticky top-0 z-50", PINNED_HEADER_CLASS)}>
       <div className="container">
         <div className="flex items-center justify-between gap-4 border-b py-3">
           <div className="flex min-w-0 items-center gap-3">

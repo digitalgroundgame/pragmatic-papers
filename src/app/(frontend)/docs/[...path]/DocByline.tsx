@@ -7,7 +7,7 @@ interface DocBylineProps {
 }
 
 /**
- * A doc's byline, as an article's names its writers: the site, marked AI-assisted,
+ * A doc's byline, as an article's names its writers: marked AI-assisted,
  * for a doc synced from the repo (readers can't look up the account, so the flag says so),
  * otherwise the person who wrote it when their profile is public, and nothing when it isn't.
  */

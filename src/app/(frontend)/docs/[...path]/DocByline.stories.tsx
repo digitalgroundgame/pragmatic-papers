@@ -15,9 +15,7 @@ type Story = StoryObj<typeof meta>
 export const FromTheRepo: Story = {
   args: { syncedFromRepo: true, author: 7 },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("By Pragmatic Papers · AI-assisted"),
-    ).toBeInTheDocument()
+    await expect(within(canvasElement).getByText("AI-assisted")).toBeInTheDocument()
   },
 }
 

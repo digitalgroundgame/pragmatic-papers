@@ -3,7 +3,7 @@ import { hasRoleOrAdmin, isStaff, type Role } from "@/access/roles"
 import type { NotificationSource } from "@/plugins/notifications"
 import { findTour, tourHref } from "@/plugins/tours"
 
-import { REPO_DOC_BELL_BYLINE } from "./byline"
+import { REPO_DOC_BYLINE } from "./byline"
 import { docPaths, docsTree, HOME_DOC_SLUG, parentIds, WHATS_NEW_PATH } from "./sections"
 import { docThumbnail } from "./thumbnail"
 
@@ -53,7 +53,7 @@ export const docsNotifications = ({
         href: paths.get(doc.slug ?? "") ?? `/docs/${doc.slug}`,
         date: doc.publishedAt,
         image: docThumbnail(doc.heroImage),
-        ...(doc.syncedFromRepo ? { byline: REPO_DOC_BELL_BYLINE } : {}),
+        ...(doc.syncedFromRepo ? { byline: REPO_DOC_BYLINE } : {}),
         ...(showTours && findTour(doc.tour) ? { showMe: tourHref(doc.tour!) } : {}),
       }))
   },

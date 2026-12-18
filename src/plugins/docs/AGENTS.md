@@ -33,9 +33,9 @@ synced. `pnpm dev:db-seed` runs the same sync. Synced docs are read-only in the 
 (`editorUnlessSynced`): the note atop one offers editors **Take over**
 (`POST /api/docs/:id/take-over`), which makes them its author and leaves the published copy for
 them to rewrite; deploys leave it alone from then on. A doc an editor makes in the admin is
-credited to them. Readers see the author as the doc's byline (`DocByline`): "By Pragmatic Papers · AI-assisted" for a repo doc (the account is named for the site, not a tool, since anyone may
-write a repo doc with any tool), or the person's name when their profile is public; the bell
-marks a repo doc "AI-assisted" after the date.
+credited to them. Readers see the author as the doc's byline (`DocByline`): "AI-assisted" for a repo doc
+(naming neither the site nor a tool, since anyone may write a repo doc with any tool), or the
+person's name when their profile is public; the bell marks a repo doc "AI-assisted" after the date.
 
 So a doc stays current, a change readers or staff will notice updates its doc in
 `src/docs/` in the same PR. The folders mirror the

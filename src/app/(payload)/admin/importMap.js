@@ -77,6 +77,7 @@ import { PaperIconAdmin as PaperIconAdmin_de5f3b464da8d97ce80441fdb9ee9751 } fro
 import { LogomarkIcon as LogomarkIcon_715cf00332be8c15b8f2b121ec0215b0 } from '@/components/Logo/icons/LogomarkIcon'
 import { NotificationsBell as NotificationsBell_f3c70f24075a4653f65298cbdfcfc38f } from '@/plugins/notifications/NotificationsBell'
 import { default as default_1a7510af427896d367a49dbf838d2de6 } from '@/components/BeforeDashboard'
+import { DashboardViewSwitch as DashboardViewSwitch_10708ad1732d90bf8bc5360433d725a3 } from '@/dashboard/ViewSwitch'
 import { default as default_8a7ab0eb7ab5c511aba12e68480bfe5e } from '@/components/BeforeLogin'
 import { SignIn as SignIn_34dad4c6fc433e004d883df4dbe637c4 } from '@/plugins/sso/exports/rsc'
 import { MathJaxProviderRoot as MathJaxProviderRoot_5e6ec76a4009b641df710b8874095c4b } from '@/providers/MathJaxProvider'
@@ -169,6 +170,7 @@ export const importMap = {
   "@/components/Logo/icons/LogomarkIcon#LogomarkIcon": LogomarkIcon_715cf00332be8c15b8f2b121ec0215b0,
   "@/plugins/notifications/NotificationsBell#NotificationsBell": NotificationsBell_f3c70f24075a4653f65298cbdfcfc38f,
   "@/components/BeforeDashboard#default": default_1a7510af427896d367a49dbf838d2de6,
+  "@/dashboard/ViewSwitch#DashboardViewSwitch": DashboardViewSwitch_10708ad1732d90bf8bc5360433d725a3,
   "@/components/BeforeLogin#default": default_8a7ab0eb7ab5c511aba12e68480bfe5e,
   "@/plugins/sso/exports/rsc#SignIn": SignIn_34dad4c6fc433e004d883df4dbe637c4,
   "@/providers/MathJaxProvider#MathJaxProviderRoot": MathJaxProviderRoot_5e6ec76a4009b641df710b8874095c4b,

@@ -42,9 +42,13 @@ describe("dashboardLayoutFor", () => {
 })
 
 describe("dashboard.defaultLayout", () => {
-  const requestAs = (who: User, staffDashboard: boolean) => {
+  const requestAs = (who: User, staffDashboard: boolean, view?: string) => {
     const findGlobal = vi.fn(async () => ({ experiments: { staffDashboard } }))
-    return { req: { user: who, payload: { findGlobal } } as unknown as PayloadRequest, findGlobal }
+    const find = vi.fn(async () => ({ docs: view ? [{ value: view }] : [] }))
+    return {
+      req: { user: who, payload: { findGlobal, find } } as unknown as PayloadRequest,
+      findGlobal,
+    }
   }
   const defaultLayout = dashboard.defaultLayout
   if (typeof defaultLayout !== "function") throw new Error("defaultLayout should be a function")
@@ -58,5 +62,10 @@ describe("dashboard.defaultLayout", () => {
     const { req, findGlobal } = requestAs(user("writer"), true)
     expect(slugs(await defaultLayout({ req }))).toEqual(["my-articles", "collections"])
     expect(findGlobal).toHaveBeenCalledWith(expect.objectContaining({ slug: "site-settings", req }))
+  })
+
+  it("gives the collection cards to someone who switched to the classic view", async () => {
+    const { req } = requestAs(user("writer"), true, "classic")
+    expect(await defaultLayout({ req })).toEqual(DEFAULT_LAYOUT)
   })
 })

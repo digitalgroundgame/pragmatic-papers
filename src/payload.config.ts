@@ -66,7 +66,10 @@ export default buildConfig({
       // The `BeforeLogin` component renders a message that you see while logging into your admin panel.
       // Feel free to delete this at any time. Simply remove the line below and the import `BeforeLogin` statement on line 15.
       beforeLogin: ["@/components/BeforeLogin"],
-      beforeDashboard: ["@/components/BeforeDashboard"],
+      beforeDashboard: [
+        "@/components/BeforeDashboard",
+        "@/dashboard/ViewSwitch#DashboardViewSwitch",
+      ],
       graphics: {
         Icon: "@/components/Logo/icons/PaperIcon#PaperIconAdmin",
         Logo: "@/components/Logo/icons/LogomarkIcon#LogomarkIcon",

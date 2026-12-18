@@ -1,12 +1,36 @@
 import type { Decorator } from "@storybook/nextjs-vite"
 
 /**
- * Payload's admin theme variables (light theme, from @payloadcms/ui's styles), for
- * stories of admin-panel components rendered outside the admin. Without them the
- * `var(--theme-*)` colors resolve to nothing and axe checks the wrong contrast.
+ * Payload's admin theme variables (light theme, from @payloadcms/ui's styles) and its spacing
+ * unit, for stories of admin-panel components rendered outside the admin. Without them the
+ * `var(--theme-*)` colors resolve to nothing, axe checks the wrong contrast, and Payload's
+ * elements lose their padding.
  */
 const lightTheme = {
+  // Payload's spacing unit and radii (scss/app.scss), which its elements' padding reads.
+  "--base-px": "20",
+  "--base-body-size": "13",
+  "--base": "calc((20 / 13) * 1rem)",
+  "--style-radius-s": "3px",
+  "--style-radius-m": "4px",
+  "--style-radius-l": "8px",
+  "--font-body":
+    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
   "--theme-bg": "rgb(255, 255, 255)",
+  "--theme-elevation-0": "rgb(255, 255, 255)",
+  "--theme-elevation-150": "rgb(221, 221, 221)",
+  "--theme-elevation-250": "rgb(195, 195, 195)",
+  "--theme-elevation-450": "rgb(141, 141, 141)",
+  "--theme-elevation-500": "rgb(128, 128, 128)",
+  "--theme-elevation-600": "rgb(101, 101, 101)",
+  "--theme-elevation-700": "rgb(74, 74, 74)",
+  "--theme-elevation-750": "rgb(60, 60, 60)",
+  "--theme-elevation-850": "rgb(34, 34, 34)",
+  "--theme-success-800": "rgb(18, 66, 90)",
+  "--theme-warning-150": "rgb(243, 212, 186)",
+  "--theme-warning-800": "rgb(90, 55, 19)",
+  "--theme-error-150": "rgb(247, 208, 204)",
+  "--theme-error-800": "rgb(105, 39, 37)",
   "--theme-text": "rgb(47, 47, 47)",
   "--theme-elevation-50": "rgb(245, 245, 245)",
   "--theme-elevation-100": "rgb(235, 235, 235)",

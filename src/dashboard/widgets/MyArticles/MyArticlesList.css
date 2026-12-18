@@ -13,10 +13,10 @@
 
 .my-articles__empty {
   margin: 0;
-  color: var(--theme-elevation-500);
+  color: var(--theme-elevation-650);
 }
 
-/* Payload's headings are --theme-elevation-400, 2.8:1 on its background: one step darker meets AA. */
+/* Payload's headings are --theme-elevation-400, 2.8:1 on its background; this muted grey meets AA. */
 .my-articles .table thead {
   color: var(--theme-elevation-650);
 }

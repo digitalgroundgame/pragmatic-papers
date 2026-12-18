@@ -181,7 +181,7 @@ describe("toAnchor and parseAnchor", () => {
 
   it("parses comma or space separated pairs", () => {
     expect(parseAnchor("3,4")).toEqual([3, 4])
-    expect(parseAnchor(" 3  4 ".trim())).toEqual([3, 4])
+    expect(parseAnchor("3  4")).toEqual([3, 4])
     expect(parseAnchor("3,x")).toBeNull()
     expect(parseAnchor("1,2,3")).toBeNull()
     expect(parseAnchor(undefined)).toBeNull()

@@ -46,6 +46,8 @@ const NOT_EDGE_CACHED = [
   //   Cloudflare's cache key ignores `Authorization`, so a cached copy (or a cached 401)
   //   would reach readers and the staging Worker deploy's wait loop.
   "next/migrations$",
+  // - the plugin switches (`/next/plugin-switches`): no-store, so a report reads a save at once.
+  "next/plugin-switches$",
 
   // The image optimizer sets its own Cache-Control on each image it serves
   // (images.minimumCacheTTL, or the upstream image's max-age) and none on an error, so under
@@ -55,8 +57,8 @@ const NOT_EDGE_CACHED = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  // Files read at runtime that no import traces: src/docs/ for the seed's help docs
-  // (loadRepoDocs), and the TTFs any next/og route draws with (loadOgFonts; next/og can't
+  // Files read at runtime that no import traces: src/docs/ for the help docs each deploy syncs
+  // (syncRepoDocs), and the TTFs any next/og route draws with (loadOgFonts; next/og can't
   // read woff2). Every route gets them, so a new card needs no line here; standalone output
   // copies each file once.
   outputFileTracingIncludes: {

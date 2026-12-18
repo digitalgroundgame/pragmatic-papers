@@ -14,20 +14,20 @@ const items: NotificationItem[] = [
     href: "/docs/unsplash-photos",
     date: "2026-10-18T00:00:00.000Z",
     image: {
-      url: "/docs-assets/writing/media/unsplash-photos-hero.webp",
+      url: "/docs-assets/content/media-hero.webp",
       alt: "The Unsplash search in Media uploads with a grid of photos",
     },
   },
   {
     type: "docs",
-    id: "experiments",
-    title: "Switch beta features on per site in Settings",
-    summary: "Experiments let a new feature run on staging before readers on the live site see it.",
-    href: "/docs/experiments",
+    id: "ticker",
+    title: "Hide a post from the ticker",
+    summary: "The ticker under the header shows our live broadcasts and latest posts.",
+    href: "/docs/site/ticker",
     date: "2026-10-11T00:00:00.000Z",
     image: {
-      url: "/docs-assets/editing/site-settings/experiments-hero.webp",
-      alt: "The Site Settings switch for the Ticker experiment, turned on",
+      url: "/docs-assets/site/ticker-hero.webp",
+      alt: "The ticker showing a live YouTube broadcast beside our latest posts",
     },
   },
 ]
@@ -73,7 +73,7 @@ export const Unread: Story = {
     // The thumbnail is decorative, so the link's name is still its title.
     await expect(item.querySelector("img")).toHaveAttribute(
       "src",
-      "/docs-assets/writing/media/unsplash-photos-hero.webp",
+      "/docs-assets/content/media-hero.webp",
     )
     // Every thumbnail is a picture that exists: a doc that moves takes its pictures along.
     const thumbnails = Array.from(
@@ -118,6 +118,20 @@ export const Empty: Story = {
   },
 }
 
+/** A byline sits after the date, outside its `<time>`, which holds only the date. */
+export const Byline: Story = {
+  args: { items: [{ ...items[0]!, byline: "By Claude" }, items[1]!] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Notifications, 1 unread" }))
+    const byline = await screen.findByText(/· By Claude/)
+    await waitFor(() => expect(byline).toBeVisible())
+    const time = byline.querySelector("time")
+    await expect(time).toHaveAttribute("datetime", "2026-10-18")
+    await expect(time).not.toHaveTextContent("Claude")
+  },
+}
+
 export const ShowMe: Story = {
   args: {
     items: [
@@ -131,7 +145,7 @@ export const ShowMe: Story = {
         showMe: "/admin?tour=articles",
         date: "2026-10-18T00:00:00.000Z",
         image: {
-          url: "/docs-assets/writing/getting-started/guided-tours-hero.webp",
+          url: "/docs-assets/getting-started/guided-tours-hero.webp",
           alt: "A help doc in the bell with two buttons, Show me and Read more",
         },
       },

@@ -1,0 +1,36 @@
+---
+title: Find what's new in the bell
+navTitle: The bell
+summary: The bell beside your avatar lists help docs for features you use and tells you when your articles go live, newest first. A dot marks what you haven't read yet.
+publishedAt: 2026-10-09
+revisedAt: 2026-12-18
+heroImage: notifications-hero.webp
+heroAlt: The bell's What's new list with two help docs, one unread
+order: 3
+---
+
+The bell in the top right of the admin, beside your avatar, is where new features are announced. Each one comes with a help doc, like this one, which reaches the bell once it's published.
+
+It also tells you when an article you're credited on goes live, with a link to it. You hear about each article once, the first time it's published.
+
+## Reading it
+
+- **The number on the bell** counts what you haven't read.
+- **Click the bell** to see the list, newest first. Each item has a picture, a title, a sentence about the feature and the day it arrived. A dot marks the ones you haven't opened.
+- **Click an item** to open its doc in a new tab. It counts as read.
+- **Mark all as read** clears the dot from everything.
+- **See all** opens [What's new](/docs/whats-new), every doc, newest first.
+
+You're only told about features that matter to your role. A doc for editors doesn't reach writers, for example, but every doc is still on /docs for anyone who wants it. Docs dated before your account was made don't count as unread.
+
+## Turning it down
+
+Click the gear in the bell's menu to choose what it tells you about. Untick **Docs** and new docs stop counting on the bell; untick **My articles published** and your articles going live stop counting. You can still open the list and the docs whenever you like.
+
+What you've read and what you've turned off are saved to your account, so they follow you to another computer.
+
+## Writing docs
+
+Most docs are written by Claude alongside the site's code, and each release publishes and updates them. Their byline names who wrote them, usually **By Claude**, on their page and in the bell. You can't edit one of those in the admin, because the next release would overwrite your changes. An editor can open it under **Help → Docs** and click **Take over**. The doc becomes theirs, releases stop changing it, and they can rewrite it however they like.
+
+Editors can also write docs of their own under **Help → Docs**. Nobody is told about one until it's published, and the bell announces it then.

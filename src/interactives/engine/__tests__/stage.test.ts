@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { LayoutEditor } from "../layoutEditor"
 import { MapStage, ZOOM_STEP, type StageCallbacks } from "../stage"
 import type { DrilldownAsset, RegionIndex, SeatBlockConfig } from "../types"
 
 /**
  * A two-circuit overview, flat (no Y-flip) so `buildMorphPairs`' flip check
- * (`stage.ts`'s `buildMorphPlan`) always declines and every drill takes the deterministic
+ * (`transitions.ts`'s `buildMorphPlan`) always declines and every drill takes the deterministic
  * crossfade fallback rather than the RAF-driven vertex morph — the morph's own math is
  * covered in `morph.test.ts`; this file is about the stage that drives it.
  */
@@ -151,6 +152,13 @@ function pointer(type: string, opts: Partial<PointerEventInit> = {}): PointerEve
     button: 0,
     ...opts,
   })
+}
+
+/** Turn the layout tools on, as `useLayoutEditor` does once `?debug=layout` loads them. */
+function edit(stage: MapStage) {
+  const editor = new LayoutEditor(stage.editorHost())
+  stage.setLayoutEditor(editor)
+  return editor
 }
 
 describe("MapStage construction", () => {
@@ -582,7 +590,7 @@ describe("wheel zoom", () => {
 
   it("is off while an editor is dragging the map's furniture", () => {
     const { stage, svg } = ctx
-    stage.setLayoutEditing(true)
+    edit(stage)
     const e = wheel(-200)
     svg.dispatchEvent(e)
     expect(e.defaultPrevented).toBe(false)
@@ -592,10 +600,11 @@ describe("wheel zoom", () => {
 
 describe("layout editing", () => {
   let ctx: ReturnType<typeof makeStage>
+  let editor: ReturnType<typeof edit>
 
   beforeEach(() => {
     ctx = makeStage()
-    ctx.stage.setLayoutEditing(true)
+    editor = edit(ctx.stage)
   })
 
   it("flags every layer's annotations while it is on, and clears them when it is off", () => {
@@ -604,14 +613,14 @@ describe("layout editing", () => {
       "data-drilldown-layout-editing",
       "",
     )
-    stage.setLayoutEditing(false)
+    stage.setLayoutEditor(null)
     expect(svg.querySelector("g[data-drilldown-annotations]")).not.toHaveAttribute(
       "data-drilldown-layout-editing",
     )
   })
 
   it("nudges a region's shapes, prints the offset, and a second press puts it back", () => {
-    const { stage, svg, west, cbs } = ctx
+    const { svg, west, cbs } = ctx
     west.dispatchEvent(pointer("pointerdown", { clientX: 0, clientY: 0 }))
     svg.dispatchEvent(pointer("pointermove", { clientX: 10, clientY: 0 }))
     svg.dispatchEvent(pointer("pointerup", { clientX: 10, clientY: 0 }))
@@ -620,12 +629,12 @@ describe("layout editing", () => {
       writable: true,
     })
     expect(west.getAttribute("transform")).toMatch(/translate/)
-    expect(stage.movedRegionsJSON()).not.toBe("{}")
+    expect(editor.offsetsJSON()).not.toBe("{}")
 
     west.dispatchEvent(pointer("pointerdown", { clientX: 0, clientY: 0 }))
     expect(cbs.onLayoutReset).toHaveBeenCalledWith("west", { layer: "overview", writable: true })
     expect(west).not.toHaveAttribute("transform")
-    expect(stage.movedRegionsJSON()).toBe("{}")
+    expect(editor.offsetsJSON()).toBe("{}")
   })
 
   it("drags a seat block's anchor, and a second press resets it", () => {
@@ -640,13 +649,13 @@ describe("layout editing", () => {
       [expect.any(Number), expect.any(Number)],
       { layer: "overview", writable: true },
     )
-    expect(stage.movedAnchorsJSON()).not.toBe("{}")
+    expect(editor.anchorsJSON()).not.toBe("{}")
 
     // A fresh block element after the redraw — press it, not the one that was replaced.
     const rebuilt = svg.querySelector('g[data-drilldown-block][data-region-id="west"]')!
     rebuilt.dispatchEvent(pointer("pointerdown", { clientX: 0, clientY: 0 }))
     expect(cbs.onLayoutReset).toHaveBeenCalledWith("west", { layer: "overview", writable: true })
-    expect(stage.movedAnchorsJSON()).toBe("{}")
+    expect(editor.anchorsJSON()).toBe("{}")
   })
 
   it("clears every moved anchor and shape when editing turns off", () => {
@@ -654,8 +663,8 @@ describe("layout editing", () => {
     west.dispatchEvent(pointer("pointerdown", { clientX: 0, clientY: 0 }))
     svg.dispatchEvent(pointer("pointermove", { clientX: 10, clientY: 0 }))
     svg.dispatchEvent(pointer("pointerup", { clientX: 10, clientY: 0 }))
-    stage.setLayoutEditing(false)
-    expect(stage.movedRegionsJSON()).toBe("{}")
+    stage.setLayoutEditor(null)
+    expect(editor.offsetsJSON()).toBe("{}")
     expect(west).not.toHaveAttribute("transform")
   })
 

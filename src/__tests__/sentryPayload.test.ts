@@ -11,6 +11,7 @@ import {
   NotFound,
   type Payload,
   QueryError,
+  UnauthorizedError,
   ValidationError,
 } from "payload"
 import { beforeAll, beforeEach, describe, expect, it } from "vitest"
@@ -141,6 +142,14 @@ describe("Payload errors in Sentry", () => {
 
   it("doesn't report a logout from a session that already ended", async () => {
     await routeError(new APIError("No User", 400))
+
+    expect(events).toHaveLength(0)
+  })
+
+  it("doesn't report an ended session, logged by Payload or by its admin handlers", async () => {
+    await routeError(new UnauthorizedError())
+    logger.error({ err: new UnauthorizedError(), msg: "There was an error building form state" })
+    await Sentry.flush()
 
     expect(events).toHaveLength(0)
   })

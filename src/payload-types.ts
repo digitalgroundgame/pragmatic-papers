@@ -1651,9 +1651,9 @@ export interface Doc {
    * A guided tour of the feature, offered as Show me in the help bell and on the doc. One of: articles.
    */
   tour?: string | null;
-  /**
-   * Seeded from src/docs/ by an earlier deploy. The doc is yours: deploys never change it.
-   */
+  author?: (number | null) | User;
+  syncedFromRepo?: boolean | null;
+  writtenBy?: string | null;
   sourceHash?: string | null;
   breadcrumbs?:
     | {
@@ -2850,6 +2850,9 @@ export interface DocsSelect<T extends boolean = true> {
   audience?: T;
   showTableOfContents?: T;
   tour?: T;
+  author?: T;
+  syncedFromRepo?: T;
+  writtenBy?: T;
   sourceHash?: T;
   breadcrumbs?:
     | T

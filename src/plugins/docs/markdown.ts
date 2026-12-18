@@ -42,7 +42,7 @@ const mediaBlock = (slug: string, index: number, ref: MediaRef): LexicalNode => 
 
 /**
  * A doc's Markdown body as the docs editor's rich text. A picture on a line of its own becomes
- * a Media block holding a `MediaRef` to its file, which `loadRepoDocs` uploads; the rest is Payload's
+ * a Media block holding a `MediaRef` to its file, which `syncRepoDocs` uploads; the rest is Payload's
  * Markdown import, so it reads what the editor's features can hold.
  */
 export function markdownToContent(

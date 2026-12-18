@@ -12,29 +12,7 @@ import {
   zoomCameraAbout,
 } from "./camera"
 import { flipConstant, flipTransform, padViewBox, viewBoxAttr } from "./geometry"
-import {
-  buildMorphPairs,
-  crossApexViewBox,
-  easeInCubic,
-  easeInOutCubic,
-  easeOutCubic,
-  frameForContent,
-  frameScale,
-  frameTransform,
-  largestSubpathCentre,
-  lerpInto,
-  lerpViewBox,
-  MORPH_MIN_COMMIT_MS,
-  MORPH_MS,
-  parsePathAbs,
-  type MorphPair,
-  type MorphSource,
-  pullbackViewBox,
-  serializePath,
-  subpathBounds,
-  zoomProgress,
-  zoomViewBox,
-} from "./morph"
+import { easeInOutCubic, largestSubpathCentre, parsePathAbs, serializePath } from "./morph"
 import {
   blockContext,
   blockIn,
@@ -48,10 +26,12 @@ import {
   parseAnchor,
   toAnchor,
 } from "./blocks"
-import { clusterOf, dragTarget, type MeasuredMember, placeCluster } from "./cluster"
+import { clusterOf, type MeasuredMember, placeCluster } from "./cluster"
 import { caf, cssEscape, nowMs, raf, reducedMotion, svgEl } from "./dom"
 import { HoverIntent, partitionMarks, type Point } from "./hover"
 import { wireInput } from "./input"
+import type { EditorHost, LayoutEditor } from "./layoutEditor"
+import { cameraFor, Transitions, zoomedDestOf } from "./transitions"
 import type { DrilldownAsset, RegionIndex, SeatBlockConfig, ViewBox } from "./types"
 
 export type LayerState = "visible" | "hidden" | "hidden-hard" | "fade-out" | "fading" | "fade-in"
@@ -117,36 +97,6 @@ interface Layer {
   clusterAnchors: Map<string, [number, number]>
 }
 
-interface MorphPlan {
-  el: HTMLElement
-  svg: SVGSVGElement
-  pairs: (MorphPair & { node: SVGPathElement })[]
-  vbStart: number[]
-  /** Read live, never captured: a child's box is re-cut whenever the viewport changes. */
-  layer: Layer
-  /**
-   * The paired shapes' extent in each frame — how far the drawing has moved by any point.
-   * `contentTo` is in the overview's grid, the one the paired shapes travel in;
-   * `localContent` is the same extent in the child's own units, which its own shapes, its
-   * blocks and its camera box are in.
-   */
-  contentFrom: number[]
-  contentTo: number[]
-  localContent: number[]
-  /** Cloned seat blocks, and the drawing they were taken from, so a redraw can be noticed. */
-  blocksOut: SVGGElement
-  blocksIn: SVGGElement
-  blocksGen: number
-  fadeOut: SVGGElement[]
-  fadeIn: SVGGElement[]
-}
-
-/**
- * How long a second press still counts as a double press, while layout editing is on. Counted
- * from the pointer rather than heard as `dblclick`: the drag has to preventDefault the
- * pointerdown, and that takes the compatibility mouse events — `dblclick` among them — with it.
- */
-const DOUBLE_PRESS_MS = 350
 /** Under a fiftieth of a px on screen is not a move; it is arithmetic that did not quite land. */
 const CLUSTER_EPSILON_PX = 0.02
 const NOMINAL_MAP_PX = 900
@@ -179,23 +129,11 @@ export class MapStage {
   private readonly opts: StageOptions
   private readonly overview: Layer
   private readonly locals = new Map<string, Layer>()
-  private readonly morphPlans = new Map<string, MorphPlan | null>()
-  private morphLayer: HTMLElement | null = null
+  private readonly transitions: Transitions
   /** Bumped by every block redraw, so a morph in flight can notice its clones went stale. */
   private blocksGen = 0
-  /**
-   * Moved by hand this session, keyed by the layer the drag happened on and then the region.
-   * The layer is half the answer: the Ninth's block has one place on the national map and
-   * another in the gutter of its own, and the two numbers mean entirely different things.
-   */
-  private movedAnchors = new Map<string, Map<string, [number, number]>>()
-  /** Shapes nudged by hand this session, per layer, in the geometry file's own units. */
-  private movedRegions = new Map<string, Map<string, [number, number]>>()
-  private layoutEditing = false
-  /** The last thing pressed while editing, so a second press on it can mean "put it back". */
-  private lastTap: { key: string; at: number } | null = null
-  private morphRAF: number | null = null
-  private morphCancel: (() => void) | null = null
+  /** The layout tools, while `?debug=layout` has loaded them. */
+  private editor: LayoutEditor<Layer> | null = null
   private regions: RegionIndex
   private selected: string | null = null
   /** Which region the pointer means, behind the forgiveness delay (`HoverIntent`). */
@@ -233,6 +171,12 @@ export class MapStage {
     )
     this.setLayerState(this.overview, "visible")
     this.wire(this.overview)
+    this.transitions = new Transitions({
+      overview: this.overview,
+      layersHost: opts.layersHost,
+      fitScale: (vb) => this.fitScale(vb),
+      blocksGen: () => this.blocksGen,
+    })
     if (typeof ResizeObserver === "function") {
       this.resizeObserver = new ResizeObserver(() => this.refreshBlocks())
       this.resizeObserver.observe(opts.viewport)
@@ -243,14 +187,12 @@ export class MapStage {
     this.destroyed = true
     this.hover.dispose()
     this.cancelCameraFlight()
-    this.cancelMorph()
+    this.transitions.dispose()
     this.resizeObserver?.disconnect()
     for (const d of this.disposers) d()
     this.disposers.length = 0
-    this.detachMorphLayer()
     for (const layer of this.locals.values()) layer.el.remove()
     this.locals.clear()
-    this.morphPlans.clear()
     // Leave the server-rendered overview exactly as React rendered it.
     this.overview.overlay.remove()
     this.overview.selectedOverlay.remove()
@@ -274,49 +216,32 @@ export class MapStage {
   }
 
   /**
-   * Let an editor drag the seat blocks and read off where they put them, in the form
-   * `anchors.json` wants. Nothing here is a secret — every anchor is already in the payload
-   * the page ships — the gate only keeps the furniture still for a reader who did not ask.
+   * Hand the stage the layout tools, or take them away (null). Nothing here is a secret —
+   * every anchor is already in the payload the page ships — the gate only keeps the
+   * furniture still for a reader who did not ask. Taking them away puts every shape back.
    */
-  setLayoutEditing(on: boolean): void {
-    if (this.layoutEditing === on) return
-    this.layoutEditing = on
+  setLayoutEditor(editor: LayoutEditor<Layer> | null): void {
+    if (this.editor === editor) return
+    const previous = this.editor
+    this.editor = editor
     for (const layer of this.allLayers()) {
-      layer.annotations.toggleAttribute("data-drilldown-layout-editing", on)
+      layer.annotations.toggleAttribute("data-drilldown-layout-editing", editor !== null)
     }
-    if (on) return
-    this.movedAnchors.clear()
-    for (const id of [...this.movedRegions.values()].flatMap((m) => [...m.keys()]))
-      this.shapesOf(id).forEach((p) => p.removeAttribute("transform"))
-    this.movedRegions.clear()
+    previous?.dispose()
   }
 
-  /**
-   * The regions drawn at exactly this outline — usually one, occasionally two, since the
-   * D.C. Circuit's only district is the circuit and the export emits that shape at both
-   * levels. By geometry and not by parentage: the Ninth's mainland and Alaska must not move
-   * together, since where the insets sit is the placement being decided.
-   */
-  private coincidentIds(layer: Layer, d: string | null): string[] {
-    const ids = new Set<string>()
-    if (!d) return []
-    for (const p of layer.shapes.querySelectorAll<SVGPathElement>("path[data-region-id]")) {
-      const id = p.getAttribute("data-region-id")
-      if (id && p.getAttribute("d") === d) ids.add(id)
+  /** What the layout tools may reach into, for `new LayoutEditor(stage.editorHost())`. */
+  editorHost(): EditorHost<Layer> {
+    return {
+      layers: () => this.allLayers(),
+      anchorOf: (layer, id) => this.anchorOf(layer, id),
+      inGutter: (layer, id) => this.gutterAnchor(layer, id) !== null,
+      scaleOf: (layer) => this.fitScale(this.cameraBox(layer)),
+      clusters: () => this.opts.seats?.clusters,
+      refreshBlocks: () => this.refreshBlocks(),
+      refreshMarks: (layer) => this.refreshMarks(layer),
+      callbacks: this.opts.callbacks,
     }
-    return [...ids]
-  }
-
-  /**
-   * Whether this press is a second one on the same thing, and therefore means "put it back".
-   * Records the press either way, so the next one can ask the same question.
-   */
-  private isDoublePress(layer: Layer, id: string): boolean {
-    const key = `${this.layerKey(layer)}:${id}`
-    const at = nowMs()
-    const again = this.lastTap?.key === key && at - this.lastTap.at < DOUBLE_PRESS_MS
-    this.lastTap = again ? null : { key, at }
-    return again
   }
 
   /** Put the marks back over the shapes: they are separate paths, so a drag leaves them. */
@@ -331,46 +256,13 @@ export class MapStage {
     }
   }
 
-  /** Forget what was dragged, for every piece drawn at one spot, and put them back. */
-  private resetLayout(layer: Layer, ids: string[], kind: "anchor" | "region"): void {
-    const key = this.layerKey(layer)
-    for (const id of ids) {
-      if (kind === "anchor") this.movedAnchors.get(key)?.delete(id)
-      else {
-        this.movedRegions.get(key)?.delete(id)
-        this.shapesOf(id).forEach((p) => p.removeAttribute("transform"))
-        this.refreshMarks(layer)
-      }
-      this.opts.callbacks.onLayoutReset?.(id, { layer: key, writable: true })
-    }
-    if (kind === "anchor") this.refreshBlocks()
-  }
-
-  /** Every shape a layer draws for a region, its outline clone included. */
-  private shapesOf(regionId: string): SVGPathElement[] {
-    const sel = cssEscape(regionId)
-    return [...this.allLayers()].flatMap((layer) => [
-      ...layer.shapes.querySelectorAll<SVGPathElement>(
-        `path[data-region-id="${sel}"], path[data-outline-for="${sel}"]`,
-      ),
-    ])
-  }
-
-  /**
-   * Every shape nudged this session, grouped by the map it was nudged on. Only the overview's
-   * group belongs in `offsets.json`, which the loader applies to the national geometry.
-   */
-  movedRegionsJSON(): string {
-    return this.movedJSON(this.movedRegions)
-  }
-
   /**
    * Where a block is drawn now, whatever decided it — a drag, the gutter, the profile, a fact
    * or the shape's own centre — in the frame the anchors themselves are written in.
    */
   private anchorOf(layer: Layer, regionId: string): [number, number] | null {
     const seats = this.opts.seats
-    const moved = this.movedAnchors.get(this.layerKey(layer))?.get(regionId)
+    const moved = this.editor?.movedAnchor(layer, regionId)
     if (moved) return moved
     const gutter = this.gutterAnchor(layer, regionId)
     if (gutter) return gutter
@@ -387,45 +279,6 @@ export class MapStage {
     const cluster = clusterOf(seats?.clusters, regionId)
     if (cluster && cluster.anchor !== regionId) return this.anchorOf(layer, cluster.anchor)
     return this.shapeAnchor(layer, regionId)
-  }
-
-  /**
-   * Every anchor moved this session, grouped by the map it was moved on — which is also the
-   * units, and is what stops a number measured on one map being pasted in as the other.
-   * `anchors.json` itself is flat: a region's block is drawn on exactly one map.
-   */
-  movedAnchorsJSON(): string {
-    return this.movedJSON(this.movedAnchors)
-  }
-
-  /** The map a drag happened on, as the dumps name it. */
-  private layerKey(layer: Layer): string {
-    return layer.parentId ?? "overview"
-  }
-
-  private movedJSON(from: Map<string, Map<string, [number, number]>>): string {
-    const out: Record<string, Record<string, [number, number]>> = {}
-    for (const [layer, entries] of [...from].sort(([a], [b]) => a.localeCompare(b))) {
-      if (entries.size === 0) continue
-      const group: Record<string, [number, number]> = {}
-      for (const [id, at] of [...entries].sort(([a], [b]) => a.localeCompare(b))) {
-        group[id] = [Math.round(at[0]), Math.round(at[1])]
-      }
-      out[layer] = group
-    }
-    return JSON.stringify(out, null, 2)
-  }
-
-  private remember(
-    into: Map<string, Map<string, [number, number]>>,
-    layer: Layer,
-    regionId: string,
-    at: [number, number],
-  ): void {
-    const key = this.layerKey(layer)
-    const group = into.get(key) ?? new Map<string, [number, number]>()
-    group.set(regionId, at)
-    into.set(key, group)
   }
 
   renderBlocks(regionIds: string[]): void {
@@ -480,8 +333,8 @@ export class MapStage {
       if (this.view.parentId !== null) {
         if ((await this.drillOut()) === "cancelled") return "cancelled"
       } else {
-        this.cancelMorph()
-        this.detachMorphLayer()
+        this.transitions.cancel()
+        this.transitions.detach()
       }
       this.view = { parentId }
       return "no-geometry"
@@ -493,10 +346,10 @@ export class MapStage {
     this.view = { parentId }
     this.clearHover()
     this.setSelected(null)
-    const plan = this.morphPlanFor(parentId, local)
+    const plan = this.transitions.planFor(parentId, local)
     if (!plan) {
-      this.cancelMorph()
-      this.detachMorphLayer()
+      this.transitions.cancel()
+      this.transitions.detach()
       this.setLayerState(this.overview, "fade-out")
       this.setLayerState(local, "fading") // displayed but transparent, so the opacity can transition
       raf(() => {
@@ -506,11 +359,11 @@ export class MapStage {
     }
     // Primed at the reader's own view, not at the country: the plan is cached and was last
     // left wherever its previous run ended, and attaching it unprimed paints that frame.
-    this.renderMorph(plan, 0, this.cameraFor(plan, 0, wide))
-    this.attachMorphLayer(plan.el)
+    this.transitions.render(plan, 0, cameraFor(plan, 0, wide))
+    this.transitions.attach(plan.el)
     this.setLayerState(this.overview, "hidden-hard")
     this.setLayerState(local, "hidden")
-    if ((await this.runMorph(plan, true, { wide })) !== "done") return "cancelled"
+    if ((await this.transitions.run(plan, true, { wide })) !== "done") return "cancelled"
     this.handoff(local, true)
     plan.el.remove()
     return "done"
@@ -535,21 +388,21 @@ export class MapStage {
     const leaving = this.cameraBox(from).slice()
     this.resetCamera()
     const to = this.ensureLocalLayer(parentId, asset)
-    const outPlan = this.morphPlanFor(fromId, from)
-    const inPlan = this.morphPlanFor(parentId, to)
+    const outPlan = this.transitions.planFor(fromId, from)
+    const inPlan = this.transitions.planFor(parentId, to)
     if (!outPlan || !inPlan) return this.drillIn(parentId, asset)
 
     this.view = { parentId }
     this.clearHover()
     this.setSelected(null)
     // The reader is looking at `from`, and that is where the crossing starts.
-    const outDest = this.zoomedDestOf(outPlan, leaving)
-    this.renderMorph(outPlan, 1, this.cameraFor(outPlan, 1, undefined, outDest))
-    this.attachMorphLayer(outPlan.el)
+    const outDest = zoomedDestOf(outPlan, leaving)
+    this.transitions.render(outPlan, 1, cameraFor(outPlan, 1, undefined, outDest))
+    this.transitions.attach(outPlan.el)
     this.setLayerState(this.overview, "hidden-hard")
     this.setLayerState(from, "hidden")
     this.setLayerState(to, "hidden")
-    const how = await this.runCross(outPlan, inPlan, outDest)
+    const how = await this.transitions.cross(outPlan, inPlan, outDest)
     if (how !== "done") return "cancelled"
     this.handoff(to, true)
     outPlan.el.remove()
@@ -565,19 +418,19 @@ export class MapStage {
     this.view = { parentId: null }
     this.clearHover()
     this.setSelected(null)
-    const plan = parentId && local ? this.morphPlanFor(parentId, local) : null
+    const plan = parentId && local ? this.transitions.planFor(parentId, local) : null
     if (!plan) {
-      this.cancelMorph()
-      this.detachMorphLayer()
+      this.transitions.cancel()
+      this.transitions.detach()
       if (local) this.setLayerState(local, "hidden")
       this.setLayerState(this.overview, "visible")
       return "fallback"
     }
-    const dest = this.zoomedDestOf(plan, leaving)
-    this.renderMorph(plan, 1, this.cameraFor(plan, 1, undefined, dest))
-    this.attachMorphLayer(plan.el)
+    const dest = zoomedDestOf(plan, leaving)
+    this.transitions.render(plan, 1, cameraFor(plan, 1, undefined, dest))
+    this.transitions.attach(plan.el)
     this.handoff(local!, false)
-    if ((await this.runMorph(plan, false, { dest })) !== "done") return "cancelled"
+    if ((await this.transitions.run(plan, false, { dest })) !== "done") return "cancelled"
     this.setLayerState(this.overview, "visible")
     plan.el.remove()
     return "done"
@@ -934,9 +787,7 @@ export class MapStage {
       }
       // A shape nudged with the layout tools carries its move as a transform, not in its
       // coordinates — which is what the mark is built from.
-      const nudged = this.movedRegions
-        .get(this.layerKey(layer))
-        ?.get(p.getAttribute("data-region-id") ?? "")
+      const nudged = this.editor?.nudgeOf(layer, p.getAttribute("data-region-id") ?? "")
       if (nudged) {
         for (const sub of subs) {
           for (let i = 0; i < sub.length; i += 2) {
@@ -993,8 +844,8 @@ export class MapStage {
       },
       endHover: () => this.hover.end(layer),
       select: (id, via) => this.opts.callbacks.onSelect(id, via),
-      editing: () => this.layoutEditing,
-      editPress: (e) => this.dragBlock(layer, e),
+      editing: () => this.editor !== null,
+      editPress: (e) => this.editor?.press(layer, e),
       zoom: () => this.zoom,
       zoomMax: () => ZOOM_MAX,
       zoomBy: (factor, about) => this.zoomBy(factor, about),
@@ -1013,127 +864,6 @@ export class MapStage {
       endPan: () => this.opts.viewport.removeAttribute("data-panning"),
     })
     this.disposers.push(stop)
-  }
-
-  /**
-   * Dragging a block, when an editor has asked for it. The map's own hover and click run on
-   * the same element, so this claims the pointer outright: capture, stop the event, and put
-   * the anchor back where the pointer says once it is released.
-   */
-  private dragBlock(layer: Layer, e: PointerEvent): void {
-    const svg = layer.svg
-    const block =
-      e.target instanceof Element ? e.target.closest<SVGGElement>("g[data-drilldown-block]") : null
-    if (!block) return void this.dragRegion(layer, e)
-    const pressed = block.getAttribute("data-region-id")
-    if (!pressed) return
-    // A cluster is spaced in px and hung from one member, so the group travels and the
-    // number that comes out is the anchor member's.
-    const clusters = this.opts.seats?.clusters
-    const id = dragTarget(clusters, pressed)
-    const from = this.anchorOf(layer, id)
-    if (!from) return
-    e.preventDefault()
-    e.stopPropagation()
-    if (this.isDoublePress(layer, pressed)) return void this.resetLayout(layer, [id], "anchor")
-    const moving = clusterOf(clusters, pressed)
-      ? [...layer.annotations.querySelectorAll<SVGGElement>("g[data-drilldown-block]")].filter(
-          (g) => dragTarget(clusters, g.getAttribute("data-region-id") ?? "") === id,
-        )
-      : [block]
-    const scale = this.fitScale(this.cameraBox(layer))
-    const startX = e.clientX
-    const startY = e.clientY
-    // A block is placed in geographic Y on a flipped layer, so what the pointer does
-    // downwards is the opposite of what the number does.
-    const flip = layer.flipY ? -1 : 1
-    const move = (ev: PointerEvent): void => {
-      const dx = (ev.clientX - startX) / scale
-      const dy = (ev.clientY - startY) / scale
-      for (const g of moving) g.setAttribute("transform", `translate(${dx} ${dy})`)
-    }
-    const up = (ev: PointerEvent): void => {
-      svg.removeEventListener("pointermove", move)
-      svg.removeEventListener("pointerup", up)
-      svg.removeEventListener("pointercancel", up)
-      for (const g of moving) g.removeAttribute("transform")
-      const at: [number, number] = [
-        from[0] + (ev.clientX - startX) / scale,
-        from[1] + ((ev.clientY - startY) / scale) * flip,
-      ]
-      // Read before remembering, or the check sees the drag it is being asked about.
-      const gutter = this.gutterAnchor(layer, id) !== null
-      this.remember(this.movedAnchors, layer, id, at)
-      this.opts.callbacks.onAnchorMoved?.(id, [Math.round(at[0]), Math.round(at[1])], {
-        layer: this.layerKey(layer),
-        // A circuit's block on its own map sits in the gutter, placed from the map's box.
-        // Dragging it moves it for the session; `anchors.json` has no say over it.
-        writable: !gutter,
-      })
-      this.refreshBlocks()
-    }
-    svg.setPointerCapture(e.pointerId)
-    svg.addEventListener("pointermove", move)
-    svg.addEventListener("pointerup", up)
-    svg.addEventListener("pointercancel", up)
-  }
-
-  /**
-   * Dragging a region's shapes, the other half of the same tool: nudge one, and the offset
-   * it takes is printed for `geometry/offsets.json`, which the loader applies over the
-   * export. The whole region moves, outline clone and all.
-   */
-  private dragRegion(layer: Layer, e: PointerEvent): void {
-    const svg = layer.svg
-    const path =
-      e.target instanceof Element ? e.target.closest<SVGPathElement>("path[data-region-id]") : null
-    const id = path?.getAttribute("data-region-id")
-    if (!path || !id) return
-    e.preventDefault()
-    e.stopPropagation()
-    // Everything drawn at this outline, not merely the path under the pointer.
-    const ids = this.coincidentIds(layer, path.getAttribute("d"))
-    if (this.isDoublePress(layer, id)) return void this.resetLayout(layer, ids, "region")
-    const shapes = ids.flatMap((each) => this.shapesOf(each))
-    const scale = this.fitScale(this.cameraBox(layer))
-    // A file's coordinates are unflipped; the group they are drawn in carries the flip.
-    const flip = layer.flipY ? -1 : 1
-    const startX = e.clientX
-    const startY = e.clientY
-    const had = this.movedRegions.get(this.layerKey(layer))?.get(id) ?? [0, 0]
-    // The transform goes on a path *inside* the flipped group, so the file's own units are
-    // already the right ones to move it by — flipping again sends the shape the wrong way.
-    const offsetAt = (ev: PointerEvent): [number, number] => [
-      had[0] + (ev.clientX - startX) / scale,
-      had[1] + ((ev.clientY - startY) / scale) * flip,
-    ]
-    const move = (ev: PointerEvent): void => {
-      const [x, y] = offsetAt(ev)
-      shapes.forEach((p) => p.setAttribute("transform", `translate(${x} ${y})`))
-      for (const each of ids) this.remember(this.movedRegions, layer, each, [x, y])
-      this.refreshMarks(layer)
-    }
-    const up = (ev: PointerEvent): void => {
-      svg.removeEventListener("pointermove", move)
-      svg.removeEventListener("pointerup", up)
-      svg.removeEventListener("pointercancel", up)
-      const by = offsetAt(ev)
-      move(ev)
-      // One line per region: two stacked shapes are still two paths in the file.
-      for (const each of ids) {
-        this.remember(this.movedRegions, layer, each, by)
-        this.opts.callbacks.onRegionMoved?.(each, [Math.round(by[0]), Math.round(by[1])], {
-          layer: this.layerKey(layer),
-          // `offsets.json` is applied to the national geometry, so that is the only map a
-          // nudge can be written down for.
-          writable: layer.parentId === null,
-        })
-      }
-    }
-    svg.setPointerCapture(e.pointerId)
-    svg.addEventListener("pointermove", move)
-    svg.addEventListener("pointerup", up)
-    svg.addEventListener("pointercancel", up)
   }
 
   // ---- seat blocks ----------------------------------------------------------------------------
@@ -1190,9 +920,7 @@ export class MapStage {
       layer.render.join(),
       // The zoom, and deliberately not the pan: dragging the map does not change its size.
       Math.round(this.zoom * 100),
-      [...(this.movedAnchors.get(this.layerKey(layer)) ?? [])].map(
-        ([id, at]) => `${id}@${Math.round(at[0])},${Math.round(at[1])}`,
-      ),
+      this.editor?.anchorSignature(layer) ?? "",
     ].join("|")
     if (existing?.getAttribute("data-signature") === signature) {
       // Hover and selection are written onto the blocks that are already there.
@@ -1325,390 +1053,9 @@ export class MapStage {
     }
   }
 
-  // ---- morph ------------------------------------------------------------------------------------
-
-  private morphSources(layer: Layer): MorphSource[] {
-    const out: MorphSource[] = []
-    let deco = 0
-    for (const p of layer.shapes.querySelectorAll<SVGPathElement>("path[data-role]")) {
-      const role = p.getAttribute("data-role")
-      const d = p.getAttribute("d") ?? ""
-      if (role === "outline")
-        out.push({ key: `outline:${p.getAttribute("data-outline-for")}`, d, inset: false })
-      else if (role === "decorative")
-        out.push({ key: `deco:${layer.parentId ?? "overview"}:${deco++}`, d, inset: false })
-      else
-        out.push({
-          key: `shape:${p.getAttribute("data-region-id")}`,
-          d,
-          inset: p.getAttribute("data-inset") === "true",
-        })
-    }
-    return out
-  }
-
-  private buildMorphPlan(local: Layer): MorphPlan | null {
-    const overviewSources = this.morphSources(this.overview)
-    const localSources = this.morphSources(local)
-    const pairing = buildMorphPairs(
-      overviewSources,
-      localSources,
-      this.overview.flipY ? flipConstant(this.overview.viewBox) : 0,
-      local.flipY ? flipConstant(local.viewBox) : 0,
-    )
-    if (!pairing) return null
-    if (!this.overview.flipY || !local.flipY) return null // mixed conventions: crossfade instead
-    // The paired shapes in the child's own units, measured before they are rescaled below.
-    const localContent = subpathBounds(pairing.pairs.map((pr) => pr.end))
-    // Each file is rounded to its own grid, so a child's units can be a tenth of the
-    // overview's. The camera's flight assumes the paired shapes keep roughly their size, as
-    // they do in the export's units, so their ends are put back on the overview's grid.
-    const grid = local.step / this.overview.step
-    if (grid !== 1)
-      for (const pr of pairing.pairs)
-        for (const sub of pr.end) for (let i = 0; i < sub.length; i++) sub[i]! *= grid
-
-    const attrsByKey = new Map<string, SVGPathElement>()
-    for (const layer of [this.overview, local]) {
-      let deco = 0
-      for (const p of layer.shapes.querySelectorAll<SVGPathElement>("path[data-role]")) {
-        const role = p.getAttribute("data-role")
-        const key =
-          role === "outline"
-            ? `outline:${p.getAttribute("data-outline-for")}`
-            : role === "decorative"
-              ? `deco:${layer.parentId ?? "overview"}:${deco++}`
-              : `shape:${p.getAttribute("data-region-id")}`
-        if (!attrsByKey.has(key) || layer === local) attrsByKey.set(key, p)
-      }
-    }
-    const cloneFor = (key: string, d: string): SVGPathElement => {
-      const src = attrsByKey.get(key)
-      const node = src ? (src.cloneNode(false) as SVGPathElement) : svgEl("path")
-      node.removeAttribute("id")
-      node.removeAttribute("tabindex")
-      node.removeAttribute("role")
-      node.removeAttribute("aria-label")
-      node.removeAttribute("data-selected")
-      node.removeAttribute("data-hover")
-      node.setAttribute("d", d)
-      return node
-    }
-
-    const vbStart = padViewBox(this.overview.viewBox)
-    const svg = svgEl("svg", {
-      "data-drilldown-morph": "",
-      viewBox: viewBoxAttr(vbStart),
-      preserveAspectRatio: "xMidYMid meet",
-      overflow: "visible",
-      "aria-hidden": "true",
-    })
-    // Fading elements are grouped so the opacity lives on the group: opacity < 1 forces a
-    // transparency layer the size of the element's bounds, and ~100 of them per morph dragged.
-    const shapesOut = svgEl("g", { "data-morph-fade": "out" })
-    const shapesMorph = svgEl("g")
-    const shapesIn = svgEl("g", { "data-morph-fade": "in" })
-    const blocksOut = svgEl("g", { "data-morph-fade": "out" })
-    const blocksIn = svgEl("g", { "data-morph-fade": "in" })
-    svg.append(shapesOut, shapesMorph, shapesIn, blocksOut, blocksIn)
-
-    const pairs: MorphPlan["pairs"] = pairing.pairs.map((pr) => {
-      const node = cloneFor(pr.key, serializePath(pr.start))
-      shapesMorph.appendChild(node)
-      return { ...pr, node }
-    })
-    for (const f of pairing.fadeOut) shapesOut.appendChild(cloneFor(f.key, f.d))
-    for (const f of pairing.fadeIn) shapesIn.appendChild(cloneFor(f.key, f.d))
-    // Seat blocks belong to one view and live in unflipped annotation coordinates, so they
-    // crossfade too, riding the interpolating viewBox glued to their own map.
-    for (const [src, into] of [
-      [this.overview, blocksOut],
-      [local, blocksIn],
-    ] as const) {
-      const blocks = src.annotations.querySelector("g[data-drilldown-blocks]")
-      if (blocks) into.appendChild(blocks.cloneNode(true))
-    }
-
-    const el = document.createElement("div")
-    el.setAttribute("data-drilldown-layer", "morph")
-    el.appendChild(svg)
-    // The same shapes measured in both files: the two are projected separately, and this is
-    // the only thing that says where one frame sits inside the other.
-    const contentFrom = subpathBounds(pairs.map((pr) => pr.start))
-    const contentTo = subpathBounds(pairs.map((pr) => pr.end))
-    if (!contentFrom || !contentTo || !localContent) return null
-    return {
-      el,
-      svg,
-      pairs,
-      vbStart,
-      layer: local,
-      contentFrom,
-      contentTo,
-      localContent,
-      blocksOut,
-      blocksIn,
-      blocksGen: this.blocksGen,
-      fadeOut: [shapesOut, blocksOut],
-      fadeIn: [shapesIn, blocksIn],
-    }
-  }
-
-  /** Where the camera sits at `u` of a plan's morph, in the frame the drawing has reached. */
-  private cameraFor(
-    plan: MorphPlan,
-    u: number,
-    // Both ends of the flight, in the overview's coordinates. The defaults are the whole
-    // country and the whole child map, which is what a transition between two unzoomed views
-    // travels between; a reader who has moved the camera hands in where they actually are.
-    //
-    // `layer.render` is read every frame rather than captured: a child's gutter is solved
-    // against the viewport's width, which the side panels change while the morph is running,
-    // and a captured target would land a few pixels off the layer it hands over to.
-    wide: readonly number[] = plan.vbStart,
-    dest: readonly number[] = this.destOf(plan),
-  ): number[] {
-    // The content tracker rides the same rate as the camera's own zoom (`f`), not raw `u`:
-    // on raw `u` the two drifted apart mid-flight — the camera's geometric zoom (correctly)
-    // outran a linear `u`, and the content correction, still on `u`, fell behind the camera's
-    // own pan, so the frame spent most of the flight zoomed in on a point that hadn't yet
-    // caught up to the destination.
-    const f = zoomProgress(wide[2]!, dest[2]!, u)
-    return frameForContent(zoomViewBox(wide, dest, u), plan.contentFrom, plan.contentTo, f)
-  }
-
-  /** A plan's own destination in the overview's coordinates, which is where a flight aims. */
-  private destOf(plan: MorphPlan): number[] {
-    return pullbackViewBox(plan.layer.render, plan.contentFrom, plan.localContent)
-  }
-
-  /**
-   * A child map's end of a flight, cut down to what the reader is actually looking at.
-   *
-   * The camera is put back to the whole map before a transition — the blocks have to be
-   * redrawn at one scale, and the plan's clones taken at that scale — but where the reader was
-   * is still where the movement should begin. Without this, choosing a circuit from a map
-   * zoomed twice snapped out to the whole country and only then flew in.
-   */
-  private zoomedDestOf(plan: MorphPlan, box: readonly number[] | null): number[] | undefined {
-    return box ? pullbackViewBox(box, plan.contentFrom, plan.localContent) : undefined
-  }
-
-  /** Cached per parent; a null result is cached too — a view that cannot morph is not re-checked. */
-  private morphPlanFor(parentId: string, local: Layer): MorphPlan | null {
-    if (!this.morphPlans.has(parentId)) {
-      const plan = this.buildMorphPlan(local)
-      if (!plan)
-        console.warn(`[interactive-map] ${parentId}: vertex morph unavailable → zoom + crossfade`)
-      this.morphPlans.set(parentId, plan)
-    }
-    const plan = this.morphPlans.get(parentId) ?? null
-    // Reset to the country, transforms and all, so an unprimed plan never paints a stale frame.
-    if (plan) this.renderMorph(plan, 0, this.cameraFor(plan, 0))
-    return plan
-  }
-
-  private setFades(plan: MorphPlan, u: number): void {
-    for (const n of plan.fadeOut) n.style.opacity = String(1 - u)
-    for (const n of plan.fadeIn) n.style.opacity = String(u)
-  }
-
-  /**
-   * Take the block groups again if either layer has redrawn its own since the plan was built.
-   * A block's size runs off the viewport's width, which the side panels change while a
-   * transition is running, and the clone would hand over to blocks of a different size.
-   */
-  private syncPlanBlocks(plan: MorphPlan): void {
-    if (plan.blocksGen === this.blocksGen) return
-    plan.blocksGen = this.blocksGen
-    for (const [src, into] of [
-      [this.overview, plan.blocksOut],
-      [plan.layer, plan.blocksIn],
-    ] as const) {
-      into.replaceChildren()
-      const blocks = src.annotations.querySelector("g[data-drilldown-blocks]")
-      if (blocks) into.appendChild(blocks.cloneNode(true))
-    }
-  }
-
   /** The px-per-unit a viewBox letterboxes to in the current viewport — SVG's own `meet`. */
   private fitScale(vb: readonly number[]): number {
     const { cw, ch } = this.viewportPx()
     return fitScale(vb, cw, ch)
-  }
-
-  /**
-   * Hold a group's seat blocks at the size they were drawn to be, whatever the camera is doing.
-   * A block is sized in map units to come out at a fixed number of CSS px on its own map, and
-   * a morph crosses a fivefold zoom away from that. Scaled about its own centre, so only the
-   * size moves.
-   */
-  private sizeBlocks(group: SVGGElement, factor: number): void {
-    const near = !Number.isFinite(factor) || Math.abs(factor - 1) < 0.002
-    for (const block of group.querySelectorAll<SVGGElement>("g[data-drilldown-block]")) {
-      if (near) {
-        block.removeAttribute("transform")
-        continue
-      }
-      // The hit rect spans the block, so its middle is the block's — and it is plain attribute
-      // arithmetic, which a layer that has never been laid out can still answer.
-      const hit = block.querySelector("rect[data-block-hit]")
-      if (!hit) continue
-      const cx = Number(hit.getAttribute("x")) + Number(hit.getAttribute("width")) / 2
-      const cy = Number(hit.getAttribute("y")) + Number(hit.getAttribute("height")) / 2
-      if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue
-      block.setAttribute(
-        "transform",
-        `translate(${cx} ${cy}) scale(${factor}) translate(${-cx} ${-cy})`,
-      )
-    }
-  }
-
-  private renderMorph(plan: MorphPlan, u: number, vb: readonly number[]): void {
-    this.syncPlanBlocks(plan)
-    for (const pr of plan.pairs) {
-      lerpInto(pr.start, pr.end, pr.work, u)
-      // A place more than whole units: by the end the shapes are drawn at the child's scale,
-      // and a whole unit of the overview's grid can be several of the child's.
-      pr.node.setAttribute("d", serializePath(pr.work, 1))
-    }
-    // The paired shapes define the frame; each file's own shapes and blocks are a whole
-    // projection away from it, so they are placed into it rather than left where they were.
-    const blended = lerpViewBox(plan.contentFrom, plan.contentTo, u)
-    for (const n of plan.fadeOut)
-      n.setAttribute("transform", frameTransform(plan.contentFrom, blended))
-    for (const n of plan.fadeIn)
-      n.setAttribute("transform", frameTransform(plan.localContent, blended))
-    // Blocks are the exception to riding the frame: they are sized in px, not in map units.
-    const shown = this.fitScale(vb)
-    this.sizeBlocks(
-      plan.blocksOut,
-      this.fitScale(plan.vbStart) / (frameScale(plan.contentFrom, blended) * shown),
-    )
-    this.sizeBlocks(
-      plan.blocksIn,
-      this.fitScale(plan.layer.render) / (frameScale(plan.localContent, blended) * shown),
-    )
-    plan.svg.setAttribute("viewBox", vb.join(" "))
-    this.setFades(plan, u)
-  }
-
-  /**
-   * The two halves of a crossing, run as one movement: the map being left played backwards to
-   * the country, then the country forwards into the map being entered. At the join both plans
-   * are drawing the overview, so the swap is invisible. The camera follows one curve through.
-   */
-  private runCross(
-    outPlan: MorphPlan,
-    inPlan: MorphPlan,
-    outDest?: readonly number[],
-  ): Promise<"done" | "cancelled"> {
-    this.cancelMorph()
-    return new Promise((resolve) => {
-      const settle = (how: "done" | "cancelled"): void => {
-        if (how === "cancelled" && this.morphRAF !== null) caf(this.morphRAF)
-        this.morphRAF = null
-        this.morphCancel = null
-        resolve(how)
-      }
-      this.morphCancel = () => settle("cancelled")
-      // Longer than one morph, shorter than the two it replaces.
-      const dur = reducedMotion() ? 0 : Math.round(MORPH_MS * 1.75)
-      // Both halves pull back to the same view, or the swap would be a jump — and only as far
-      // as it takes to hold both maps, since the whole country is usually a detour.
-      const leaving = outDest ?? this.destOf(outPlan)
-      const apex = crossApexViewBox(leaving, this.destOf(inPlan), outPlan.vbStart)
-      const t0 = nowMs()
-      let showingIn = false
-      let lastCommit = -Infinity
-      const frame = (): void => {
-        const elapsed = nowMs() - t0
-        if (elapsed > dur * 5 + MORPH_MS) {
-          this.setFades(inPlan, 1)
-          settle("done")
-          return
-        }
-        const t = dur > 0 ? Math.min(1, elapsed / dur) : 1
-        if (t < 1 && elapsed - lastCommit < MORPH_MIN_COMMIT_MS) {
-          this.morphRAF = raf(frame)
-          return
-        }
-        lastCommit = elapsed
-        const half = t < 0.5
-        const plan = half ? outPlan : inPlan
-        if (!half && !showingIn) {
-          showingIn = true
-          this.attachMorphLayer(inPlan.el)
-          outPlan.el.remove()
-        }
-        // Eased at the outer ends only: the halves leave and arrive at rest, and cross the
-        // country at full speed.
-        const p = half ? easeInCubic(t / 0.5) : easeOutCubic((t - 0.5) / 0.5)
-        // Each half is its own drill flown one way or the other, so both are the country at u = 0.
-        const u = half ? 1 - p : p
-        this.renderMorph(plan, u, this.cameraFor(plan, u, apex, half ? leaving : undefined))
-        if (t < 1) this.morphRAF = raf(frame)
-        else settle("done")
-      }
-      this.morphRAF = raf(frame)
-    })
-  }
-
-  private attachMorphLayer(el: HTMLElement): void {
-    if (this.morphLayer && this.morphLayer !== el) this.morphLayer.remove()
-    this.morphLayer = el
-    if (!el.isConnected) this.opts.layersHost.appendChild(el)
-  }
-
-  private detachMorphLayer(): void {
-    this.morphLayer?.remove()
-    this.morphLayer = null
-  }
-
-  private cancelMorph(): void {
-    this.morphCancel?.()
-  }
-
-  /** Resolves "done" if it ran to the end, or "cancelled" if a newer transition took over. */
-  private runMorph(
-    plan: MorphPlan,
-    forward: boolean,
-    view: { wide?: readonly number[]; dest?: readonly number[] } = {},
-  ): Promise<"done" | "cancelled"> {
-    this.cancelMorph()
-    return new Promise((resolve) => {
-      const settle = (how: "done" | "cancelled"): void => {
-        if (how === "cancelled" && this.morphRAF !== null) caf(this.morphRAF)
-        this.morphRAF = null
-        this.morphCancel = null
-        resolve(how)
-      }
-      this.morphCancel = () => settle("cancelled")
-      const dur = reducedMotion() ? 0 : MORPH_MS
-      const t0 = nowMs()
-      let lastCommit = -Infinity
-      const frame = (): void => {
-        const elapsed = nowMs() - t0
-        // A clock that never advances must not keep this loop alive forever.
-        if (elapsed > MORPH_MS * 5) {
-          this.setFades(plan, forward ? 1 : 0)
-          settle("done")
-          return
-        }
-        const t = dur > 0 ? Math.min(1, elapsed / dur) : 1
-        // Commit-rate cap: skip this tick entirely when the last commit is too recent. The
-        // final frame always commits, so the end state is exact.
-        if (t < 1 && elapsed - lastCommit < MORPH_MIN_COMMIT_MS) {
-          this.morphRAF = raf(frame)
-          return
-        }
-        lastCommit = elapsed
-        const u = forward ? easeInOutCubic(t) : 1 - easeInOutCubic(t)
-        this.renderMorph(plan, u, this.cameraFor(plan, u, view.wide, view.dest))
-        if (t < 1) this.morphRAF = raf(frame)
-        else settle("done")
-      }
-      this.morphRAF = raf(frame)
-    })
   }
 }

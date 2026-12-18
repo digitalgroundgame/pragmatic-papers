@@ -21,6 +21,9 @@
  * It's a candidate when it's been in MIN_RELEASES releases, is on in production, has no open
  * bug or pull request, and nothing changed it in QUIET_DAYS.
  *
+ * `GITHUB_TOKEN=... node scripts/experiments-report.ts` prints the report locally (a dry run
+ * unless DRY_RUN=false).
+ *
  * Reads GITHUB_REPOSITORY, RUN_URL, and optionally PRODUCTION_URL, STAGING_URL (the sites,
  * pragmaticpapers.com and staging by default) and DRY_RUN.
  */
@@ -28,6 +31,8 @@ import type { Octokit } from "@octokit/rest"
 import { execFileSync } from "node:child_process"
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
+
+import { isMain } from "./is-main.ts"
 
 export const ISSUE_TITLE = "Ready for stable: beta switches report"
 export const MIN_RELEASES = 2
@@ -138,7 +143,8 @@ export function reasonsNotReady(sw: Switch, facts: Facts, now: Date): string[] {
         ? "not released yet"
         : `in ${facts.releases.length} release, needs ${MIN_RELEASES}`,
     )
-  if (sw.kind === "experiment" && facts.production === false) reasons.push("off in production")
+  if (sw.kind === "experiment" && facts.production !== true)
+    reasons.push(facts.production === false ? "off in production" : "couldn't read production")
   if (facts.openBugs.length > 0)
     reasons.push(`${facts.openBugs.length} open bug${facts.openBugs.length > 1 ? "s" : ""}`)
   if (facts.openPulls.length > 0)
@@ -325,6 +331,12 @@ export async function main(config: Config, deps: Deps): Promise<Row[]> {
     deps.readExperiments(config.productionUrl),
   ])
 
+  for (const [site, experiments] of [
+    [config.stagingUrl, staging],
+    [config.productionUrl, production],
+  ] as const)
+    if (!experiments) log(`Couldn't read ${site}/api/globals/site-settings.`)
+
   const pulls = await github.paginate(github.rest.pulls.list, {
     owner,
     repo,
@@ -435,5 +447,18 @@ export const run = ({
       readdirSync(join(root, PLUGINS_DIR), { withFileTypes: true })
         .filter((entry) => entry.isDirectory() && !entry.name.startsWith("__"))
         .map((entry) => entry.name),
+  })
+}
+
+if (isMain(import.meta.url)) {
+  const { Octokit } = await import("@octokit/rest")
+  await run({
+    github: new Octokit({ auth: process.env.GITHUB_TOKEN }),
+    env: {
+      GITHUB_REPOSITORY: "digitalgroundgame/pragmatic-papers",
+      ...process.env,
+      DRY_RUN: process.env.DRY_RUN ?? "true",
+    },
+    log: (message) => process.stdout.write(`${message}\n`),
   })
 }

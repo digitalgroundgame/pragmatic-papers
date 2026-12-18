@@ -179,6 +179,12 @@ describe("reasonsNotReady", () => {
     expect(reasonsNotReady(sw, { ...ready, releases: [] }, NOW)).toEqual(["not released yet"])
   })
 
+  it("holds an experiment back when production's switch can't be read", () => {
+    expect(reasonsNotReady(sw, { ...ready, production: undefined }, NOW)).toEqual([
+      "couldn't read production",
+    ])
+  })
+
   it("doesn't hold a plugin back on its production switch, which it can't read", () => {
     expect(
       reasonsNotReady({ ...sw, kind: "plugin" }, { ...ready, production: undefined }, NOW),
@@ -274,7 +280,7 @@ describe("main", () => {
 
     expect(rows.map((r) => [r.switch.name, r.reasons])).toEqual([
       ["newsreel", []],
-      ["tableOfContents", ["1 open bug"]],
+      ["tableOfContents", ["couldn't read production", "1 open bug"]],
       ["tours", ["1 open pull request"]],
     ])
     const create = calls.find((c) => c.method === "POST")!
@@ -283,7 +289,7 @@ describe("main", () => {
     const body = String(create.body!.body)
     expect(body).toContain("- **Newsreel** (experiment `newsreel`)")
     expect(body).toContain("2026-10-19 (#1), 60d ago | 2 (since v2.0.0) | on | on | 30d ago")
-    expect(body).toContain("| #5 | 1 open bug |")
+    expect(body).toContain("| #5 | couldn't read production; 1 open bug |")
     expect(body).toContain("check | check")
   })
 
@@ -293,6 +299,13 @@ describe("main", () => {
     expect(calls.filter((c) => c.method !== "GET")).toMatchObject([
       { method: "PATCH", path: "/issues/8" },
     ])
+  })
+
+  it("logs a site it couldn't read", async () => {
+    const { github } = fakeGithub([])
+    const log = vi.fn()
+    await main(CONFIG, { ...deps(github, log), readExperiments: async () => undefined })
+    expect(log).toHaveBeenCalledWith("Couldn't read https://prod/api/globals/site-settings.")
   })
 
   it("only logs the report on a dry run", async () => {

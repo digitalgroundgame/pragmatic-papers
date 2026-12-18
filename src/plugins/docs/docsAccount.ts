@@ -2,16 +2,15 @@ import { randomBytes } from "node:crypto"
 import type { Payload } from "payload"
 
 /**
- * The account the repo's help docs are credited to, whoever wrote them: they're written with AI
- * help (Claude or another tool) as often as by hand, so the byline names the site, not a tool.
- * `.invalid` is a domain that can never take
+ * Claude's account, which the repo's help docs are credited to: Claude keeps them current as the
+ * site changes. `.invalid` is a domain that can never take
  * mail, so nobody can reset its password, and the password it's created with is thrown away: no
  * one signs in as it. It's a member, so it isn't listed on /contributors.
  */
 export const DOCS_ACCOUNT = {
-  email: "docs@pragmaticpapers.invalid",
-  name: "Pragmatic Papers Docs",
-  slug: "pragmatic-papers-docs",
+  email: "claude@pragmaticpapers.invalid",
+  name: "Claude",
+  slug: "claude",
 } as const
 
 /** The id of the docs account on this site, or null when it hasn't been made yet. */

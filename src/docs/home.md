@@ -29,7 +29,7 @@ Staff also get new docs in the bell beside their avatar in the admin. See [Find 
 
 ## Where docs come from
 
-Most docs are written alongside the site's code with AI help, and each release keeps them up to date. Their byline says so. Editors can take any of them over and rewrite it, and write docs of their own. Every doc here is public. Spot something wrong or missing? Tell an editor, or open an issue on [GitHub](https://github.com/digitalgroundgame/pragmatic-papers/issues).
+Most docs are written by Claude alongside the site's code, and each release keeps them up to date. Their byline says so. Editors can take any of them over and rewrite it, and write docs of their own. Every doc here is public. Spot something wrong or missing? Tell an editor, or open an issue on [GitHub](https://github.com/digitalgroundgame/pragmatic-papers/issues).
 
 ## Start here
 

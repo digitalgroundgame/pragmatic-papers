@@ -30,6 +30,6 @@ What you've read and what you've turned off are saved to your account, so they f
 
 ## Writing docs
 
-Most docs are written alongside the site's code, with AI help, and each release publishes and updates them. They're marked **AI-assisted** on their page and in the bell. You can't edit one of those in the admin, because the next release would overwrite your changes. An editor can open it under **Help → Docs** and click **Take over**. The doc becomes theirs, releases stop changing it, and they can rewrite it however they like.
+Most docs are written by Claude alongside the site's code, and each release publishes and updates them. Their byline names who wrote them, usually **By Claude**, on their page and in the bell. You can't edit one of those in the admin, because the next release would overwrite your changes. An editor can open it under **Help → Docs** and click **Take over**. The doc becomes theirs, releases stop changing it, and they can rewrite it however they like.
 
 Editors can also write docs of their own under **Help → Docs**. Nobody is told about one until it's published, and the bell announces it then.

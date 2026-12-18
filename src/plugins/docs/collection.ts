@@ -44,7 +44,7 @@ const ROLE_LABELS: Record<Role, string> = {
  * one's `parent` and `breadcrumbs`): an area like Writing has no parent, its sections sit under
  * it, and their docs under them, so a doc is read at `/docs/<area>/<section>/<slug>`. Editors
  * drag docs into order among their siblings, and move one by picking its parent. The docs in
- * src/docs/, written with AI help,, which each deploy syncs here credited to the docs account
+ * src/docs/, written by Claude, which each deploy syncs here credited to Claude's account
  * (`syncRepoDocs`); an editor can take one over, and from then on it's theirs.
  */
 export const Docs: CollectionConfig<"docs"> = {
@@ -204,6 +204,12 @@ export const Docs: CollectionConfig<"docs"> = {
       type: "checkbox",
       defaultValue: false,
       index: true,
+      admin: { hidden: true },
+    },
+    {
+      // A synced doc's writer when it isn't Claude, from its file's `writtenBy`.
+      name: "writtenBy",
+      type: "text",
       admin: { hidden: true },
     },
     {

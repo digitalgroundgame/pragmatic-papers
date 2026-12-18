@@ -213,6 +213,7 @@ describe("syncRepoDocs", () => {
           parent: null,
           revisedAt: null,
           navTitle: null,
+          writtenBy: null,
           _status: "published",
           author: ACCOUNT,
           syncedFromRepo: true,
@@ -235,8 +236,8 @@ describe("syncRepoDocs", () => {
       expect.objectContaining({
         collection: "users",
         data: expect.objectContaining({
-          email: "docs@pragmaticpapers.invalid",
-          name: "Pragmatic Papers Docs",
+          email: "claude@pragmaticpapers.invalid",
+          name: "Claude",
           roles: ["member"],
           password: expect.stringMatching(/^.{40,}$/),
         }),
@@ -252,6 +253,16 @@ describe("syncRepoDocs", () => {
       content: { root: { children: [{ type: "upload", value: 9 }] } },
     })
     expect(payload.create.mock.calls.map(([args]) => args.collection)).toEqual(["docs"])
+  })
+
+  it("keeps who wrote a doc when its file names them", async () => {
+    await writeFile(
+      path.join(dir, "experiments.md"),
+      source.replace("---\n\n", "writtenBy: Sam Writer\n---\n\n"),
+    )
+    const payload = fakePayload()
+    await syncRepoDocs(payload, { dir })
+    expect(docWrites(payload, "create")[0]!.data).toMatchObject({ writtenBy: "Sam Writer" })
   })
 
   it("creates a doc with no hero image", async () => {

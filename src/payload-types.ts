@@ -1657,6 +1657,7 @@ export interface Doc {
   tour?: string | null;
   author?: (number | null) | User;
   syncedFromRepo?: boolean | null;
+  writtenBy?: string | null;
   sourceHash?: string | null;
   breadcrumbs?:
     | {
@@ -2838,6 +2839,7 @@ export interface DocsSelect<T extends boolean = true> {
   tour?: T;
   author?: T;
   syncedFromRepo?: T;
+  writtenBy?: T;
   sourceHash?: T;
   breadcrumbs?:
     | T

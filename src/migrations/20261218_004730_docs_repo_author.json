@@ -14637,6 +14637,12 @@
           "notNull": false,
           "default": false
         },
+        "written_by": {
+          "name": "written_by",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "source_hash": {
           "name": "source_hash",
           "type": "varchar",
@@ -15145,6 +15151,12 @@
           "primaryKey": false,
           "notNull": false,
           "default": false
+        },
+        "version_written_by": {
+          "name": "version_written_by",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
         },
         "version_source_hash": {
           "name": "version_source_hash",
@@ -21196,6 +21208,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "a9d2f6ec-3c6b-4620-94ef-36908553aa5a",
+  "id": "718e28b4-537e-4fc2-a586-dd05933fe2b2",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

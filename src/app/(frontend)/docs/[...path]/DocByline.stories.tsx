@@ -11,11 +11,19 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A synced doc says so, even though readers can't see the docs account. */
+/** A synced doc is Claude's, even though readers can't see Claude's account. */
 export const FromTheRepo: Story = {
   args: { syncedFromRepo: true, author: 7 },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("AI-assisted")).toBeInTheDocument()
+    await expect(within(canvasElement).getByText("By Claude")).toBeInTheDocument()
+  },
+}
+
+/** A repo doc written by someone else, by hand or with another tool, names them. */
+export const FromTheRepoWrittenBy: Story = {
+  args: { syncedFromRepo: true, writtenBy: "Sam Writer", author: 7 },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("By Sam Writer")).toBeInTheDocument()
   },
 }
 

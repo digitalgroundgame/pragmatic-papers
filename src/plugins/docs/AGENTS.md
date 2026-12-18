@@ -2,7 +2,7 @@
 
 ## Help docs and notifications
 
-The help docs are written in `src/docs/` (with AI help, Claude or another tool, or by hand),
+The help docs are written in `src/docs/`, mostly by Claude,
 and each deploy keeps every site's copy in step with them; an editor can take a doc over and
 rewrite it, and editors can write docs of their own in the admin (**Help → Docs**). Docs are the `docs` collection (`src/plugins/docs/`, the docs plugin), so they
 can hold blocks and images like an article, and they nest in one tree (the nested
@@ -33,9 +33,10 @@ synced. `pnpm dev:db-seed` runs the same sync. Synced docs are read-only in the 
 (`editorUnlessSynced`): the note atop one offers editors **Take over**
 (`POST /api/docs/:id/take-over`), which makes them its author and leaves the published copy for
 them to rewrite; deploys leave it alone from then on. A doc an editor makes in the admin is
-credited to them. Readers see the author as the doc's byline (`DocByline`): "AI-assisted" for a repo doc
-(naming neither the site nor a tool, since anyone may write a repo doc with any tool), or the
-person's name when their profile is public; the bell marks a repo doc "AI-assisted" after the date.
+credited to them. Readers see the author as the doc's byline (`DocByline`): "By Claude" for a repo doc
+(or "By <name>" when its front matter's `writtenBy` names who wrote it, by hand or with another
+tool), or the person's name when their profile is public; the bell shows the same after a repo
+doc's date.
 
 So a doc stays current, a change readers or staff will notice updates its doc in
 `src/docs/` in the same PR. The folders mirror the
@@ -54,7 +55,7 @@ keeps it under `publishedAt`), `heroImage` and `heroAlt` (1200×630, the bell's
 thumbnail, the link preview's image and the banner above the doc's title; optional,
 but give a doc one where a picture helps) and, for a
 doc only some roles need, `audience` (e.g. `[editor]`; admins and chief editors
-see every doc), and `order`, its place among its siblings. `audience` only decides who the bell tells: every published doc
+see every doc), `order`, its place among its siblings, and `writtenBy` when someone other than Claude wrote it. `audience` only decides who the bell tells: every published doc
 is public at /docs, as the repo is. The body is Markdown the docs editor can
 hold (headings, lists, bold, italic, inline code, links), plus pictures on a
 line of their own, `![alt](<slug>-picture.webp)`, which become Media blocks.

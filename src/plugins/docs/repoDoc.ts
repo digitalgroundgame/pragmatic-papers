@@ -26,6 +26,8 @@ export interface RepoDoc {
   showTableOfContents?: boolean
   /** The key of the guided tour the doc's Show me starts (see `TOURS`). */
   tour?: string
+  /** Who wrote it, when it isn't Claude. */
+  writtenBy?: string
   content: unknown
 }
 

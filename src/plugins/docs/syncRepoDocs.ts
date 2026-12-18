@@ -240,6 +240,7 @@ export async function syncRepoDocs(
       audience: (repoDoc.audience ?? []) as Doc["audience"],
       showTableOfContents: repoDoc.showTableOfContents ?? true,
       tour: repoDoc.tour ?? null,
+      writtenBy: repoDoc.writtenBy ?? null,
       content: unpackMedia(repoDoc.content, mediaIds) as never,
       slug,
       author: author as number,

@@ -55,8 +55,8 @@ const NOT_EDGE_CACHED = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  // Files read at runtime that no import traces: src/docs/ for the seed's help docs
-  // (loadRepoDocs), and the TTFs any next/og route draws with (loadOgFonts; next/og can't
+  // Files read at runtime that no import traces: src/docs/ for the help docs each deploy syncs
+  // (syncRepoDocs), and the TTFs any next/og route draws with (loadOgFonts; next/og can't
   // read woff2). Every route gets them, so a new card needs no line here; standalone output
   // copies each file once.
   outputFileTracingIncludes: {

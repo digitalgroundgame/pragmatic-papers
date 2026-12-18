@@ -1,7 +1,7 @@
 import { DELETE_MEDIA_IN_USE } from "@/collections/Media/hooks/protectPublishedMedia"
 import { seedRandomRankings } from "@/jobs/updateRecommendations/logic"
 import type { Media, User } from "@/payload-types"
-import { loadRepoDocs } from "@/plugins/docs/loadRepoDocs"
+import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
 import { readerAchievements } from "@/plugins/readerAchievements"
 import { revalidatePath } from "next/cache"
 import type { Payload } from "payload"
@@ -519,9 +519,8 @@ export const seed = async (
     {
       name: "Loading help docs...",
       fn: async () => {
-        // The Markdown in src/docs/, published, so local dev has docs. Deployed sites' docs
-        // are written by their editors.
-        await loadRepoDocs(payload)
+        // The Markdown in src/docs/, published and synced, as a deploy syncs it.
+        await syncRepoDocs(payload, { localSeed: true })
       },
     },
     {

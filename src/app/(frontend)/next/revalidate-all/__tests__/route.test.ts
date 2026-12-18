@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { revalidatePath, revalidateTag, createMissingStarterPages, seedAchievements } = vi.hoisted(
-  () => ({
+const { revalidatePath, revalidateTag, createMissingStarterPages, seedAchievements, syncRepoDocs } =
+  vi.hoisted(() => ({
     revalidatePath: vi.fn(),
     revalidateTag: vi.fn(),
     createMissingStarterPages: vi.fn(),
     seedAchievements: vi.fn(),
-  }),
-)
+    syncRepoDocs: vi.fn(),
+  }))
 const payload = { logger: { error: vi.fn() } }
 
 vi.mock("next/cache", () => ({ revalidatePath, revalidateTag }))
@@ -15,6 +15,7 @@ vi.mock("@/collections/Pages/starterPages", () => ({ createMissingStarterPages }
 vi.mock("@/plugins/readerAchievements", () => ({
   readerAchievements: { seed: seedAchievements },
 }))
+vi.mock("@/plugins/docs/syncRepoDocs", () => ({ syncRepoDocs }))
 vi.mock("@/data/payload", () => ({ getPayloadClient: async () => payload }))
 
 const { POST } = await import("../route")
@@ -32,9 +33,10 @@ describe("POST /next/revalidate-all", () => {
     vi.clearAllMocks()
     createMissingStarterPages.mockResolvedValue(["feeds"])
     seedAchievements.mockResolvedValue(["Early member"])
+    syncRepoDocs.mockResolvedValue({ created: ["footnotes"] })
   })
 
-  it("creates the starter pages and achievements, then throws away every prerendered route", async () => {
+  it("creates the starter pages and achievements, syncs the repo's help docs, then throws away every prerendered route", async () => {
     const response = await POST(request("Bearer s3cret"))
 
     expect(response.status).toBe(200)
@@ -42,8 +44,13 @@ describe("POST /next/revalidate-all", () => {
       revalidated: true,
       pages: { created: ["feeds"] },
       achievements: { created: ["Early member"] },
+      docs: { created: ["footnotes"] },
     })
     expect(seedAchievements).toHaveBeenCalledExactlyOnceWith(payload)
+    expect(syncRepoDocs).toHaveBeenCalledExactlyOnceWith(payload)
+    expect(syncRepoDocs.mock.invocationCallOrder[0]).toBeLessThan(
+      revalidatePath.mock.invocationCallOrder[0]!,
+    )
     expect(createMissingStarterPages).toHaveBeenCalledExactlyOnceWith(payload)
     expect(createMissingStarterPages.mock.invocationCallOrder[0]).toBeLessThan(
       revalidatePath.mock.invocationCallOrder[0]!,
@@ -58,6 +65,7 @@ describe("POST /next/revalidate-all", () => {
     await expect(response.json()).resolves.toEqual({ revalidated: true, seeded: false })
     expect(createMissingStarterPages).not.toHaveBeenCalled()
     expect(seedAchievements).not.toHaveBeenCalled()
+    expect(syncRepoDocs).not.toHaveBeenCalled()
     expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/", "layout")
   })
 
@@ -100,6 +108,15 @@ describe("POST /next/revalidate-all", () => {
     const response = await POST(request("Bearer s3cret"))
 
     await expect(response.json()).resolves.toMatchObject({ achievements: { created: null } })
+    expect(payload.logger.error).toHaveBeenCalled()
+    expect(revalidatePath).toHaveBeenCalledOnce()
+  })
+
+  it("still revalidates when syncing the docs fails, and logs it", async () => {
+    syncRepoDocs.mockRejectedValue(new Error("down"))
+    const response = await POST(request("Bearer s3cret"))
+
+    await expect(response.json()).resolves.toMatchObject({ docs: null })
     expect(payload.logger.error).toHaveBeenCalled()
     expect(revalidatePath).toHaveBeenCalledOnce()
   })

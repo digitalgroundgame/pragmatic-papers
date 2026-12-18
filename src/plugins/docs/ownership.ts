@@ -1,0 +1,69 @@
+import { isEditor } from "@/access/roles"
+import type { Doc } from "@/payload-types"
+import type { Access, CollectionBeforeChangeHook, Endpoint, FieldAccess, Where } from "payload"
+
+/**
+ * Docs a person writes. Synced docs follow the repo on each deploy, so nobody edits or
+ * deletes them in the admin until an editor takes one over (`takeOverEndpoint`).
+ */
+export const PEOPLES_DOCS: Where = {
+  or: [{ syncedFromRepo: { equals: false } }, { syncedFromRepo: { exists: false } }],
+}
+
+/**
+ * Who a doc is credited to and whether the repo writes it change only through the sync, Take
+ * over and `creditCreator`, never an update or a version restore, so nobody hands a doc to the
+ * repo or to someone else by hand.
+ */
+export const repoFieldsLocked: FieldAccess = () => false
+
+/** Editors change and delete the docs people write; synced ones are read-only. */
+export const editorUnlessSynced: Access = ({ req: { user } }) =>
+  isEditor(user) ? PEOPLES_DOCS : false
+
+/**
+ * A doc an editor makes in the admin is theirs, a duplicate of a synced doc included: the sync
+ * creates docs with no user on the request, so anything made with one isn't synced.
+ */
+export const creditCreator: CollectionBeforeChangeHook<Doc> = ({ data, operation, req }) => {
+  if (operation === "create" && req.user?.collection === "users") {
+    data.author = req.user.id
+    data.syncedFromRepo = false
+    data.sourceHash = null
+  }
+  return data
+}
+
+/**
+ * `POST /api/docs/:id/take-over`: an editor makes a synced doc their own. They become
+ * its author, so its byline names them, the admin unlocks it, and deploys stop
+ * changing it. The published copy stays as it was, for them to rewrite.
+ */
+export const takeOverEndpoint: Endpoint = {
+  path: "/:id/take-over",
+  method: "post",
+  handler: async (req) => {
+    const { user } = req
+    if (!user || user.collection !== "users" || !isEditor(user)) {
+      return Response.json({ error: "Only editors can take over a doc." }, { status: 403 })
+    }
+    const id = req.routeParams?.id as string | undefined
+    if (!id) return Response.json({ error: "Which doc?" }, { status: 400 })
+    const doc = await req.payload
+      .findByID({ collection: "docs", id, depth: 0, overrideAccess: true, req })
+      .catch(() => null)
+    if (!doc) return Response.json({ error: "No such doc." }, { status: 404 })
+    if (!doc.syncedFromRepo) {
+      return Response.json({ error: "A person writes this doc already." }, { status: 409 })
+    }
+    await req.payload.update({
+      collection: "docs",
+      id: doc.id,
+      // Without its hash, the sync can't take it for a seeded draft if it's unpublished later.
+      data: { author: user.id, syncedFromRepo: false, sourceHash: null },
+      overrideAccess: true,
+      req,
+    })
+    return Response.json({ id: doc.id, author: user.id })
+  },
+}

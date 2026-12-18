@@ -39,14 +39,14 @@ async function redirect(req: PayloadRequest, filename: string): Promise<Response
   }
   return new Response(null, {
     status: 308,
-    headers: { Location: url, "Cache-Control": "public, max-age=86400" },
+    headers: { Location: url },
   })
 }
 
 /**
  * `/api/media/file/<filename>` with the files in the bucket. Payload's own handler reads them
- * from disk, which holds none, so links from before the move answered 500. It sends them to
- * the file's bucket URL instead. Local storage, and client uploads, keep Payload's handler.
+ * from disk, which holds none, so this sends them to the file's bucket URL instead. Local
+ * storage, and client uploads, keep Payload's handler.
  */
 export function redirectToStorage(
   req: PayloadRequest,

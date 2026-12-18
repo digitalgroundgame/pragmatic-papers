@@ -1,9 +1,10 @@
 import * as Sentry from "@sentry/nextjs"
 
 /**
- * Payload's 401 when a request's session has ended: an admin tab left open past its token's
- * expiry keeps calling server functions until the editor signs in again. The editor is sent
- * to the login screen either way, so it isn't an error to act on.
+ * Payload's 401 `UnauthorizedError`, from any request whose session has ended or never
+ * existed: most often an admin tab left open past its token's expiry, which keeps calling
+ * server functions until the editor signs in again. The editor is sent to the login screen
+ * either way, so it isn't an error to act on.
  */
 export function isSessionEnded(err: unknown): boolean {
   const { name, status } = (err ?? {}) as { name?: unknown; status?: unknown }

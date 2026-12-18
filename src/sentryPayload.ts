@@ -1,6 +1,8 @@
-// Payload's errors in Sentry. Payload catches every error its REST API and admin requests
-// throw, logs it through its pino logger and answers with JSON, so none of them reach
-// `onRequestError` (src/instrumentation.ts). Two things report them instead:
+// Payload's errors in Sentry. Payload catches every error its REST API throws, logs it
+// through its pino logger and answers with JSON, so none of them reach `onRequestError`
+// (src/instrumentation.ts). Its admin server functions log theirs and rethrow them, so those
+// reach it too; it skips an ended session (src/sentryRequestError.ts). Two things report
+// Payload's errors:
 //
 // - The pino integration (sentry.server.config.ts) reports every `error`-level log line.
 //   Payload already logs the routine failures (`ValidationError`, `Forbidden`, `NotFound`,
@@ -129,8 +131,8 @@ export function skipPluginErrorsInPino(
       ? logged.err
       : undefined
   if (isSessionEnded(loggedErr)) {
-    // Payload's admin handlers log it at error with their own message before rethrowing it.
-    ;(this as { info: (obj: object) => void }).info({ msg: (loggedErr as Error).message })
+    // Kept whole, with the handler's own message saying which server function failed.
+    ;(this as { info: (obj: object) => void }).info(logged as object)
     return
   }
   const payloadErr =

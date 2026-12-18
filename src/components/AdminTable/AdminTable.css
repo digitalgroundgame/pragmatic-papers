@@ -3,7 +3,7 @@
  * variables to `--color-*`: this file and the admin components' own .css files are where to
  * change them.
  */
-/* Payload's headings are --theme-elevation-400, 2.8:1 on its background: one step darker meets AA. */
+/* Payload's headings are --theme-elevation-400, 2.8:1 on its background; the muted grey below meets AA. */
 .admin-table thead {
   color: var(--theme-elevation-650);
 }
@@ -26,4 +26,10 @@
 .admin-table .admin-table__numeric {
   font-variant-numeric: tabular-nums;
   text-align: end;
+}
+
+/* Payload gives every cell a 150px minimum; condensed tables hold many short columns. */
+.admin-table.table--appearance-condensed th,
+.admin-table.table--appearance-condensed td {
+  min-width: 0;
 }

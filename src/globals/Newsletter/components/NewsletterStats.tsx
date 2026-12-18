@@ -1,9 +1,8 @@
-import { AdminTable } from "@/components/AdminTable"
+import { AdminMuted, AdminTable } from "@/components/AdminTable"
 import type { NewsletterCampaign, NewsletterSignup } from "@/integrations/listmonk"
 
 import type { NewsletterOverview, Section } from "./load"
 
-const muted = { color: "var(--theme-elevation-650)" }
 const heading = { fontSize: "1rem", fontWeight: 600, margin: "1.5rem 0 0.5rem" }
 
 // The newsletter team works on Pacific time, as the release train does.
@@ -41,7 +40,7 @@ function Unavailable({
   permission: string
 }): React.ReactNode {
   return (
-    <p style={muted}>
+    <p className="admin-muted">
       {section.reason === "forbidden" ? (
         <>
           Listmonk&apos;s API user isn&apos;t allowed to read {what}. Give its role{" "}
@@ -63,14 +62,16 @@ function Stat({ label, value }: { label: string; value: number }): React.ReactNo
         padding: "0.75rem 1rem",
       }}
     >
-      <dt style={{ ...muted, fontSize: "0.8125rem" }}>{label}</dt>
+      <dt className="admin-muted" style={{ fontSize: "0.8125rem" }}>
+        {label}
+      </dt>
       <dd style={{ fontSize: "1.5rem", fontWeight: 600, margin: 0 }}>{count.format(value)}</dd>
     </div>
   )
 }
 
 function Signups({ signups }: { signups: NewsletterSignup[] }): React.ReactNode {
-  if (signups.length === 0) return <p style={muted}>No one has signed up yet.</p>
+  if (signups.length === 0) return <p className="admin-muted">No one has signed up yet.</p>
   return (
     <AdminTable aria-labelledby="newsletter-signups-heading">
       <thead>
@@ -94,7 +95,7 @@ function Signups({ signups }: { signups: NewsletterSignup[] }): React.ReactNode 
 }
 
 function Campaigns({ campaigns }: { campaigns: NewsletterCampaign[] }): React.ReactNode {
-  if (campaigns.length === 0) return <p style={muted}>No campaigns yet.</p>
+  if (campaigns.length === 0) return <p className="admin-muted">No campaigns yet.</p>
   return (
     <AdminTable aria-labelledby="newsletter-campaigns-heading">
       <thead>
@@ -117,8 +118,10 @@ function Campaigns({ campaigns }: { campaigns: NewsletterCampaign[] }): React.Re
         {campaigns.map((c) => (
           <tr key={c.id}>
             <td>
-              <div style={{ fontWeight: 600 }}>{c.name}</div>
-              <div style={muted}>{c.subject}</div>
+              <strong>{c.name}</strong>
+              <div>
+                <AdminMuted>{c.subject}</AdminMuted>
+              </div>
             </td>
             <td>{c.status}</td>
             <td>{formatDate(c.sendAt)}</td>
@@ -163,7 +166,7 @@ export function NewsletterStats({ overview }: { overview: NewsletterOverview }):
       </div>
 
       {!overview.connected ? (
-        <p style={muted}>
+        <p className="admin-muted">
           Listmonk isn&apos;t connected in this environment.{" "}
           <a href="/admin/globals/integrations">Integrations</a> lists what to set.
         </p>

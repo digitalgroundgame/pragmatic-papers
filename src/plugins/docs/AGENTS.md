@@ -42,7 +42,7 @@ doc's date.
 So a doc stays current, a change readers or staff will notice updates its doc in
 `src/docs/` in the same PR. The folders mirror the
 tree: each doc is `<slug>.md`, the docs under it are in a `<slug>/` folder beside it
-(`src/docs/writing/articles/footnotes.md`), and its pictures sit beside it, each
+(`src/docs/content/footnotes.md`), and its pictures sit beside it, each
 named for the doc (`<slug>-hero.webp`, `<slug>-drawer.webp`). Siblings load in their
 `order` (front matter), then by slug, when a site first gets them; the sync doesn't reorder
 docs a site already has, so a doc added later lands after its siblings there.

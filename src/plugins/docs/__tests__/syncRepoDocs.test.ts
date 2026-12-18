@@ -42,7 +42,7 @@ heroAlt: Switches
 ![Drawer](experiments-drawer.png)
 `
 
-const CLAUDE = 77
+const ACCOUNT = 77
 
 let dir: string
 
@@ -51,8 +51,8 @@ type FakeDoc = Record<string, unknown> & { id: number; slug: string }
 interface FakeOptions {
   docs?: FakeDoc[]
   media?: Record<string, unknown>[]
-  /** Whether Claude's account exists yet. */
-  claude?: boolean
+  /** Whether the docs account exists yet. */
+  account?: boolean
   /** Slugs recorded as seeded before. */
   seeded?: string[]
   /** Ids whose main document is published. */
@@ -60,13 +60,13 @@ interface FakeOptions {
 }
 
 /**
- * A Payload whose find answers from `docs` (by slug, or Claude's), `media` and the users (only
- * Claude's account), and which records what was written.
+ * A Payload whose find answers from `docs` (by slug, or the synced ones), `media` and the users (only
+ * the docs account), and which records what was written.
  */
 const fakePayload = ({
   docs = [],
   media = [],
-  claude = true,
+  account = true,
   seeded = [],
   published = [],
 }: FakeOptions = {}) => {
@@ -78,11 +78,11 @@ const fakePayload = ({
         where,
       }: {
         collection: string
-        where?: { slug?: { equals?: string }; writtenByClaude?: { equals?: boolean } }
+        where?: { slug?: { equals?: string }; syncedFromRepo?: { equals?: boolean } }
       }) => {
         if (collection === "media") return { docs: media }
-        if (collection === "users") return { docs: claude ? [{ id: CLAUDE }] : [] }
-        if (where?.writtenByClaude) return { docs: docs.filter((doc) => doc.writtenByClaude) }
+        if (collection === "users") return { docs: account ? [{ id: ACCOUNT }] : [] }
+        if (where?.syncedFromRepo) return { docs: docs.filter((doc) => doc.syncedFromRepo) }
         return { docs: docs.filter((doc) => doc.slug === where?.slug?.equals) }
       },
     ),
@@ -91,7 +91,7 @@ const fakePayload = ({
       _status: published.includes(id) ? "published" : "draft",
     })),
     create: vi.fn(async ({ collection }: { collection: string }) => ({
-      id: collection === "media" ? 41 : collection === "users" ? CLAUDE : nextDoc++,
+      id: collection === "media" ? 41 : collection === "users" ? ACCOUNT : nextDoc++,
     })),
     update: vi.fn(async () => ({})),
     delete: vi.fn(async () => ({})),
@@ -140,32 +140,28 @@ describe("planRepoDoc", () => {
     expect(plan(null)).toBe("create")
   })
 
-  it("leaves a doc of Claude's an editor deleted deleted, except in the local seed", () => {
+  it("leaves a repo doc an editor deleted deleted, except in the local seed", () => {
     expect(plan(null, true)).toBe("deleted")
     expect(planRepoDoc({ existing: null, seeded: true, hash: "new", localSeed: true })).toBe(
       "create",
     )
   })
 
-  it("updates one of Claude's docs whose file changed, and leaves one that didn't", () => {
-    expect(plan({ writtenByClaude: true, sourceHash: "old", everPublished: true })).toBe("update")
-    expect(plan({ writtenByClaude: true, sourceHash: "new", everPublished: true })).toBe(
-      "unchanged",
-    )
+  it("updates a synced doc whose file changed, and leaves one that didn't", () => {
+    expect(plan({ syncedFromRepo: true, sourceHash: "old", everPublished: true })).toBe("update")
+    expect(plan({ syncedFromRepo: true, sourceHash: "new", everPublished: true })).toBe("unchanged")
   })
 
   it("never touches a doc a person writes", () => {
-    expect(plan({ writtenByClaude: false, sourceHash: null, everPublished: true })).toBe("owned")
-    expect(plan({ writtenByClaude: false, sourceHash: null, everPublished: false })).toBe("owned")
+    expect(plan({ syncedFromRepo: false, sourceHash: null, everPublished: true })).toBe("owned")
+    expect(plan({ syncedFromRepo: false, sourceHash: null, everPublished: false })).toBe("owned")
   })
 
   it("adopts a draft an earlier deploy seeded that nobody published, but not one they did", () => {
-    expect(plan({ writtenByClaude: false, sourceHash: "seeded", everPublished: false })).toBe(
+    expect(plan({ syncedFromRepo: false, sourceHash: "seeded", everPublished: false })).toBe(
       "update",
     )
-    expect(plan({ writtenByClaude: false, sourceHash: "seeded", everPublished: true })).toBe(
-      "owned",
-    )
+    expect(plan({ syncedFromRepo: false, sourceHash: "seeded", everPublished: true })).toBe("owned")
   })
 })
 
@@ -178,7 +174,7 @@ describe("syncRepoDocs", () => {
     expect(payload.update).not.toHaveBeenCalled()
   })
 
-  it("creates a doc published and credited to Claude, with its files uploaded", async () => {
+  it("creates a doc published and credited to the docs account, with its files uploaded", async () => {
     const payload = fakePayload()
     await expect(syncRepoDocs(payload, { dir })).resolves.toEqual({
       ...empty,
@@ -204,8 +200,8 @@ describe("syncRepoDocs", () => {
           revisedAt: null,
           navTitle: null,
           _status: "published",
-          author: CLAUDE,
-          writtenByClaude: true,
+          author: ACCOUNT,
+          syncedFromRepo: true,
           sourceHash: expect.stringMatching(/^[0-9a-f]{64}$/),
           audience: [],
           showTableOfContents: true,
@@ -218,15 +214,15 @@ describe("syncRepoDocs", () => {
     expect(revalidateDocs).toHaveBeenCalledOnce()
   })
 
-  it("makes Claude's account the first time, with no way to sign in", async () => {
-    const payload = fakePayload({ claude: false })
+  it("makes the docs account the first time, with no way to sign in", async () => {
+    const payload = fakePayload({ account: false })
     await syncRepoDocs(payload, { dir })
     expect(payload.create).toHaveBeenCalledWith(
       expect.objectContaining({
         collection: "users",
         data: expect.objectContaining({
-          email: "claude@pragmaticpapers.invalid",
-          name: "Claude",
+          email: "docs@pragmaticpapers.invalid",
+          name: "Pragmatic Papers Docs",
           roles: ["member"],
           password: expect.stringMatching(/^.{40,}$/),
         }),
@@ -254,7 +250,7 @@ describe("syncRepoDocs", () => {
     expect(docWrites(payload, "create")[0]!.data).toMatchObject({ heroImage: null })
   })
 
-  it("leaves one of Claude's docs that matches the repo, and revalidates nothing", async () => {
+  it("leaves a synced doc that matches the repo, and revalidates nothing", async () => {
     const first = fakePayload()
     await syncRepoDocs(first, { dir })
     const hash = docWrites(first, "create")[0]!.data.sourceHash
@@ -263,7 +259,7 @@ describe("syncRepoDocs", () => {
         {
           id: 3,
           slug: "experiments",
-          writtenByClaude: true,
+          syncedFromRepo: true,
           sourceHash: hash,
           _status: "published",
         },
@@ -278,13 +274,13 @@ describe("syncRepoDocs", () => {
     expect(revalidateDocs).not.toHaveBeenCalled()
   })
 
-  it("republishes one of Claude's docs whose file changed", async () => {
+  it("republishes a synced doc whose file changed", async () => {
     const payload = fakePayload({
       docs: [
         {
           id: 3,
           slug: "experiments",
-          writtenByClaude: true,
+          syncedFromRepo: true,
           sourceHash: "old",
           _status: "published",
         },
@@ -300,8 +296,8 @@ describe("syncRepoDocs", () => {
         id: 3,
         data: expect.objectContaining({
           _status: "published",
-          author: CLAUDE,
-          writtenByClaude: true,
+          author: ACCOUNT,
+          syncedFromRepo: true,
         }),
       }),
     )
@@ -310,7 +306,7 @@ describe("syncRepoDocs", () => {
 
   it("never touches a doc a person writes, even one with the same slug", async () => {
     const payload = fakePayload({
-      docs: [{ id: 3, slug: "experiments", writtenByClaude: false, sourceHash: null }],
+      docs: [{ id: 3, slug: "experiments", syncedFromRepo: false, sourceHash: null }],
     })
     await expect(syncRepoDocs(payload, { dir })).resolves.toEqual({
       ...empty,
@@ -322,7 +318,7 @@ describe("syncRepoDocs", () => {
 
   it("adopts a draft an earlier deploy seeded that nobody published", async () => {
     const payload = fakePayload({
-      docs: [{ id: 3, slug: "experiments", writtenByClaude: false, sourceHash: "seeded" }],
+      docs: [{ id: 3, slug: "experiments", syncedFromRepo: false, sourceHash: "seeded" }],
     })
     expect((await syncRepoDocs(payload, { dir })).updated).toEqual(["experiments"])
     expect(payload.findByID).toHaveBeenCalledWith(expect.objectContaining({ id: 3, draft: false }))
@@ -330,14 +326,14 @@ describe("syncRepoDocs", () => {
 
   it("leaves a seeded doc an editor published as theirs", async () => {
     const payload = fakePayload({
-      docs: [{ id: 3, slug: "experiments", writtenByClaude: false, sourceHash: "seeded" }],
+      docs: [{ id: 3, slug: "experiments", syncedFromRepo: false, sourceHash: "seeded" }],
       published: [3],
     })
     expect((await syncRepoDocs(payload, { dir })).owned).toEqual(["experiments"])
     expect(payload.update).not.toHaveBeenCalled()
   })
 
-  it("leaves a doc of Claude's an editor deleted deleted", async () => {
+  it("leaves a repo doc an editor deleted deleted", async () => {
     const payload = fakePayload({ seeded: ["experiments"] })
     expect((await syncRepoDocs(payload, { dir })).deleted).toEqual(["experiments"])
     expect(payload.create).not.toHaveBeenCalled()
@@ -349,12 +345,12 @@ describe("syncRepoDocs", () => {
     expect(revalidateDocs).not.toHaveBeenCalled()
   })
 
-  it("unpublishes Claude's docs the repo no longer has, and leaves people's", async () => {
+  it("unpublishes synced docs the repo no longer has, and leaves people's", async () => {
     const payload = fakePayload({
       docs: [
-        { id: 5, slug: "gone", writtenByClaude: true, _status: "published" },
-        { id: 6, slug: "gone-already", writtenByClaude: true, _status: "draft" },
-        { id: 7, slug: "theirs", writtenByClaude: false, _status: "published" },
+        { id: 5, slug: "gone", syncedFromRepo: true, _status: "published" },
+        { id: 6, slug: "gone-already", syncedFromRepo: true, _status: "draft" },
+        { id: 7, slug: "theirs", syncedFromRepo: false, _status: "published" },
       ],
     })
     expect((await syncRepoDocs(payload, { dir })).unpublished).toEqual(["gone"])
@@ -407,8 +403,8 @@ Intro.
   it("files a new doc under the site's copy of its parent, even one a person took over", async () => {
     const payload = fakePayload({
       docs: [
-        { id: 30, slug: "editing", writtenByClaude: false },
-        { id: 31, slug: "site-settings", writtenByClaude: false },
+        { id: 30, slug: "editing", syncedFromRepo: false },
+        { id: 31, slug: "site-settings", syncedFromRepo: false },
       ],
     })
     await syncRepoDocs(payload, { dir })

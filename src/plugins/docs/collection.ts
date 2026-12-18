@@ -25,7 +25,7 @@ import {
 } from "@payloadcms/richtext-lexical"
 import type { CollectionConfig } from "payload"
 
-import { creditCreator, editorUnlessClaudes, takeOverEndpoint } from "./ownership"
+import { creditCreator, editorUnlessSynced, takeOverEndpoint } from "./ownership"
 import { revalidateDoc, revalidateDocDelete } from "./revalidateDoc"
 
 export const DOCS_SLUG = "docs"
@@ -43,8 +43,8 @@ const ROLE_LABELS: Record<Role, string> = {
  * Help articles at /docs, about how the site works. They nest (the nested docs plugin adds each
  * one's `parent` and `breadcrumbs`): an area like Writing has no parent, its sections sit under
  * it, and their docs under them, so a doc is read at `/docs/<area>/<section>/<slug>`. Editors
- * drag docs into order among their siblings, and move one by picking its parent. Claude writes
- * the docs in src/docs/, which each deploy syncs here credited to Claude's account
+ * drag docs into order among their siblings, and move one by picking its parent. The docs in
+ * src/docs/, written with AI help,, which each deploy syncs here credited to the docs account
  * (`syncRepoDocs`); an editor can take one over, and from then on it's theirs.
  */
 export const Docs: CollectionConfig<"docs"> = {
@@ -54,10 +54,10 @@ export const Docs: CollectionConfig<"docs"> = {
   orderable: true,
   access: {
     create: editor,
-    // Claude's docs follow the repo, so they're read-only until an editor takes one over.
-    delete: editorUnlessClaudes,
+    // Synced docs follow the repo, so they're read-only until an editor takes one over.
+    delete: editorUnlessSynced,
     read: isPublishedOrStaff,
-    update: editorUnlessClaudes,
+    update: editorUnlessSynced,
   },
   defaultPopulate: {
     title: true,
@@ -76,12 +76,12 @@ export const Docs: CollectionConfig<"docs"> = {
   endpoints: [takeOverEndpoint],
   fields: [
     {
-      // Above the rest, so an editor opening one of Claude's docs sees why it's read-only.
-      name: "claudeNote",
+      // Above the rest, so an editor opening a synced doc sees why it's read-only.
+      name: "syncNote",
       type: "ui",
       admin: {
         position: "sidebar",
-        condition: (data) => Boolean(data?.writtenByClaude),
+        condition: (data) => Boolean(data?.syncedFromRepo),
         components: { Field: "@/plugins/docs/components/TakeOver#TakeOver" },
       },
     },
@@ -190,7 +190,7 @@ export const Docs: CollectionConfig<"docs"> = {
         !value || Object.hasOwn(TOURS, value) || `No tour is called "${value}".`,
     },
     {
-      // Who the doc is credited to: Claude's account for the docs deploys sync from src/docs/,
+      // Who the doc is credited to: the docs account for the docs deploys sync from src/docs/,
       // otherwise the editor who wrote it or took it over.
       name: "author",
       type: "relationship",
@@ -200,7 +200,7 @@ export const Docs: CollectionConfig<"docs"> = {
     {
       // Whether deploys keep the doc in step with src/docs/. Set by the sync, cleared by Take
       // over. Kept beside `author` so access and readers' pages needn't read users.
-      name: "writtenByClaude",
+      name: "syncedFromRepo",
       type: "checkbox",
       defaultValue: false,
       index: true,

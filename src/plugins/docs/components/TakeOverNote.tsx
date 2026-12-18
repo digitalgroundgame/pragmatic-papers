@@ -8,7 +8,7 @@ export interface TakeOverNoteProps {
   onTakeOver: () => void
 }
 
-/** Atop one of Claude's docs in the admin: why it's read-only, and the button that changes that. */
+/** Atop a synced doc in the admin: why it's read-only, and the button that changes that. */
 export function TakeOverNote({
   canTakeOver,
   busy = false,
@@ -17,7 +17,7 @@ export function TakeOverNote({
 }: TakeOverNoteProps): React.ReactNode {
   return (
     <div className="border-border mb-6 space-y-3 rounded-sm border p-4">
-      <p className="m-0 text-sm font-bold">Written by Claude</p>
+      <p className="m-0 text-sm font-bold">From the repo</p>
       <p className="m-0 text-sm">
         Each release updates this doc from the repo, so it can&apos;t be edited here.{" "}
         {canTakeOver

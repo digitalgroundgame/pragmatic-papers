@@ -36,7 +36,7 @@ describe("POST /next/revalidate-all", () => {
     syncRepoDocs.mockResolvedValue({ created: ["footnotes"] })
   })
 
-  it("creates the starter pages and achievements, syncs Claude's docs, then throws away every prerendered route", async () => {
+  it("creates the starter pages and achievements, syncs the repo's help docs, then throws away every prerendered route", async () => {
     const response = await POST(request("Bearer s3cret"))
 
     expect(response.status).toBe(200)

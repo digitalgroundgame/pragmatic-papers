@@ -3,15 +3,15 @@ import type { Doc } from "@/payload-types"
 import type { Access, CollectionBeforeChangeHook, Endpoint, Where } from "payload"
 
 /**
- * Docs a person writes. Claude's docs follow the repo on each deploy, so nobody edits or
+ * Docs a person writes. Synced docs follow the repo on each deploy, so nobody edits or
  * deletes them in the admin until an editor takes one over (`takeOverEndpoint`).
  */
 export const PEOPLES_DOCS: Where = {
-  or: [{ writtenByClaude: { equals: false } }, { writtenByClaude: { exists: false } }],
+  or: [{ syncedFromRepo: { equals: false } }, { syncedFromRepo: { exists: false } }],
 }
 
-/** Editors change and delete the docs people write; Claude's are read-only. */
-export const editorUnlessClaudes: Access = ({ req: { user } }) =>
+/** Editors change and delete the docs people write; synced ones are read-only. */
+export const editorUnlessSynced: Access = ({ req: { user } }) =>
   isEditor(user) ? PEOPLES_DOCS : false
 
 /** A doc an editor makes in the admin is theirs. */
@@ -23,7 +23,7 @@ export const creditCreator: CollectionBeforeChangeHook<Doc> = ({ data, operation
 }
 
 /**
- * `POST /api/docs/:id/take-over`: an editor makes one of Claude's docs their own. They become
+ * `POST /api/docs/:id/take-over`: an editor makes a synced doc their own. They become
  * its author, so its byline names them, the admin unlocks it, and deploys stop
  * changing it. The published copy stays as it was, for them to rewrite.
  */
@@ -41,13 +41,13 @@ export const takeOverEndpoint: Endpoint = {
       .findByID({ collection: "docs", id, depth: 0, overrideAccess: true, req })
       .catch(() => null)
     if (!doc) return Response.json({ error: "No such doc." }, { status: 404 })
-    if (!doc.writtenByClaude) {
+    if (!doc.syncedFromRepo) {
       return Response.json({ error: "A person writes this doc already." }, { status: 409 })
     }
     await req.payload.update({
       collection: "docs",
       id: doc.id,
-      data: { author: user.id, writtenByClaude: false },
+      data: { author: user.id, syncedFromRepo: false },
       overrideAccess: true,
       req,
     })

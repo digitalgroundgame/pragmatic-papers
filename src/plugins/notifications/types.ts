@@ -30,7 +30,7 @@ export interface NotificationItem {
   showMe?: string
   /** ISO date-time it happened or was published. */
   date: string
-  /** Who it's by, shown after the date, e.g. "By Claude". */
+  /** Who it's by, shown after the date, e.g. "AI-assisted". */
   byline?: string
   /** A thumbnail shown beside the title. */
   image?: { url: string; alt: string }

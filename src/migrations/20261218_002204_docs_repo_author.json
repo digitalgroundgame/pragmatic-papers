@@ -14630,8 +14630,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "written_by_claude": {
-          "name": "written_by_claude",
+        "synced_from_repo": {
+          "name": "synced_from_repo",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -14742,11 +14742,11 @@
           "method": "btree",
           "with": {}
         },
-        "docs_written_by_claude_idx": {
-          "name": "docs_written_by_claude_idx",
+        "docs_synced_from_repo_idx": {
+          "name": "docs_synced_from_repo_idx",
           "columns": [
             {
-              "expression": "written_by_claude",
+              "expression": "synced_from_repo",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -15139,8 +15139,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "version_written_by_claude": {
-          "name": "version_written_by_claude",
+        "version_synced_from_repo": {
+          "name": "version_synced_from_repo",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -15290,11 +15290,11 @@
           "method": "btree",
           "with": {}
         },
-        "_docs_v_version_version_written_by_claude_idx": {
-          "name": "_docs_v_version_version_written_by_claude_idx",
+        "_docs_v_version_version_synced_from_repo_idx": {
+          "name": "_docs_v_version_version_synced_from_repo_idx",
           "columns": [
             {
-              "expression": "version_written_by_claude",
+              "expression": "version_synced_from_repo",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -21196,6 +21196,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "07826634-ec53-44df-a659-442d4764e7f9",
+  "id": "a9d2f6ec-3c6b-4620-94ef-36908553aa5a",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -2,25 +2,25 @@ import type { User } from "@/payload-types"
 import type { AccessArgs, PayloadRequest } from "payload"
 import { describe, expect, it, vi } from "vitest"
 
-import { creditCreator, editorUnlessClaudes, PEOPLES_DOCS, takeOverEndpoint } from "../ownership"
+import { creditCreator, editorUnlessSynced, PEOPLES_DOCS, takeOverEndpoint } from "../ownership"
 
 const user = (...roles: string[]) => ({ id: 4, collection: "users", roles }) as unknown as User
 const args = (u: User | null) => ({ req: { user: u } }) as unknown as AccessArgs
 
-describe("editorUnlessClaudes", () => {
+describe("editorUnlessSynced", () => {
   it.each(["admin", "chief-editor", "editor"])(
     "lets %s change only the docs people write",
     (role) => {
-      expect(editorUnlessClaudes(args(user(role)))).toEqual(PEOPLES_DOCS)
+      expect(editorUnlessSynced(args(user(role)))).toEqual(PEOPLES_DOCS)
     },
   )
 
   it.each(["writer", "narrator", "member"])("refuses %s", (role) => {
-    expect(editorUnlessClaudes(args(user(role)))).toBe(false)
+    expect(editorUnlessSynced(args(user(role)))).toBe(false)
   })
 
   it("refuses a reader who isn't signed in", () => {
-    expect(editorUnlessClaudes(args(null))).toBe(false)
+    expect(editorUnlessSynced(args(null))).toBe(false)
   })
 })
 
@@ -46,7 +46,7 @@ describe("creditCreator", () => {
 describe("takeOverEndpoint", () => {
   const call = async (
     u: User | null,
-    { id = "12", doc = { id: 12, writtenByClaude: true } as Record<string, unknown> | null } = {},
+    { id = "12", doc = { id: 12, syncedFromRepo: true } as Record<string, unknown> | null } = {},
   ) => {
     const update = vi.fn(async () => ({}))
     const req = {
@@ -64,11 +64,11 @@ describe("takeOverEndpoint", () => {
     return { status: response.status, body: await response.json(), update }
   }
 
-  it("makes the editor the doc's author and clears Claude's flag", async () => {
+  it("makes the editor the doc's author and clears its synced flag", async () => {
     const { status, update } = await call(user("editor"))
     expect(status).toBe(200)
     expect(update).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 12, data: { author: 4, writtenByClaude: false } }),
+      expect.objectContaining({ id: 12, data: { author: 4, syncedFromRepo: false } }),
     )
   })
 
@@ -86,7 +86,7 @@ describe("takeOverEndpoint", () => {
     expect((await call(user("editor"), { id: "" })).status).toBe(400)
     expect((await call(user("editor"), { doc: null })).status).toBe(404)
     const { status, update } = await call(user("editor"), {
-      doc: { id: 12, writtenByClaude: false },
+      doc: { id: 12, syncedFromRepo: false },
     })
     expect(status).toBe(409)
     expect(update).not.toHaveBeenCalled()

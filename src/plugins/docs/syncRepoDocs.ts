@@ -6,7 +6,7 @@ import type { Doc } from "@/payload-types"
 import { markSeeded, wasSeeded } from "@/utilities/seedOnce"
 import type { Payload } from "payload"
 
-import { ensureClaudeAccount } from "./claude"
+import { ensureDocsAccount } from "./docsAccount"
 import { DOCS_SLUG } from "./collection"
 import { imagesIn, parseDocFile } from "./docFile"
 import { docsEditorConfig, markdownToContent } from "./markdown"
@@ -26,17 +26,17 @@ const MIME_TYPES: Record<string, string> = {
 }
 
 export interface SyncResult {
-  /** Docs new to this site, published as Claude's. */
+  /** Docs new to this site, published and synced. */
   created: string[]
-  /** Claude's docs whose repo copy changed, republished with it. */
+  /** Synced docs whose repo copy changed, republished with it. */
   updated: string[]
-  /** Claude's docs that match the repo already. */
+  /** Synced docs that match the repo already. */
   unchanged: string[]
-  /** Docs a person writes (they took Claude's over, or wrote their own), left alone. */
+  /** Docs a person writes (they took a synced one over, or wrote their own), left alone. */
   owned: string[]
-  /** Claude's docs an editor deleted, which stay deleted. */
+  /** Synced docs an editor deleted, which stay deleted. */
   deleted: string[]
-  /** Claude's docs the repo no longer has, unpublished. */
+  /** Synced docs the repo no longer has, unpublished. */
   unpublished: string[]
 }
 
@@ -55,7 +55,7 @@ export type RepoDocAction = "create" | "update" | "unchanged" | "owned" | "delet
 export interface RepoDocState {
   /** The site's doc with this slug, draft or published. */
   existing: {
-    writtenByClaude?: boolean | null
+    syncedFromRepo?: boolean | null
     sourceHash?: string | null
     /** Whether readers have ever been shown it (the main document's status). */
     everPublished: boolean
@@ -68,16 +68,16 @@ export interface RepoDocState {
 }
 
 /**
- * Decides what the sync does with one repo doc. Claude's docs follow the repo; a person's are
+ * Decides what the sync does with one repo doc. Synced docs follow the repo; a person's are
  * theirs. A doc an earlier deploy seeded as a draft (it has a `sourceHash`) that no one ever
- * published is still the repo's copy, so it becomes Claude's.
+ * published is still the repo's copy, so it becomes synced.
  */
 export function planRepoDoc({ existing, seeded, hash, localSeed }: RepoDocState): RepoDocAction {
   if (!existing) return seeded && !localSeed ? "deleted" : "create"
-  const claudes =
-    existing.writtenByClaude || (Boolean(existing.sourceHash) && !existing.everPublished)
-  if (!claudes) return "owned"
-  return existing.writtenByClaude && existing.sourceHash === hash ? "unchanged" : "update"
+  const synced =
+    existing.syncedFromRepo || (Boolean(existing.sourceHash) && !existing.everPublished)
+  if (!synced) return "owned"
+  return existing.syncedFromRepo && existing.sourceHash === hash ? "unchanged" : "update"
 }
 
 /** The hash of a doc's file and the files it shows, so a change to either is synced. */
@@ -140,10 +140,10 @@ async function isPublished(payload: Payload, id: number | string): Promise<boole
 }
 
 /**
- * Makes this site's docs match the Markdown in `dir` wherever Claude writes them: creates each
- * doc the site doesn't have, published and credited to Claude's account (made here the first
- * time), republishes one of Claude's whose file changed, and unpublishes one of Claude's the
- * repo no longer has. A doc a person writes is never touched, nor is a doc of Claude's an editor
+ * Makes this site's docs match the Markdown in `dir` wherever the repo writes them: creates each
+ * doc the site doesn't have, published and credited to the docs account (made here the first
+ * time), republishes a synced doc whose file changed, and unpublishes a synced doc the
+ * repo no longer has. A doc a person writes is never touched, nor is a repo doc an editor
  * deleted (`seeded:docs:<slug>` records it was here). Run on each deploy, by the app that
  * migrates the database, and by the local seed.
  */
@@ -161,13 +161,13 @@ export async function syncRepoDocs(
   }
   if (!existsSync(dir)) {
     // A runtime without the folder would otherwise look like one with nothing to sync, and
-    // unpublish every doc of Claude's.
+    // unpublish every synced doc.
     payload.logger.warn(`No help docs to sync: ${dir} doesn't exist here`)
     return result
   }
 
   const entries = await listDocFiles(dir)
-  const author = await ensureClaudeAccount(payload)
+  const author = await ensureDocsAccount(payload)
   // Each doc by slug, so a doc is created under its folder's doc. Parents come first in
   // `entries`, so one created here is in it by the time its docs are.
   const ids = new Map<string, number | string>()
@@ -180,14 +180,14 @@ export async function syncRepoDocs(
       limit: 1,
       overrideAccess: true,
       pagination: false,
-      select: { slug: true, sourceHash: true, writtenByClaude: true },
+      select: { slug: true, sourceHash: true, syncedFromRepo: true },
       where: { slug: { equals: slug } },
     })
     const found = docs[0]
     if (found) ids.set(slug, found.id)
     const everPublished =
       Boolean(found) &&
-      !found!.writtenByClaude &&
+      !found!.syncedFromRepo &&
       Boolean(found!.sourceHash) &&
       (await isPublished(payload, found!.id))
 
@@ -236,7 +236,7 @@ export async function syncRepoDocs(
       content: unpackMedia(repoDoc.content, mediaIds) as never,
       slug,
       author: author as number,
-      writtenByClaude: true,
+      syncedFromRepo: true,
       sourceHash: hash,
       // Under its folder's doc; at the top when there's none.
       parent: (repoDoc.parent ? (ids.get(repoDoc.parent) ?? null) : null) as number | null,
@@ -265,18 +265,18 @@ export async function syncRepoDocs(
     }
   }
 
-  // Claude's docs the repo dropped: unpublished, not deleted, so their history stays.
+  // Synced docs the repo dropped: unpublished, not deleted, so their history stays.
   const slugs = new Set(entries.map((entry) => entry.slug))
-  const { docs: claudes } = await payload.find({
+  const { docs: synced } = await payload.find({
     collection: DOCS_SLUG,
     depth: 0,
     limit: 0,
     overrideAccess: true,
     pagination: false,
     select: { slug: true, _status: true },
-    where: { writtenByClaude: { equals: true } },
+    where: { syncedFromRepo: { equals: true } },
   })
-  for (const doc of claudes) {
+  for (const doc of synced) {
     if (slugs.has(doc.slug) || doc._status !== "published") continue
     await payload.update({
       collection: DOCS_SLUG,

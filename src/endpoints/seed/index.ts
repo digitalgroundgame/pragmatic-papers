@@ -519,7 +519,7 @@ export const seed = async (
     {
       name: "Loading help docs...",
       fn: async () => {
-        // The Markdown in src/docs/, published as Claude's, as a deploy syncs it.
+        // The Markdown in src/docs/, published and synced, as a deploy syncs it.
         await syncRepoDocs(payload, { localSeed: true })
       },
     },

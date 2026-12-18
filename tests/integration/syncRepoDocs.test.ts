@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { createLocalReq, type Payload } from "payload"
 
 import type { User } from "@/payload-types"
-import { CLAUDE_ACCOUNT, findClaudeAccount } from "@/plugins/docs/claude"
+import { DOCS_ACCOUNT, findDocsAccount } from "@/plugins/docs/docsAccount"
 import { takeOverEndpoint } from "@/plugins/docs/ownership"
 import { DOCS_DIR } from "@/plugins/docs/repoDocFiles"
 import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
@@ -108,7 +108,7 @@ describe("syncRepoDocs", () => {
     })
   })
 
-  it("creates a new doc published and credited to Claude, with its pictures uploaded to Media", async () => {
+  it("creates a new doc published and credited to the docs account, with its pictures uploaded to Media", async () => {
     const result = await sync()
     // Its area and section first, so it's filed under the section.
     expect(result.created).toEqual([AREA, SECTION, SLUG])
@@ -131,12 +131,12 @@ describe("syncRepoDocs", () => {
     expect(JSON.stringify(doc?.content)).toContain(`"filename":"${pictures[0]!.filename}"`)
     expect(doc?.content.root.children[0]).toMatchObject({ type: "paragraph" })
 
-    expect(doc?.writtenByClaude).toBe(true)
+    expect(doc?.syncedFromRepo).toBe(true)
     const author = doc?.author
-    expect(typeof author === "object" && author?.email).toBe(CLAUDE_ACCOUNT.email)
+    expect(typeof author === "object" && author?.email).toBe(DOCS_ACCOUNT.email)
   })
 
-  it("leaves Claude's docs alone when nothing changed, and republishes one whose file did", async () => {
+  it("leaves synced docs alone when nothing changed, and republishes one whose file did", async () => {
     expect(own(await sync()).unchanged).toEqual([SLUG])
     const file = path.join(folder, `${SLUG}.md`)
     const source = await readFile(file, "utf8")
@@ -147,7 +147,7 @@ describe("syncRepoDocs", () => {
     expect(doc?._status).toBe("published")
   })
 
-  describe("who may change Claude's docs", () => {
+  describe("who may change synced docs", () => {
     const users = {} as Record<Role, User>
     beforeAll(async () => {
       for (const role of ["admin", "chief-editor", "editor", "writer", "narrator"] as Role[]) {
@@ -180,7 +180,7 @@ describe("syncRepoDocs", () => {
     }
 
     it.each(["admin", "chief-editor", "editor", "writer", "narrator"] as Role[])(
-      "refuses edits from %s while Claude writes it",
+      "refuses edits from %s while the repo writes it",
       async (role) => {
         expect(await edit(role)).toBe("refused")
       },
@@ -188,13 +188,13 @@ describe("syncRepoDocs", () => {
 
     it.each(["writer", "narrator"] as Role[])("refuses a take-over from %s", async (role) => {
       expect(await takeOver(role)).toBe(403)
-      expect((await findDoc())?.writtenByClaude).toBe(true)
+      expect((await findDoc())?.syncedFromRepo).toBe(true)
     })
 
     it("lets an editor take it over, after which it's theirs and deploys leave it", async () => {
       expect(await takeOver("editor")).toBe(200)
       const doc = await findDoc()
-      expect(doc?.writtenByClaude).toBe(false)
+      expect(doc?.syncedFromRepo).toBe(false)
       const author = doc?.author
       expect(typeof author === "object" && author?.id).toBe(users.editor.id)
       // Published as it was, for them to rewrite.
@@ -229,21 +229,21 @@ describe("syncRepoDocs", () => {
       },
     })
     expect(typeof doc.author === "object" ? doc.author?.id : doc.author).toBe(editor.id)
-    expect(doc.writtenByClaude).toBe(false)
+    expect(doc.syncedFromRepo).toBe(false)
     await payload.delete({ collection: "docs", id: doc.id, overrideAccess: true, context: ctx })
   })
 
-  it("uses one Claude account however often it syncs", async () => {
+  it("uses one docs account however often it syncs", async () => {
     const { totalDocs } = await payload.count({
       collection: "users",
       overrideAccess: true,
-      where: { email: { equals: CLAUDE_ACCOUNT.email } },
+      where: { email: { equals: DOCS_ACCOUNT.email } },
     })
     expect(totalDocs).toBe(1)
-    expect(await findClaudeAccount(payload)).not.toBeNull()
+    expect(await findDocsAccount(payload)).not.toBeNull()
   })
 
-  it("unpublishes Claude's docs the repo dropped", async () => {
+  it("unpublishes synced docs the repo dropped", async () => {
     await writeFile(
       path.join(folder, "dropped.md"),
       "---\ntitle: Dropped\nsummary: Soon gone.\npublishedAt: 2026-10-25\n---\n\nText.\n",

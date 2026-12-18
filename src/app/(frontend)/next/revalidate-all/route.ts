@@ -11,7 +11,7 @@ import { hasPayloadSecret } from "../bearer"
  * Run once each time a deploy goes live. Creates any starter page the site doesn't have yet as a draft for
  * an editor to publish (`createMissingStarterPages`), creates the achievements a site starts
  * with, once per site (`readerAchievements.seed`; Early member goes to the members who signed
- * up before it), brings Claude's help docs in step with src/docs/ (`syncRepoDocs`), then throws
+ * up before it), brings the repo's help docs in step with src/docs/ (`syncRepoDocs`), then throws
  * away every page and route Next.js
  * prerendered at build time, so each renders again from that database on its next request.
  *

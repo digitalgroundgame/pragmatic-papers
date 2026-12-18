@@ -2,16 +2,16 @@
 
 ## Help docs and notifications
 
-Claude writes the help docs, in `src/docs/`, and each deploy keeps every site's copy in step
-with them; an editor can take a doc over and rewrite it, and editors can write docs of their
-own in the admin (**Help → Docs**). Docs are the `docs` collection (`src/plugins/docs/`, the docs plugin), so they
+The help docs are written in `src/docs/` (with AI help, Claude or another tool, or by hand),
+and each deploy keeps every site's copy in step with them; an editor can take a doc over and
+rewrite it, and editors can write docs of their own in the admin (**Help → Docs**). Docs are the `docs` collection (`src/plugins/docs/`, the docs plugin), so they
 can hold blocks and images like an article, and they nest in one tree (the nested
 docs plugin, which the docs plugin applies): an area like Writing has no parent, its
 sections sit under it, and their docs under them, so a doc is read at its place in
 the tree, `/docs/<area>/<section>/<slug>` (`docsTree` and `docPaths` in
 `src/plugins/docs/sections.ts`). Slugs stay unique across the docs, so the route
 reads the last segment and redirects (temporarily) any other path to the doc's
-place now. Claude's docs sit where their folders put them; editors move their own by picking
+place now. The repo's docs sit where their folders put them; editors move their own by picking
 a parent, and drag siblings into order (the collection is orderable). `/docs` shows the home doc
 (`src/docs/home.md`), and `/docs/whats-new` lists every doc but the areas and
 sections, newest first; the bell leaves those out too. Each area and section is a
@@ -23,18 +23,20 @@ checks). Each doc ends with Previous and Next links in the sidebar's order.
 
 Each deploy (`/next/revalidate-all`, on the app that migrates the database) runs
 `syncRepoDocs`: it creates each doc in `src/docs/` the site doesn't have, published and
-credited to Claude's account (`author`, with `writtenByClaude` set; `claude.ts` makes the
+credited to the docs account (`author`, with `syncedFromRepo` set; `docsAccount.ts` makes the
 account the first time, a member with an `.invalid` address and a thrown-away password, so no
-one signs in as it), republishes one of Claude's whose file or pictures changed
-(`sourceHash`), and unpublishes one of Claude's the repo no longer has. It never touches a doc
-a person writes, and a doc of Claude's an editor deleted stays deleted (`seeded:docs:<slug>`).
+one signs in as it), republishes a synced doc whose file or pictures changed
+(`sourceHash`), and unpublishes a synced doc the repo no longer has. It never touches a doc
+a person writes, and a repo doc an editor deleted stays deleted (`seeded:docs:<slug>`).
 A draft an earlier deploy seeded (it has a `sourceHash`) that nobody ever published becomes
-Claude's. `pnpm dev:db-seed` runs the same sync. Claude's docs are read-only in the admin
-(`editorUnlessClaudes`): the note atop one offers editors **Take over**
+synced. `pnpm dev:db-seed` runs the same sync. Synced docs are read-only in the admin
+(`editorUnlessSynced`): the note atop one offers editors **Take over**
 (`POST /api/docs/:id/take-over`), which makes them its author and leaves the published copy for
 them to rewrite; deploys leave it alone from then on. A doc an editor makes in the admin is
-credited to them. Readers see the author as the doc's byline (`DocByline`): "By Claude", or the
-person's name when their profile is public; the bell adds "By Claude" after the date.
+credited to them. Readers see the author as the doc's byline (`DocByline`): "By Pragmatic Papers Docs, with AI
+assistance" for a repo doc (the account is named for the site, not a tool, since anyone may
+write a repo doc with any tool), or the person's name when their profile is public; the bell
+marks a repo doc "AI-assisted" after the date.
 
 So a doc stays current, a change readers or staff will notice updates its doc in
 `src/docs/` in the same PR. The folders mirror the

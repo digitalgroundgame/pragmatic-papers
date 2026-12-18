@@ -179,7 +179,7 @@ export async function DocView({
             <p className="text-muted-foreground font-sans text-lg leading-snug text-pretty md:text-xl">
               {doc.summary}
             </p>
-            <DocByline writtenByClaude={doc.writtenByClaude} author={doc.author} />
+            <DocByline syncedFromRepo={doc.syncedFromRepo} author={doc.author} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <DocDates publishedAt={doc.publishedAt} revisedAt={doc.revisedAt} />
               <div className="flex items-center gap-1">

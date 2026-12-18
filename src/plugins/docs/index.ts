@@ -10,8 +10,8 @@ export { DOCS_CACHE_TAG }
 
 /**
  * Help docs at /docs: the Docs collection, nested into areas, their sections and the sections'
- * docs, each read at the address its place gives it (`/docs/writing/articles/footnotes`). Claude
- * writes the Markdown in src/docs/, which each deploy syncs in credited to Claude's account
+ * docs, each read at the address its place gives it (`/docs/writing/articles/footnotes`). The
+ * Markdown in src/docs/, written with AI help, each deploy syncs in credited to the docs account
  * (`syncRepoDocs`); an editor can take a doc over and rewrite it, and editors write docs of their
  * own in the admin.
  */
@@ -21,7 +21,7 @@ export const docsPlugin = registerPlugin<SitePluginOptions>({
     name: "Help docs",
     source: "src/plugins/docs",
     description:
-      "Help docs at /docs, written by Claude and kept current each release, or by editors.",
+      "Help docs at /docs, written with AI help and kept current each release, or by editors.",
     beta: {
       info: "Help docs are in beta: we're still writing and arranging them, so they may change.",
     },

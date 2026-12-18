@@ -16,9 +16,9 @@ describe("Docs access: update", () => {
     expect(update({ req: req(["writer"]) })).toBe(false)
   })
 
-  it("lets editors change the docs people write, not Claude's", () => {
+  it("lets editors change the docs people write, not synced ones", () => {
     expect(update({ req: req(["editor"]) })).toEqual({
-      or: [{ writtenByClaude: { equals: false } }, { writtenByClaude: { exists: false } }],
+      or: [{ syncedFromRepo: { equals: false } }, { syncedFromRepo: { exists: false } }],
     })
   })
 
@@ -28,13 +28,13 @@ describe("Docs access: update", () => {
 })
 
 describe("Docs fields: take-over note", () => {
-  const field = Docs.fields.find((f) => "name" in f && f.name === "claudeNote") as UIField
+  const field = Docs.fields.find((f) => "name" in f && f.name === "syncNote") as UIField
   const condition = field.admin!.condition!
 
-  it("shows only on one of Claude's docs", () => {
+  it("shows only on a synced doc", () => {
     const args = {} as Parameters<typeof condition>[2]
-    expect(condition({ writtenByClaude: true }, {}, args)).toBe(true)
-    expect(condition({ writtenByClaude: false }, {}, args)).toBe(false)
+    expect(condition({ syncedFromRepo: true }, {}, args)).toBe(true)
+    expect(condition({ syncedFromRepo: false }, {}, args)).toBe(false)
   })
 })
 
@@ -99,7 +99,7 @@ describe("Docs admin: layout", () => {
 
   it("orders the sidebar from the hero down to the tour", () => {
     expect(sidebar(installed.fields)).toEqual([
-      "claudeNote",
+      "syncNote",
       "heroImage",
       "publishedAt",
       "revisedAt",

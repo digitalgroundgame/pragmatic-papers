@@ -15,11 +15,11 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** An editor on one of Claude's docs, with the button that makes it theirs. */
+/** An editor on a synced doc, with the button that makes it theirs. */
 export const Editor: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText("Written by Claude")).toBeInTheDocument()
+    await expect(canvas.getByText("From the repo")).toBeInTheDocument()
     await userEvent.click(canvas.getByRole("button", { name: "Take over" }))
     await expect(args.onTakeOver).toHaveBeenCalledOnce()
   },

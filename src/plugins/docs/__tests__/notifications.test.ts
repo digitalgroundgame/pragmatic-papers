@@ -108,13 +108,13 @@ describe("docsNotifications", () => {
     expect(missing).not.toHaveProperty("showMe")
   })
 
-  it("bylines Claude's docs, and no others", async () => {
+  it("marks the repo's docs AI-assisted, and no others", async () => {
     queryPublishedDocs.mockResolvedValue([
-      { ...docs[2], writtenByClaude: true },
-      { ...docs[2], id: 4, slug: "theirs", writtenByClaude: false },
+      { ...docs[2], syncedFromRepo: true },
+      { ...docs[2], id: 4, slug: "theirs", syncedFromRepo: false },
     ])
-    const [claudes, theirs] = await source.itemsFor({ payload, user: user(["writer"]) })
-    expect(claudes).toMatchObject({ byline: "By Claude" })
+    const [synced, theirs] = await source.itemsFor({ payload, user: user(["writer"]) })
+    expect(synced).toMatchObject({ byline: "AI-assisted" })
     expect(theirs).not.toHaveProperty("byline")
   })
 

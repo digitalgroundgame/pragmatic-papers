@@ -3,12 +3,12 @@ title: Find what's new in the bell
 navTitle: The bell
 summary: The bell beside your avatar lists help docs for features you use and tells you when your articles go live, newest first. A dot marks what you haven't read yet.
 publishedAt: 2026-10-09
-revisedAt: 2026-12-15
+revisedAt: 2026-12-18
 heroImage: notifications-hero.webp
 heroAlt: The bell's What's new list with two help docs, one unread
 ---
 
-The bell in the top right of the admin, beside your avatar, is where new features are announced. Each one comes with a help doc, like this one, which reaches the bell once an editor publishes it.
+The bell in the top right of the admin, beside your avatar, is where new features are announced. Each one comes with a help doc, like this one, which reaches the bell once it's published.
 
 It also tells you when an article you're credited on goes live, with a link to it. You hear about each article once, the first time it's published.
 
@@ -30,4 +30,6 @@ What you've read and what you've turned off are saved to your account, so they f
 
 ## Writing docs
 
-Editors write the docs under **Help → Docs**, and nobody is told about one until it's published. The bell announces it then. A release never adds, changes or deletes a doc, so what you publish is exactly what readers see.
+Most docs are written alongside the site's code, with AI help, and each release publishes and updates them. They're marked **AI-assisted** in the bell, and their byline reads "By Pragmatic Papers · AI-assisted". You can't edit one of those in the admin, because the next release would overwrite your changes. An editor can open it under **Help → Docs** and click **Take over**. The doc becomes theirs, releases stop changing it, and they can rewrite it however they like.
+
+Editors can also write docs of their own under **Help → Docs**. Nobody is told about one until it's published, and the bell announces it then.

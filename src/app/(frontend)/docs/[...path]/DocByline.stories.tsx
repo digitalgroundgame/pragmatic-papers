@@ -16,7 +16,7 @@ export const FromTheRepo: Story = {
   args: { syncedFromRepo: true, author: 7 },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText("By Pragmatic Papers Docs, with AI assistance"),
+      within(canvasElement).getByText("By Pragmatic Papers · AI-assisted"),
     ).toBeInTheDocument()
   },
 }

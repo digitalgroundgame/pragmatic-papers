@@ -16,7 +16,7 @@ The sidebar lists every doc under the area it belongs to, by what you're doing:
 
 Each area has sections, and each section has its docs. An area or a section is a doc too, with its own page that introduces what's in it. A doc's address follows where it sits, like `/docs/writing/articles/footnotes`.
 
-Editors keep the tree in the admin, under **Help → Docs**: drag docs into order, pick a doc's parent to move it, or add a new area or section as a doc with nothing above it. Moving a doc changes its address, and its old one keeps working.
+Most docs are written alongside the site's code and placed by its folders, so each release keeps them where they belong. Editors arrange the docs they write themselves under **Help → Docs**: drag them into order, or pick a doc's parent to move it. Moving a doc changes its address, and its old one keeps working.
 
 ## Finding your way
 
@@ -29,7 +29,7 @@ Staff also get new docs in the bell beside their avatar in the admin. See [Find 
 
 ## Where docs come from
 
-Our editors write these docs, and every doc here is public. Spot something wrong or missing? Tell an editor, or open an issue on [GitHub](https://github.com/digitalgroundgame/pragmatic-papers/issues).
+Most docs are written alongside the site's code with AI help, and each release keeps them up to date. Their byline says so. Editors can take any of them over and rewrite it, and write docs of their own. Every doc here is public. Spot something wrong or missing? Tell an editor, or open an issue on [GitHub](https://github.com/digitalgroundgame/pragmatic-papers/issues).
 
 ## Start here
 

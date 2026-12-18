@@ -32,14 +32,24 @@ describe("creditCreator", () => {
       req: { user: u } as unknown as PayloadRequest,
     } as unknown as Parameters<typeof creditCreator>[0])
 
+  const own = { author: 4, syncedFromRepo: false, sourceHash: null }
+
   it("credits a doc made in the admin to whoever made it", () => {
-    expect(run("create", {}, user("editor"))).toEqual({ author: 4 })
+    expect(run("create", {}, user("editor"))).toEqual(own)
   })
 
-  it("keeps an author it's given, and leaves updates alone", () => {
-    expect(run("create", { author: 77 }, user("editor"))).toEqual({ author: 77 })
+  it("makes a duplicate of a synced doc the editor's own", () => {
+    expect(
+      run("create", { author: 77, syncedFromRepo: true, sourceHash: "abc" }, user("editor")),
+    ).toEqual(own)
+  })
+
+  it("leaves the sync's own creates and every update alone", () => {
+    expect(run("create", { author: 77, syncedFromRepo: true }, null)).toEqual({
+      author: 77,
+      syncedFromRepo: true,
+    })
     expect(run("update", {}, user("editor"))).toEqual({})
-    expect(run("create", {}, null)).toEqual({})
   })
 })
 
@@ -68,7 +78,10 @@ describe("takeOverEndpoint", () => {
     const { status, update } = await call(user("editor"))
     expect(status).toBe(200)
     expect(update).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 12, data: { author: 4, syncedFromRepo: false } }),
+      expect.objectContaining({
+        id: 12,
+        data: { author: 4, syncedFromRepo: false, sourceHash: null },
+      }),
     )
   })
 

@@ -55,7 +55,7 @@ interface FakeOptions {
   account?: boolean
   /** Slugs recorded as seeded before. */
   seeded?: string[]
-  /** Ids whose main document is published. */
+  /** Ids with a published version. */
   published?: number[]
 }
 
@@ -86,10 +86,11 @@ const fakePayload = ({
         return { docs: docs.filter((doc) => doc.slug === where?.slug?.equals) }
       },
     ),
-    findByID: vi.fn(async ({ id }: { id: number }) => ({
-      id,
-      _status: published.includes(id) ? "published" : "draft",
-    })),
+    countVersions: vi.fn(
+      async ({ where }: { where: { and: [{ parent: { equals: number } }, unknown] } }) => ({
+        totalDocs: published.includes(where.and[0].parent.equals) ? 1 : 0,
+      }),
+    ),
     create: vi.fn(async ({ collection }: { collection: string }) => ({
       id: collection === "media" ? 41 : collection === "users" ? ACCOUNT : nextDoc++,
     })),
@@ -148,8 +149,21 @@ describe("planRepoDoc", () => {
   })
 
   it("updates a synced doc whose file changed, and leaves one that didn't", () => {
-    expect(plan({ syncedFromRepo: true, sourceHash: "old", everPublished: true })).toBe("update")
-    expect(plan({ syncedFromRepo: true, sourceHash: "new", everPublished: true })).toBe("unchanged")
+    const published = { _status: "published" as const, everPublished: true }
+    expect(plan({ syncedFromRepo: true, sourceHash: "old", ...published })).toBe("update")
+    expect(plan({ syncedFromRepo: true, sourceHash: "new", ...published })).toBe("unchanged")
+  })
+
+  it("republishes a synced doc that's unpublished, though its file is the same", () => {
+    expect(
+      plan({ syncedFromRepo: true, sourceHash: "new", _status: "draft", everPublished: true }),
+    ).toBe("update")
+  })
+
+  it("never adopts a doc with an author, though it has a hash and was never published", () => {
+    expect(
+      plan({ syncedFromRepo: false, sourceHash: "seeded", author: 4, everPublished: false }),
+    ).toBe("owned")
   })
 
   it("never touches a doc a person writes", () => {
@@ -321,7 +335,7 @@ describe("syncRepoDocs", () => {
       docs: [{ id: 3, slug: "experiments", syncedFromRepo: false, sourceHash: "seeded" }],
     })
     expect((await syncRepoDocs(payload, { dir })).updated).toEqual(["experiments"])
-    expect(payload.findByID).toHaveBeenCalledWith(expect.objectContaining({ id: 3, draft: false }))
+    expect(payload.countVersions).toHaveBeenCalledOnce()
   })
 
   it("leaves a seeded doc an editor published as theirs", async () => {
@@ -398,6 +412,30 @@ Intro.
       ["site-settings", 1],
       ["experiments", 2],
     ])
+  })
+
+  it("hashes a doc's place in the tree, so moving its file re-files it", async () => {
+    const inTree = fakePayload()
+    await syncRepoDocs(inTree, { dir })
+    const nested = docWrites(inTree, "create").find(({ data }) => data.slug === "experiments")!
+    await rm(path.join(dir, "editing"), { recursive: true })
+    await rm(path.join(dir, "editing.md"))
+    await writeFile(path.join(dir, "experiments.md"), source)
+    await writeFile(path.join(dir, "experiments-drawer.png"), image)
+    await writeFile(path.join(dir, "experiments-hero.png"), hero)
+    const atTop = fakePayload({
+      docs: [
+        {
+          id: 9,
+          slug: "experiments",
+          syncedFromRepo: true,
+          sourceHash: nested.data.sourceHash,
+          _status: "published",
+        },
+      ],
+    })
+    expect((await syncRepoDocs(atTop, { dir })).updated).toEqual(["experiments"])
+    expect(docWrites(atTop, "update")[0]!.data).toMatchObject({ parent: null })
   })
 
   it("files a new doc under the site's copy of its parent, even one a person took over", async () => {

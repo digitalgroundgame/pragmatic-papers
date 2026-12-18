@@ -14,10 +14,15 @@ export const PEOPLES_DOCS: Where = {
 export const editorUnlessSynced: Access = ({ req: { user } }) =>
   isEditor(user) ? PEOPLES_DOCS : false
 
-/** A doc an editor makes in the admin is theirs. */
+/**
+ * A doc an editor makes in the admin is theirs, a duplicate of a synced doc included: the sync
+ * creates docs with no user on the request, so anything made with one isn't synced.
+ */
 export const creditCreator: CollectionBeforeChangeHook<Doc> = ({ data, operation, req }) => {
-  if (operation === "create" && !data.author && req.user?.collection === "users") {
+  if (operation === "create" && req.user?.collection === "users") {
     data.author = req.user.id
+    data.syncedFromRepo = false
+    data.sourceHash = null
   }
   return data
 }
@@ -47,7 +52,8 @@ export const takeOverEndpoint: Endpoint = {
     await req.payload.update({
       collection: "docs",
       id: doc.id,
-      data: { author: user.id, syncedFromRepo: false },
+      // Without its hash, the sync can't take it for a seeded draft if it's unpublished later.
+      data: { author: user.id, syncedFromRepo: false, sourceHash: null },
       overrideAccess: true,
       req,
     })

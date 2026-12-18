@@ -25,16 +25,15 @@ Each deploy (`/next/revalidate-all`, on the app that migrates the database) runs
 `syncRepoDocs`: it creates each doc in `src/docs/` the site doesn't have, published and
 credited to the docs account (`author`, with `syncedFromRepo` set; `docsAccount.ts` makes the
 account the first time, a member with an `.invalid` address and a thrown-away password, so no
-one signs in as it), republishes a synced doc whose file or pictures changed
-(`sourceHash`), and unpublishes a synced doc the repo no longer has. It never touches a doc
+one signs in as it), republishes a synced doc whose file, pictures or place in the tree changed
+(`sourceHash`), or that isn't published, and unpublishes a synced doc the repo no longer has. It never touches a doc
 a person writes, and a repo doc an editor deleted stays deleted (`seeded:docs:<slug>`).
 A draft an earlier deploy seeded (it has a `sourceHash`) that nobody ever published becomes
 synced. `pnpm dev:db-seed` runs the same sync. Synced docs are read-only in the admin
 (`editorUnlessSynced`): the note atop one offers editors **Take over**
 (`POST /api/docs/:id/take-over`), which makes them its author and leaves the published copy for
 them to rewrite; deploys leave it alone from then on. A doc an editor makes in the admin is
-credited to them. Readers see the author as the doc's byline (`DocByline`): "By Pragmatic Papers Docs, with AI
-assistance" for a repo doc (the account is named for the site, not a tool, since anyone may
+credited to them. Readers see the author as the doc's byline (`DocByline`): "By Pragmatic Papers · AI-assisted" for a repo doc (the account is named for the site, not a tool, since anyone may
 write a repo doc with any tool), or the person's name when their profile is public; the bell
 marks a repo doc "AI-assisted" after the date.
 
@@ -43,7 +42,8 @@ So a doc stays current, a change readers or staff will notice updates its doc in
 tree: each doc is `<slug>.md`, the docs under it are in a `<slug>/` folder beside it
 (`src/docs/writing/articles/footnotes.md`), and its pictures sit beside it, each
 named for the doc (`<slug>-hero.webp`, `<slug>-drawer.webp`). Siblings load in their
-`order` (front matter), then by slug, when a site first gets them.
+`order` (front matter), then by slug, when a site first gets them; the sync doesn't reorder
+docs a site already has, so a doc added later lands after its siblings there.
 
 A doc's front matter (`src/plugins/docs/docFile.ts`) holds its `title`, a
 `navTitle` of 24 characters at most for the sidebar, a `summary` of a sentence

@@ -208,6 +208,22 @@ describe("syncRepoDocs", () => {
       expect(own(await sync()).owned).toEqual([SLUG])
       expect((await findDoc())?.summary).toBe("Edited by editor.")
     })
+
+    it("leaves a taken-over doc alone after its editor unpublishes it", async () => {
+      const doc = await findDoc()
+      await payload.update({
+        collection: "docs",
+        id: doc!.id,
+        data: { _status: "draft" },
+        context: ctx,
+        overrideAccess: false,
+        user: users.editor,
+      })
+      expect(own(await sync()).owned).toEqual([SLUG])
+      const after = await findDoc()
+      expect(after?.syncedFromRepo).toBe(false)
+      expect(after?.summary).toBe("Edited by editor.")
+    })
   })
 
   it("credits a doc an editor writes in the admin to them", async () => {
@@ -231,6 +247,31 @@ describe("syncRepoDocs", () => {
     expect(typeof doc.author === "object" ? doc.author?.id : doc.author).toBe(editor.id)
     expect(doc.syncedFromRepo).toBe(false)
     await payload.delete({ collection: "docs", id: doc.id, overrideAccess: true, context: ctx })
+  })
+
+  it("makes a duplicate of a synced doc its editor's own", async () => {
+    const editor = await createUser("editor")
+    const copy = await payload.create({
+      collection: "docs",
+      context: ctx,
+      overrideAccess: false,
+      user: editor,
+      draft: true,
+      data: {
+        title: "A copy",
+        summary: "Duplicated in the admin.",
+        publishedAt: "2026-12-17",
+        slug: "sync-test-copy",
+        syncedFromRepo: true,
+        sourceHash: "copied",
+        content: {
+          root: { type: "root", children: [], direction: null, format: "", indent: 0, version: 1 },
+        },
+      },
+    })
+    expect(copy.syncedFromRepo).toBe(false)
+    expect(copy.sourceHash ?? null).toBeNull()
+    await payload.delete({ collection: "docs", id: copy.id, overrideAccess: true, context: ctx })
   })
 
   it("uses one docs account however often it syncs", async () => {
@@ -257,6 +298,19 @@ describe("syncRepoDocs", () => {
       where: { slug: { equals: "dropped" } },
     })
     expect(docs[0]?._status).toBe("draft")
+
+    // Brought back unchanged (a revert), it's published again.
+    await writeFile(
+      path.join(folder, "dropped.md"),
+      "---\ntitle: Dropped\nsummary: Soon gone.\npublishedAt: 2026-10-25\n---\n\nText.\n",
+    )
+    expect(own(await sync()).updated).toEqual(["dropped"])
+    const { docs: restored } = await payload.find({
+      collection: "docs",
+      overrideAccess: true,
+      where: { slug: { equals: "dropped" } },
+    })
+    expect(restored[0]?._status).toBe("published")
     await payload.delete({
       collection: "docs",
       overrideAccess: true,

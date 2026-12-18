@@ -57,7 +57,11 @@ export interface RepoDocState {
   existing: {
     syncedFromRepo?: boolean | null
     sourceHash?: string | null
-    /** Whether readers have ever been shown it (the main document's status). */
+    /** Who it's credited to; docs seeded before authors existed have none. */
+    author?: unknown
+    /** Its latest status. */
+    _status?: "draft" | "published" | null
+    /** Whether any version of it was ever published. */
     everPublished: boolean
   } | null
   /** Whether a sync created it here before (`wasSeeded`). */
@@ -69,15 +73,19 @@ export interface RepoDocState {
 
 /**
  * Decides what the sync does with one repo doc. Synced docs follow the repo; a person's are
- * theirs. A doc an earlier deploy seeded as a draft (it has a `sourceHash`) that no one ever
- * published is still the repo's copy, so it becomes synced.
+ * theirs. A doc an earlier deploy seeded as a draft (it has a `sourceHash` and no author, since
+ * it predates them) that no one ever published is still the repo's copy, so it becomes synced.
+ * A synced doc that isn't published (the repo dropped it, then brought it back) is republished.
  */
 export function planRepoDoc({ existing, seeded, hash, localSeed }: RepoDocState): RepoDocAction {
   if (!existing) return seeded && !localSeed ? "deleted" : "create"
   const synced =
-    existing.syncedFromRepo || (Boolean(existing.sourceHash) && !existing.everPublished)
+    existing.syncedFromRepo ||
+    (Boolean(existing.sourceHash) && !existing.author && !existing.everPublished)
   if (!synced) return "owned"
-  return existing.syncedFromRepo && existing.sourceHash === hash ? "unchanged" : "update"
+  const current =
+    existing.syncedFromRepo && existing.sourceHash === hash && existing._status === "published"
+  return current ? "unchanged" : "update"
 }
 
 /** The hash of a doc's file and the files it shows, so a change to either is synced. */
@@ -126,17 +134,14 @@ async function uploadOnce(
   return media.id
 }
 
-/** Whether readers have been shown the doc: the main document is published once it ever was. */
-async function isPublished(payload: Payload, id: number | string): Promise<boolean> {
-  const doc = await payload.findByID({
+/** Whether any version of the doc was ever published, even if it's been unpublished since. */
+async function wasEverPublished(payload: Payload, id: number | string): Promise<boolean> {
+  const { totalDocs } = await payload.countVersions({
     collection: DOCS_SLUG,
-    id,
-    depth: 0,
-    draft: false,
     overrideAccess: true,
-    select: { _status: true },
+    where: { and: [{ parent: { equals: id } }, { "version._status": { equals: "published" } }] },
   })
-  return doc._status === "published"
+  return totalDocs > 0
 }
 
 /**
@@ -180,7 +185,7 @@ export async function syncRepoDocs(
       limit: 1,
       overrideAccess: true,
       pagination: false,
-      select: { slug: true, sourceHash: true, syncedFromRepo: true },
+      select: { slug: true, sourceHash: true, syncedFromRepo: true, author: true, _status: true },
       where: { slug: { equals: slug } },
     })
     const found = docs[0]
@@ -188,8 +193,9 @@ export async function syncRepoDocs(
     const everPublished =
       Boolean(found) &&
       !found!.syncedFromRepo &&
+      !found!.author &&
       Boolean(found!.sourceHash) &&
-      (await isPublished(payload, found!.id))
+      (await wasEverPublished(payload, found!.id))
 
     const source = await readFile(file, "utf8")
     const { meta, body } = parseDocFile(source, path.relative(dir, file))
@@ -198,7 +204,8 @@ export async function syncRepoDocs(
       imagesIn(body).map((image) => ({ $media: image.file, alt: image.alt })),
     ])
     const files = await Promise.all(refs.map((ref) => readFile(path.join(folder, ref.$media))))
-    const hash = hashRepoDoc(source, files)
+    // Its place in the tree too, so moving its file moves the doc.
+    const hash = hashRepoDoc(`${parent ?? ""}\n${source}`, files)
 
     const action = planRepoDoc({
       existing: found ? { ...found, everPublished } : null,

@@ -38,6 +38,18 @@ describe("Docs fields: take-over note", () => {
   })
 })
 
+describe("Docs fields: repo updates", () => {
+  const field = Docs.fields.find((f) => "name" in f && f.name === "repoChanges") as UIField
+  const condition = field.admin!.condition!
+
+  it("shows only on a saved doc a person writes", () => {
+    const args = {} as Parameters<typeof condition>[2]
+    expect(condition({ id: 3, syncedFromRepo: false }, {}, args)).toBe(true)
+    expect(condition({ id: 3, syncedFromRepo: true }, {}, args)).toBe(false)
+    expect(condition({ syncedFromRepo: false }, {}, args)).toBe(false)
+  })
+})
+
 describe("Docs fields: tour", () => {
   const field = Docs.fields.find((f) => "name" in f && f.name === "tour") as TextField
   const validate = (value: string | null | undefined) =>
@@ -110,6 +122,7 @@ describe("Docs admin: layout", () => {
   it("orders the sidebar from the hero down to the tour", () => {
     expect(sidebar(installed.fields)).toEqual([
       "syncNote",
+      "repoChanges",
       "heroImage",
       "publishedAt",
       "revisedAt",

@@ -7,7 +7,12 @@ import { createLocalReq, type Payload } from "payload"
 
 import type { User } from "@/payload-types"
 import { DOCS_ACCOUNT, findDocsAccount } from "@/plugins/docs/docsAccount"
-import { takeOverEndpoint } from "@/plugins/docs/ownership"
+import {
+  dismissRepoChangesEndpoint,
+  repoChangesEndpoint,
+  takeOverEndpoint,
+} from "@/plugins/docs/ownership"
+import { readBaseline, saveBaseline } from "@/plugins/docs/repoChanges"
 import { DOCS_DIR } from "@/plugins/docs/repoDocFiles"
 import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
 import { createUser, getPayload, type Role } from "./helpers/testUsers"
@@ -83,6 +88,7 @@ describe("syncRepoDocs", () => {
       context: ctx,
       where: { slug: { in: [SLUG, ...PARENTS] } },
     })
+    await payload.kv.delete(`doc-source:docs:${SLUG}`)
   })
 
   afterAll(async () => {
@@ -92,6 +98,7 @@ describe("syncRepoDocs", () => {
       context: ctx,
       where: { slug: { in: [SLUG, ...PARENTS, "dropped"] } },
     })
+    await payload.kv.delete(`doc-source:docs:${SLUG}`)
     await rm(dir, { recursive: true, force: true })
   })
 
@@ -103,6 +110,7 @@ describe("syncRepoDocs", () => {
       updated: [],
       unchanged: [],
       owned: [],
+      repoChanged: [],
       deleted: [],
       unpublished: [],
     })
@@ -258,6 +266,48 @@ describe("syncRepoDocs", () => {
       expect(typeof after?.author === "object" && after?.author?.id).toBe(users.editor.id)
       expect(after?.sourceHash).toBeFalsy()
       expect(own(await sync()).owned).toEqual([SLUG])
+    })
+
+    const ask = async (role: Role, endpoint: typeof repoChangesEndpoint, body?: unknown) => {
+      const doc = await findDoc()
+      const req = await createLocalReq({ user: users[role] }, payload)
+      req.routeParams = { id: String(doc!.id) }
+      req.json = async () => body
+      return endpoint.handler(req)
+    }
+
+    it("shows its editor what the repo changed since they took it over, until they dismiss it", async () => {
+      // Take over kept the copy this release ships, which the endpoint reads from the app's own
+      // docs folder; this test syncs from a copy of it, so that copy stands in.
+      const shipped = await readFile(path.join(DOCS_DIR, SOURCE, `${SLUG}.md`), "utf8")
+      expect((await readBaseline(payload, SLUG))?.source).toBe(shipped)
+      const file = path.join(folder, `${SLUG}.md`)
+      const taken = await readFile(file, "utf8")
+      await saveBaseline(payload, SLUG, { source: taken })
+      expect(own(await sync()).repoChanged).toEqual([])
+
+      await writeFile(file, taken.replace("summary: Rewritten in the repo.", "summary: Again."))
+      expect(own(await sync()).repoChanged).toEqual([SLUG])
+      // Readers keep the editor's copy.
+      expect((await findDoc())?.summary).not.toBe("Again.")
+
+      expect((await ask("writer", repoChangesEndpoint)).status).toBe(403)
+      const response = await ask("editor", repoChangesEndpoint)
+      expect(response.status).toBe(200)
+      const { changes } = (await response.json()) as { changes: { diff: string; since: string } }
+      expect(changes.diff).toContain("-summary: Rewritten in the repo.")
+      expect(changes.diff).toContain("+summary: Again.")
+
+      expect((await ask("writer", dismissRepoChangesEndpoint, changes)).status).toBe(403)
+      expect((await ask("editor", dismissRepoChangesEndpoint, {})).status).toBe(400)
+      // Changes a deploy made after the page loaded aren't dismissed with the ones it showed.
+      expect((await ask("editor", dismissRepoChangesEndpoint, { diff: "older" })).status).toBe(409)
+      expect(await (await ask("editor", dismissRepoChangesEndpoint, changes)).json()).toEqual({
+        dismissed: true,
+      })
+      expect(await (await ask("editor", repoChangesEndpoint)).json()).toEqual({ changes: null })
+      expect(own(await sync()).repoChanged).toEqual([])
+      await writeFile(file, taken)
     })
   })
 

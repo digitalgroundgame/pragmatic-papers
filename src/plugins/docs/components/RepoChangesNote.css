@@ -1,0 +1,32 @@
+/* Admin panel styles: Payload's theme variables, not Tailwind (the admin doesn't load it). */
+.repo-changes {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+}
+
+.repo-changes .doc-diff {
+  margin-bottom: 1rem;
+}
+
+.repo-changes .btn {
+  margin: 0;
+}
+
+.repo-changes__title {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.repo-changes__text {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+}
+
+.repo-changes__error {
+  margin: 0.5rem 0 0;
+  color: var(--theme-error-500);
+  font-size: 0.875rem;
+}

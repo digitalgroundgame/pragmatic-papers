@@ -3,7 +3,7 @@ title: Find what's new in the bell
 navTitle: The bell
 summary: The bell beside your avatar lists help docs for features you use and tells you when your articles go live, newest first. A dot marks what you haven't read yet.
 publishedAt: 2026-10-09
-revisedAt: 2026-12-18
+revisedAt: 2026-12-27
 heroImage: notifications-hero.webp
 heroAlt: The bell's What's new list with two help docs, one unread
 order: 3
@@ -32,5 +32,7 @@ What you've read and what you've turned off are saved to your account, so they f
 ## Writing docs
 
 Most docs are written by Claude alongside the site's code, and each release publishes and updates them. Their byline names who wrote them, usually **By Claude**, on their page and in the bell. You can't edit one of those in the admin, because the next release would overwrite your changes. An editor can open it under **Help → Docs** and click **Take over**. The doc becomes theirs, releases stop changing it, and they can rewrite it however they like.
+
+If a later release changes the original, a **Repo updates** box beside the doc shows what changed, line by line: removed lines struck through, new ones highlighted. Readers keep seeing your version. Copy in what you want, then click **Dismiss**, and the box stays away until the original changes again. Changing the doc's slug stops these updates.
 
 Editors can also write docs of their own under **Help → Docs**. Nobody is told about one until it's published, and the bell announces it then.

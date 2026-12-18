@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 /* Plugins' own color tokens */
 @import "../../plugins/sso/components/providerColors.css";
+
+/* `table` is the class of Payload's table wrapper (AdminTable); the site never uses the utility. */
+@source not inline("table");
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));

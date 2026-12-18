@@ -11,6 +11,7 @@ import { DOCS_SLUG } from "./collection"
 import { imagesIn, parseDocFile } from "./docFile"
 import { docsEditorConfig, markdownToContent } from "./markdown"
 import { mediaFilename, mediaRefsIn, type RepoDoc, unpackMedia } from "./repoDoc"
+import { trackRepoChanges } from "./repoChanges"
 import { DOCS_DIR, listDocFiles } from "./repoDocFiles"
 import { revalidateDocs } from "./revalidateDoc"
 
@@ -34,6 +35,8 @@ export interface SyncResult {
   unchanged: string[]
   /** Docs a person writes (they took a synced one over, or wrote their own), left alone. */
   owned: string[]
+  /** Docs someone took over whose repo copy has changed since, shown to editors as changes. */
+  repoChanged: string[]
   /** Synced docs an editor deleted, which stay deleted. */
   deleted: string[]
   /** Synced docs the repo no longer has, unpublished. */
@@ -161,6 +164,7 @@ export async function syncRepoDocs(
     updated: [],
     unchanged: [],
     owned: [],
+    repoChanged: [],
     deleted: [],
     unpublished: [],
   }
@@ -215,6 +219,11 @@ export async function syncRepoDocs(
     })
     if (action === "owned" || action === "unchanged" || action === "deleted") {
       result[action].push(slug)
+      if (action === "owned" && !localSeed) {
+        if ((await trackRepoChanges(payload, slug, source)) === "changed") {
+          result.repoChanged.push(slug)
+        }
+      }
       continue
     }
 

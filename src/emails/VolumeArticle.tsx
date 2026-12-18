@@ -14,6 +14,7 @@ import {
   Text,
 } from "react-email"
 import * as React from "react"
+import { mediaVariant } from "@/utilities/mediaVariant"
 
 import type { Article, Topic, User, Volume } from "@/payload-types"
 import { formatTimeAgo } from "@/utilities/formatDate"
@@ -70,8 +71,8 @@ function getDimensions(article: Article):
   | undefined {
   if (!isResolved(article.heroImage)) return undefined
   return {
-    width: article.heroImage.sizes?.small?.width ?? undefined,
-    height: article.heroImage.sizes?.small?.height ?? undefined,
+    width: mediaVariant(article.heroImage, "small")?.width ?? undefined,
+    height: mediaVariant(article.heroImage, "small")?.height ?? undefined,
   }
 }
 
@@ -87,7 +88,7 @@ function getAvatars(article: Article, siteUrl: string): string[] {
     .map((a) => {
       const image = a?.profileImage
       if (!isResolved(image)) return null
-      const raw = getMediaUrl(image.sizes?.square?.url)
+      const raw = getMediaUrl(mediaVariant(image, "square")?.url)
       if (!raw) return null
       if (raw.startsWith("http://") || raw.startsWith("https://")) return raw
       return `${siteUrl}${raw.startsWith("/") ? "" : "/"}${raw}`

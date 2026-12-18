@@ -1,4 +1,5 @@
 import { AuthorArticleCard } from "@/components/Articles/AuthorArticleCard"
+import { mediaVariant } from "@/utilities/mediaVariant"
 import { AuthorLinks } from "@/components/Authors/AuthorLinks"
 import { JsonLd } from "@/components/JsonLd"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
@@ -70,7 +71,7 @@ export async function generateMetadata({ params, searchParams }: Args): Promise<
   const profileImage = user?.profileImage
   const ogImage =
     profileImage && typeof profileImage !== "number"
-      ? getMediaUrl(profileImage.sizes?.og?.url || profileImage.url)
+      ? getMediaUrl(mediaVariant(profileImage, "og")?.url || profileImage.url)
       : undefined
 
   const serverUrl = getSiteURL()
@@ -140,7 +141,7 @@ export default async function AuthorPage({ params, searchParams }: Args): Promis
 
   const profile = user.profileImage
   const profileImageUrl = isResolved(profile)
-    ? (profile.sizes?.square?.url ?? undefined)
+    ? (mediaVariant(profile, "square")?.url ?? undefined)
     : undefined
   const initials = getInitials(user.name || "Contributor")
   const trail = [
@@ -163,7 +164,7 @@ export default async function AuthorPage({ params, searchParams }: Args): Promis
             <Avatar size="2xl" className="aspect-square border">
               <AvatarImage
                 src={profileImageUrl}
-                render={<Media media={profile} variant="square" sizes="128px" preload />}
+                render={<Media media={profile} sizes="128px" preload />}
               />
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>

@@ -24,7 +24,6 @@ export const FullscreenMedia: React.FC<FullscreenMediaProps> = ({
       <MediaBlock
         media={media}
         sizes="100vw"
-        variant="xlarge"
         enableGutter={false}
         className="text-muted-foreground [&_a]:text-foreground flex w-full flex-col items-center gap-2"
         imgClassName={cn("border max-h-[80dvh] w-auto max-w-full h-auto", imgClassName)}

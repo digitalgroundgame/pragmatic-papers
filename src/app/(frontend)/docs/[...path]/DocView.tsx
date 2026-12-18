@@ -1,4 +1,5 @@
 import { EndRule } from "@/blocks/SquiggleRule/EndRule"
+import { mediaVariant } from "@/utilities/mediaVariant"
 import { ArticleSidebar } from "@/components/ArticleSidebar"
 import { BetaBadge } from "@/components/BetaBadge"
 import type { Crumb } from "@/components/Breadcrumbs"
@@ -61,7 +62,9 @@ export async function docMetadata(slug: string): Promise<Metadata | null> {
   const title = `${doc.title} — Pragmatic Papers`
   const canonicalUrl = `${getSiteURL()}${pathOf(doc, docPaths(docsTree(docs)))}`
   const ogImage =
-    typeof doc.heroImage === "object" ? getMediaUrl(doc.heroImage?.sizes?.og?.url) : undefined
+    typeof doc.heroImage === "object"
+      ? getMediaUrl(mediaVariant(doc.heroImage, "og")?.url)
+      : undefined
   return {
     title,
     description: doc.summary,
@@ -122,7 +125,15 @@ export async function DocView({
   const [doc, docs] = await Promise.all([queryDocBySlug(slug), queryPublishedDocs()])
   const tree = docsTree(docs)
   const paths = docPaths(tree)
-  if (!doc) return fallback ?? <PayloadRedirects url={requestedPath ?? `${DOCS_PATH}/${slug}`} />
+  // A renamed doc's redirect is from `/docs/<old slug>`, wherever in the tree it was asked for.
+  if (!doc)
+    return (
+      fallback ?? (
+        <PayloadRedirects
+          url={[requestedPath, `${DOCS_PATH}/${slug}`].filter((path) => path !== undefined)}
+        />
+      )
+    )
 
   const url = pathOf(doc, paths)
   // The route finds a doc by its slug alone, so any other path to it (one from before an editor
@@ -167,7 +178,6 @@ export async function DocView({
                 priority
                 sizes="(max-width: 1024px) 100vw, 900px"
                 media={doc.heroImage}
-                variant="large"
                 className="border shadow"
               />
             )}

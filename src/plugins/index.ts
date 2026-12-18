@@ -13,7 +13,7 @@ import type { Article, Interactive, Page, Topic, User, Volume } from "@/payload-
 import { getSiteURL } from "@/utilities/getURL"
 import { relationshipId } from "@/utilities/relationships"
 import { DEFAULT_DESCRIPTION } from "@/utilities/mergeOpenGraph"
-import { docPath } from "@/utilities/routes"
+import { COLLECTION_PATHS, docPath, type RoutedCollection } from "@/utilities/routes"
 import { describePlugin } from "@/utilities/registerPlugin"
 import { SITE_NAME } from "@/utilities/structuredData"
 import { truncate } from "@/utilities/truncate"
@@ -42,6 +42,7 @@ import { achievementsOptions, readerAchievements } from "./readerAchievements"
 import { commentsOn, signUpProviders, ssoOptions } from "./signIn"
 import { getSignedInUser, ssoPlugin } from "./sso"
 import { staffBadge } from "./staffBadge"
+import { slugRedirects } from "./slugRedirects"
 import { staffByDefault } from "./staffByDefault"
 
 // Reads the plugin's switch on System → Plugins when called. Imported then, not here: the
@@ -95,6 +96,8 @@ export const generateTitle: GenerateTitle<SeoDoc> = ({ doc }) => {
   if ("title" in doc && doc.title) return `${doc.title} | The Pragmatic Papers`
   return "The Pragmatic Papers"
 }
+
+const ROUTED_COLLECTIONS = Object.keys(COLLECTION_PATHS) as RoutedCollection[]
 
 const DESCRIPTION_LENGTH = 160
 
@@ -290,7 +293,7 @@ export const plugins: Plugin[] = [
   ),
   describePlugin(
     redirectsPlugin({
-      collections: ["pages", "volumes", "articles"],
+      collections: ROUTED_COLLECTIONS,
       overrides: {
         // @ts-expect-error - This is a valid override, mapped fields don't resolve to the same type
         fields: ({ defaultFields }) => {
@@ -326,7 +329,8 @@ export const plugins: Plugin[] = [
       manifest: {
         name: "Redirects",
         source: "@payloadcms/plugin-redirects",
-        description: "Redirects from old URLs to pages, volumes and articles.",
+        description:
+          "Redirects from old URLs to any document with a public page. Changing a published document's slug adds one from its old URL.",
       },
     },
   ),
@@ -504,6 +508,16 @@ export const plugins: Plugin[] = [
     currentUser: (req) => getSignedInUser(req, ssoOptions),
     baseURL: getSiteURL,
     siteName: SITE_NAME,
+  }),
+  // After the docs plugin, so it sees the docs collection.
+  describePlugin(slugRedirects(ROUTED_COLLECTIONS), {
+    slug: "slug-redirects",
+    manifest: {
+      name: "Slug redirects",
+      source: "src/plugins/slugRedirects.ts",
+      description:
+        "Adds a redirect from a published document's old URL when its slug changes, and removes any redirect from the URL it moves to.",
+    },
   }),
   // Last, so it sees every other plugin's collections.
   describePlugin(staffByDefault, {

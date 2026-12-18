@@ -1565,32 +1565,27 @@ export interface Redirect {
           value: number | Page;
         } | null)
       | ({
+          relationTo: 'articles';
+          value: number | Article;
+        } | null)
+      | ({
           relationTo: 'volumes';
           value: number | Volume;
         } | null)
       | ({
-          relationTo: 'articles';
-          value: number | Article;
+          relationTo: 'topics';
+          value: number | Topic;
+        } | null)
+      | ({
+          relationTo: 'interactives';
+          value: number | Interactive;
+        } | null)
+      | ({
+          relationTo: 'docs';
+          value: number | Doc;
         } | null);
     url?: string | null;
   };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "form-submissions".
- */
-export interface FormSubmission {
-  id: number;
-  form: number | Form;
-  submissionData?:
-    | {
-        field: string;
-        value: string;
-        id?: string | null;
-      }[]
-    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1670,6 +1665,23 @@ export interface Doc {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions".
+ */
+export interface FormSubmission {
+  id: number;
+  form: number | Form;
+  submissionData?:
+    | {
+        field: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

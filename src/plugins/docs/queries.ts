@@ -1,4 +1,5 @@
 import { getPayloadClient } from "@/data/payload"
+import { selectVariants } from "@/utilities/mediaVariant"
 import { draftMode } from "next/headers"
 import { unstable_cache } from "next/cache"
 import { cache } from "react"
@@ -42,7 +43,7 @@ const findPublishedDocs = async () => {
         mimeType: true,
         url: true,
         _objectKey: true,
-        sizes: { thumbnail: true },
+        ...selectVariants("thumbnail"),
       },
     },
   })

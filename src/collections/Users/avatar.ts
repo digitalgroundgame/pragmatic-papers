@@ -1,18 +1,17 @@
 import { createHash } from "node:crypto"
+import { mediaVariant, selectVariants } from "@/utilities/mediaVariant"
 
 import type { Media, User } from "@/payload-types"
 import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { relationshipId } from "@/utilities/relationships"
 import type { CollectionAfterChangeHook, CollectionBeforeChangeHook } from "payload"
 
-type ProfileMedia = Pick<Media, "url" | "updatedAt"> & {
-  sizes?: { square?: { url?: string | null } | null } | null
-}
+type ProfileMedia = Pick<Media, "url" | "updatedAt"> & Parameters<typeof mediaVariant>[0]
 
 /** The profile image's square crop, or the image itself. */
 export function profileImageURL(image: User["profileImage"] | ProfileMedia): string | null {
   if (!image || typeof image !== "object") return null
-  return getMediaUrl(image.sizes?.square?.url ?? image.url, image.updatedAt) || null
+  return getMediaUrl(mediaVariant(image, "square")?.url ?? image.url, image.updatedAt) || null
 }
 
 /** Gravatar's picture for an address, or a 404 when it has none. */
@@ -80,7 +79,7 @@ export const storeProfileImageURL: CollectionBeforeChangeHook<User> = async ({
       url: true,
       filename: true,
       updatedAt: true,
-      sizes: { square: { url: true, filename: true } },
+      ...selectVariants("square"),
     },
     depth: 0,
     overrideAccess: true,

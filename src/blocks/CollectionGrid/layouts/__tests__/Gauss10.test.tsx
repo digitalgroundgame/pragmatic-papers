@@ -8,13 +8,11 @@ vi.mock("../../CollectionTile", () => ({
   CollectionTile: ({
     tile,
     imagePosition,
-    variant,
     preload,
     loading,
   }: {
     tile?: { id?: string | null }
     imagePosition?: string
-    variant?: string
     preload?: boolean
     loading?: string
   }) =>
@@ -22,7 +20,6 @@ vi.mock("../../CollectionTile", () => ({
       <div
         data-testid={`tile-${tile.id}`}
         data-image-position={imagePosition}
-        data-variant={variant}
         data-preload={preload}
         data-loading={loading}
       >
@@ -225,16 +222,6 @@ describe("Gauss10Layout", () => {
 
       expect(screen.getByTestId("tile-c").dataset.loading).toBeUndefined()
       expect(screen.getByTestId("tile-f").dataset.loading).toBeUndefined()
-    })
-  })
-
-  describe("variants", () => {
-    it("renders the image-bearing slots at the 'medium' variant", () => {
-      render(<Gauss10Layout slots={makeSlots(allIds)} />)
-
-      for (const id of ["featured", "a", "b", "d", "e", "g", "h", "i"]) {
-        expect(screen.getByTestId(`tile-${id}`).dataset.variant).toBe("medium")
-      }
     })
   })
 

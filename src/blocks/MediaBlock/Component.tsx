@@ -9,7 +9,6 @@ import React from "react"
 import { Media } from "@/components/Media"
 import { isMedia } from "@/components/Media"
 import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
-import { type ImageVariant } from "@/components/Media/CMSImage"
 import { internalDocToHref } from "@/utilities/routes"
 import { cn } from "@/utilities/utils"
 import { type DefaultNodeTypes } from "@payloadcms/richtext-lexical"
@@ -23,7 +22,6 @@ export type StyledMediaBlockProps = Omit<MediaBlockProps, "blockType"> & {
   enableGutter?: boolean
   sizes?: string | undefined
   disableInnerContainer?: boolean
-  variant?: ImageVariant
 }
 
 const converters: JSXConvertersFunction<DefaultNodeTypes> = ({ defaultConverters }) => ({
@@ -94,10 +92,7 @@ export const MediaBlockFrame: React.FC<MediaBlockFrameProps> = ({
   )
 }
 
-type MediaBlockImageProps = Pick<
-  StyledMediaBlockProps,
-  "imgClassName" | "imgStyle" | "sizes" | "variant"
-> & {
+type MediaBlockImageProps = Pick<StyledMediaBlockProps, "imgClassName" | "imgStyle" | "sizes"> & {
   media: MediaType
 }
 
@@ -106,14 +101,12 @@ export const MediaBlockImage: React.FC<MediaBlockImageProps> = ({
   imgStyle,
   media,
   sizes,
-  variant = "medium",
 }) => (
   <Media
     className={cn("mx-auto border", imgClassName)}
     style={imgStyle}
     media={media}
     sizes={sizes || "(max-width: 768px) 100vw, 800px"}
-    variant={variant}
   />
 )
 
@@ -159,7 +152,6 @@ export const MediaBlock: React.FC<StyledMediaBlockProps> = ({
   imgStyle,
   media,
   sizes,
-  variant,
 }) => {
   if (!isMedia(media)) return null
 
@@ -177,7 +169,6 @@ export const MediaBlock: React.FC<StyledMediaBlockProps> = ({
         imgClassName={imgClassName}
         imgStyle={imgStyle}
         sizes={sizes}
-        variant={variant}
       />
       <MediaBlockCaption
         caption={caption}

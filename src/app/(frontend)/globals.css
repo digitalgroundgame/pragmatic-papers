@@ -552,16 +552,6 @@
   object-fit: cover;
 }
 
-::view-transition-image-pair(.morph-image) {
-  animation-name: morph-blur;
-}
-
-@keyframes morph-blur {
-  30% {
-    filter: blur(3px);
-  }
-}
-
 /*
   Headlines wrap differently at each size, so neither is stretched onto the other: the card's
   fades out at its own size, then the page's fades in as the box moves into place.

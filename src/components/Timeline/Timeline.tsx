@@ -29,12 +29,7 @@ const Citation: React.FC<Pick<TimelineEvent, "date" | "enableCitation" | "citati
 }
 
 const Avatar: React.FC<{ media: TimelineAvatar }> = ({ media }) => (
-  <Media
-    media={media}
-    variant="thumbnail"
-    sizes="64px"
-    className="size-16 shrink-0 rounded-full border object-cover"
-  />
+  <Media media={media} sizes="64px" className="size-16 shrink-0 rounded-full border object-cover" />
 )
 
 /**

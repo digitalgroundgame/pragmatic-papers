@@ -200,6 +200,16 @@ describe("the code-review skill", () => {
     expect(skill).not.toContain("correctness-in-isolation")
   })
 
+  it("asks every feat PR to update its help doc, as the docs plugin's rules say", () => {
+    const bullet = skill.match(/^- \*\*Help docs\*\*[\s\S]*?(?=^- \*\*)/m)?.[0]
+    expect(bullet, "no Help docs bullet in SKILL.md").toBeDefined()
+    expect(bullet).toContain("`src/docs/`")
+    expect(bullet).toContain("`feat` PR")
+    expect(bullet).toContain("`should-fix`")
+    const docsRules = readFileSync(join(ROOT, "src/plugins/docs/AGENTS.md"), "utf8")
+    expect(docsRules).toContain("every `feat` PR does")
+  })
+
   it("numbers its steps in order, so cross-references hold", () => {
     const steps = [...skill.matchAll(/^## Step (\d+)/gm)].map((match) => Number(match[1]))
     expect(steps).toEqual(steps.map((_, index) => index))

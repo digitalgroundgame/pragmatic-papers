@@ -66,9 +66,17 @@ zero, one, or many:
   conventions a change can break without CI noticing: experiments gated at every entry point,
   `purgeEdgeCache` in `revalidate*` hooks, media-holding fields listed in
   `SOURCES` (`collectMediaReferences.ts`), a feed converter for every block
-  in a feed's editor, heavy client code behind a `*.lazy.tsx`, help docs
-  for staff-facing changes, no issue or PR numbers in comments. Cite the
-  rule when a change breaks one.
+  in a feed's editor, heavy client code behind a `*.lazy.tsx`, no issue or
+  PR numbers in comments. Cite the rule when a change breaks one.
+- **Help docs** (`src/docs/`, rules in `src/plugins/docs/AGENTS.md`) — a
+  `feat` PR, or any change readers or staff will notice (a new page, field,
+  button, setting, role rule or admin label), updates its feature's doc in
+  the same PR: the role section that changed (Reading, Writing, Editing,
+  Admin), and `revisedAt` (or a new doc with `publishedAt`). A `feat` PR that
+  leaves `src/docs/` alone is a `should-fix` naming the doc it should change,
+  unless nobody would notice the change (behind an experiment no doc covers
+  yet, or internal only); say which. Also flag a doc the diff makes wrong
+  (a renamed label, a removed option) even when the PR isn't a `feat`.
 - **Comments the diff adds or rewrites** — flag one that tells the code's
   history (what it used to do, what a fix replaced, an issue number) or
   restates what the code or the test's name already says, as `worth-noting`
@@ -164,7 +172,7 @@ zero, one, or many:
   - **Sparse checkouts**: a script the job runs, and every file it imports,
     must be listed.
 
-If the diff touches none of these categories, say so in one line and move
+If the diff touches none of these categories (a `feat` PR always touches Help docs), say so in one line and move
 on to Step 5 — don't manufacture risk where there isn't any.
 
 ## Step 3 — Trace each flagged surface to where it's actually enforced

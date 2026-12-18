@@ -40,7 +40,8 @@ tool), or the name of the editor who wrote it or took it over; the bell shows th
 doc's date.
 
 So a doc stays current, a change readers or staff will notice updates its doc in
-`src/docs/` in the same PR. The folders mirror the
+`src/docs/` in the same PR: every `feat` PR does, unless nobody would notice it yet, and the
+code review flags one that doesn't. The folders mirror the
 tree: each doc is `<slug>.md`, the docs under it are in a `<slug>/` folder beside it
 (`src/docs/content/footnotes.md`), and its pictures sit beside it, each
 named for the doc (`<slug>-hero.webp`, `<slug>-drawer.webp`). Siblings load in their

@@ -20,6 +20,7 @@ import type { Media as MediaType } from "@/payload-types"
 import { regenerateBlurHandler } from "./endpoints/regenerateBlur"
 import { detachHandler } from "./endpoints/detach"
 import { referencesHandler } from "./endpoints/references"
+import { redirectToStorage } from "./endpoints/redirectToStorage"
 import { generateBlurDataUrl } from "./hooks/generateBlurDataUrl"
 import { revalidateMediaUsers } from "./hooks/revalidateMediaUsers"
 import { attributeUnsplashPhoto } from "./hooks/attributeUnsplashPhoto"
@@ -233,6 +234,7 @@ export const Media: CollectionConfig = {
     // For staging/preview: set USE_LOCAL_STORAGE=true to enable local file system
     // For production: set USE_LOCAL_STORAGE=false to use S3 and disable local storage
     disableLocalStorage: process.env.USE_LOCAL_STORAGE !== "true",
+    handlers: [redirectToStorage],
     imageSizes: [
       {
         name: "thumbnail",

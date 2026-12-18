@@ -15,3 +15,8 @@
   margin: 0;
   color: var(--theme-elevation-500);
 }
+
+/* Payload's headings are --theme-elevation-400, 2.8:1 on its background: one step darker meets AA. */
+.my-articles .table thead {
+  color: var(--theme-elevation-650);
+}

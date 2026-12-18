@@ -1,4 +1,6 @@
 import { LazyModeToggle } from "@/components/ModeToggleAnalytics.lazy"
+import { PINNED_HEADER_CLASS } from "@/components/PageTransition"
+import { cn } from "@/utilities/utils"
 import { MegaMenu } from "@/components/MegaMenu"
 import { Menu } from "@/components/Menu"
 import { SocialLinks } from "@/components/SocialLinks"
@@ -27,7 +29,7 @@ export async function DefaultHeader(): Promise<React.JSX.Element> {
 
   return (
     <>
-      <header className="bg-background sticky top-0 z-50">
+      <header className={cn("bg-background sticky top-0 z-50", PINNED_HEADER_CLASS)}>
         <div className="container">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 border-b py-3">
             <div className="flex items-center gap-1">

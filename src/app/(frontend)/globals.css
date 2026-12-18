@@ -557,6 +557,20 @@
   animation-duration: 200ms;
 }
 
+/* The sticky header (`PINNED_HEADER_CLASS`) stays put above the fading page, as the new page draws it. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
 /* Stilled while the experiment is off (`pageTransitionsAttributes`) and for reduced motion. */
 :root:not([data-page-transitions])::view-transition-group(*),
 :root:not([data-page-transitions])::view-transition-old(*),

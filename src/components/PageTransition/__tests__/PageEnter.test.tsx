@@ -4,7 +4,7 @@ import path from "node:path"
 import { isValidElement, ViewTransition, type ReactElement, type ViewTransitionProps } from "react"
 import { describe, expect, it } from "vitest"
 
-import { PageEnter } from "../index"
+import { PageEnter, PINNED_HEADER_CLASS } from "../index"
 
 describe("PageEnter", () => {
   it("fades its children in when they arrive, and animates nothing else", () => {
@@ -30,5 +30,20 @@ describe("pages that fade in", () => {
     )
     expect(source).toMatch(/\n {2}return \(\n {4}<PageEnter>\n/)
     expect(source).toMatch(/\n {4}<\/PageEnter>\n {2}\)\n}\n?$/)
+  })
+})
+
+describe("the pinned header", () => {
+  it.each(["Component.tsx", "MinimalHeader.tsx"])("src/Header/%s pins its <header>", (file) => {
+    const source = readFileSync(path.join(process.cwd(), "src/Header", file), "utf8")
+    expect(source).toMatch(/<header className=\{cn\([^)]*PINNED_HEADER_CLASS\)\}>/)
+  })
+
+  it("names the header's transition, and globals.css keeps it still", () => {
+    expect(PINNED_HEADER_CLASS).toBe("[view-transition-name:site-header]")
+    const css = readFileSync(path.join(process.cwd(), "src/app/(frontend)/globals.css"), "utf8")
+    expect(css).toMatch(/::view-transition-group\(site-header\) \{\s*animation: none;/)
+    expect(css).toMatch(/::view-transition-old\(site-header\) \{\s*display: none;/)
+    expect(css).toMatch(/::view-transition-new\(site-header\) \{\s*animation: none;/)
   })
 })

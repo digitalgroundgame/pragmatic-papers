@@ -14,3 +14,9 @@ export function PageEnter({ children }: { children: React.ReactNode }): React.Re
     </ViewTransition>
   )
 }
+
+/**
+ * The sticky header's class: it is captured on its own during a page transition and shown as the
+ * new page draws it, so it holds still while the page under it fades (globals.css).
+ */
+export const PINNED_HEADER_CLASS = "[view-transition-name:site-header]"

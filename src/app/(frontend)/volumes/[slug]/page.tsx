@@ -5,6 +5,7 @@ import { toBylineAuthor } from "@/components/Authors/BylineAuthor"
 import { JsonLd } from "@/components/JsonLd"
 import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
+import { PageEnter } from "@/components/PageTransition"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
 import RichText from "@/components/RichText"
 import { ShareButtons } from "@/components/ShareButtons"
@@ -108,7 +109,7 @@ export default async function VolumePage({
     })
 
   return (
-    <>
+    <PageEnter>
       <Breadcrumbs shell items={trail} />
       <PageShell>
         <JsonLd data={[buildVolumeJsonLd(volume, url), buildBreadcrumbJsonLd(trail)]} />
@@ -152,6 +153,6 @@ export default async function VolumePage({
         </section>
         <AuthorList aria-label="Volume Authors" authors={volumeAuthors} />
       </PageShell>
-    </>
+    </PageEnter>
   )
 }

@@ -25,6 +25,7 @@ import { Separator } from "@/components/ui/separator"
 import { isPluginEnabled } from "@/globals/Plugins/isPluginEnabled"
 import { isExperimentEnabled } from "@/globals/SiteSettings/isExperimentEnabled"
 import { ArticleHero } from "@/heros/ArticleHero"
+import { PageEnter } from "@/components/PageTransition"
 import { MathJaxProvider } from "@/providers/MathJaxProvider"
 import { generateMeta } from "@/utilities/generateMeta"
 import { getPayloadClient } from "@/data/payload"
@@ -118,7 +119,7 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
   const showTableOfContents = tableOfContentsEnabled && article.showTableOfContents === true
 
   return (
-    <>
+    <PageEnter>
       <div className="@container/page">
         <article className="mx-auto max-w-5xl min-w-0 space-y-6 px-4">
           <JsonLd
@@ -185,6 +186,6 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
         }
         panels={endAside.length ? <RenderPanels panels={endAside} /> : null}
       />
-    </>
+    </PageEnter>
   )
 }

@@ -1,33 +1,15 @@
-import { cache, ViewTransition } from "react"
-
-import { claimName, sharedName, type SharedPart } from "./names"
-
-export { sharedName } from "./names"
-
-const claimedNames = cache(() => new Set<string>())
+import { ViewTransition } from "react"
 
 /**
- * Marks `children` as the `part` of the page at `path`: on a card linking there, and on that
- * page itself. Following the link morphs one into the other. Passes `children` through for a
- * path whose page doesn't take part, and for a name already used on this page. Whether it
- * animates is up to the `pageTransitions` experiment (`pageTransitionsAttributes`).
- *
- * `children` must be one element, laid out as a single box.
+ * Fades a page in when a client-side navigation opens it, as the old page crossfades out. Wrap a
+ * `page.tsx`'s whole return in it: React runs `enter` only for a `ViewTransition` above every DOM
+ * element of what was inserted. Whether it animates is up to the `pageTransitions` experiment
+ * (`pageTransitionsAttributes`).
  */
-export function SharedElement({
-  path,
-  part,
-  children,
-}: {
-  path: string
-  part: SharedPart
-  children: React.ReactNode
-}): React.ReactNode {
-  const name = sharedName(path, part)
-  if (!name || !claimName(claimedNames(), name)) return children
+export function PageEnter({ children }: { children: React.ReactNode }): React.ReactNode {
   return (
-    // `default="none"`: only the pair's own morph animates, never an unrelated transition.
-    <ViewTransition name={name} share={`morph-${part}`} default="none">
+    // `default="none"`: only its arrival animates, never an update to the page it's on.
+    <ViewTransition enter="page-enter" default="none">
       {children}
     </ViewTransition>
   )

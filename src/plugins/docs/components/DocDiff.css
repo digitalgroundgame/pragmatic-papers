@@ -15,12 +15,15 @@
 
 .doc-diff__line {
   display: block;
-  padding-inline: 0.75rem;
+  /* A wrapped line lines up under its text, not under the +/− mark. */
+  padding-inline: 2rem 0.75rem;
+  text-indent: -1.25rem;
 }
 
 .doc-diff__mark {
   display: inline-block;
   width: 1.25rem;
+  text-indent: 0;
   user-select: none;
 }
 

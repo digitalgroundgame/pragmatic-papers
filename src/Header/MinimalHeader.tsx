@@ -1,4 +1,4 @@
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { LazyModeToggle } from "@/components/ModeToggleAnalytics.lazy"
 import { LinkButton } from "@/components/ui/link-button"
 import { HeaderLogo } from "@/Header/chrome"
@@ -15,20 +15,20 @@ export function MinimalHeader(): React.JSX.Element {
       <div className="container">
         <div className="flex items-center justify-between gap-4 border-b py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <HoverPrefetchLink
+            <PrefetchLink
               href="/"
               aria-label="Link to Home"
               className="inline-flex shrink-0 items-center"
             >
               <HeaderLogo />
-            </HoverPrefetchLink>
+            </PrefetchLink>
             <span aria-hidden="true" className="bg-border h-6 w-px shrink-0" />
-            <HoverPrefetchLink
+            <PrefetchLink
               href="/docs"
               className="font-sans text-lg font-medium no-underline hover:underline"
             >
               Docs
-            </HoverPrefetchLink>
+            </PrefetchLink>
           </div>
           <nav aria-label="Docs links" className="flex items-center gap-1">
             <LinkButton href="/docs/whats-new" variant="ghost" size="sm" className="font-sans">

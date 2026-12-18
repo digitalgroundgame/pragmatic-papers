@@ -1,0 +1,35 @@
+/*
+ * The few admin styles Payload's own classes don't cover. Payload 4 renames the `--theme-*`
+ * variables to `--color-*`: this file and the admin components' own .css files are where to
+ * change them.
+ */
+/* Payload's headings are --theme-elevation-400, 2.8:1 on its background; the muted grey below meets AA. */
+.admin-table thead {
+  color: var(--theme-elevation-650);
+}
+
+.admin-table caption {
+  font-weight: 600;
+  margin-bottom: calc(var(--base) * 0.5);
+  text-align: start;
+}
+
+.admin-table tbody th {
+  font-weight: normal;
+  text-align: start;
+}
+
+.admin-muted {
+  color: var(--theme-elevation-650);
+}
+
+.admin-table .admin-table__numeric {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* Payload gives every cell a 150px minimum; condensed tables hold many short columns. */
+.admin-table.table--appearance-condensed th,
+.admin-table.table--appearance-condensed td {
+  min-width: 0;
+}

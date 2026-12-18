@@ -8,7 +8,7 @@ import React from "react"
 
 import { Media } from "@/components/Media"
 import { isMedia } from "@/components/Media"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { internalDocToHref } from "@/utilities/routes"
 import { cn } from "@/utilities/utils"
 import { type DefaultNodeTypes } from "@payloadcms/richtext-lexical"
@@ -36,14 +36,9 @@ const converters: JSXConvertersFunction<DefaultNodeTypes> = ({ defaultConverters
         ? internalDocToHref({ linkNode: node })
         : (node.fields.url ?? "")
     return (
-      <HoverPrefetchLink
-        className="underline underline-offset-2"
-        href={href}
-        rel={rel}
-        target={target}
-      >
+      <PrefetchLink className="underline underline-offset-2" href={href} rel={rel} target={target}>
         {children}
-      </HoverPrefetchLink>
+      </PrefetchLink>
     )
   },
   autolink: ({ node, nodesToJSX }) => {

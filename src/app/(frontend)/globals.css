@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 /* Plugins' own color tokens */
 @import "../../plugins/sso/components/providerColors.css";
+
+/* `table` is the class of Payload's table wrapper (AdminTable); the site never uses the utility. */
+@source not inline("table");
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
@@ -532,51 +535,18 @@
 }
 
 /*
-  Page transitions (`SharedElement`, the pageTransitions experiment): a card's picture and
-  headline morph into the page they open, and the rest of the page crossfades.
+  Page transitions (`PageEnter`, the pageTransitions experiment): opening an article or volume
+  crossfades the old page out and fades the new one in.
 */
 ::view-transition {
   pointer-events: none;
 }
 
-::view-transition-group(.morph-image),
-::view-transition-group(.morph-title) {
-  animation-duration: 400ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+::view-transition-new(.page-enter) {
+  animation: 250ms ease-out both page-fade-in;
 }
 
-/* The card's frame and the hero differ in shape: fill the box and crop, as both do. */
-::view-transition-old(.morph-image),
-::view-transition-new(.morph-image) {
-  height: 100%;
-  object-fit: cover;
-}
-
-/*
-  Headlines wrap differently at each size, so neither is stretched onto the other: the card's
-  fades out at its own size, then the page's fades in as the box moves into place.
-*/
-::view-transition-old(.morph-title),
-::view-transition-new(.morph-title) {
-  width: auto;
-  height: auto;
-}
-
-::view-transition-old(.morph-title) {
-  animation: 150ms ease-out both morph-fade-out;
-}
-
-::view-transition-new(.morph-title) {
-  animation: 250ms ease-in 150ms both morph-fade-in;
-}
-
-@keyframes morph-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes morph-fade-in {
+@keyframes page-fade-in {
   from {
     opacity: 0;
   }

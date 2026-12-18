@@ -1,7 +1,7 @@
 import type { Article } from "@/payload-types"
 import React from "react"
 
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Media } from "@/components/Media"
 import { docPath } from "@/utilities/routes"
 import { cn } from "@/utilities/utils"
@@ -27,7 +27,7 @@ export const ArticleCard: React.FC<{
   const href = docPath(relationTo, slug ?? "")
 
   return (
-    <HoverPrefetchLink href={href} className="group/card block">
+    <PrefetchLink href={href} className="group/card block">
       <div className={cn("space-y-3", className)}>
         {image && typeof image !== "string" && (
           <Media
@@ -40,6 +40,6 @@ export const ArticleCard: React.FC<{
         {titleToUse && <h3 className="card-hover:text-foreground/80 md:text-2xl">{titleToUse}</h3>}
         {description && <p className="text-foreground font-serif">{sanitizedDescription}</p>}
       </div>
-    </HoverPrefetchLink>
+    </PrefetchLink>
   )
 }

@@ -1,7 +1,4 @@
-"use client"
-
 import Link from "next/link"
-import { useState } from "react"
 
 /**
  * Whether links navigate client-side. Set by the Cloudflare Worker build
@@ -25,30 +22,15 @@ export function isClientRoute(href: string): boolean {
 
 /**
  * A link that navigates client-side with next/link where it can, prefetching the
- * destination only once the pointer is over it, and is a plain `<a>` otherwise: in the
- * Coolify build, for URLs off the site, for routes the Worker sends to the origin, and
- * for links that open a new tab.
+ * destination once it scrolls into view (next/link's default), and is a plain `<a>`
+ * otherwise: in the Coolify build, for URLs off the site, for routes the Worker sends to the
+ * origin, and for links that open a new tab. A prefetch only downloads the page: nothing on
+ * it runs, so the view count (`ReadingBeacon`) and Google Analytics don't see it.
  */
-export const HoverPrefetchLink: React.FC<React.ComponentProps<"a">> = ({
-  href,
-  onMouseEnter,
-  ...props
-}) => {
-  const [hovered, setHovered] = useState(false)
-
+export const PrefetchLink: React.FC<React.ComponentProps<"a">> = ({ href, ...props }) => {
   if (!CLIENT_NAVIGATION || !href || !isClientRoute(href) || props.target === "_blank") {
-    return <a href={href} onMouseEnter={onMouseEnter} {...props} />
+    return <a href={href} {...props} />
   }
 
-  return (
-    <Link
-      href={href}
-      prefetch={hovered ? null : false}
-      onMouseEnter={(event) => {
-        setHovered(true)
-        onMouseEnter?.(event)
-      }}
-      {...props}
-    />
-  )
+  return <Link href={href} {...props} />
 }

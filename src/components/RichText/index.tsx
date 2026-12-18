@@ -36,7 +36,7 @@ import type {
   TimelineBlock as TimelineBlockProps,
 } from "@/payload-types"
 import { internalDocToHref } from "@/utilities/routes"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { sanitizeUrl } from "payload/shared"
 import { getTurnstileSiteKey } from "@/integrations/cloudflare/turnstile"
 import { cn } from "@/utilities/utils"
@@ -80,12 +80,12 @@ export const jsxConverters: JSXConvertersFunction<NodeTypes> = ({ defaultConvert
         ? internalDocToHref({ linkNode: node })
         : sanitizeUrl(node.fields.url ?? "")
     return (
-      <HoverPrefetchLink
+      <PrefetchLink
         href={href}
         {...(node.fields.newTab ? { rel: "noopener noreferrer", target: "_blank" } : {})}
       >
         {nodesToJSX({ nodes: node.children })}
-      </HoverPrefetchLink>
+      </PrefetchLink>
     )
   },
   ...tableOfContentsConverter,

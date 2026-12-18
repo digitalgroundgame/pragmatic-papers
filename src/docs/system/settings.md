@@ -18,7 +18,7 @@ Some new features arrive switched off. They're **experiments**: finished enough 
 Open **System → Settings**, which only admins see. The **Experiments** group has one checkbox per feature, with a line saying what it covers:
 
 - **Newsreel**: a reel of other articles at the end of every article.
-- **Page transitions**: opening an article or volume from a card morphs the card's picture and headline into the page's.
+- **Page transitions**: opening an article or volume fades the page in.
 - **Interactive pages**: the pages at `/interactives` ([Interactive pages](/docs/interactives/interactive-pages)).
 - **Article table of contents**: on unless someone turns it off ([Table of contents](/docs/content/table-of-contents)).
 

@@ -9,8 +9,8 @@ export { DOCS_SLUG }
 export { DOCS_CACHE_TAG }
 
 /**
- * Help docs at /docs: the Docs collection, nested into areas, their sections and the sections'
- * docs, each read at the address its place gives it (`/docs/writing/articles/footnotes`). The
+ * Help docs at /docs: the Docs collection, nested into groups and their docs, each read at the
+ * address its place gives it (`/docs/content/footnotes`). The
  * Markdown in src/docs/, written by Claude, each deploy syncs in credited to Claude's account
  * (`syncRepoDocs`); an editor can take a doc over and rewrite it, and editors write docs of their
  * own in the admin.

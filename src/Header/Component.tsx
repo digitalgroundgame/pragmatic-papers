@@ -12,7 +12,7 @@ import { HeaderTemplateSwitch } from "@/Header/templates"
 import type { Footer, Header } from "@/payload-types"
 import { getGlobal } from "@/data/globals"
 import React from "react"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 
 /**
  * The default template. Its menus, sheets and mode toggles render as their buttons and links,
@@ -36,13 +36,13 @@ export async function DefaultHeader(): Promise<React.JSX.Element> {
                 socials={<SocialLinks socials={socials} />}
               />
             </div>
-            <HoverPrefetchLink
+            <PrefetchLink
               href="/"
               aria-label="Link to Home"
               className="inline-flex items-center justify-center"
             >
               <HeaderLogo />
-            </HoverPrefetchLink>
+            </PrefetchLink>
             <div className="flex items-center justify-end gap-2">
               <div className="hidden lg:flex">
                 <LazyModeToggle location="header" showFresh />

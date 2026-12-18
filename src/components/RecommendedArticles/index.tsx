@@ -1,7 +1,7 @@
 "use client"
 
 import type { RecommendedArticleCandidate } from "@/app/(frontend)/recommended-articles.json/route"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Media } from "@/components/Media"
 import { TimeAgo } from "@/components/TimeAgo"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -95,7 +95,7 @@ export function RecommendedArticles({
               </div>
             ))
           : sampled.map((article, index) => (
-              <HoverPrefetchLink
+              <PrefetchLink
                 key={article.slug}
                 href={`/articles/${article.slug}`}
                 className="group/card flex flex-row gap-x-4 gap-y-2 md:flex-col"
@@ -127,7 +127,7 @@ export function RecommendedArticles({
                   )}
                   <TimeAgo publishedAt={article.publishedAt} />
                 </div>
-              </HoverPrefetchLink>
+              </PrefetchLink>
             ))}
       </div>
     </section>

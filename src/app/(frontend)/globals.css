@@ -557,16 +557,16 @@
   animation-duration: 200ms;
 }
 
-/* The sticky header (`PINNED_HEADER_CLASS`) stays put above the fading page, as the new page draws it. */
+/*
+ * The sticky header (`PINNED_HEADER_CLASS`) stays put above the fading page. The old snapshot stays
+ * under the new one: Android Chrome can paint a frame or two before the new one is drawn.
+ */
 ::view-transition-group(site-header) {
   animation: none;
   z-index: 100;
 }
 
-::view-transition-old(site-header) {
-  display: none;
-}
-
+::view-transition-old(site-header),
 ::view-transition-new(site-header) {
   animation: none;
 }

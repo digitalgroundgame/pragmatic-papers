@@ -109,7 +109,9 @@ The admin's dashboard is Payload's Modular Dashboard (`admin.dashboard`, experim
 configured in `src/dashboard/`: widgets are server components in `src/dashboard/widgets/`, registered in
 `config.ts`, and `layout.ts` picks each role's default layout. Behind the `staffDashboard` experiment;
 off, everyone gets Payload's collection cards. A widget reads as the signed-in user (`req`,
-`overrideAccess: false`), so access rules still decide what it shows. Payload saves a layout someone
+`overrideAccess: false`), so access rules still decide what it shows. Payload renders widgets without a Suspense boundary, so a
+widget that queries wraps its async part in `<Suspense>` with a loading state (`MyArticlesWidget`),
+or the whole dashboard waits on it. Payload saves a layout someone
 rearranges as their preference, which wins over the default.
 
 ### Admin UI

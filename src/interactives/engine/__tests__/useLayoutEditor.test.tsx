@@ -1,47 +1,64 @@
-import { renderHook } from "@testing-library/react"
+import { renderHook, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-import type { MapStage } from "@/interactives/engine/stage"
+import { LayoutEditor } from "@/interactives/engine/layoutEditor"
 import { DEBUG_LAYOUT, DEBUG_PARAM, LAYOUT_TOOL_NOTES } from "@/interactives/engine/layoutTools"
+import type { MapStage } from "@/interactives/engine/stage"
 import { useLayoutEditor } from "@/interactives/engine/useLayoutEditor"
 
-function fakeStage(): { stage: MapStage; setLayoutEditing: ReturnType<typeof vi.fn> } {
-  const setLayoutEditing = vi.fn()
+function fakeStage(): { stage: MapStage; setLayoutEditor: ReturnType<typeof vi.fn> } {
+  const setLayoutEditor = vi.fn()
   const stage = {
-    setLayoutEditing,
-    // Grouped by the map the drag happened on, as the real one is.
-    movedAnchorsJSON: () => '{"overview":{"ca9":[1,2]}}',
-    movedRegionsJSON: () => '{"overview":{"akd":[3,4]}}',
+    setLayoutEditor,
+    editorHost: () => ({ layers: () => [] }),
   } as unknown as MapStage
-  return { stage, setLayoutEditing }
+  return { stage, setLayoutEditor }
 }
 
 const helper = (name: string): (() => string) | undefined =>
   (window as unknown as Record<string, (() => string) | undefined>)[name]
 
 describe("useLayoutEditor", () => {
-  it("does nothing at all without the query", () => {
-    const { stage, setLayoutEditing } = fakeStage()
+  it("does nothing at all without the query", async () => {
+    const { stage, setLayoutEditor } = fakeStage()
     renderHook(() => useLayoutEditor(stage, false))
-    expect(setLayoutEditing).not.toHaveBeenCalled()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(setLayoutEditor).not.toHaveBeenCalled()
     expect(helper("drilldownAnchors")).toBeUndefined()
   })
 
-  it("turns on for anyone who asks, and hands them both dumps", () => {
-    const { stage, setLayoutEditing } = fakeStage()
+  it("loads the editor for anyone who asks, and hands them both dumps", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined)
+    const { stage, setLayoutEditor } = fakeStage()
     renderHook(() => useLayoutEditor(stage, true))
-    expect(setLayoutEditing).toHaveBeenCalledWith(true)
-    expect(helper("drilldownAnchors")?.()).toBe('{"overview":{"ca9":[1,2]}}')
-    expect(helper("drilldownOffsets")?.()).toBe('{"overview":{"akd":[3,4]}}')
+    await waitFor(() => expect(setLayoutEditor).toHaveBeenCalled())
+    expect(setLayoutEditor.mock.calls[0]![0]).toBeInstanceOf(LayoutEditor)
+    // Nothing dragged yet, so both dumps are empty.
+    expect(helper("drilldownAnchors")?.()).toBe("{}")
+    expect(helper("drilldownOffsets")?.()).toBe("{}")
+    info.mockRestore()
   })
 
-  it("puts the map back when it goes away", () => {
-    const { stage, setLayoutEditing } = fakeStage()
+  it("puts the map back when it goes away", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined)
+    const { stage, setLayoutEditor } = fakeStage()
     const { unmount } = renderHook(() => useLayoutEditor(stage, true))
+    await waitFor(() => expect(helper("drilldownAnchors")).toBeDefined())
     unmount()
-    expect(setLayoutEditing).toHaveBeenLastCalledWith(false)
+    expect(setLayoutEditor).toHaveBeenLastCalledWith(null)
     expect(helper("drilldownAnchors")).toBeUndefined()
     expect(helper("drilldownOffsets")).toBeUndefined()
+    info.mockRestore()
+  })
+
+  it("doesn't hand over an editor that loaded after the map went away", async () => {
+    const { stage, setLayoutEditor } = fakeStage()
+    const { unmount } = renderHook(() => useLayoutEditor(stage, true))
+    unmount()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(setLayoutEditor).toHaveBeenCalledTimes(1)
+    expect(setLayoutEditor).toHaveBeenCalledWith(null)
+    expect(helper("drilldownAnchors")).toBeUndefined()
   })
 
   it("documents itself with the query it actually watches for", () => {

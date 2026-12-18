@@ -286,15 +286,19 @@ describe("Transitions", () => {
     expect(plan.blocksIn.querySelectorAll("g[data-drilldown-block]")).toHaveLength(1)
   })
 
-  it("gives up on a clock that never advances", async () => {
+  it("settles without drawing the last frame when the clock jumps past the limit", async () => {
     const plan = transitions.planFor("c", child())!
+    const primed = plan.svg.getAttribute("viewBox")
     let now = 0
     vi.spyOn(performance, "now").mockImplementation(() => now)
     const done = transitions.run(plan, true)
+    // A tab left in the background: the next frame comes long after the run should have ended.
     now = MORPH_MS * 5 + 1
     await vi.advanceTimersByTimeAsync(20)
     await expect(done).resolves.toBe("done")
+    // The fades are put at the end, but the frame itself is left where it was.
     expect(plan.fadeIn[0]!.style.opacity).toBe("1")
+    expect(plan.svg.getAttribute("viewBox")).toBe(primed)
   })
 
   it("dispose stops the run, takes the layer down and forgets the plans", async () => {

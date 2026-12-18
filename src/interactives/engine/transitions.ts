@@ -358,9 +358,10 @@ export class Transitions {
   }
 
   /**
-   * Drive `step(t, elapsed)` once a frame until `t` reaches 1, at most once per
-   * `MORPH_MIN_COMMIT_MS`. The last frame always commits, so the end state is exact; a clock
-   * that never advances gives up after `giveUpMs` and calls `finish`.
+   * Drive `step(t)` once a frame until `t` reaches 1, at most once per
+   * `MORPH_MIN_COMMIT_MS`. The last frame always commits, so the end state is exact. A clock
+   * that jumps past `giveUpMs` between frames (a tab left in the background) settles at once
+   * through `finish`, without drawing the last frame.
    */
   private loop(
     dur: number,

@@ -1,7 +1,7 @@
 "use client"
 
 import type { RecommendedArticleCandidate } from "@/app/(frontend)/recommended-articles.json/route"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Media } from "@/components/Media"
 import { Button } from "@/components/ui/button"
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel"
@@ -92,7 +92,7 @@ function Slide({
       inert={!active}
       className="relative h-full pl-0"
     >
-      <HoverPrefetchLink
+      <PrefetchLink
         href={`/articles/${slide.slug}`}
         className="group/newsreel absolute inset-0 block text-white"
         onClick={onClick}
@@ -142,7 +142,7 @@ function Slide({
             <ChevronRight aria-hidden className="size-4" />
           </span>
         </span>
-      </HoverPrefetchLink>
+      </PrefetchLink>
     </CarouselItem>
   )
 }

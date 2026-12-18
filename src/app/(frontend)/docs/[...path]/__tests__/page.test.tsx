@@ -24,7 +24,9 @@ vi.mock("@/globals/Plugins/isPluginEnabled", () => ({
   isPluginEnabled: async (name: string) => experiments[name] ?? true,
 }))
 vi.mock("@/components/PayloadRedirects", () => ({
-  PayloadRedirects: ({ url }: { url: string }) => <div data-testid="redirects" data-url={url} />,
+  PayloadRedirects: ({ url }: { url: string | string[] }) => (
+    <div data-testid="redirects" data-url={[url].flat().join(" ")} />
+  ),
 }))
 vi.mock("next/navigation", () => ({
   permanentRedirect: (url: string) => {
@@ -107,10 +109,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe("DocPage", () => {
-  it("hands an unknown slug to the redirects", async () => {
+  it("hands an unknown slug to the redirects, at its path and as a renamed doc's", async () => {
     queries.queryDocBySlug.mockResolvedValue(null)
     await renderPage("/docs/editing/nope")
-    expect(screen.getByTestId("redirects")).toHaveAttribute("data-url", "/docs/editing/nope")
+    expect(screen.getByTestId("redirects")).toHaveAttribute(
+      "data-url",
+      "/docs/editing/nope /docs/nope",
+    )
   })
 
   it("sends a doc asked for anywhere but its place in the tree there", async () => {

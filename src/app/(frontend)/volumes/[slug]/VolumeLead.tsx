@@ -26,7 +26,6 @@ export function VolumeLead({
       {media && (
         <Media
           media={media}
-          variant="large"
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 624px"
           preload
           className="h-auto w-full border shadow"

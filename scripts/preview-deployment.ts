@@ -36,6 +36,12 @@
  * it to the PR, and once a preview is live the PR's older preview Deployments are marked
  * inactive. Without the Coolify settings the script does nothing.
  *
+ * Before deploying an image, `deploy` makes sure the preview app's `/staging-media`
+ * mount (staging's media folder, which start.sh copies from) is shared with every
+ * preview. Coolify appends `-pr-<n>` to a mount's host path for a preview unless the
+ * mount's PR suffix is off, and its UI only offers that switch to git-based apps, so a
+ * preview would otherwise mount a new, empty folder. A failure here is only a warning.
+ *
  * Once a preview is live, `deploy` also sets the Preview link on the links line at
  * the top of the PR's description, so reviewers needn't scroll down to the
  * Deployments box; `close` removes it. The line and the other blocks CI keeps
@@ -81,6 +87,17 @@ export interface CoolifyDeployment {
   status: string
   deployment_url?: string | null
   created_at?: string
+}
+
+/** The container path start.sh copies staging's media from (its STAGING_MEDIA_DIR). */
+export const STAGING_MEDIA_MOUNT = "/staging-media"
+
+/** One of Coolify's `file_storages` from `GET /api/v1/applications/{uuid}/storages`. */
+export interface CoolifyFileStorage {
+  uuid: string
+  mount_path: string
+  fs_path?: string
+  is_preview_suffix_enabled?: boolean | null
 }
 
 /** The workflow's env; not NodeJS.ProcessEnv, which the app's typings narrow. */
@@ -321,13 +338,20 @@ export interface CoolifyApi {
   deployImage: (tag: string) => Promise<string>
   /** Removes the PR's preview; false when it was already gone. */
   deletePreview: () => Promise<boolean>
+  listFileStorages: () => Promise<CoolifyFileStorage[]>
+  /** Has previews mount the storage's own host path, without `-pr-<n>`. */
+  sharePath: (storageUuid: string) => Promise<void>
 }
 
 export function coolify(deps: Deps, config: Config): CoolifyApi {
   const api = `${config.coolifyUrl}/api/v1`
   const app = encodeURIComponent(config.coolifyAppUuid)
-  const call = <T>(path: string, method = "GET") =>
-    request<T>(deps, `${api}${path}`, { method, token: config.coolifyToken })
+  const call = <T>(path: string, method = "GET", body?: unknown) =>
+    request<T>(deps, `${api}${path}`, {
+      method,
+      token: config.coolifyToken,
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    })
 
   return {
     listDeployments: async () => {
@@ -374,6 +398,48 @@ export function coolify(deps: Deps, config: Config): CoolifyApi {
         throw err
       }
     },
+    listFileStorages: async () => {
+      const body = await call<{ file_storages?: CoolifyFileStorage[] }>(
+        `/applications/${app}/storages`,
+      )
+      return body.file_storages ?? []
+    },
+    sharePath: async (storageUuid) => {
+      // Only the flag is sent, so Coolify saves it without writing anything on the server.
+      await call<unknown>(`/applications/${app}/storages`, "PATCH", {
+        uuid: storageUuid,
+        type: "file",
+        is_preview_suffix_enabled: false,
+      })
+    },
+  }
+}
+
+/**
+ * Turns off the PR suffix on the `/staging-media` mount, so previews mount staging's
+ * media folder rather than an empty `<path>-pr-<n>`. Never fails the deploy: without
+ * staging's media the preview still runs, with broken images, and start.sh says so.
+ */
+export async function shareStagingMedia(deps: Deps, api: CoolifyApi): Promise<void> {
+  try {
+    const mount = (await api.listFileStorages()).find(
+      (s) => s.mount_path.replace(/\/+$/, "") === STAGING_MEDIA_MOUNT,
+    )
+    if (!mount) {
+      deps.log(
+        `::warning::The preview app has no ${STAGING_MEDIA_MOUNT} mount, so previews get none of staging's media. See dockerfiles/README.md.`,
+      )
+      return
+    }
+    if (mount.is_preview_suffix_enabled === false) return
+    await api.sharePath(mount.uuid)
+    deps.log(
+      `Turned off the PR suffix on ${STAGING_MEDIA_MOUNT}, so previews share staging's media.`,
+    )
+  } catch (err) {
+    deps.log(
+      `::warning::Couldn't check the ${STAGING_MEDIA_MOUNT} mount's PR suffix: ${(err as Error).message}`,
+    )
   }
 }
 
@@ -424,6 +490,7 @@ export async function deploy(
   let find = async () =>
     findDeployment(await api.listDeployments(), config.pr, config.headSha, config.since)
   if (dockerTag) {
+    await shareStagingMedia(deps, api)
     const uuid = await api.deployImage(dockerTag)
     deps.log(`Coolify queued ${dockerTag} as PR #${config.pr}'s preview (deployment ${uuid}).`)
     find = () => api.getDeployment(uuid)

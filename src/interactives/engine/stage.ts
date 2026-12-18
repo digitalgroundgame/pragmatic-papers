@@ -7,7 +7,6 @@ import {
   holdCamera,
   lerpCamera,
   panCamera,
-  wheelZoomFactor,
   wholeCamera,
   ZOOM_MAX,
   zoomCameraAbout,
@@ -36,11 +35,24 @@ import {
   zoomProgress,
   zoomViewBox,
 } from "./morph"
-import type { ClusterBox } from "./cluster"
-import { layoutCluster } from "./cluster"
-import type { DrilldownAsset, RegionIndex, SeatBlockConfig, SeatCluster, ViewBox } from "./types"
-
-const SVGNS = "http://www.w3.org/2000/svg"
+import {
+  blockContext,
+  blockIn,
+  blockScale,
+  BlockScaler,
+  blockWidthPx,
+  buildBlock,
+  type BlockContext,
+  COMPACT_MAP_PX,
+  cutPlinths,
+  parseAnchor,
+  toAnchor,
+} from "./blocks"
+import { clusterOf, dragTarget, type MeasuredMember, placeCluster } from "./cluster"
+import { caf, cssEscape, nowMs, raf, reducedMotion, svgEl } from "./dom"
+import { HoverIntent, partitionMarks, type Point } from "./hover"
+import { wireInput } from "./input"
+import type { DrilldownAsset, RegionIndex, SeatBlockConfig, ViewBox } from "./types"
 
 export type LayerState = "visible" | "hidden" | "hidden-hard" | "fade-out" | "fading" | "fade-in"
 
@@ -105,18 +117,6 @@ interface Layer {
   clusterAnchors: Map<string, [number, number]>
 }
 
-/** What every block in one drawing shares: its scale, and the fields the size is read from. */
-interface BlockContext {
-  seats: SeatBlockConfig
-  compact: boolean
-  /** Square edge, in map units. */
-  e: number
-  pitch: number
-  unitsPerPx: number
-  /** The Y flip's constant, so an anchor in geographic Y can be put on the screen. */
-  k: number
-}
-
 interface MorphPlan {
   el: HTMLElement
   svg: SVGSVGElement
@@ -141,43 +141,14 @@ interface MorphPlan {
   fadeIn: SVGGElement[]
 }
 
-// Seat-block geometry (see renderBlocks). The square edge is constant in CSS px across views:
-// the projections differ ~4x in scale, so a map-unit size would swamp a child view.
-/** Rows in a seat block. Four rather than five keeps a bench of 29 from reading as a sliver. */
-const BLOCK_ROWS = 4
-const BLOCK_PX = 6.5
-/**
- * The smallest an island can be and still show a 2px outline as an outline. Below it the mark
- * is a fill: the Virgin Islands are about five pixels across on the national map.
- */
-const OUTLINE_MIN_PX = 12
 /**
  * How long a second press still counts as a double press, while layout editing is on. Counted
  * from the pointer rather than heard as `dblclick`: the drag has to preventDefault the
  * pointerdown, and that takes the compatibility mouse events — `dblclick` among them — with it.
  */
 const DOUBLE_PRESS_MS = 350
-/** Below this width blocks shrink and drop their labels; the R/D balance still reads. */
-const COMPACT_MAP_PX = 560
-/** Between members of a cluster, in CSS px, when the profile does not say. */
-const CLUSTER_GAP_PX = 12
-/** Between a frame-placed cluster and the edge of the frame, in CSS px, likewise. */
-const CLUSTER_INSET_PX = 10
 /** Under a fiftieth of a px on screen is not a move; it is arithmetic that did not quite land. */
 const CLUSTER_EPSILON_PX = 0.02
-const BLOCK_PX_COMPACT = 4.5
-const BLOCK_GAP = 0.3
-const LABEL_EM = 10
-const ONE_NUDGE_EM = 1.4
-const VACANCY_INSET_PX = 0.55
-/**
- * Hover/selected enlargement, written as per-frame inline transforms and deliberately not a
- * CSS transition: a transform transition on an SVG rect cannot run on the compositor, and
- * Chrome's promotion attempt re-rendered hairline strokes map-wide for the 90 ms window.
- */
-const BLOCK_SCALE_HOVER = 1.17
-const BLOCK_SCALE_SELECTED = 1.24
-const BLOCK_SCALE_MS = 90
 const NOMINAL_MAP_PX = 900
 /** How far in the camera can be pushed, and how far one press takes it. */
 export { ZOOM_MAX }
@@ -186,8 +157,6 @@ export const ZOOM_STEP = 1.5
 const FOCUS_ZOOM = 1.8
 /** How long the camera takes to fly somewhere it was sent, rather than dragged. */
 const CAMERA_MS = 340
-/** Pointer travel, in CSS px, that makes a press a drag of the map rather than a choice on it. */
-const PAN_SLOP = 4
 /** How far one press of the arrow keys moves the map, as a fraction of the frame. */
 const KEY_PAN_FRACTION = 0.18
 /** Breathing room either side of the parent's seat block in its gutter, in CSS px. */
@@ -200,83 +169,6 @@ const PARENT_GUTTER_MARGIN_PX = 18
  * anchored that tight to its own bounds, so this is child views only.
  */
 const CHILD_TOP_PAD_FRACTION = 0.05
-
-/**
- * Hover forgiveness. Regions share their borders, so a pointer resting on a seam crosses
- * between two of them several times a second and everything it lights strobes. A *change* of
- * target has to hold for a moment; the first region of a sweep still lights up instantly.
- */
-const HOVER_SWITCH_MS = 80
-/** Losing the target gets longer: the hairline between two regions reads as background. */
-const HOVER_CLEAR_MS = 160
-
-const nowMs = (): number =>
-  typeof performance !== "undefined" && performance.now ? performance.now() : Date.now()
-const raf = (cb: () => void): number =>
-  typeof requestAnimationFrame === "function"
-    ? requestAnimationFrame(cb)
-    : (setTimeout(cb, 16) as unknown as number)
-const caf = (id: number): void => {
-  if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(id)
-  else clearTimeout(id)
-}
-const reducedMotion = (): boolean =>
-  typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    : false
-
-function svgEl<K extends keyof SVGElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string | number> = {},
-): SVGElementTagNameMap[K] {
-  const n = document.createElementNS(SVGNS, tag)
-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v))
-  return n
-}
-
-/** jsdom has no CSS.escape; region ids are attribute values, so quotes and backslashes are all that matter. */
-const cssEscape = (s: string): string =>
-  typeof CSS !== "undefined" && typeof CSS.escape === "function"
-    ? CSS.escape(s)
-    : s.replace(/["\\]/g, "\\$&")
-
-/** A declared anchor, checked rather than trusted: it arrives through the payload like anything else. */
-function toAnchor(value: readonly number[] | undefined): [number, number] | null {
-  if (!value || value.length !== 2) return null
-  const [x, y] = value
-  return Number.isFinite(x) && Number.isFinite(y) ? [x as number, y as number] : null
-}
-
-/**
- * What a block actually draws, in the block's own units. Measured on the group, since a label
- * rides in a scaled group whose `getBBox` is in units of its own. The two rectangles built
- * from a guess at the label's width are folded away first, or the answer is the guess.
- */
-function contentBounds(block: Element | null): DOMRect | null {
-  if (!(block instanceof SVGGraphicsElement)) return null
-  const guessed = [...block.children].filter(
-    (c) => c.hasAttribute("data-block-plinth") || c.hasAttribute("data-block-hit"),
-  )
-  const held = guessed.map((c) => [c.getAttribute("width"), c.getAttribute("height")] as const)
-  for (const c of guessed) {
-    c.setAttribute("width", "0")
-    c.setAttribute("height", "0")
-  }
-  const box = block.getBBox()
-  guessed.forEach((c, i) => {
-    const [w, h] = held[i]!
-    if (w !== null) c.setAttribute("width", w)
-    if (h !== null) c.setAttribute("height", h)
-  })
-  return box.width > 0 && box.height > 0 ? box : null
-}
-
-function parseAnchor(value: string | undefined): [number, number] | null {
-  if (!value) return null
-  const parts = value.split(/[\s,]+/).map(Number)
-  if (parts.length !== 2 || parts.some((n) => !Number.isFinite(n))) return null
-  return [parts[0]!, parts[1]!]
-}
 
 /**
  * Imperative owner of everything inside the map viewport that React must not touch: the
@@ -306,13 +198,10 @@ export class MapStage {
   private morphCancel: (() => void) | null = null
   private regions: RegionIndex
   private selected: string | null = null
-  private hovered: string | null = null
-  /** A hover change waiting out its forgiveness delay — see HOVER_SWITCH_MS. */
-  private pendingHover: {
-    id: string | null
-    point: { x: number; y: number } | null
-    timer: ReturnType<typeof setTimeout>
-  } | null = null
+  /** Which region the pointer means, behind the forgiveness delay (`HoverIntent`). */
+  private readonly hover = new HoverIntent<Layer>((layer, id, point) =>
+    this.drawHover(layer, id, point),
+  )
   private view: { parentId: string | null } = { parentId: null }
   /**
    * Null while the whole map is on screen. One camera and not one per layer: only one map is
@@ -322,9 +211,7 @@ export class MapStage {
   /** Whether the camera was sent somewhere rather than driven there, so it can be taken back. */
   private cameraAuto = false
   private cameraRAF: number | null = null
-  /** Set for the instant between a pan ending and the click it would otherwise have been. */
-  private suppressClick = false
-  private readonly blockAnim = new WeakMap<SVGGElement, { raf: number | null; scale: number }>()
+  private readonly scaler = new BlockScaler()
   private readonly disposers: (() => void)[] = []
   private resizeObserver: ResizeObserver | null = null
   private destroyed = false
@@ -354,7 +241,7 @@ export class MapStage {
 
   destroy(): void {
     this.destroyed = true
-    this.cancelPendingHover()
+    this.hover.dispose()
     this.cancelCameraFlight()
     this.cancelMorph()
     this.resizeObserver?.disconnect()
@@ -434,8 +321,8 @@ export class MapStage {
 
   /** Put the marks back over the shapes: they are separate paths, so a drag leaves them. */
   private refreshMarks(layer: Layer): void {
-    if (this.hovered) {
-      const marks = this.overlayPathsFor(layer, this.hovered)
+    if (this.hover.current) {
+      const marks = this.overlayPathsFor(layer, this.hover.current)
       layer.overlay.setAttribute("d", marks.outline)
       layer.overlayTiny.setAttribute("d", marks.tiny)
     }
@@ -497,7 +384,7 @@ export class MapStage {
     if (declared) return declared
     // Before the first layout a member is drawn on the one the group hangs from, to be
     // measured; the placement that follows moves it off.
-    const cluster = this.clusterOf(regionId)
+    const cluster = clusterOf(seats?.clusters, regionId)
     if (cluster && cluster.anchor !== regionId) return this.anchorOf(layer, cluster.anchor)
     return this.shapeAnchor(layer, regionId)
   }
@@ -814,25 +701,15 @@ export class MapStage {
    */
   focusOn(regionId: string, k: number = FOCUS_ZOOM): void {
     const layer = this.activeLayer()
-    const ids = this.clusterOf(regionId)?.rows.flat() ?? [regionId]
+    const ids = clusterOf(this.opts.seats?.clusters, regionId)?.rows.flat() ?? [regionId]
     const at = this.blockCentre(layer, ids)
     if (!at) return
     this.flyCamera({ k, cx: at[0], cy: at[1] }, true)
   }
 
-  /**
-   * The middle of what a set of seat blocks covers, in the layer's drawn units. Four numbers
-   * and not a `DOMRect`: not every engine fills in `right`/`bottom`, and a union of those
-   * came out `NaN`.
-   */
+  /** The middle of what a set of seat blocks covers, in the layer's drawn units. */
   private blockCentre(layer: Layer, regionIds: string[]): [number, number] | null {
-    return boxesCentre(
-      regionIds.map((id) =>
-        layer.annotations
-          .querySelector<SVGGElement>(`g[data-drilldown-block][data-region-id="${cssEscape(id)}"]`)
-          ?.getBBox(),
-      ),
-    )
+    return boxesCentre(regionIds.map((id) => blockIn(layer.annotations, id)?.getBBox()))
   }
 
   // ---- layers --------------------------------------------------------------------------------
@@ -895,16 +772,10 @@ export class MapStage {
   /** Rendered px a region's block takes across, margins included. Owes nothing to the projection. */
   private blockWidthPx(regionId: string): number {
     const seats = this.opts.seats
-    const region = this.regions.byId[regionId]
-    if (!seats || !region) return 0
-    const total = Number(region.facts[seats.totalFact])
-    if (!Number.isFinite(total) || total <= 0) return 0
-    const compact = this.viewportPx().cw < COMPACT_MAP_PX
-    const e = compact ? BLOCK_PX_COMPACT : BLOCK_PX
-    const pitch = e * (1 + BLOCK_GAP)
-    const cols = Math.ceil(total / BLOCK_ROWS)
-    const label = !compact && seats.labelFact ? e * 3.2 : 0
-    return Math.max(cols * pitch - (pitch - e), label) + 2 * PARENT_GUTTER_MARGIN_PX
+    const facts = this.regions.byId[regionId]?.facts
+    if (!seats || !facts) return 0
+    const px = blockWidthPx(seats, facts, this.viewportPx().cw < COMPACT_MAP_PX)
+    return px > 0 ? px + 2 * PARENT_GUTTER_MARGIN_PX : 0
   }
 
   /**
@@ -1074,88 +945,28 @@ export class MapStage {
           }
         }
       }
-      for (const sub of subs) {
-        let x0 = Infinity
-        let y0 = Infinity
-        let x1 = -Infinity
-        let y1 = -Infinity
-        for (let i = 0; i < sub.length; i += 2) {
-          const x = sub[i]!
-          const y = sub[i + 1]!
-          if (x < x0) x0 = x
-          if (x > x1) x1 = x
-          if (y < y0) y0 = y
-          if (y > y1) y1 = y
-        }
-        const px = Math.max(x1 - x0, y1 - y0) * scale
-        ;(px < OUTLINE_MIN_PX ? tiny : outline).push(serializePath([sub]))
-      }
+      const marks = partitionMarks(subs, scale)
+      for (const sub of marks.outline) outline.push(serializePath([sub]))
+      for (const sub of marks.tiny) tiny.push(serializePath([sub]))
     }
     return { outline: outline.join(" "), tiny: tiny.join(" ") }
   }
 
-  private cancelPendingHover(): void {
-    if (!this.pendingHover) return
-    clearTimeout(this.pendingHover.timer)
-    this.pendingHover = null
-  }
-
   /**
    * Ends a hover outright — a drill transition's own reset, not a pointer leaving. Clears
-   * `hovered` itself, not only the pending timer and the tooltip callback: a transition that
-   * only told the tooltip `(null, null)` left `hovered` naming the region just left behind, and
-   * `setSelected`'s `highlightBlocks` call right after read that stale id back — lighting the
-   * hover glow on whatever block shares it in the map just arrived at (the parent's own gutter
-   * block is exactly that, on every drill-in). Called before `setSelected`, so that read sees
-   * the reset.
+   * `hover.current` itself, not only the pending timer and the tooltip callback, or
+   * `setSelected`'s `highlightBlocks` call right after would read the region just left behind
+   * and light the hover glow on whatever block shares its id in the map just arrived at (the
+   * parent's own gutter block, on every drill-in). Called before `setSelected`, so that read
+   * sees the reset.
    */
   private clearHover(): void {
-    this.cancelPendingHover()
-    this.hovered = null
+    this.hover.reset()
     this.opts.callbacks.onHover(null, null)
   }
 
-  /**
-   * Route a pointer's idea of the target through the forgiveness delay. Landing back on the
-   * region already highlighted cancels a pending change outright.
-   */
-  private requestHover(
-    layer: Layer,
-    regionId: string | null,
-    point: { x: number; y: number } | null,
-  ): void {
-    if (regionId === this.hovered) {
-      this.cancelPendingHover()
-      return
-    }
-    // Nothing is highlighted yet, so there is no flicker to forgive: light up at once.
-    if (regionId !== null && this.hovered === null) {
-      this.cancelPendingHover()
-      this.setHover(layer, regionId, point)
-      return
-    }
-    if (this.pendingHover?.id === regionId) {
-      // Same pending target, fresher cursor — let the timer run out rather than restarting it.
-      this.pendingHover.point = point
-      return
-    }
-    this.cancelPendingHover()
-    const delay = regionId === null ? HOVER_CLEAR_MS : HOVER_SWITCH_MS
-    const timer = setTimeout(() => {
-      const pending = this.pendingHover
-      this.pendingHover = null
-      if (this.destroyed || !pending) return
-      this.setHover(layer, pending.id, pending.point)
-    }, delay)
-    this.pendingHover = { id: regionId, point, timer }
-  }
-
-  private setHover(
-    layer: Layer,
-    regionId: string | null,
-    point: { x: number; y: number } | null,
-  ): void {
-    this.cancelPendingHover()
+  /** Draw a hover the delay has let through: `hover.current` already names it. */
+  private drawHover(layer: Layer, regionId: string | null, point: Point | null): void {
     if (regionId) {
       const marks = this.overlayPathsFor(layer, regionId)
       layer.overlay.setAttribute("d", marks.outline)
@@ -1166,267 +977,163 @@ export class MapStage {
       layer.overlay.removeAttribute("data-visible")
       layer.overlayTiny.removeAttribute("data-visible")
     }
-    this.hovered = regionId
     this.highlightBlocks(layer)
     this.opts.callbacks.onHover(regionId, point)
   }
 
   private wire(layer: Layer): void {
-    const svg = layer.svg
-    const pathFrom = (t: EventTarget | null): SVGPathElement | null =>
-      t instanceof Element ? t.closest<SVGPathElement>("path[data-region-id]") : null
-    const blockFrom = (t: EventTarget | null): SVGGElement | null =>
-      t instanceof Element ? t.closest<SVGGElement>("g[data-drilldown-block]") : null
-    const targetFrom = (t: EventTarget | null): string | null => {
-      const block = blockFrom(t)
-      if (block) return block.getAttribute("data-region-id")
-      const path = pathFrom(t)
-      return path ? this.targetOf(layer, path) : null
-    }
-
-    const onOver = (e: PointerEvent): void => {
-      const id = targetFrom(e.target)
-      if (id || this.hovered) {
-        this.requestHover(layer, id, id ? { x: e.clientX, y: e.clientY } : null)
-      }
-    }
-    const onMove = (e: PointerEvent): void => {
-      const point = { x: e.clientX, y: e.clientY }
-      // Whatever is queued should arrive under the cursor, not where it was 80 ms ago.
-      if (this.pendingHover?.id) this.pendingHover.point = point
-      if (this.hovered) this.opts.callbacks.onHover(this.hovered, point)
-    }
-    // The pointer has left the map altogether — unambiguous, so no grace period.
-    const onLeave = (): void => {
-      this.cancelPendingHover()
-      if (this.hovered) this.setHover(layer, null, null)
-    }
-    const onClick = (e: MouseEvent): void => {
-      if (this.suppressClick) return
-      const id = targetFrom(e.target)
-      // A keyboard "click" on a focused path arrives here too, with detail 0.
-      if (id) this.opts.callbacks.onSelect(id, e.detail === 0 ? "keyboard" : "pointer")
-    }
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== "Enter" && e.key !== " ") return
-      const id = targetFrom(e.target)
-      if (!id) return
-      e.preventDefault()
-      this.opts.callbacks.onSelect(id, "keyboard")
-    }
-    const onFocus = (e: FocusEvent): void => {
-      const path = pathFrom(e.target)
-      const id = path ? this.targetOf(layer, path) : null
-      if (!id || !path) return
-      if (this.hovered === id) return
-      const r = path.getBoundingClientRect()
-      this.setHover(layer, id, { x: r.left + r.width / 2, y: r.top + r.height / 2 })
-    }
-    const onBlur = (): void => {
-      this.cancelPendingHover()
-      if (this.hovered) this.setHover(layer, null, null)
-    }
-
-    /**
-     * Dragging a region's shapes, the other half of the same tool: nudge one, and the offset
-     * it takes is printed for `geometry/offsets.json`, which the loader applies over the
-     * export. The whole region moves, outline clone and all.
-     */
-    const onRegionDown = (e: PointerEvent): void => {
-      const path = pathFrom(e.target)
-      const id = path?.getAttribute("data-region-id")
-      if (!path || !id) return
-      e.preventDefault()
-      e.stopPropagation()
-      // Everything drawn at this outline, not merely the path under the pointer.
-      const ids = this.coincidentIds(layer, path.getAttribute("d"))
-      if (this.isDoublePress(layer, id)) return void this.resetLayout(layer, ids, "region")
-      const shapes = ids.flatMap((each) => this.shapesOf(each))
-      const scale = this.fitScale(this.cameraBox(layer))
-      // A file's coordinates are unflipped; the group they are drawn in carries the flip.
-      const flip = layer.flipY ? -1 : 1
-      const startX = e.clientX
-      const startY = e.clientY
-      const had = this.movedRegions.get(this.layerKey(layer))?.get(id) ?? [0, 0]
-      // The transform goes on a path *inside* the flipped group, so the file's own units are
-      // already the right ones to move it by — flipping again sends the shape the wrong way.
-      const offsetAt = (ev: PointerEvent): [number, number] => [
-        had[0] + (ev.clientX - startX) / scale,
-        had[1] + ((ev.clientY - startY) / scale) * flip,
-      ]
-      const move = (ev: PointerEvent): void => {
-        const [x, y] = offsetAt(ev)
-        shapes.forEach((p) => p.setAttribute("transform", `translate(${x} ${y})`))
-        for (const each of ids) this.remember(this.movedRegions, layer, each, [x, y])
-        this.refreshMarks(layer)
-      }
-      const up = (ev: PointerEvent): void => {
-        svg.removeEventListener("pointermove", move)
-        svg.removeEventListener("pointerup", up)
-        svg.removeEventListener("pointercancel", up)
-        const by = offsetAt(ev)
-        move(ev)
-        // One line per region: two stacked shapes are still two paths in the file.
-        for (const each of ids) {
-          this.remember(this.movedRegions, layer, each, by)
-          this.opts.callbacks.onRegionMoved?.(each, [Math.round(by[0]), Math.round(by[1])], {
-            layer: this.layerKey(layer),
-            // `offsets.json` is applied to the national geometry, so that is the only map a
-            // nudge can be written down for.
-            writable: layer.parentId === null,
-          })
+    const stop = wireInput(layer.svg, {
+      regionOf: (path) => this.targetOf(layer, path),
+      hovered: () => this.hover.current,
+      requestHover: (id, point) => this.hover.request(layer, id, point),
+      showHover: (id, point) => this.hover.show(layer, id, point),
+      movePointer: (point) => {
+        this.hover.movePointer(point)
+        if (this.hover.current) this.opts.callbacks.onHover(this.hover.current, point)
+      },
+      endHover: () => this.hover.end(layer),
+      select: (id, via) => this.opts.callbacks.onSelect(id, via),
+      editing: () => this.layoutEditing,
+      editPress: (e) => this.dragBlock(layer, e),
+      zoom: () => this.zoom,
+      zoomMax: () => ZOOM_MAX,
+      zoomBy: (factor, about) => this.zoomBy(factor, about),
+      viewportHeight: () => this.viewportPx().ch,
+      beginPan: () => {
+        const from = this.camera
+        if (!from) return null
+        this.cancelCameraFlight()
+        this.hover.end(layer)
+        this.opts.viewport.setAttribute("data-panning", "")
+        return (dx, dy) => {
+          const scale = this.fitScale(this.cameraBox(layer))
+          this.setCamera(panCamera(from, -dx, -dy, scale))
         }
-      }
-      svg.setPointerCapture(e.pointerId)
-      svg.addEventListener("pointermove", move)
-      svg.addEventListener("pointerup", up)
-      svg.addEventListener("pointercancel", up)
-    }
-
-    /**
-     * Dragging the map itself, once there is more of it than the frame holds. The same press
-     * chooses a region, so the two are told apart by how far the pointer travels; past the
-     * slop it is a pan, and the click it would have been is dropped.
-     */
-    const onPanDown = (e: PointerEvent): void => {
-      if (this.layoutEditing || e.button !== 0 || this.zoom <= 1) return
-      const startX = e.clientX
-      const startY = e.clientY
-      const from = this.camera
-      if (!from) return
-      let panning = false
-      const move = (ev: PointerEvent): void => {
-        const dx = ev.clientX - startX
-        const dy = ev.clientY - startY
-        if (!panning && Math.hypot(dx, dy) < PAN_SLOP) return
-        if (!panning) {
-          panning = true
-          this.cancelCameraFlight()
-          this.cancelPendingHover()
-          if (this.hovered) this.setHover(layer, null, null)
-          this.opts.viewport.setAttribute("data-panning", "")
-        }
-        const scale = this.fitScale(this.cameraBox(layer))
-        this.setCamera(panCamera(from, -dx, -dy, scale))
-      }
-      const up = (): void => {
-        window.removeEventListener("pointermove", move)
-        window.removeEventListener("pointerup", up)
-        window.removeEventListener("pointercancel", up)
-        this.opts.viewport.removeAttribute("data-panning")
-        if (!panning) return
-        // The click is dispatched straight after this, so the flag has to outlive the gesture
-        // by exactly one turn of the event loop and no longer.
-        this.suppressClick = true
-        setTimeout(() => (this.suppressClick = false), 0)
-      }
-      // On the window rather than captured on the map: a capture retargets the click that
-      // follows to whatever holds it, which stops a press choosing the region under it.
-      window.addEventListener("pointermove", move)
-      window.addEventListener("pointerup", up)
-      window.addEventListener("pointercancel", up)
-    }
-
-    /**
-     * Dragging a block, when an editor has asked for it. The map's own hover and click run on
-     * the same element, so this claims the pointer outright: capture, stop the event, and put
-     * the anchor back where the pointer says once it is released.
-     */
-    const onBlockDown = (e: PointerEvent): void => {
-      if (!this.layoutEditing) return void onPanDown(e)
-      const block = blockFrom(e.target)
-      if (!block) return void onRegionDown(e)
-      const pressed = block.getAttribute("data-region-id")
-      if (!pressed) return
-      // A cluster is spaced in px and hung from one member, so the group travels and the
-      // number that comes out is the anchor member's.
-      const id = this.dragTarget(pressed)
-      const from = this.anchorOf(layer, id)
-      if (!from) return
-      e.preventDefault()
-      e.stopPropagation()
-      if (this.isDoublePress(layer, pressed)) return void this.resetLayout(layer, [id], "anchor")
-      const moving = this.clusterOf(pressed)
-        ? [...layer.annotations.querySelectorAll<SVGGElement>("g[data-drilldown-block]")].filter(
-            (g) => this.dragTarget(g.getAttribute("data-region-id") ?? "") === id,
-          )
-        : [block]
-      const scale = this.fitScale(this.cameraBox(layer))
-      const startX = e.clientX
-      const startY = e.clientY
-      // A block is placed in geographic Y on a flipped layer, so what the pointer does
-      // downwards is the opposite of what the number does.
-      const flip = layer.flipY ? -1 : 1
-      const move = (ev: PointerEvent): void => {
-        const dx = (ev.clientX - startX) / scale
-        const dy = (ev.clientY - startY) / scale
-        for (const g of moving) g.setAttribute("transform", `translate(${dx} ${dy})`)
-      }
-      const up = (ev: PointerEvent): void => {
-        svg.removeEventListener("pointermove", move)
-        svg.removeEventListener("pointerup", up)
-        svg.removeEventListener("pointercancel", up)
-        for (const g of moving) g.removeAttribute("transform")
-        const at: [number, number] = [
-          from[0] + (ev.clientX - startX) / scale,
-          from[1] + ((ev.clientY - startY) / scale) * flip,
-        ]
-        // Read before remembering, or the check sees the drag it is being asked about.
-        const gutter = this.gutterAnchor(layer, id) !== null
-        this.remember(this.movedAnchors, layer, id, at)
-        this.opts.callbacks.onAnchorMoved?.(id, [Math.round(at[0]), Math.round(at[1])], {
-          layer: this.layerKey(layer),
-          // A circuit's block on its own map sits in the gutter, placed from the map's box.
-          // Dragging it moves it for the session; `anchors.json` has no say over it.
-          writable: !gutter,
-        })
-        this.refreshBlocks()
-      }
-      svg.setPointerCapture(e.pointerId)
-      svg.addEventListener("pointermove", move)
-      svg.addEventListener("pointerup", up)
-      svg.addEventListener("pointercancel", up)
-    }
-
-    /**
-     * The wheel zooms about the pointer, which is what a reader expects of a map.
-     *
-     * A gesture that cannot change anything is handed back to the page — scrolling out at the
-     * whole map, or in at the limit — so a reader passing the map on their way down the page is
-     * never held by it. `ctrl`/`⌘` is the trackpad's pinch and the browser's own page zoom, so
-     * it is always taken: over a map, pinching means the map.
-     */
-    const onWheel = (e: WheelEvent): void => {
-      if (this.layoutEditing || e.deltaY === 0) return
-      const pinch = e.ctrlKey || e.metaKey
-      const inward = e.deltaY < 0
-      if (!pinch && ((inward && this.zoom >= ZOOM_MAX) || (!inward && this.zoom <= 1))) return
-      e.preventDefault()
-      const factor = wheelZoomFactor(e.deltaY, e.deltaMode, this.viewportPx().ch)
-      this.zoomBy(factor, { x: e.clientX, y: e.clientY })
-    }
-
-    svg.addEventListener("pointerdown", onBlockDown)
-    // Not passive: the whole point is to keep the page from scrolling under the gesture.
-    svg.addEventListener("wheel", onWheel, { passive: false })
-    svg.addEventListener("pointerover", onOver)
-    svg.addEventListener("pointermove", onMove)
-    svg.addEventListener("pointerleave", onLeave)
-    svg.addEventListener("click", onClick)
-    svg.addEventListener("keydown", onKey)
-    svg.addEventListener("focusin", onFocus)
-    svg.addEventListener("focusout", onBlur)
-    this.disposers.push(() => {
-      svg.removeEventListener("pointerover", onOver)
-      svg.removeEventListener("pointermove", onMove)
-      svg.removeEventListener("pointerdown", onBlockDown)
-      svg.removeEventListener("wheel", onWheel)
-      svg.removeEventListener("pointerleave", onLeave)
-      svg.removeEventListener("click", onClick)
-      svg.removeEventListener("keydown", onKey)
-      svg.removeEventListener("focusin", onFocus)
-      svg.removeEventListener("focusout", onBlur)
+      },
+      endPan: () => this.opts.viewport.removeAttribute("data-panning"),
     })
+    this.disposers.push(stop)
+  }
+
+  /**
+   * Dragging a block, when an editor has asked for it. The map's own hover and click run on
+   * the same element, so this claims the pointer outright: capture, stop the event, and put
+   * the anchor back where the pointer says once it is released.
+   */
+  private dragBlock(layer: Layer, e: PointerEvent): void {
+    const svg = layer.svg
+    const block =
+      e.target instanceof Element ? e.target.closest<SVGGElement>("g[data-drilldown-block]") : null
+    if (!block) return void this.dragRegion(layer, e)
+    const pressed = block.getAttribute("data-region-id")
+    if (!pressed) return
+    // A cluster is spaced in px and hung from one member, so the group travels and the
+    // number that comes out is the anchor member's.
+    const clusters = this.opts.seats?.clusters
+    const id = dragTarget(clusters, pressed)
+    const from = this.anchorOf(layer, id)
+    if (!from) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (this.isDoublePress(layer, pressed)) return void this.resetLayout(layer, [id], "anchor")
+    const moving = clusterOf(clusters, pressed)
+      ? [...layer.annotations.querySelectorAll<SVGGElement>("g[data-drilldown-block]")].filter(
+          (g) => dragTarget(clusters, g.getAttribute("data-region-id") ?? "") === id,
+        )
+      : [block]
+    const scale = this.fitScale(this.cameraBox(layer))
+    const startX = e.clientX
+    const startY = e.clientY
+    // A block is placed in geographic Y on a flipped layer, so what the pointer does
+    // downwards is the opposite of what the number does.
+    const flip = layer.flipY ? -1 : 1
+    const move = (ev: PointerEvent): void => {
+      const dx = (ev.clientX - startX) / scale
+      const dy = (ev.clientY - startY) / scale
+      for (const g of moving) g.setAttribute("transform", `translate(${dx} ${dy})`)
+    }
+    const up = (ev: PointerEvent): void => {
+      svg.removeEventListener("pointermove", move)
+      svg.removeEventListener("pointerup", up)
+      svg.removeEventListener("pointercancel", up)
+      for (const g of moving) g.removeAttribute("transform")
+      const at: [number, number] = [
+        from[0] + (ev.clientX - startX) / scale,
+        from[1] + ((ev.clientY - startY) / scale) * flip,
+      ]
+      // Read before remembering, or the check sees the drag it is being asked about.
+      const gutter = this.gutterAnchor(layer, id) !== null
+      this.remember(this.movedAnchors, layer, id, at)
+      this.opts.callbacks.onAnchorMoved?.(id, [Math.round(at[0]), Math.round(at[1])], {
+        layer: this.layerKey(layer),
+        // A circuit's block on its own map sits in the gutter, placed from the map's box.
+        // Dragging it moves it for the session; `anchors.json` has no say over it.
+        writable: !gutter,
+      })
+      this.refreshBlocks()
+    }
+    svg.setPointerCapture(e.pointerId)
+    svg.addEventListener("pointermove", move)
+    svg.addEventListener("pointerup", up)
+    svg.addEventListener("pointercancel", up)
+  }
+
+  /**
+   * Dragging a region's shapes, the other half of the same tool: nudge one, and the offset
+   * it takes is printed for `geometry/offsets.json`, which the loader applies over the
+   * export. The whole region moves, outline clone and all.
+   */
+  private dragRegion(layer: Layer, e: PointerEvent): void {
+    const svg = layer.svg
+    const path =
+      e.target instanceof Element ? e.target.closest<SVGPathElement>("path[data-region-id]") : null
+    const id = path?.getAttribute("data-region-id")
+    if (!path || !id) return
+    e.preventDefault()
+    e.stopPropagation()
+    // Everything drawn at this outline, not merely the path under the pointer.
+    const ids = this.coincidentIds(layer, path.getAttribute("d"))
+    if (this.isDoublePress(layer, id)) return void this.resetLayout(layer, ids, "region")
+    const shapes = ids.flatMap((each) => this.shapesOf(each))
+    const scale = this.fitScale(this.cameraBox(layer))
+    // A file's coordinates are unflipped; the group they are drawn in carries the flip.
+    const flip = layer.flipY ? -1 : 1
+    const startX = e.clientX
+    const startY = e.clientY
+    const had = this.movedRegions.get(this.layerKey(layer))?.get(id) ?? [0, 0]
+    // The transform goes on a path *inside* the flipped group, so the file's own units are
+    // already the right ones to move it by — flipping again sends the shape the wrong way.
+    const offsetAt = (ev: PointerEvent): [number, number] => [
+      had[0] + (ev.clientX - startX) / scale,
+      had[1] + ((ev.clientY - startY) / scale) * flip,
+    ]
+    const move = (ev: PointerEvent): void => {
+      const [x, y] = offsetAt(ev)
+      shapes.forEach((p) => p.setAttribute("transform", `translate(${x} ${y})`))
+      for (const each of ids) this.remember(this.movedRegions, layer, each, [x, y])
+      this.refreshMarks(layer)
+    }
+    const up = (ev: PointerEvent): void => {
+      svg.removeEventListener("pointermove", move)
+      svg.removeEventListener("pointerup", up)
+      svg.removeEventListener("pointercancel", up)
+      const by = offsetAt(ev)
+      move(ev)
+      // One line per region: two stacked shapes are still two paths in the file.
+      for (const each of ids) {
+        this.remember(this.movedRegions, layer, each, by)
+        this.opts.callbacks.onRegionMoved?.(each, [Math.round(by[0]), Math.round(by[1])], {
+          layer: this.layerKey(layer),
+          // `offsets.json` is applied to the national geometry, so that is the only map a
+          // nudge can be written down for.
+          writable: layer.parentId === null,
+        })
+      }
+    }
+    svg.setPointerCapture(e.pointerId)
+    svg.addEventListener("pointermove", move)
+    svg.addEventListener("pointerup", up)
+    svg.addEventListener("pointercancel", up)
   }
 
   // ---- seat blocks ----------------------------------------------------------------------------
@@ -1503,135 +1210,27 @@ export class MapStage {
     const compact = (this.opts.viewport.clientWidth || rendered) < COMPACT_MAP_PX
     if (compact) layer.svg.setAttribute("data-drilldown-compact", "")
     else layer.svg.removeAttribute("data-drilldown-compact")
-    const unitsPerPx = vw / rendered
-    const e = (compact ? BLOCK_PX_COMPACT : BLOCK_PX) * unitsPerPx
-    const pitch = e * (1 + BLOCK_GAP)
-
-    const ctx: BlockContext = { seats, compact, e, pitch, unitsPerPx, k }
+    const ctx = blockContext(seats, { compact, unitsPerPx: vw / rendered, k })
     for (const id of regionIds) {
       const block = this.buildBlock(layer, id, ctx)
       if (block) group.appendChild(block)
     }
     layer.annotations.appendChild(group)
-    this.cutPlinths(group)
+    cutPlinths(group)
     // Only now is a block's real size known, so this is where a cluster places its members.
     // Doing so rebuilds them, which is a new set of plinths to cut.
-    if (this.placeClusters(layer, group, regionIds, ctx)) this.cutPlinths(group)
+    if (this.placeClusters(layer, group, regionIds, ctx)) cutPlinths(group)
     this.blocksGen++
     this.highlightBlocks(layer)
   }
 
-  /**
-   * Cut each plinth to what its block actually holds: the label's width is the browser's to
-   * know, and "SCOTUS" is twice the guess the box is built with. `contentBounds` ignores the
-   * plinth and the hit rect, so running this twice says what running it once did.
-   */
-  private cutPlinths(group: SVGGElement): void {
-    for (const plinth of group.querySelectorAll<SVGRectElement>("rect[data-block-plinth]")) {
-      const box = contentBounds(plinth.parentElement)
-      if (!box) continue
-      const pad = Number(plinth.getAttribute("rx")) || 0
-      plinth.setAttribute("x", String(box.x - pad))
-      plinth.setAttribute("y", String(box.y - pad))
-      plinth.setAttribute("width", String(box.width + pad * 2))
-      plinth.setAttribute("height", String(box.height + pad * 2))
-    }
-  }
-
-  /**
-   * One region's seat block, built at whatever `anchorOf` says its place is. Everything its
-   * size depends on is in `ctx`, so one block can be rebuilt on its own — which is how a
-   * cluster places its members once it has measured how big they came out.
-   */
+  /** One region's seat block, built at whatever `anchorOf` says its place is. */
   private buildBlock(layer: Layer, id: string, ctx: BlockContext): SVGGElement | null {
-    const { seats, compact, e, pitch, unitsPerPx, k } = ctx
-    const region = this.regions.byId[id]
-    if (!region) return null
-    const total = Number(region.facts[seats.totalFact])
-    if (!Number.isFinite(total) || total <= 0) return null
-    const squares: { color: string | null }[] = []
-    for (const g of seats.groups) {
-      const n = Number(region.facts[g.fact])
-      for (let i = 0; i < (Number.isFinite(n) ? n : 0); i++) squares.push({ color: g.color })
-    }
-    // Size to whichever is larger so no member is ever dropped from the block.
-    while (squares.length < total) squares.push({ color: null })
-    const anchor = this.anchorOf(layer, id)
-    if (!anchor) return null
-    const cols = Math.ceil(squares.length / BLOCK_ROWS)
-    const wide = cols * pitch - (pitch - e)
-    const tall = Math.min(squares.length, BLOCK_ROWS) * pitch - (pitch - e)
-    const x0 = anchor[0] - wide / 2
-    // the annotation group sits outside the Y-flip group: convert geographic-Y-up to screen-Y-down
-    const y0 = (layer.flipY ? k - anchor[1] : anchor[1]) - tall / 2
-
-    const block = svgEl("g", { "data-drilldown-block": "", "data-region-id": id })
-    const labelText =
-      !compact && seats.labelFact ? region.facts[seats.labelFact]?.trim() || null : null
-    const m = e * 0.6
-    const top = labelText ? y0 - e * 0.45 - e * 1.9 : y0 - m
-    const box = {
-      x: x0 - m,
-      y: top - m * 0.5,
-      width: Math.max(wide, labelText ? e * 3.2 : 0) + 2 * m,
-      height: y0 + tall + m - (top - m * 0.5),
-    }
-    // A court with no territory on this map has nothing to be drawn on, so its block would
-    // read as an annotation floating in the sea. This gives it the same fill and edge every
-    // region has, cut to the block it holds.
-    if (!layer.shapes.querySelector(`path[data-region-id="${cssEscape(id)}"]`)) {
-      block.appendChild(
-        svgEl("rect", {
-          "data-block-plinth": "",
-          x: box.x,
-          y: box.y,
-          width: box.width,
-          height: box.height,
-          rx: e * 0.35,
-        }),
-      )
-    }
-    block.appendChild(svgEl("rect", { "data-block-hit": "", ...box }))
-    squares.forEach((sq, i) => {
-      const inset = sq.color === null ? VACANCY_INSET_PX * unitsPerPx : 0
-      const rect = svgEl("rect", {
-        "data-block-seat": sq.color === null ? "vacant" : "filled",
-        x: x0 + Math.floor(i / BLOCK_ROWS) * pitch + inset,
-        y: y0 + (i % BLOCK_ROWS) * pitch + inset,
-        width: e - 2 * inset,
-        height: e - 2 * inset,
-      })
-      if (sq.color !== null) rect.style.fill = sq.color
-      block.appendChild(rect)
-    })
-    if (labelText) {
-      // Browsers clamp font-size at 10000px and a viewBox can be millions of units across,
-      // so the label rides in a scaled group with a small font.
-      const scale = (e * 1.9) / LABEL_EM
-      const tg = svgEl("g", { transform: `translate(${x0} ${y0 - e * 0.45}) scale(${scale})` })
-      const t = svgEl("text", {
-        "data-block-label": "",
-        "font-size": LABEL_EM,
-        // Optical alignment: a leading "1" puts its stem ~2px right of where other glyphs' mass sits.
-        x: /^1/.test(labelText) ? -ONE_NUDGE_EM : 0,
-      })
-      t.textContent = labelText
-      tg.appendChild(t)
-      block.appendChild(tg)
-    }
-    return block
-  }
-
-  /** Which cluster a block belongs to. At most one — the first mention is the one that counts. */
-  private clusterOf(regionId: string): SeatCluster | null {
-    for (const cluster of this.opts.seats?.clusters ?? [])
-      if (cluster.rows.some((row) => row.includes(regionId))) return cluster
-    return null
-  }
-
-  /** The block a drag on this one moves: a cluster travels whole, from its anchor member. */
-  private dragTarget(regionId: string): string {
-    return this.clusterOf(regionId)?.anchor ?? regionId
+    const facts = this.regions.byId[id]?.facts
+    const anchor = facts ? this.anchorOf(layer, id) : null
+    if (!facts || !anchor) return null
+    const plinth = !layer.shapes.querySelector(`path[data-region-id="${cssEscape(id)}"]`)
+    return buildBlock({ id, facts, anchor, flipY: layer.flipY, plinth }, ctx)
   }
 
   /**
@@ -1649,66 +1248,37 @@ export class MapStage {
     const clusters = this.opts.seats?.clusters
     if (!clusters?.length) return false
     const drawn = new Set(regionIds)
-    const blockOf = (id: string): SVGGElement | null =>
-      group.querySelector<SVGGElement>(`g[data-drilldown-block][data-region-id="${cssEscape(id)}"]`)
-    // A block is placed by its anchor and drawn as a box around it; this is the difference
-    // between the two, and it does not change when the block moves.
     const screenY = (at: readonly number[]): number => (layer.flipY ? ctx.k - at[1]! : at[1]!)
+    const still = CLUSTER_EPSILON_PX * ctx.unitsPerPx
     let moved = false
     for (const cluster of clusters) {
-      const origin = cluster.anchor
-      const originAt = this.anchorOf(layer, origin)
-      if (!drawn.has(origin) || !originAt) continue
-      const boxes = new Map<string, { box: ClusterBox; offX: number; offY: number }>()
+      const originAt = this.anchorOf(layer, cluster.anchor)
+      if (!drawn.has(cluster.anchor) || !originAt) continue
+      const members = new Map<string, MeasuredMember>()
       for (const id of cluster.rows.flat()) {
-        const el = drawn.has(id) ? blockOf(id) : null
+        const el = drawn.has(id) ? blockIn(group, id) : null
         const at = el ? this.anchorOf(layer, id) : null
         if (!el || !at) continue
         const bb = el.getBBox()
         if (!(bb.width > 0 && bb.height > 0)) continue
-        boxes.set(id, {
+        members.set(id, {
           box: { id, width: bb.width, height: bb.height },
-          offX: bb.x - at[0]!,
+          offX: bb.x - at[0],
           offY: bb.y - screenY(at),
         })
       }
-      const anchorBox = boxes.get(origin)
-      if (!anchorBox) continue
-      const gap = (cluster.gap ?? CLUSTER_GAP_PX) * ctx.unitsPerPx
-      const placement = layoutCluster(
-        cluster.rows.map((row) => row.flatMap((id) => boxes.get(id)?.box ?? [])),
-        {
-          gap,
-          rowGap: (cluster.rowGap ?? cluster.gap ?? CLUSTER_GAP_PX) * ctx.unitsPerPx,
-          align: cluster.align ?? "center",
-        },
-      )
-      // Where the group hangs from the anchor member's own declared position.
-      const home = placement.at.get(origin)
-      if (!home) continue
-      const rawX = originAt[0]! - (home[0] - anchorBox.offX)
-      const rawY = screenY(originAt) - (home[1] - anchorBox.offY)
-      // Pulled back inside the frame if the anchor would otherwise push the group off it. A
-      // clamp of zero range (the group is wider than the frame has room for) leaves it at the
-      // near edge rather than folding it inside out.
-      const [rx, ry, rw, rh] = layer.render
-      const margin = (cluster.edgeMargin ?? CLUSTER_INSET_PX) * ctx.unitsPerPx
-      const clamp = (v: number, lo: number, hi: number): number =>
-        Math.min(Math.max(v, lo), Math.max(lo, hi))
-      const groupX = clamp(rawX, rx + margin, rx + rw - margin - placement.width)
-      const groupY = clamp(rawY, ry + margin, ry + rh - margin - placement.height)
-      for (const [id, at] of placement.at) {
-        const entry = boxes.get(id)
+      const placed = placeCluster(cluster, members, [originAt[0], screenY(originAt)], {
+        render: layer.render,
+        unitsPerPx: ctx.unitsPerPx,
+      })
+      for (const [id, [x, y]] of placed) {
         const was = this.anchorOf(layer, id)
-        if (!entry || !was) continue
-        const x = at[0] - entry.offX + groupX
-        const y = at[1] - entry.offY + groupY
+        if (!was) continue
         const to: [number, number] = [x, layer.flipY ? ctx.k - y : y]
-        const still = CLUSTER_EPSILON_PX * ctx.unitsPerPx
-        if (Math.abs(to[0] - was[0]!) < still && Math.abs(to[1] - was[1]!) < still) continue
+        if (Math.abs(to[0] - was[0]) < still && Math.abs(to[1] - was[1]) < still) continue
         layer.clusterAnchors.set(id, to)
         const rebuilt = this.buildBlock(layer, id, ctx)
-        if (rebuilt) blockOf(id)?.replaceWith(rebuilt)
+        if (rebuilt) blockIn(group, id)?.replaceWith(rebuilt)
         moved = true
       }
     }
@@ -1746,47 +1316,13 @@ export class MapStage {
     )) {
       const id = block.getAttribute("data-region-id")
       const selected = id !== null && id === this.selected
-      const hovered = id !== null && id === this.hovered
+      const hovered = id !== null && id === this.hover.current
       block.toggleAttribute("data-selected", selected)
       block.toggleAttribute("data-hover", hovered)
-      // A child map's own parent sits in the gutter and is selected the whole time the
-      // reader is on that map, so the swell says nothing there. The stroke still marks it.
+      // The gutter's parent block doesn't swell; its stroke still marks it.
       const stuck = id !== null && id === layer.parentId
-      this.animateBlockScale(
-        block,
-        selected && !stuck ? BLOCK_SCALE_SELECTED : hovered ? BLOCK_SCALE_HOVER : 1,
-      )
+      this.scaler.animate(block, blockScale(selected, hovered, stuck))
     }
-  }
-
-  private animateBlockScale(block: SVGGElement, target: number): void {
-    const state = this.blockAnim.get(block) ?? { raf: null, scale: 1 }
-    this.blockAnim.set(block, state)
-    if (state.raf !== null) {
-      caf(state.raf)
-      state.raf = null
-    }
-    const squares = block.querySelectorAll<SVGRectElement>("rect[data-block-seat]")
-    const apply = (k: number): void => {
-      state.scale = k
-      const t = k === 1 ? "" : `scale(${k})`
-      squares.forEach((sq) => {
-        sq.style.transform = t
-      })
-    }
-    const from = state.scale
-    if (from === target || reducedMotion()) {
-      apply(target)
-      return
-    }
-    const t0 = nowMs()
-    const step = (): void => {
-      const t = Math.min(1, (nowMs() - t0) / BLOCK_SCALE_MS)
-      const eased = 1 - (1 - t) ** 3
-      apply(t < 1 ? from + (target - from) * eased : target)
-      state.raf = t < 1 ? raf(step) : null
-    }
-    step()
   }
 
   // ---- morph ------------------------------------------------------------------------------------

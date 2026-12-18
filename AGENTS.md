@@ -157,7 +157,7 @@ A deploy purges too: `start.sh` waits until the site's public URL is answered by
 new container (`/next/purge-edge` names its `INSTANCE_ID`), so the old container can't
 refill the edge with the previous release's pages, then POSTs `/next/purge-edge`, which
 purges and then requests the most-read pages through the public URL (`warmPages`: the
-section indexes, feeds, sitemap index and the newest volume's articles) so the first readers
+section indexes, feeds, sitemap index, the newest volume and the newest articles) so the first readers
 find them cached. A warm-up failure only logs a warning. A deploy leaves the Worker alone
 (`{ worker: false }`): its own workflow empties it, then POSTs the Coolify app's
 `/next/warm-worker` to warm it.

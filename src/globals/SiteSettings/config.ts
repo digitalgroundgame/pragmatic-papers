@@ -80,7 +80,7 @@ export const SiteSettings: GlobalConfig = {
           defaultValue: false,
           admin: {
             description:
-              "Opening an article or volume from a card morphs the card's picture and headline into the page's. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion. Off stills the animation; the browser still runs an instant view transition, which only a deploy removes.",
+              "Opening an article or volume fades the page in. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion. Off stills the animation; the browser still runs an instant view transition, which only a deploy removes.",
           },
         }),
         experimentField({

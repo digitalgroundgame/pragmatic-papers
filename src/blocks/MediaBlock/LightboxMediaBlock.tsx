@@ -33,7 +33,6 @@ export const LightboxMediaBlock: React.FC<LightboxMediaBlockProps> = ({
   media,
   sizes,
   triggerClassName,
-  variant,
 }) => {
   if (!isMedia(media)) return null
 
@@ -54,7 +53,6 @@ export const LightboxMediaBlock: React.FC<LightboxMediaBlockProps> = ({
               imgClassName={imgClassName}
               imgStyle={imgStyle}
               sizes={sizes}
-              variant={variant}
             />
           </DialogTrigger>
           <MediaBlockCaption

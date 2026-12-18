@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest"
 
-import { type ClusterBox, layoutCluster } from "../cluster"
+import {
+  CLUSTER_GAP_PX,
+  type ClusterBox,
+  clusterOf,
+  dragTarget,
+  layoutCluster,
+  type MeasuredMember,
+  placeCluster,
+} from "../cluster"
+import type { SeatCluster } from "../types"
 
 const box = (id: string, width: number, height = 10): ClusterBox => ({ id, width, height })
 const spacing = { gap: 4, rowGap: 6, align: "left" as const }
@@ -64,5 +73,75 @@ describe("layoutCluster", () => {
     const narrow = layoutCluster(rows, { ...spacing, gap: 4 })
     expect(at(wide, "b")?.[0]).toBe(50)
     expect(at(narrow, "b")?.[0]).toBe(14)
+  })
+})
+
+const courts: SeatCluster = { anchor: "scotus", rows: [["scotus"], ["cit", "cfc"]] }
+const other: SeatCluster = { anchor: "x", rows: [["x", "cit"]] }
+
+describe("clusterOf and dragTarget", () => {
+  it("finds the first cluster that names a block", () => {
+    expect(clusterOf([courts, other], "cit")).toBe(courts)
+    expect(clusterOf([courts, other], "x")).toBe(other)
+    expect(clusterOf([courts], "alone")).toBeNull()
+    expect(clusterOf(undefined, "cit")).toBeNull()
+  })
+
+  it("moves a cluster from its anchor member, and a loose block on its own", () => {
+    expect(dragTarget([courts], "cfc")).toBe("scotus")
+    expect(dragTarget([courts], "scotus")).toBe("scotus")
+    expect(dragTarget([courts], "alone")).toBe("alone")
+  })
+})
+
+describe("placeCluster", () => {
+  // Each block's box sits 5 left of and 5 above its anchor.
+  const member = (id: string, width: number, height = 10): MeasuredMember => ({
+    box: { id, width, height },
+    offX: -5,
+    offY: -5,
+  })
+  const members = new Map([
+    ["scotus", member("scotus", 10)],
+    ["cit", member("cit", 10)],
+    ["cfc", member("cfc", 10)],
+  ])
+  const frame = { render: [0, 0, 1000, 1000], unitsPerPx: 1 }
+
+  it("hangs the group from the anchor member's own position", () => {
+    const out = placeCluster(courts, members, [500, 500], frame)
+    expect(out.get("scotus")).toEqual([500, 500])
+    // Second row: two 10-wide blocks and a gap, centred under the 10-wide first row.
+    const rowWidth = 20 + CLUSTER_GAP_PX
+    const left = 500 - 5 + (10 - rowWidth) / 2
+    expect(out.get("cit")).toEqual([left + 5, 500 + 10 + CLUSTER_GAP_PX])
+    expect(out.get("cfc")).toEqual([left + 10 + CLUSTER_GAP_PX + 5, 500 + 10 + CLUSTER_GAP_PX])
+  })
+
+  it("scales the px gaps by the units a px is worth", () => {
+    const out = placeCluster({ ...courts, gap: 4 }, members, [500, 500], {
+      render: frame.render,
+      unitsPerPx: 2,
+    })
+    expect(out.get("cit")![1] - out.get("scotus")![1]).toBe(10 + 8)
+  })
+
+  it("pulls a group the anchor would push off the frame back inside it", () => {
+    const out = placeCluster({ ...courts, edgeMargin: 10 }, members, [0, 0], frame)
+    const xs = [...out.values()].map(([x]) => x - 5)
+    const ys = [...out.values()].map(([, y]) => y - 5)
+    expect(Math.min(...xs)).toBe(10)
+    expect(Math.min(...ys)).toBe(10)
+  })
+
+  it("places nothing without the anchor member's measurement", () => {
+    const rest = new Map([...members].filter(([id]) => id !== "scotus"))
+    expect(placeCluster(courts, rest, [500, 500], frame).size).toBe(0)
+  })
+
+  it("leaves out members that weren't measured", () => {
+    const some = new Map([...members].filter(([id]) => id !== "cfc"))
+    const out = placeCluster(courts, some, [500, 500], frame)
+    expect([...out.keys()].sort()).toEqual(["cit", "scotus"])
   })
 })

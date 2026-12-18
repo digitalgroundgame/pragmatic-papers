@@ -14714,6 +14714,25 @@
           "primaryKey": false,
           "notNull": false
         },
+        "author_id": {
+          "name": "author_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "synced_from_repo": {
+          "name": "synced_from_repo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "written_by": {
+          "name": "written_by",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "source_hash": {
           "name": "source_hash",
           "type": "varchar",
@@ -14804,6 +14823,36 @@
           "method": "btree",
           "with": {}
         },
+        "docs_author_idx": {
+          "name": "docs_author_idx",
+          "columns": [
+            {
+              "expression": "author_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "docs_synced_from_repo_idx": {
+          "name": "docs_synced_from_repo_idx",
+          "columns": [
+            {
+              "expression": "synced_from_repo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "docs_updated_at_idx": {
           "name": "docs_updated_at_idx",
           "columns": [
@@ -14865,6 +14914,15 @@
           "tableFrom": "docs",
           "tableTo": "docs",
           "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "docs_author_id_users_id_fk": {
+          "name": "docs_author_id_users_id_fk",
+          "tableFrom": "docs",
+          "tableTo": "users",
+          "columnsFrom": ["author_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -15171,6 +15229,25 @@
           "primaryKey": false,
           "notNull": false
         },
+        "version_author_id": {
+          "name": "version_author_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_synced_from_repo": {
+          "name": "version_synced_from_repo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_written_by": {
+          "name": "version_written_by",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "version_source_hash": {
           "name": "version_source_hash",
           "type": "varchar",
@@ -15290,6 +15367,36 @@
           "columns": [
             {
               "expression": "version_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_docs_v_version_version_author_idx": {
+          "name": "_docs_v_version_version_author_idx",
+          "columns": [
+            {
+              "expression": "version_author_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_docs_v_version_version_synced_from_repo_idx": {
+          "name": "_docs_v_version_version_synced_from_repo_idx",
+          "columns": [
+            {
+              "expression": "version_synced_from_repo",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -15430,6 +15537,15 @@
           "tableFrom": "_docs_v",
           "tableTo": "docs",
           "columnsFrom": ["version_parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_docs_v_version_author_id_users_id_fk": {
+          "name": "_docs_v_version_author_id_users_id_fk",
+          "tableFrom": "_docs_v",
+          "tableTo": "users",
+          "columnsFrom": ["version_author_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -21189,6 +21305,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "a794ddc2-aa75-492a-bcf3-7f6ea0235899",
+  "id": "310c4aaf-45e2-45e9-8b62-89c8acf782ee",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

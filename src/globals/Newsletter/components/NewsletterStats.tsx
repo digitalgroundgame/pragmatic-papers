@@ -1,14 +1,8 @@
+import { AdminTable } from "@/components/AdminTable"
 import type { NewsletterCampaign, NewsletterSignup } from "@/integrations/listmonk"
 
 import type { NewsletterOverview, Section } from "./load"
 
-const cell = {
-  borderBottom: "1px solid var(--theme-elevation-200)",
-  padding: "0.5rem 0.75rem 0.5rem 0",
-  textAlign: "left",
-  verticalAlign: "top",
-} as const
-const numeric = { ...cell, fontVariantNumeric: "tabular-nums", textAlign: "right" } as const
 const muted = { color: "var(--theme-elevation-650)" }
 const heading = { fontSize: "1rem", fontWeight: 600, margin: "1.5rem 0 0.5rem" }
 
@@ -78,91 +72,67 @@ function Stat({ label, value }: { label: string; value: number }): React.ReactNo
 function Signups({ signups }: { signups: NewsletterSignup[] }): React.ReactNode {
   if (signups.length === 0) return <p style={muted}>No one has signed up yet.</p>
   return (
-    <div style={{ overflowX: "auto" }}>
-      <table
-        aria-labelledby="newsletter-signups-heading"
-        style={{ borderCollapse: "collapse", fontSize: "0.875rem", width: "100%" }}
-      >
-        <thead>
-          <tr>
-            <th scope="col" style={cell}>
-              Email
-            </th>
-            <th scope="col" style={cell}>
-              Status
-            </th>
-            <th scope="col" style={cell}>
-              Signed up
-            </th>
+    <AdminTable aria-labelledby="newsletter-signups-heading">
+      <thead>
+        <tr>
+          <th scope="col">Email</th>
+          <th scope="col">Status</th>
+          <th scope="col">Signed up</th>
+        </tr>
+      </thead>
+      <tbody>
+        {signups.map((s) => (
+          <tr key={s.id}>
+            <td>{s.email}</td>
+            <td>{s.status === "blocklisted" ? "blocklisted" : s.subscriptionStatus}</td>
+            <td>{formatDate(s.createdAt)}</td>
           </tr>
-        </thead>
-        <tbody>
-          {signups.map((s) => (
-            <tr key={s.id}>
-              <td style={cell}>{s.email}</td>
-              <td style={cell}>
-                {s.status === "blocklisted" ? "blocklisted" : s.subscriptionStatus}
-              </td>
-              <td style={cell}>{formatDate(s.createdAt)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </AdminTable>
   )
 }
 
 function Campaigns({ campaigns }: { campaigns: NewsletterCampaign[] }): React.ReactNode {
   if (campaigns.length === 0) return <p style={muted}>No campaigns yet.</p>
   return (
-    <div style={{ overflowX: "auto" }}>
-      <table
-        aria-labelledby="newsletter-campaigns-heading"
-        style={{ borderCollapse: "collapse", fontSize: "0.875rem", width: "100%" }}
-      >
-        <thead>
-          <tr>
-            <th scope="col" style={cell}>
-              Campaign
-            </th>
-            <th scope="col" style={cell}>
-              Status
-            </th>
-            <th scope="col" style={cell}>
-              Sends
-            </th>
-            <th scope="col" style={numeric}>
-              Sent
-            </th>
-            <th scope="col" style={numeric}>
-              Opens
-            </th>
-            <th scope="col" style={numeric}>
-              Clicks
-            </th>
+    <AdminTable aria-labelledby="newsletter-campaigns-heading">
+      <thead>
+        <tr>
+          <th scope="col">Campaign</th>
+          <th scope="col">Status</th>
+          <th scope="col">Sends</th>
+          <th scope="col" className="admin-table__numeric">
+            Sent
+          </th>
+          <th scope="col" className="admin-table__numeric">
+            Opens
+          </th>
+          <th scope="col" className="admin-table__numeric">
+            Clicks
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {campaigns.map((c) => (
+          <tr key={c.id}>
+            <td>
+              <div style={{ fontWeight: 600 }}>{c.name}</div>
+              <div style={muted}>{c.subject}</div>
+            </td>
+            <td>{c.status}</td>
+            <td>{formatDate(c.sendAt)}</td>
+            <td className="admin-table__numeric">
+              {c.status === "running"
+                ? `${count.format(c.sent)} of ${count.format(c.toSend)}`
+                : count.format(c.sent)}
+            </td>
+            <td className="admin-table__numeric">{withRate(c.views, c.sent)}</td>
+            <td className="admin-table__numeric">{withRate(c.clicks, c.sent)}</td>
           </tr>
-        </thead>
-        <tbody>
-          {campaigns.map((c) => (
-            <tr key={c.id}>
-              <td style={cell}>
-                <div style={{ fontWeight: 600 }}>{c.name}</div>
-                <div style={muted}>{c.subject}</div>
-              </td>
-              <td style={cell}>{c.status}</td>
-              <td style={cell}>{formatDate(c.sendAt)}</td>
-              <td style={numeric}>
-                {c.status === "running"
-                  ? `${count.format(c.sent)} of ${count.format(c.toSend)}`
-                  : count.format(c.sent)}
-              </td>
-              <td style={numeric}>{withRate(c.views, c.sent)}</td>
-              <td style={numeric}>{withRate(c.clicks, c.sent)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </AdminTable>
   )
 }
 

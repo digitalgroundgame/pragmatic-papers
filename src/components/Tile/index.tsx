@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority"
 import React from "react"
 
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { PaperIcon } from "@/components/Logo/icons/PaperIcon"
 import { Media, isMedia } from "@/components/Media"
 import { Badge } from "@/components/ui/badge"
@@ -174,9 +174,9 @@ export function Tile({
           </p>
         )}
         <Heading className={cn(titleVariants({ layout, titleSize, density }))}>
-          <HoverPrefetchLink href={href} className="after:absolute after:inset-0">
+          <PrefetchLink href={href} className="after:absolute after:inset-0">
             {title}
-          </HoverPrefetchLink>
+          </PrefetchLink>
         </Heading>
         {!compact && summary && (
           <p
@@ -209,9 +209,9 @@ export function Tile({
                     <Badge
                       variant="brand"
                       render={
-                        <HoverPrefetchLink href={b.href} className="hover:underline">
+                        <PrefetchLink href={b.href} className="hover:underline">
                           {b.label}
-                        </HoverPrefetchLink>
+                        </PrefetchLink>
                       }
                     />
                   </li>

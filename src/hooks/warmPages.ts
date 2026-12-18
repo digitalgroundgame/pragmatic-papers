@@ -17,7 +17,7 @@ export const WARM_PATHS = [
   "/sitemap_index.xml",
 ]
 
-/** The newest articles warmed: as many as the home page and article listings link to. */
+/** The newest articles warmed, beyond the newest volume's: the ones readers most often open first. */
 export const NEWEST_ARTICLES = 24
 /** At most this many pages, so a large volume can't turn a deploy into a crawl. */
 export const MAX_WARM_PAGES = 60

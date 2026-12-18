@@ -6,7 +6,7 @@ import type { Footer } from "@/payload-types"
 import { getGlobal } from "@/data/globals"
 import { Copyright } from "./Copyright"
 import { LazyModeToggle } from "@/components/ModeToggleAnalytics.lazy"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 
 export async function Footer(): Promise<React.ReactElement> {
   const { id, navItems, socials, copyright, layout }: Footer = await getGlobal("footer", 2)
@@ -22,9 +22,9 @@ export async function Footer(): Promise<React.ReactElement> {
         </div>
       )}
       <div className="flex flex-col justify-between gap-2 border-t pt-4 md:flex-row md:items-center">
-        <HoverPrefetchLink href="/" className="flex-1">
+        <PrefetchLink href="/" className="flex-1">
           <Logo size="sm" />
-        </HoverPrefetchLink>
+        </PrefetchLink>
         <div className="flex flex-row items-center gap-2">
           <SocialLinks parentId={id} socials={socials} aria-label="Footer Social Links" />
           <LazyModeToggle location="footer" />

@@ -3,7 +3,7 @@ import { AuthorList } from "@/components/Authors/AuthorList"
 import { Byline } from "@/components/Authors/Byline"
 import { toBylineAuthor } from "@/components/Authors/BylineAuthor"
 import { JsonLd } from "@/components/JsonLd"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { PageEnter } from "@/components/PageTransition"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
@@ -122,12 +122,12 @@ export default async function VolumePage({
           {isResolved<User>(createdBy) && <Byline authors={[toBylineAuthor(createdBy)]} />}
           <div className="flex items-center gap-2">
             {publishedAt && (
-              <HoverPrefetchLink
+              <PrefetchLink
                 href={`/volumes/${volume.slug}`}
                 className="text-brand-text font-serif font-semibold underline-offset-4 hover:underline"
               >
                 <time dateTime={publishedAt}>{formatLongDate(publishedAt)}</time>
-              </HoverPrefetchLink>
+              </PrefetchLink>
             )}
             <ShareButtons url={`${getSiteURL()}${url}`} title={full} className="ml-auto" />
           </div>

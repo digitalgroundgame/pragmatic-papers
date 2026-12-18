@@ -1,6 +1,3 @@
-// Payload's table stylesheet comes with its Table element. The admin loads it with the rest of
-// Payload's CSS; this import brings it where that isn't loaded (Storybook).
-import "@payloadcms/ui/elements/Table"
 import { cn } from "@/utilities/utils"
 
 import "./AdminTable.css"

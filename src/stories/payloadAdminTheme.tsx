@@ -1,3 +1,6 @@
+// Payload's component styles (Table, Pill, Button…), as the admin loads them. They sit in the
+// `payload-default` layer and are scoped to Payload's class names.
+import "@payloadcms/ui/styles.css"
 import type { Decorator } from "@storybook/nextjs-vite"
 
 /**

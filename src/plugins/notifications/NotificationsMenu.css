@@ -14,6 +14,8 @@
 @source "../../components/ui/{alert,badge,button,card,checkbox,empty,field,label,link-button,popover,separator,table}.tsx";
 @source "../../collections/Articles/components/ArticleStats/*.tsx";
 @source "../../collections/Topics/components/*.tsx";
+/* `table` is also the class of Payload's table wrapper; as a utility it would turn every admin list into display: table. */
+@source not inline("table");
 
 /*
  * What preflight would have given these buttons: without it a <button> keeps the browser's

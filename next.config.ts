@@ -46,6 +46,8 @@ const NOT_EDGE_CACHED = [
   //   Cloudflare's cache key ignores `Authorization`, so a cached copy (or a cached 401)
   //   would reach readers and the staging Worker deploy's wait loop.
   "next/migrations$",
+  // - the plugin switches (`/next/plugin-switches`): no-store, so a report reads a save at once.
+  "next/plugin-switches$",
 
   // The image optimizer sets its own Cache-Control on each image it serves
   // (images.minimumCacheTTL, or the upstream image's max-age) and none on an error, so under

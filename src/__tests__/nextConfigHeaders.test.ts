@@ -71,6 +71,7 @@ describe("next.config.ts Cache-Control", () => {
       "/next/purge-edge",
       "/next/version",
       "/next/migrations",
+      "/next/plugin-switches",
     ]) {
       expect(await cacheControlFor(path)).toBeUndefined()
     }

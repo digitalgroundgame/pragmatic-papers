@@ -185,10 +185,10 @@ describe("reasonsNotReady", () => {
     ])
   })
 
-  it("doesn't hold a plugin back on its production switch, which it can't read", () => {
+  it("holds a plugin back the same way", () => {
     expect(
-      reasonsNotReady({ ...sw, kind: "plugin" }, { ...ready, production: undefined }, NOW),
-    ).toEqual([])
+      reasonsNotReady({ ...sw, kind: "plugin" }, { ...ready, production: false }, NOW),
+    ).toEqual(["off in production"])
   })
 })
 
@@ -257,10 +257,12 @@ function deps(github: Octokit, log = vi.fn()): Deps {
     log,
     git: fakeGit,
     now: NOW,
-    readExperiments: async (url) =>
-      url === CONFIG.productionUrl
+    readSwitches: async (url, kind) => {
+      if (kind === "plugin") return url === CONFIG.productionUrl ? { tours: true } : undefined
+      return url === CONFIG.productionUrl
         ? { newsreel: true }
-        : { newsreel: true, tableOfContents: false },
+        : { newsreel: true, tableOfContents: false }
+    },
     readFile: (path) => {
       if (path.endsWith("SiteSettings/config.ts")) return SETTINGS
       if (path === "src/plugins/tours/index.ts") return PLUGIN
@@ -290,7 +292,7 @@ describe("main", () => {
     expect(body).toContain("- **Newsreel** (experiment `newsreel`)")
     expect(body).toContain("2026-10-19 (#1), 60d ago | 2 (since v2.0.0) | on | on | 30d ago")
     expect(body).toContain("| #5 | couldn't read production; 1 open bug |")
-    expect(body).toContain("check | check")
+    expect(body).toContain("| n/a | on | 30d ago | #7 |")
   })
 
   it("updates the open issue rather than opening another", async () => {
@@ -304,8 +306,11 @@ describe("main", () => {
   it("logs a site it couldn't read", async () => {
     const { github } = fakeGithub([])
     const log = vi.fn()
-    await main(CONFIG, { ...deps(github, log), readExperiments: async () => undefined })
-    expect(log).toHaveBeenCalledWith("Couldn't read https://prod/api/globals/site-settings.")
+    await main(CONFIG, { ...deps(github, log), readSwitches: async () => undefined })
+    expect(log).toHaveBeenCalledWith(
+      "Couldn't read https://prod/api/globals/site-settings?depth=0.",
+    )
+    expect(log).toHaveBeenCalledWith("Couldn't read https://staging/next/plugin-switches.")
   })
 
   it("only logs the report on a dry run", async () => {

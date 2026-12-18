@@ -12,8 +12,8 @@
  * history, and checks
  *
  * - how many releases (`v*` tags) include it,
- * - whether staging and production have it on (Settings' public API; plugin switches live in
- *   an admin-only global, so the issue says to check them by hand),
+ * - whether staging and production have it on (Settings' public API for experiments, the
+ *   site's `/next/plugin-switches` for plugins),
  * - its last feat or fix (not a sweep of more than SWEEP_FILES files) in the folders named
  *   after it (`src/plugins/<slug>` for a plugin),
  * - open pull requests that change those folders, and open issues of type Bug naming it.
@@ -143,7 +143,7 @@ export function reasonsNotReady(sw: Switch, facts: Facts, now: Date): string[] {
         ? "not released yet"
         : `in ${facts.releases.length} release, needs ${MIN_RELEASES}`,
     )
-  if (sw.kind === "experiment" && facts.production !== true)
+  if (facts.production !== true)
     reasons.push(facts.production === false ? "off in production" : "couldn't read production")
   if (facts.openBugs.length > 0)
     reasons.push(`${facts.openBugs.length} open bug${facts.openBugs.length > 1 ? "s" : ""}`)
@@ -165,8 +165,7 @@ function landedCell(landing: Landing | undefined, now: Date): string {
   return `${landing.date.slice(0, 10)}${pr ? ` (#${pr})` : ""}, ${daysSince(landing.date, now)}d ago`
 }
 
-const onCell = (sw: Switch, value: boolean | undefined) =>
-  sw.kind === "plugin" ? "check" : value === undefined ? "n/a" : value ? "on" : "off"
+const onCell = (value: boolean | undefined) => (value === undefined ? "n/a" : value ? "on" : "off")
 
 const refs = (items: IssueRef[]) => (items.length ? items.map((i) => `#${i.number}`).join(" ") : "")
 
@@ -181,8 +180,7 @@ export function renderBody(rows: Row[], now: Date, runUrl: string): string {
     "",
     ...(candidates.length
       ? candidates.map(
-          (row) =>
-            `- **${row.switch.label}** (${row.switch.kind} \`${row.switch.name}\`)${row.switch.kind === "plugin" ? ": check its switch is on in production (System → Plugins)" : ""}`,
+          (row) => `- **${row.switch.label}** (${row.switch.kind} \`${row.switch.name}\`)`,
         )
       : ["None this week."]),
     "",
@@ -198,8 +196,8 @@ export function renderBody(rows: Row[], now: Date, runUrl: string): string {
           sw.beta ? "yes" : "no",
           landedCell(facts.landing, now),
           facts.releases.length ? `${facts.releases.length} (since ${facts.releases[0]})` : "0",
-          onCell(sw, facts.staging),
-          onCell(sw, facts.production),
+          onCell(facts.staging),
+          onCell(facts.production),
           facts.lastChange ? `${daysSince(facts.lastChange.date, now)}d ago` : "",
           refs(facts.openPulls),
           refs(facts.openBugs),
@@ -208,7 +206,7 @@ export function renderBody(rows: Row[], now: Date, runUrl: string): string {
       )
       .map((line) => `| ${line} |`),
     "",
-    "Plugin switches live in an admin-only global, so their Staging and Prod columns say to check System → Plugins.",
+    "n/a: the site couldn't be read, or doesn't have the switch yet.",
     "",
     "## Graduating one",
     "",
@@ -224,7 +222,10 @@ export interface Deps {
   /** Runs git in the checkout and returns its output. */
   git: (args: string[]) => string
   /** A site's Settings experiments, or undefined when they can't be read. */
-  readExperiments: (siteUrl: string) => Promise<Record<string, unknown> | undefined>
+  readSwitches: (
+    siteUrl: string,
+    kind: Switch["kind"],
+  ) => Promise<Record<string, unknown> | undefined>
   readFile: (path: string) => string
   listPluginDirs: () => string[]
   now: Date
@@ -304,6 +305,13 @@ function onIn(experiments: Record<string, unknown> | undefined, name: string) {
   return typeof value === "boolean" ? value : undefined
 }
 
+/** Where a site answers each kind's switches, and the key they're under. */
+const SWITCHES_PATH = {
+  experiment: "/api/globals/site-settings?depth=0",
+  plugin: "/next/plugin-switches",
+} as const
+const SWITCHES_KEY = { experiment: "experiments", plugin: "switches" } as const
+
 export async function main(config: Config, deps: Deps): Promise<Row[]> {
   const { github, git, log, now } = deps
   const [owner = "", repo = ""] = config.repo.split("/")
@@ -326,16 +334,18 @@ export async function main(config: Config, deps: Deps): Promise<Row[]> {
     }),
   ]
 
-  const [staging, production] = await Promise.all([
-    deps.readExperiments(config.stagingUrl),
-    deps.readExperiments(config.productionUrl),
-  ])
-
-  for (const [site, experiments] of [
-    [config.stagingUrl, staging],
-    [config.productionUrl, production],
-  ] as const)
-    if (!experiments) log(`Couldn't read ${site}/api/globals/site-settings.`)
+  const sites = { staging: config.stagingUrl, production: config.productionUrl }
+  const read = Object.fromEntries(
+    await Promise.all(
+      Object.entries(sites).flatMap(([site, url]) =>
+        (["experiment", "plugin"] as const).map(async (kind) => {
+          const answer = await deps.readSwitches(url, kind)
+          if (!answer) log(`Couldn't read ${url}${SWITCHES_PATH[kind]}.`)
+          return [`${site}:${kind}`, answer] as const
+        }),
+      ),
+    ),
+  )
 
   const pulls = await github.paginate(github.rest.pulls.list, {
     owner,
@@ -384,8 +394,8 @@ export async function main(config: Config, deps: Deps): Promise<Row[]> {
     const facts: Facts = {
       landing,
       releases,
-      staging: sw.kind === "experiment" ? onIn(staging, sw.name) : undefined,
-      production: sw.kind === "experiment" ? onIn(production, sw.name) : undefined,
+      staging: onIn(read[`staging:${sw.kind}`], sw.name),
+      production: onIn(read[`production:${sw.kind}`], sw.name),
       lastChange,
       openPulls: pullFiles.filter((p) => p.files.some(inPaths)).map((p) => p.ref),
       openBugs: bugs
@@ -412,14 +422,17 @@ export async function main(config: Config, deps: Deps): Promise<Row[]> {
   return rows
 }
 
-async function readExperiments(siteUrl: string): Promise<Record<string, unknown> | undefined> {
+async function readSwitches(
+  siteUrl: string,
+  kind: Switch["kind"],
+): Promise<Record<string, unknown> | undefined> {
   try {
-    const response = await fetch(`${siteUrl}/api/globals/site-settings?depth=0`, {
+    const response = await fetch(`${siteUrl}${SWITCHES_PATH[kind]}`, {
       signal: AbortSignal.timeout(20_000),
     })
     if (!response.ok) return undefined
-    const data = (await response.json()) as { experiments?: Record<string, unknown> }
-    return data.experiments
+    const data = (await response.json()) as Record<string, Record<string, unknown> | undefined>
+    return data[SWITCHES_KEY[kind]]
   } catch {
     return undefined
   }
@@ -441,7 +454,7 @@ export const run = ({
     log,
     now: new Date(),
     git: (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 << 20 }),
-    readExperiments,
+    readSwitches,
     readFile: (path) => readFileSync(join(root, path), "utf8"),
     listPluginDirs: () =>
       readdirSync(join(root, PLUGINS_DIR), { withFileTypes: true })

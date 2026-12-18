@@ -224,6 +224,41 @@ describe("syncRepoDocs", () => {
       expect(after?.syncedFromRepo).toBe(false)
       expect(after?.summary).toBe("Edited by editor.")
     })
+
+    it("never hands a taken-over doc back by an update or a restore", async () => {
+      const doc = await findDoc()
+      await payload.update({
+        collection: "docs",
+        id: doc!.id,
+        data: { syncedFromRepo: true, author: users.writer.id, sourceHash: "x", writtenBy: "Sam" },
+        context: ctx,
+        overrideAccess: false,
+        user: users.editor,
+      })
+      // The version the sync published, from before the take-over.
+      const { docs: versions } = await payload.findVersions({
+        collection: "docs",
+        where: {
+          parent: { equals: doc!.id },
+          "version.syncedFromRepo": { equals: true },
+        },
+        sort: "createdAt",
+        limit: 1,
+      })
+      expect(versions).toHaveLength(1)
+      await payload.restoreVersion({
+        collection: "docs",
+        id: versions[0]!.id,
+        context: ctx,
+        overrideAccess: false,
+        user: users.editor,
+      })
+      const after = await findDoc()
+      expect(after?.syncedFromRepo).toBe(false)
+      expect(typeof after?.author === "object" && after?.author?.id).toBe(users.editor.id)
+      expect(after?.sourceHash).toBeFalsy()
+      expect(own(await sync()).owned).toEqual([SLUG])
+    })
   })
 
   it("credits a doc an editor writes in the admin to them", async () => {

@@ -1,6 +1,6 @@
 import { isEditor } from "@/access/roles"
 import type { Doc } from "@/payload-types"
-import type { Access, CollectionBeforeChangeHook, Endpoint, Where } from "payload"
+import type { Access, CollectionBeforeChangeHook, Endpoint, FieldAccess, Where } from "payload"
 
 /**
  * Docs a person writes. Synced docs follow the repo on each deploy, so nobody edits or
@@ -9,6 +9,13 @@ import type { Access, CollectionBeforeChangeHook, Endpoint, Where } from "payloa
 export const PEOPLES_DOCS: Where = {
   or: [{ syncedFromRepo: { equals: false } }, { syncedFromRepo: { exists: false } }],
 }
+
+/**
+ * Who a doc is credited to and whether the repo writes it change only through the sync, Take
+ * over and `creditCreator`, never an update or a version restore, so nobody hands a doc to the
+ * repo or to someone else by hand.
+ */
+export const repoFieldsLocked: FieldAccess = () => false
 
 /** Editors change and delete the docs people write; synced ones are read-only. */
 export const editorUnlessSynced: Access = ({ req: { user } }) =>

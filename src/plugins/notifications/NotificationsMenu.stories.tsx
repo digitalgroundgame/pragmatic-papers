@@ -118,6 +118,20 @@ export const Empty: Story = {
   },
 }
 
+/** A byline sits after the date, outside its `<time>`, which holds only the date. */
+export const Byline: Story = {
+  args: { items: [{ ...items[0]!, byline: "By Claude" }, items[1]!] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Notifications, 1 unread" }))
+    const byline = await screen.findByText(/· By Claude/)
+    await waitFor(() => expect(byline).toBeVisible())
+    const time = byline.querySelector("time")
+    await expect(time).toHaveAttribute("datetime", "2026-10-18")
+    await expect(time).not.toHaveTextContent("Claude")
+  },
+}
+
 export const ShowMe: Story = {
   args: {
     items: [

@@ -60,6 +60,16 @@ describe("Docs fields: tour", () => {
 })
 
 describe("Docs admin: preview", () => {
+  it.each(["author", "syncedFromRepo", "writtenBy", "sourceHash"])(
+    "locks %s against updates",
+    (name) => {
+      const field = Docs.fields.find((f) => "name" in f && f.name === name) as {
+        access?: { update?: () => boolean }
+      }
+      expect(field.access?.update?.()).toBe(false)
+    },
+  )
+
   it("previews a doc at /docs/<slug>", () => {
     const previewReq = { headers: new Headers() } as unknown as PayloadRequest
     const preview = Docs.admin!.preview!(

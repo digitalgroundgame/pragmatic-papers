@@ -174,10 +174,12 @@ export function NotificationsMenu({
                   {item.summary && (
                     <span className="text-muted-foreground text-sm">{item.summary}</span>
                   )}
-                  <time className="text-muted-foreground text-xs" dateTime={item.date.slice(0, 10)}>
-                    {formatNotificationDate(item.date)}
+                  <span className="text-muted-foreground text-xs">
+                    <time dateTime={item.date.slice(0, 10)}>
+                      {formatNotificationDate(item.date)}
+                    </time>
                     {item.byline && ` · ${item.byline}`}
-                  </time>
+                  </span>
                 </>
               )
               return (

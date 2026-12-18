@@ -35,7 +35,7 @@ synced. `pnpm dev:db-seed` runs the same sync. Synced docs are read-only in the 
 them to rewrite; deploys leave it alone from then on. A doc an editor makes in the admin is
 credited to them. Readers see the author as the doc's byline (`DocByline`): "By Claude" for a repo doc
 (or "By <name>" when its front matter's `writtenBy` names who wrote it, by hand or with another
-tool), or the person's name when their profile is public; the bell shows the same after a repo
+tool), or the name of the editor who wrote it or took it over; the bell shows the same after a repo
 doc's date.
 
 So a doc stays current, a change readers or staff will notice updates its doc in

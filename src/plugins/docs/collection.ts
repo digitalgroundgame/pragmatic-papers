@@ -25,7 +25,7 @@ import {
 } from "@payloadcms/richtext-lexical"
 import type { CollectionConfig } from "payload"
 
-import { creditCreator, editorUnlessSynced, takeOverEndpoint } from "./ownership"
+import { creditCreator, editorUnlessSynced, repoFieldsLocked, takeOverEndpoint } from "./ownership"
 import { revalidateDoc, revalidateDocDelete } from "./revalidateDoc"
 
 export const DOCS_SLUG = "docs"
@@ -193,6 +193,7 @@ export const Docs: CollectionConfig<"docs"> = {
       // Who the doc is credited to: the docs account for the docs deploys sync from src/docs/,
       // otherwise the editor who wrote it or took it over.
       name: "author",
+      access: { update: repoFieldsLocked },
       type: "relationship",
       relationTo: "users",
       admin: { position: "sidebar", readOnly: true },
@@ -201,6 +202,7 @@ export const Docs: CollectionConfig<"docs"> = {
       // Whether deploys keep the doc in step with src/docs/. Set by the sync, cleared by Take
       // over. Kept beside `author` so access and readers' pages needn't read users.
       name: "syncedFromRepo",
+      access: { update: repoFieldsLocked },
       type: "checkbox",
       defaultValue: false,
       index: true,
@@ -209,12 +211,14 @@ export const Docs: CollectionConfig<"docs"> = {
     {
       // A synced doc's writer when it isn't Claude, from its file's `writtenBy`.
       name: "writtenBy",
+      access: { update: repoFieldsLocked },
       type: "text",
       admin: { hidden: true },
     },
     {
       // The hash of the files in src/docs/ the doc was last synced from.
       name: "sourceHash",
+      access: { update: repoFieldsLocked },
       type: "text",
       admin: { hidden: true },
     },

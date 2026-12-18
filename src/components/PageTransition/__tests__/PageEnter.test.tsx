@@ -43,7 +43,9 @@ describe("the pinned header", () => {
     expect(PINNED_HEADER_CLASS).toBe("[view-transition-name:site-header]")
     const css = readFileSync(path.join(process.cwd(), "src/app/(frontend)/globals.css"), "utf8")
     expect(css).toMatch(/::view-transition-group\(site-header\) \{\s*animation: none;/)
-    expect(css).toMatch(/::view-transition-old\(site-header\) \{\s*display: none;/)
-    expect(css).toMatch(/::view-transition-new\(site-header\) \{\s*animation: none;/)
+    expect(css).toMatch(
+      /::view-transition-old\(site-header\),\s*::view-transition-new\(site-header\) \{\s*animation: none;/,
+    )
+    expect(css).not.toMatch(/::view-transition-old\(site-header\) \{\s*display: none/)
   })
 })

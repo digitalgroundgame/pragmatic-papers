@@ -12593,14 +12593,32 @@
           "primaryKey": false,
           "notNull": false
         },
+        "articles_id": {
+          "name": "articles_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "volumes_id": {
           "name": "volumes_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "articles_id": {
-          "name": "articles_id",
+        "topics_id": {
+          "name": "topics_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "interactives_id": {
+          "name": "interactives_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "docs_id": {
+          "name": "docs_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -12667,6 +12685,21 @@
           "method": "btree",
           "with": {}
         },
+        "redirects_rels_articles_id_idx": {
+          "name": "redirects_rels_articles_id_idx",
+          "columns": [
+            {
+              "expression": "articles_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "redirects_rels_volumes_id_idx": {
           "name": "redirects_rels_volumes_id_idx",
           "columns": [
@@ -12682,11 +12715,41 @@
           "method": "btree",
           "with": {}
         },
-        "redirects_rels_articles_id_idx": {
-          "name": "redirects_rels_articles_id_idx",
+        "redirects_rels_topics_id_idx": {
+          "name": "redirects_rels_topics_id_idx",
           "columns": [
             {
-              "expression": "articles_id",
+              "expression": "topics_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "redirects_rels_interactives_id_idx": {
+          "name": "redirects_rels_interactives_id_idx",
+          "columns": [
+            {
+              "expression": "interactives_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "redirects_rels_docs_id_idx": {
+          "name": "redirects_rels_docs_id_idx",
+          "columns": [
+            {
+              "expression": "docs_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -12717,6 +12780,15 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
+        "redirects_rels_articles_fk": {
+          "name": "redirects_rels_articles_fk",
+          "tableFrom": "redirects_rels",
+          "tableTo": "articles",
+          "columnsFrom": ["articles_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
         "redirects_rels_volumes_fk": {
           "name": "redirects_rels_volumes_fk",
           "tableFrom": "redirects_rels",
@@ -12726,11 +12798,29 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "redirects_rels_articles_fk": {
-          "name": "redirects_rels_articles_fk",
+        "redirects_rels_topics_fk": {
+          "name": "redirects_rels_topics_fk",
           "tableFrom": "redirects_rels",
-          "tableTo": "articles",
-          "columnsFrom": ["articles_id"],
+          "tableTo": "topics",
+          "columnsFrom": ["topics_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "redirects_rels_interactives_fk": {
+          "name": "redirects_rels_interactives_fk",
+          "tableFrom": "redirects_rels",
+          "tableTo": "interactives",
+          "columnsFrom": ["interactives_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "redirects_rels_docs_fk": {
+          "name": "redirects_rels_docs_fk",
+          "tableFrom": "redirects_rels",
+          "tableTo": "docs",
+          "columnsFrom": ["docs_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -21099,6 +21189,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "ba5d3098-82dc-4753-9115-427dcbfafb90",
+  "id": "a794ddc2-aa75-492a-bcf3-7f6ea0235899",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

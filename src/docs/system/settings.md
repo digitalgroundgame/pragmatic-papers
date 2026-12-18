@@ -1,0 +1,40 @@
+---
+title: Settings, experiments and integrations
+navTitle: Settings
+summary: Settings switches beta features on per site, Integrations picks the accounts the ticker shows, and a few read-only pages report on the site. All under System.
+publishedAt: 2026-10-18
+revisedAt: 2026-12-27
+audience: [admin]
+---
+
+The pages under **System** run the site rather than fill it. Most are for admins.
+
+## Admin
+
+### Experiments
+
+Some new features arrive switched off. They're **experiments**: finished enough to try, but we want to see them working on staging before readers on the live site get them.
+
+Open **System → Settings**, which only admins see. The **Experiments** group has one checkbox per feature, with a line saying what it covers:
+
+- **Newsreel**: a reel of other articles at the end of every article.
+- **Page transitions**: opening an article or volume from a card morphs the card's picture and headline into the page's.
+- **Interactive pages**: the pages at `/interactives` ([Interactive pages](/docs/interactives/interactive-pages)).
+- **Article table of contents**: on unless someone turns it off ([Table of contents](/docs/content/table-of-contents)).
+
+When an experiment is off, readers can't reach the feature on that site at all: its pages return "not found", its links and buttons don't appear, and any background job it runs skips. Saving Settings takes effect without a redeploy, and readers normally see the change on their next page load. A feature that's a plugin has its switch on **System → Plugins** instead ([Plugins](/docs/system/plugins)).
+
+Once a feature has proved itself, its checkbox is removed in a later release and the feature is simply on.
+
+### Integrations
+
+**System → Integrations** chooses whose accounts the ticker shows: up to 5 YouTube channels (when two are live at once, the first listed wins), Bluesky accounts, Substack publications and their post types, and X accounts. A table at the top shows which outside services are connected. Keys and passwords are never entered here; they're set where the site is hosted.
+
+### Reports
+
+- **System → Newsletter** shows the mailing list's subscriber counts, its newest sign-ups and its latest campaigns. There's nothing to edit.
+- **System → Recommendations** shows the articles ranked by readers' engagement. It updates itself.
+
+### Staging and the live site
+
+Staging and the live site have separate databases, so each keeps its own settings. Ticking a box on staging changes nothing on the live site, and the reverse. Pull request previews start with staging's settings.

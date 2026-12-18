@@ -20,8 +20,8 @@ vi.mock("next/cache", () => ({ revalidatePath, revalidateTag }))
 
 // The repo's own doc with a picture in it, loaded from a copy so the test can change it, in a
 // tree of its own: an area and a section, each a doc of its own.
-const SLUG = "unsplash-photos"
-const SOURCE = "writing/media"
+const SLUG = "media"
+const SOURCE = "content"
 const AREA = "sync-test-area"
 const SECTION = "sync-test-section"
 const PARENTS = [AREA, SECTION]
@@ -119,7 +119,7 @@ describe("syncRepoDocs", () => {
     expect(typeof section === "object" && section?.slug).toBe(SECTION)
     // Under the section, under the area.
     expect(doc?.breadcrumbs?.at(-1)?.url).toBe(`/docs/${AREA}/${SECTION}/${SLUG}`)
-    expect(doc?.publishedAt?.slice(0, 10)).toBe("2026-10-18")
+    expect(doc?.publishedAt?.slice(0, 10)).toBe("2026-09-28")
 
     const media = await loadedMedia()
     const hero = doc?.heroImage
@@ -127,7 +127,7 @@ describe("syncRepoDocs", () => {
       new RegExp(`^docs-[0-9a-f]{8}-${SLUG}-hero`),
     )
     const pictures = media.filter((item) => typeof hero !== "object" || item.id !== hero?.id)
-    expect(pictures).toHaveLength(1)
+    expect(pictures).toHaveLength(2)
     expect(JSON.stringify(doc?.content)).toContain(`"filename":"${pictures[0]!.filename}"`)
     expect(doc?.content.root.children[0]).toMatchObject({ type: "paragraph" })
 

@@ -6,20 +6,21 @@ The help docs are written in `src/docs/`, mostly by Claude,
 and each deploy keeps every site's copy in step with them; an editor can take a doc over and
 rewrite it, and editors can write docs of their own in the admin (**Help → Docs**). Docs are the `docs` collection (`src/plugins/docs/`, the docs plugin), so they
 can hold blocks and images like an article, and they nest in one tree (the nested
-docs plugin, which the docs plugin applies): an area like Writing has no parent, its
-sections sit under it, and their docs under them, so a doc is read at its place in
-the tree, `/docs/<area>/<section>/<slug>` (`docsTree` and `docPaths` in
-`src/plugins/docs/sections.ts`). Slugs stay unique across the docs, so the route
-reads the last segment and redirects (temporarily) any other path to the doc's
-place now. The repo's docs sit where their folders put them; editors move their own by picking
-a parent, and drag siblings into order (the collection is orderable). `/docs` shows the home doc
-(`src/docs/home.md`), and `/docs/whats-new` lists every doc but the areas and
-sections, newest first; the bell leaves those out too. Each area and section is a
-doc of its own that introduces the docs under it, which its page lists. Writing
-(articles, blocks, media) and Editing (pages, volumes, moderation, site settings) are
-the areas today. There's no Admin area: an admin-only doc goes where its subject does,
-and one whose `audience` leaves out writers sits in Editing (`repoDocs.test.ts`
-checks). Each doc ends with Previous and Next links in the sidebar's order.
+docs plugin, which the docs plugin applies): a group like Content has no parent and its docs
+sit under it, so a doc is read at its place in the tree, `/docs/<group>/<slug>` (`docsTree` and
+`docPaths` in `src/plugins/docs/sections.ts`). Editors may nest deeper. Slugs stay unique across
+the docs, so the route reads the last segment and redirects (temporarily) any other path to the
+doc's place now. The repo's docs sit where their folders put them; editors move their own by
+picking a parent, and drag siblings into order (the collection is orderable). `/docs` shows the
+home doc (`src/docs/home.md`), and `/docs/whats-new` lists every doc but the groups, newest
+first; the bell leaves those out too. Each group is a doc of its own that introduces the docs
+under it, which its page lists. The groups follow the admin sidebar's: Getting started, Content,
+Site, Interactives, Store, System, plus Community (signing in, comments, achievements);
+`repoDocs.test.ts` checks every repo doc sits in one. A doc covers one feature. Its `## Reading`,
+`## Writing`, `## Editing` and `## Admin` sections, in that order, speak to each kind of person,
+and it has only the ones that apply; a doc for one kind of person needs none. Several small
+pieces of one feature (the blocks of an article, of a page) share one doc, a section each.
+Each doc ends with Previous and Next links in the sidebar's order.
 
 Each deploy (`/next/revalidate-all`, on the app that migrates the database) runs
 `syncRepoDocs`: it creates each doc in `src/docs/` the site doesn't have, published and

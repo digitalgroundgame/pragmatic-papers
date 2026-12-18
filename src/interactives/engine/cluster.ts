@@ -14,6 +14,12 @@
  *
  * Everything below is arithmetic on boxes, so it can be tested without a map.
  */
+import type { SeatCluster } from "./types"
+
+/** Between members of a cluster, in CSS px, when the profile does not say. */
+export const CLUSTER_GAP_PX = 12
+/** Between a frame-placed cluster and the edge of the frame, in CSS px, likewise. */
+export const CLUSTER_INSET_PX = 10
 
 export type ClusterAlign = "left" | "center" | "right"
 
@@ -71,4 +77,71 @@ export function layoutCluster(
   })
   const height = heights.reduce((h, row) => h + row, 0) + spacing.rowGap * (filled.length - 1)
   return { at, width, height: filled.length > 0 ? height : 0 }
+}
+
+/** Which cluster a block belongs to. At most one: the first mention is the one that counts. */
+export function clusterOf(
+  clusters: readonly SeatCluster[] | undefined,
+  regionId: string,
+): SeatCluster | null {
+  for (const cluster of clusters ?? [])
+    if (cluster.rows.some((row) => row.includes(regionId))) return cluster
+  return null
+}
+
+/** The block a drag on this one moves: a cluster travels whole, from its anchor member. */
+export function dragTarget(clusters: readonly SeatCluster[] | undefined, regionId: string): string {
+  return clusterOf(clusters, regionId)?.anchor ?? regionId
+}
+
+/**
+ * A drawn member: its measured box, and how far that box's top-left sits from the anchor it
+ * was drawn at. The offset doesn't change when the block moves.
+ */
+export interface MeasuredMember {
+  readonly box: ClusterBox
+  readonly offX: number
+  readonly offY: number
+}
+
+/**
+ * Where each member's anchor goes, in screen units (Y down), so the group hangs from the
+ * anchor member's own position at `origin`. A group the anchor would push off the frame is
+ * pulled back inside it, `edgeMargin` px from the edge; one wider than the frame has room for
+ * stays at the near edge rather than folding inside out.
+ */
+export function placeCluster(
+  cluster: SeatCluster,
+  members: ReadonlyMap<string, MeasuredMember>,
+  origin: readonly [number, number],
+  frame: { readonly render: readonly number[]; readonly unitsPerPx: number },
+): Map<string, [number, number]> {
+  const out = new Map<string, [number, number]>()
+  const anchorBox = members.get(cluster.anchor)
+  if (!anchorBox) return out
+  const { unitsPerPx } = frame
+  const gap = (cluster.gap ?? CLUSTER_GAP_PX) * unitsPerPx
+  const placement = layoutCluster(
+    cluster.rows.map((row) => row.flatMap((id) => members.get(id)?.box ?? [])),
+    {
+      gap,
+      rowGap: (cluster.rowGap ?? cluster.gap ?? CLUSTER_GAP_PX) * unitsPerPx,
+      align: cluster.align ?? "center",
+    },
+  )
+  const home = placement.at.get(cluster.anchor)
+  if (!home) return out
+  const rawX = origin[0] - (home[0] - anchorBox.offX)
+  const rawY = origin[1] - (home[1] - anchorBox.offY)
+  const [rx = 0, ry = 0, rw = 0, rh = 0] = frame.render
+  const margin = (cluster.edgeMargin ?? CLUSTER_INSET_PX) * unitsPerPx
+  const clamp = (v: number, lo: number, hi: number): number =>
+    Math.min(Math.max(v, lo), Math.max(lo, hi))
+  const groupX = clamp(rawX, rx + margin, rx + rw - margin - placement.width)
+  const groupY = clamp(rawY, ry + margin, ry + rh - margin - placement.height)
+  for (const [id, at] of placement.at) {
+    const entry = members.get(id)
+    if (entry) out.set(id, [at[0] - entry.offX + groupX, at[1] - entry.offY + groupY])
+  }
+  return out
 }

@@ -172,7 +172,7 @@ zero, one, or many:
   - **Sparse checkouts**: a script the job runs, and every file it imports,
     must be listed.
 
-If the diff touches none of these categories, say so in one line and move
+If the diff touches none of these categories (a `feat` PR always touches Help docs), say so in one line and move
 on to Step 5 — don't manufacture risk where there isn't any.
 
 ## Step 3 — Trace each flagged surface to where it's actually enforced

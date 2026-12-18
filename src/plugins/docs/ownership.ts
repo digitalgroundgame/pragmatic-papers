@@ -109,13 +109,27 @@ export const repoChangesEndpoint: Endpoint = {
   },
 }
 
-/** `POST /api/docs/:id/repo-changes/dismiss`: the editor has seen them; stop showing them. */
+/**
+ * `POST /api/docs/:id/repo-changes/dismiss` with `{ diff }`, the changes the editor was shown:
+ * they've seen them, so stop showing them. 409 when a deploy has changed them since.
+ */
 export const dismissRepoChangesEndpoint: Endpoint = {
   path: "/:id/repo-changes/dismiss",
   method: "post",
   handler: async (req) => {
     const doc = await editorsDoc(req)
     if (doc instanceof Response) return doc
-    return Response.json({ dismissed: await dismissRepoChanges(req.payload, doc.slug) })
+    const body = (await req.json?.().catch(() => null)) as { diff?: unknown } | null
+    if (typeof body?.diff !== "string") {
+      return Response.json({ error: "Which changes?" }, { status: 400 })
+    }
+    const result = await dismissRepoChanges(req.payload, doc.slug, body.diff)
+    if (result === "stale") {
+      return Response.json(
+        { error: "The repo changed this doc again since you opened it." },
+        { status: 409 },
+      )
+    }
+    return Response.json({ dismissed: result === "dismissed" })
   },
 }

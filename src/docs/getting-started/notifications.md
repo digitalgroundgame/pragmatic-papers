@@ -33,6 +33,6 @@ What you've read and what you've turned off are saved to your account, so they f
 
 Most docs are written by Claude alongside the site's code, and each release publishes and updates them. Their byline names who wrote them, usually **By Claude**, on their page and in the bell. You can't edit one of those in the admin, because the next release would overwrite your changes. An editor can open it under **Help → Docs** and click **Take over**. The doc becomes theirs, releases stop changing it, and they can rewrite it however they like.
 
-If a later release changes the original, a **Repo updates** box beside the doc shows what changed, line by line: removed lines struck through, new ones highlighted. Readers keep seeing your version. Copy in what you want, then click **Dismiss**, and the box stays away until the original changes again.
+If a later release changes the original, a **Repo updates** box beside the doc shows what changed, line by line: removed lines struck through, new ones highlighted. Readers keep seeing your version. Copy in what you want, then click **Dismiss**, and the box stays away until the original changes again. Changing the doc's slug stops these updates.
 
 Editors can also write docs of their own under **Help → Docs**. Nobody is told about one until it's published, and the bell announces it then.

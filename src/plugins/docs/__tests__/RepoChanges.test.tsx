@@ -44,7 +44,21 @@ describe("RepoChanges", () => {
     expect(fetchMock).toHaveBeenLastCalledWith("/api/docs/3/repo-changes/dismiss", {
       method: "POST",
       credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ diff: changes.diff }),
     })
+  })
+
+  it("shows the newer changes when a deploy changed them since the page loaded", async () => {
+    const newer = { ...changes, diff: "@@ -1,1 +1,1 @@\n-Old line.\n+Newer line." }
+    fetchMock
+      .mockResolvedValueOnce(json({ changes }))
+      .mockResolvedValueOnce(json({ error: "stale" }, 409))
+      .mockResolvedValueOnce(json({ changes: newer }))
+    render(<RepoChanges />)
+    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }))
+    expect(await screen.findByText("Newer line.", { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole("alert")).toHaveTextContent("The repo changed this doc again.")
   })
 
   it("keeps the changes and says so when dismissing fails", async () => {

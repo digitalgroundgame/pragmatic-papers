@@ -268,10 +268,11 @@ describe("syncRepoDocs", () => {
       expect(own(await sync()).owned).toEqual([SLUG])
     })
 
-    const ask = async (role: Role, endpoint: typeof repoChangesEndpoint) => {
+    const ask = async (role: Role, endpoint: typeof repoChangesEndpoint, body?: unknown) => {
       const doc = await findDoc()
       const req = await createLocalReq({ user: users[role] }, payload)
       req.routeParams = { id: String(doc!.id) }
+      req.json = async () => body
       return endpoint.handler(req)
     }
 
@@ -297,8 +298,11 @@ describe("syncRepoDocs", () => {
       expect(changes.diff).toContain("-summary: Rewritten in the repo.")
       expect(changes.diff).toContain("+summary: Again.")
 
-      expect((await ask("writer", dismissRepoChangesEndpoint)).status).toBe(403)
-      expect(await (await ask("editor", dismissRepoChangesEndpoint)).json()).toEqual({
+      expect((await ask("writer", dismissRepoChangesEndpoint, changes)).status).toBe(403)
+      expect((await ask("editor", dismissRepoChangesEndpoint, {})).status).toBe(400)
+      // Changes a deploy made after the page loaded aren't dismissed with the ones it showed.
+      expect((await ask("editor", dismissRepoChangesEndpoint, { diff: "older" })).status).toBe(409)
+      expect(await (await ask("editor", dismissRepoChangesEndpoint, changes)).json()).toEqual({
         dismissed: true,
       })
       expect(await (await ask("editor", repoChangesEndpoint)).json()).toEqual({ changes: null })

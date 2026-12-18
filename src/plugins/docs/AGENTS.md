@@ -39,7 +39,8 @@ compares the repo's copy of a doc a person writes with it (`trackRepoChanges`): 
 the diff from the kept copy sits beside it, one diff however many releases it spans, and the
 doc's admin page shows it (**Repo updates**, `GET /api/docs/:id/repo-changes`) until an editor
 dismisses it, which moves the kept copy up to the repo's. A doc taken over before copies were
-kept starts from the copy the next deploy finds. A doc an editor makes in the admin is
+kept starts from the copy the next deploy finds. The copy is kept by slug, so renaming a doc you
+took over stops its repo updates. A doc an editor makes in the admin is
 credited to them. Readers see the author as the doc's byline (`DocByline`): "By Claude" for a repo doc
 (or "By <name>" when its front matter's `writtenBy` names who wrote it, by hand or with another
 tool), or the name of the editor who wrote it or took it over; the bell shows the same after a repo

@@ -10,6 +10,15 @@ interface Changes {
   diff: string
 }
 
+/** A doc's repo changes; null when there are none, or they can't be read (no panel then). */
+async function loadChanges(api: string, id: number | string): Promise<Changes | null> {
+  const response = await fetch(`${api}/docs/${id}/repo-changes`, {
+    credentials: "include",
+  }).catch(() => null)
+  const body = (await response?.json().catch(() => null)) as { changes?: Changes | null } | null
+  return response?.ok ? (body?.changes ?? null) : null
+}
+
 /** The repo's changes to a taken-over doc, from its `repo-changes` endpoint; nothing when none. */
 export function RepoChanges(): React.ReactNode {
   const { id } = useDocumentInfo()
@@ -25,13 +34,9 @@ export function RepoChanges(): React.ReactNode {
   useEffect(() => {
     if (!id) return
     let current = true
-    fetch(`${api}/docs/${id}/repo-changes`, { credentials: "include" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { changes?: Changes | null } | null) => {
-        if (current) setChanges(body?.changes ?? null)
-      })
-      // No panel when the changes can't be read; the doc itself is unaffected.
-      .catch(() => undefined)
+    void loadChanges(api, id).then((loaded) => {
+      if (current) setChanges(loaded)
+    })
     return () => {
       current = false
     }
@@ -45,10 +50,19 @@ export function RepoChanges(): React.ReactNode {
     const response = await fetch(`${api}/docs/${id}/repo-changes/dismiss`, {
       method: "POST",
       credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ diff: changes.diff }),
     }).catch(() => null)
     setBusy(false)
-    if (response?.ok) setChanges(null)
-    else setError("Couldn't dismiss the changes. Try again.")
+    if (response?.ok) {
+      setChanges(null)
+    } else if (response?.status === 409) {
+      // A deploy changed them since this page loaded: show the newer diff to read first.
+      setChanges(await loadChanges(api, id!))
+      setError("The repo changed this doc again. Check the changes above, then dismiss.")
+    } else {
+      setError("Couldn't dismiss the changes. Try again.")
+    }
   }
 
   return (

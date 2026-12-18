@@ -81,10 +81,19 @@ export async function trackRepoChanges(
   return "changed"
 }
 
-/** Moves the kept copy up to the repo's, so the changes stop showing. False when there were none. */
-export async function dismissRepoChanges(payload: Payload, slug: string): Promise<boolean> {
+/**
+ * Moves the kept copy up to the repo's, so the changes stop showing: "dismissed", or "none" when
+ * there were none. `seen` is the diff the editor was shown; when a deploy has changed it since,
+ * nothing moves ("stale"), so changes nobody read aren't dismissed with it.
+ */
+export async function dismissRepoChanges(
+  payload: Payload,
+  slug: string,
+  seen: string,
+): Promise<"dismissed" | "none" | "stale"> {
   const baseline = await readBaseline(payload, slug)
-  if (!baseline?.changes) return false
+  if (!baseline?.changes) return "none"
+  if (baseline.changes.diff !== seen) return "stale"
   await saveBaseline(payload, slug, { source: baseline.changes.source })
-  return true
+  return "dismissed"
 }

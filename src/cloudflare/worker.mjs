@@ -9,7 +9,7 @@ import { withSentry } from "@sentry/cloudflare"
 import { WorkerEntrypoint } from "cloudflare:workers"
 
 import openNext from "../../.open-next/worker.js"
-import { afterCachedSite, withEdgeCache, withServerTiming } from "./edgeCache"
+import { afterCachedSite, fromCachedNavigation, withEdgeCache, withServerTiming } from "./edgeCache"
 import { logErrorCauses, withOrigin } from "./origin"
 import { workerSentryOptions } from "./sentry"
 
@@ -20,10 +20,10 @@ logErrorCauses()
 const site = withOrigin(openNext)
 
 class CachedSiteEntrypoint extends WorkerEntrypoint {
-  // A .mjs file can't carry the types; afterCachedSite's and withServerTiming's are checked in edgeCache.ts.
+  // A .mjs file can't carry the types; the helpers' are checked in edgeCache.ts.
   async fetch(request) {
     const startedAt = Date.now()
-    const response = await site.fetch(request, this.env, this.ctx)
+    const response = await site.fetch(fromCachedNavigation(request), this.env, this.ctx)
     const answer = await afterCachedSite(request, response, this.ctx.cache)
     return withServerTiming(request, answer, startedAt)
   }

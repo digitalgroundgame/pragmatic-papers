@@ -1,5 +1,6 @@
 import { escapeHTML } from "@/utilities/feedHTML"
 import { formatLongDate } from "@/utilities/formatDate"
+import { logoBox, type PicturePalette, round, SERIF, textWidth } from "@/interactives/picture/svg"
 
 import {
   barGroups,
@@ -12,15 +13,6 @@ import {
 } from "./model"
 import { candidateColor, groupPaint, type Paint } from "./paint"
 import { countdownLine } from "./seo"
-
-/** The colors a picture is drawn in: the theme the page is showing, or the light theme. */
-export interface PicturePalette {
-  background: string
-  ink: string
-  quietInk: string
-  /** A theme color as the page names it (`var(--chart-blue-4)`), resolved to a plain color. */
-  color: (color: string) => string
-}
 
 /**
  * The light theme's values (globals.css `:root`) as hex, since the rasterizers can't read
@@ -62,31 +54,10 @@ export interface WhipCountPicture {
 const WIDTH = 1200
 const PADDING = 56
 const SANS = "Geist, 'Helvetica Neue', Arial, sans-serif"
-// The eyebrow is the site's: Libertinus Serif, at the 112% the site scales it to.
-const SERIF = "'Libertinus Serif', Georgia, 'Times New Roman', serif"
 const LOGO_HEIGHT = 30
-
-const round = (n: number): number => Math.round(n * 100) / 100
-
-/** Roughly how wide text sets in Geist, which is enough to lay a legend out in a row. */
-const textWidth = (text: string, size: number): number => text.length * size * 0.56
 
 /** Roughly how wide Geist Bold sets digits, to put a forecast beside a big count. */
 const digitsWidth = (text: string, size: number): number => text.length * size * 0.62
-
-/** The markup inside a logo's `<svg>`, with its viewBox and its width at `LOGO_HEIGHT`. */
-function logoBox(logo: string): { viewBox: string; width: number; inner: string } | null {
-  const open = /^\s*<svg\b([^>]*)>/i.exec(logo)
-  const close = logo.lastIndexOf("</svg>")
-  const viewBox = /\bviewBox="([^"]+)"/.exec(open?.[1] ?? "")?.[1]
-  const [, , width, height] = (viewBox ?? "").split(/[\s,]+/).map(Number)
-  if (!open || close < 0 || !viewBox || !width || !height) return null
-  return {
-    viewBox,
-    width: (LOGO_HEIGHT * width) / height,
-    inner: logo.slice(open[0].length, close),
-  }
-}
 
 /**
  * The public count as one standalone SVG, for a reader to save and share, laid out like the
@@ -122,7 +93,7 @@ export function drawWhipCountSVG({
     groups.find((g) => g.stance === stance && g.candidate?.id === id)?.members.length ?? 0
 
   // The logo top left, as on the link preview, and the date across from it.
-  const box = logo ? logoBox(logo) : null
+  const box = logo ? logoBox(logo, LOGO_HEIGHT) : null
   let y = PADDING
   if (box) {
     parts.push(

@@ -659,7 +659,7 @@ shows the full overview, strip, facts and any records carried in the overview.
 ## Reference
 
 - Block config and fields — `src/blocks/InteractiveMap/config.ts`
-- Sanitizer allowlist — `src/blocks/InteractiveMap/sanitize.ts`
+- Sanitizer allowlist — `src/interactives/picture/sanitize.ts`
 - Parser (id / value / transform extraction) — `src/blocks/InteractiveMap/parseInlineSvg.ts`
 - Color scale, breakpoints, bias, formatting — `src/blocks/InteractiveMap/colorScale.ts`
 - Maps collection (`map-assets`) — `src/collections/MapAssets/index.ts`

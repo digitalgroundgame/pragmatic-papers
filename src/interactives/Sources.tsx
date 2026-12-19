@@ -5,16 +5,23 @@ import type { InteractiveMapBlock as InteractiveMapBlockProps } from "@/payload-
 import { CMSLink } from "@/components/Link"
 import { Logo } from "@/components/Logo"
 import { cn } from "@/utilities/utils"
-import { DownloadMapButton } from "./download/MapDownload"
 import { Info, type Data } from "./Info"
 
 type SourcesProps = Pick<InteractiveMapBlockProps, "colorBias" | "sources"> & {
   /** Extra lines for the info popup, from whichever map this footer is under. */
   notes?: readonly Data[]
+  /** A control beside the info popup, such as the map block's download button. */
+  action?: React.ReactNode
   className?: string
 }
 
-export function Sources({ sources, colorBias, notes, className }: SourcesProps): React.ReactNode {
+export function Sources({
+  sources,
+  colorBias,
+  notes,
+  action,
+  className,
+}: SourcesProps): React.ReactNode {
   const data: Data[] = []
   if (colorBias != null) data.push({ label: "Bias", value: colorBias })
   if (notes) data.push(...notes)
@@ -33,7 +40,7 @@ export function Sources({ sources, colorBias, notes, className }: SourcesProps):
         </p>
       )}
       <Info className="ml-auto" data={data} />
-      <DownloadMapButton className="text-muted-foreground hover:text-foreground -mx-1.5" />
+      {action}
       <span data-map-logo className="contents">
         <Logo size="xs" />
       </span>

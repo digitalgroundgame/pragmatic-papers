@@ -23,7 +23,7 @@ import {
   DEFAULT_NEUTRAL,
   inferValueFormat,
 } from "@/blocks/InteractiveMap/colorScale"
-import { sanitizeMapSvg } from "@/blocks/InteractiveMap/sanitize"
+import { sanitizeMapSvg } from "@/interactives/picture/sanitize"
 import { flipConstant } from "@/interactives/engine/geometry"
 import { buildMorphPairs, parsePathAbs } from "@/interactives/engine/morph"
 import { parseDrilldownAssetString } from "@/interactives/engine/parseAsset"

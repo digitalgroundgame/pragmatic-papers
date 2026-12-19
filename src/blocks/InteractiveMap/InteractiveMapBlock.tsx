@@ -9,7 +9,8 @@ import { isResolved } from "@/utilities/relationships"
 import { getDivergingRedBlueLegend } from "./colorScale"
 import { InteractiveMapClient } from "./InteractiveMapClient.lazy"
 import { Legend } from "./Legend"
-import { Sources } from "./Sources"
+import { DownloadMapButton } from "./download/MapDownload"
+import { Sources } from "@/interactives/Sources"
 
 type Props = InteractiveMapBlockProps & {
   className?: string
@@ -69,7 +70,13 @@ export const InteractiveMapBlock: React.FC<Props> = ({
         }}
       >
         <Legend legend={legend} layout={layout} />
-        <Sources sources={sources} colorBias={colorBias} />
+        <Sources
+          sources={sources}
+          colorBias={colorBias}
+          action={
+            <DownloadMapButton className="text-muted-foreground hover:text-foreground -mx-1.5" />
+          }
+        />
       </InteractiveMapClient>
     </figure>
   )

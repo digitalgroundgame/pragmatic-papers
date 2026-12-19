@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { draftMode } from "next/headers"
 import React from "react"
 
-import { Sources } from "@/blocks/InteractiveMap/Sources"
+import { Sources } from "@/interactives/Sources"
 import { LAYOUT_TOOL_NOTES } from "@/interactives/engine/layoutTools"
 import { MAP_SHORTCUTS } from "@/interactives/engine/shortcuts"
 import { interactivePath } from "@/collections/InteractiveSnapshots/tag"

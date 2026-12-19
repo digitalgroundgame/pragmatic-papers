@@ -64,6 +64,7 @@ import { LinkedAccounts as LinkedAccounts_b486c29a74421942d033e2dcba49c5a8 } fro
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { TakeOver as TakeOver_7ed0d5726cdbb0da56fd0448ad906824 } from '@/plugins/docs/components/TakeOver'
+import { RepoChanges as RepoChanges_5034ed81f3d0a73bf4cacaa7c34c5f7a } from '@/plugins/docs/components/RepoChanges'
 import { InlineCodeFeatureClient as InlineCodeFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ExperimentSwitchField as ExperimentSwitchField_bfc53fcaa9b90365c2431ea18727763a } from '@/globals/SiteSettings/components/ExperimentSwitchField'
 import { TickerPostsField as TickerPostsField_d65ef9a49dad00363969240f35d9582b } from '@/Header/Ticker/TickerPostsField'
@@ -156,6 +157,7 @@ export const importMap = {
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
   "@/plugins/docs/components/TakeOver#TakeOver": TakeOver_7ed0d5726cdbb0da56fd0448ad906824,
+  "@/plugins/docs/components/RepoChanges#RepoChanges": RepoChanges_5034ed81f3d0a73bf4cacaa7c34c5f7a,
   "@payloadcms/richtext-lexical/client#InlineCodeFeatureClient": InlineCodeFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@/globals/SiteSettings/components/ExperimentSwitchField#ExperimentSwitchField": ExperimentSwitchField_bfc53fcaa9b90365c2431ea18727763a,
   "@/Header/Ticker/TickerPostsField#TickerPostsField": TickerPostsField_d65ef9a49dad00363969240f35d9582b,

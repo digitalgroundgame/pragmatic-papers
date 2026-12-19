@@ -1,7 +1,7 @@
 import { draftMode } from "next/headers"
 import React from "react"
 
-import { Sources } from "@/blocks/InteractiveMap/Sources"
+import { Sources } from "@/interactives/Sources"
 import RichText from "@/components/RichText"
 import { Separator } from "@/components/ui/separator"
 import type { Interactive } from "@/payload-types"

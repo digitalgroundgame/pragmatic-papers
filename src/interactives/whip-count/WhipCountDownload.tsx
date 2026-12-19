@@ -9,8 +9,8 @@ import type { WhipCountData } from "./model"
 
 /**
  * Saves the public count as a PNG with the logo in its corner, for readers to share. The
- * drawing code, and the map block's code that turns an SVG into a PNG in the page's theme,
- * load on the first click.
+ * drawing code, and the code that turns an SVG into a PNG in the page's theme, load on the
+ * first click.
  */
 export function DownloadWhipCountButton({
   title,
@@ -25,23 +25,23 @@ export function DownloadWhipCountButton({
   async function download(): Promise<void> {
     setBusy(true)
     try {
-      const [{ drawWhipCountSVG }, map] = await Promise.all([
+      const [{ drawWhipCountSVG }, save] = await Promise.all([
         import("./picture"),
-        import("@/blocks/InteractiveMap/download/downloadMapImage"),
+        import("@/interactives/picture/save"),
       ])
       const logo =
         ref.current?.closest("[data-whip-count]")?.querySelector("[data-whip-count-logo] svg") ??
         null
-      const palette = logo ? map.themePalette(logo) : undefined
+      const palette = logo ? save.themePalette(logo) : undefined
       const svg = drawWhipCountSVG({
         title,
         data,
         palette,
-        logo: map.logoMarkup(logo, palette?.ink ?? "#171717"),
-        fontFaces: await map.fontFaces(),
+        logo: save.logoMarkup(logo, palette?.ink ?? "#171717"),
+        fontFaces: await save.fontFaces(),
         now: new Date(),
       })
-      await map.saveSVGAsPNG(svg, map.mapFileName(title).replace(/^map\.png$/, "whip-count.png"))
+      await save.saveSVGAsPNG(svg, save.pictureFileName(title, "whip-count"))
     } catch (error) {
       console.error("Could not download the count", error)
     } finally {

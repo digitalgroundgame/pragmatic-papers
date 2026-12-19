@@ -11,6 +11,16 @@ import "./MyArticlesList.css"
 
 const baseClass = "my-articles"
 
+/** Labels match Payload's own document status. */
+const STATUS: Record<
+  MyArticle["status"],
+  { label: string; pill: "success" | "warning" | "light-gray" }
+> = {
+  published: { label: "Published", pill: "success" },
+  changed: { label: "Changed", pill: "warning" },
+  draft: { label: "Draft", pill: "light-gray" },
+}
+
 export interface MyArticlesListProps {
   articles: MyArticle[]
   /** The admin's base path, `/admin` unless the config moves it. */
@@ -85,17 +95,11 @@ export function MyArticlesList({ articles, adminRoute }: MyArticlesListProps): R
             column(
               "_status",
               "Status",
-              articles.map((article) =>
-                article.status === "published" ? (
-                  <Pill key={article.id} pillStyle="success" size="small">
-                    Published
-                  </Pill>
-                ) : (
-                  <Pill key={article.id} pillStyle="light-gray" size="small">
-                    Draft
-                  </Pill>
-                ),
-              ),
+              articles.map((article) => (
+                <Pill key={article.id} pillStyle={STATUS[article.status].pill} size="small">
+                  {STATUS[article.status].label}
+                </Pill>
+              )),
             ),
             column(
               "updatedAt",

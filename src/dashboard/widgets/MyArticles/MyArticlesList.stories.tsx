@@ -34,13 +34,21 @@ export const Articles: Story = {
         publishedAt: hoursAgo(28),
         status: "published",
       },
+      {
+        id: 4,
+        title: "Court watch, revised",
+        updatedAt: hoursAgo(5),
+        publishedAt: hoursAgo(72),
+        status: "changed",
+      },
       { id: 3, title: "", updatedAt: hoursAgo(24 * 9), publishedAt: null, status: "draft" },
     ],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getAllByRole("row")).toHaveLength(4)
+    await expect(canvas.getAllByRole("row")).toHaveLength(5)
     await expect(canvas.getByRole("link", { name: "Untitled" })).toBeInTheDocument()
+    await expect(canvas.getByText("Changed")).toBeInTheDocument()
   },
 }
 

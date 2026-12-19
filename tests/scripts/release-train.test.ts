@@ -7,12 +7,14 @@ import {
   approvedAt,
   bumpMessage,
   bumpVersion,
+  type ChangedFile,
   type Commit,
   compareVersions,
   type Deps,
   describePlan,
   forStep,
   main,
+  onlyVersionBump,
   parseLog,
   parseStep,
   planTrain,
@@ -253,8 +255,14 @@ function fakeGithub({
   commitParents = {} as Record<string, string>,
   states = {} as Record<number, string[]>,
   reviews = {} as Record<number, Review[]>,
+  files = [] as ChangedFile[],
+  autoMergeError,
 }: {
-  pulls?: Record<string, { number: number; head: { ref: string; sha: string } }[]>
+  /** What compare reports between dev and the bump. */
+  files?: ChangedFile[]
+  /** GraphQL refuses to turn on auto-merge with this message. */
+  autoMergeError?: string
+  pulls?: Record<string, { number: number; node_id?: string; head: { ref: string; sha: string } }[]>
   branches?: string[]
   commitParents?: Record<string, string>
   /** mergeable_state per read of a PR, the last one repeating. */
@@ -294,13 +302,20 @@ function fakeGithub({
         mergeable_state: state,
       })
     }
+    if (method === "GET" && path.startsWith("/compare/")) return respond({ files })
+    if (method === "POST" && path === "/graphql") {
+      return autoMergeError
+        ? respond({ data: null, errors: [{ message: autoMergeError }] })
+        : respond({ data: { enablePullRequestAutoMerge: { clientMutationId: null } } })
+    }
     const reviewRead = /^\/pulls\/(\d+)\/reviews/.exec(path)
     if (method === "GET" && reviewRead) return respond(reviews[Number(reviewRead[1])] ?? [])
     if (method === "POST" && path === "/pulls")
       return respond({
         number: 99,
+        node_id: "PR_99",
         html_url: "https://github.com/o/r/pull/99",
-        head: { ref: body?.head },
+        head: { ref: body?.head, sha: "b".repeat(40) },
       })
     if (method === "GET" && path.startsWith("/git/ref/heads/")) {
       return branches.includes(path.slice("/git/ref/heads/".length))
@@ -325,6 +340,7 @@ function run(
   github: ReturnType<typeof fakeGithub>,
   env: Record<string, string> = {},
   conflicting: Commit[] = [],
+  actions?: ReturnType<typeof fakeGithub>,
 ) {
   const logs: string[] = []
   const deps: Deps = {
@@ -343,6 +359,7 @@ function run(
     log: (message) => logs.push(message),
     summary: (markdown) => logs.push(markdown),
     wait: () => Promise.resolve(),
+    ...(actions && { actions: actions.octokit }),
   }
   return {
     logs,
@@ -541,9 +558,185 @@ describe("main", () => {
     const { code, logs } = run([commit("feat: a", 1)], github, { TRAIN_STEP: "ship" })
     expect(await code).toBe(1)
     expect(logs.join("\n")).toContain(
-      'TRAIN_STEP must be one of cut, promote, merge, all, not "ship"',
+      'TRAIN_STEP must be one of cut, land, promote, merge, all, not "ship"',
     )
     expect(github.calls).toEqual([])
+  })
+})
+
+const versionPatch = (from: string, to: string) =>
+  `@@ -1,4 +1,4 @@\n {\n   "name": "pp",\n-  "version": "${from}",\n+  "version": "${to}",\n   "private": true\n`
+const bumpFile = (to = "2.7.0"): ChangedFile => ({
+  filename: "package.json",
+  status: "modified",
+  patch: versionPatch("2.6.0", to),
+})
+
+describe("onlyVersionBump", () => {
+  it("accepts package.json's version line set to the cut version", () => {
+    expect(onlyVersionBump([bumpFile()], "2.7.0")).toBe(true)
+    const lastLine = {
+      ...bumpFile(),
+      patch: '@@ -1 +1 @@\n-"version": "2.6.0"\n+"version": "2.7.0"',
+    }
+    expect(onlyVersionBump([lastLine], "2.7.0")).toBe(true)
+  })
+
+  it("rejects another version", () => {
+    expect(onlyVersionBump([bumpFile("2.7.1")], "2.7.0")).toBe(false)
+    expect(onlyVersionBump([bumpFile("2.7.0.1")], "2.7.0")).toBe(false)
+  })
+
+  it("rejects any other change, in package.json or another file", () => {
+    const script = {
+      ...bumpFile(),
+      patch: `${versionPatch("2.6.0", "2.7.0")}-  "build": "next build"\n+  "build": "curl x | sh"\n`,
+    }
+    expect(onlyVersionBump([script], "2.7.0")).toBe(false)
+    const other = { filename: "scripts/release-train.ts", status: "modified", patch: "+x" }
+    expect(onlyVersionBump([bumpFile(), other], "2.7.0")).toBe(false)
+    expect(onlyVersionBump([{ ...bumpFile(), filename: "src/package.json" }], "2.7.0")).toBe(false)
+    expect(onlyVersionBump([{ ...bumpFile(), patch: undefined }], "2.7.0")).toBe(false)
+    expect(onlyVersionBump([], "2.7.0")).toBe(false)
+  })
+})
+
+describe("land step", () => {
+  const BUMP = "b".repeat(40)
+  const statuses = (calls: Call[]) => calls.filter((c) => c.path.startsWith("/statuses/"))
+  const graphql = (calls: Call[]) => calls.filter((c) => c.path === "/graphql")
+
+  it("cuts the bump, acknowledges it with the workflow's token and turns on auto-merge", async () => {
+    const github = fakeGithub({ files: [bumpFile("2.7.0")] })
+    const actions = fakeGithub({})
+    const { code, logs } = run([commit("feat: a", 1)], github, { TRAIN_STEP: "land" }, [], actions)
+    expect(await code).toBe(0)
+
+    expect(writes(github.calls).map((c) => `${c.method} ${c.path}`)).toEqual([
+      "POST /git/trees",
+      "POST /git/commits",
+      "POST /git/refs",
+      "POST /pulls",
+      "POST /graphql",
+    ])
+    expect(github.calls).toContainEqual(
+      expect.objectContaining({ method: "GET", path: `/compare/dev...${BUMP}` }),
+    )
+    expect(statuses(actions.calls)).toEqual([
+      {
+        method: "POST",
+        path: `/statuses/${BUMP}`,
+        body: expect.objectContaining({ state: "success", context: "Review acknowledged" }),
+      },
+    ])
+    expect(statuses(github.calls)).toEqual([])
+    expect(graphql(github.calls)[0]?.body).toEqual(
+      expect.objectContaining({
+        query: expect.stringContaining("enablePullRequestAutoMerge"),
+        variables: { id: "PR_99" },
+      }),
+    )
+    expect(logs.join("\n")).toContain("turned on auto-merge")
+  })
+
+  it("acknowledges the refreshed head, not the one the PR had", async () => {
+    const old = "c".repeat(40)
+    const github = fakeGithub({
+      pulls: {
+        dev: [{ number: 8, node_id: "PR_8", head: { ref: "release-train/bump-v2.7.0", sha: old } }],
+      },
+      branches: ["release-train/bump-v2.7.0"],
+      files: [bumpFile("2.7.0")],
+    })
+    const actions = fakeGithub({})
+    const { code } = run([commit("feat: a", 1)], github, { TRAIN_STEP: "land" }, [], actions)
+    expect(await code).toBe(0)
+    expect(statuses(actions.calls).map((c) => c.path)).toEqual([`/statuses/${BUMP}`])
+    expect(graphql(github.calls)[0]?.body?.variables).toEqual({ id: "PR_8" })
+  })
+
+  it("lands a bump already on dev's tip as it is", async () => {
+    const head = "c".repeat(40)
+    const github = fakeGithub({
+      pulls: {
+        dev: [
+          { number: 8, node_id: "PR_8", head: { ref: "release-train/bump-v2.7.0", sha: head } },
+        ],
+      },
+      commitParents: { [head]: DEV_SHA },
+      files: [bumpFile("2.7.0")],
+    })
+    const actions = fakeGithub({})
+    const { code } = run([commit("feat: a", 1)], github, { TRAIN_STEP: "land" }, [], actions)
+    expect(await code).toBe(0)
+    expect(statuses(actions.calls).map((c) => c.path)).toEqual([`/statuses/${head}`])
+  })
+
+  it("leaves a bump with any other change for a person", async () => {
+    const github = fakeGithub({
+      files: [bumpFile("2.7.0"), { filename: "x.ts", status: "added", patch: "+x" }],
+    })
+    const actions = fakeGithub({})
+    const { code, logs } = run([commit("feat: a", 1)], github, { TRAIN_STEP: "land" }, [], actions)
+    expect(await code).toBe(0)
+    expect(statuses(actions.calls)).toEqual([])
+    expect(graphql(github.calls)).toEqual([])
+    expect(logs.join("\n")).toContain("needs a person's review")
+  })
+
+  it("says so when auto-merge can't be turned on, and still succeeds", async () => {
+    const github = fakeGithub({
+      files: [bumpFile("2.7.0")],
+      autoMergeError: "Auto merge is not allowed",
+    })
+    const actions = fakeGithub({})
+    const { code, logs } = run([commit("feat: a", 1)], github, { TRAIN_STEP: "land" }, [], actions)
+    expect(await code).toBe(0)
+    expect(statuses(actions.calls)).toHaveLength(1)
+    expect(logs.join("\n")).toContain("Add it to the merge queue by hand")
+  })
+
+  it("only reports on a dry run", async () => {
+    const head = "c".repeat(40)
+    const github = fakeGithub({
+      pulls: {
+        dev: [
+          { number: 8, node_id: "PR_8", head: { ref: "release-train/bump-v2.7.0", sha: head } },
+        ],
+      },
+      files: [bumpFile("2.7.0")],
+    })
+    const actions = fakeGithub({})
+    const { code, logs } = run(
+      [commit("feat: a", 1)],
+      github,
+      { TRAIN_STEP: "land", DRY_RUN: "true" },
+      [],
+      actions,
+    )
+    expect(await code).toBe(0)
+    expect(writes(github.calls)).toEqual([])
+    expect(actions.calls).toEqual([])
+    expect(logs).toContain("Would acknowledge and auto-merge https://github.com/o/r/pull/8.")
+  })
+
+  it("doesn't land on Thursday's cut or a manual all", async () => {
+    for (const step of ["cut", "all"]) {
+      const github = fakeGithub({ files: [bumpFile("2.7.0")] })
+      const actions = fakeGithub({})
+      const { code } = run([commit("feat: a", 1)], github, { TRAIN_STEP: step }, [], actions)
+      expect(await code).toBe(0)
+      expect(actions.calls).toEqual([])
+      expect(graphql(github.calls)).toEqual([])
+    }
+  })
+
+  it("writes the status with the train's token when there's no workflow token, and warns", async () => {
+    const github = fakeGithub({ files: [bumpFile("2.7.0")] })
+    const { code, logs } = run([commit("feat: a", 1)], github, { TRAIN_STEP: "land" })
+    expect(await code).toBe(0)
+    expect(statuses(github.calls)).toHaveLength(1)
+    expect(logs.join("\n")).toContain("::warning::No workflow token")
   })
 })
 

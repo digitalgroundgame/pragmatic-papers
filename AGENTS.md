@@ -351,7 +351,10 @@ cuts a candidate after Wednesday's dev meeting and puts it live at midnight goin
 Sunday, leaving a day to check production before Monday's articles. At midnight
 Pacific going into Thursday it opens a "Bump package.json to vX.Y.Z" PR into `dev`
 (the next **candidate**, versioned from commit prefixes: `!` major, `feat` minor,
-anything else patch). Saturday at 16:00 UTC (8am PST, 9am PDT), once a merged
+anything else patch). At midnight going into Friday it lands that PR itself: it moves the
+bump onto `dev`'s tip (what merged Thursday rides along), records "Review acknowledged" when
+the diff is only the version line, and turns on auto-merge so the merge queue takes it once
+its checks pass; closing the PR holds the release. Saturday at 16:00 UTC (8am PST, 9am PDT), once a merged
 candidate has spent `SOAK_DAYS` (1) on staging, it opens a "Release X.Y.Z" PR into
 `main` from a branch at that bump commit. At midnight Pacific going into Sunday it
 merges that PR with a **merge commit** if a maintainer has approved it and its checks

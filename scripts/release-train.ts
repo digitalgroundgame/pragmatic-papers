@@ -3,6 +3,7 @@
  * actions/github-script, which hands it an authenticated Octokit (no install needed):
  *
  *   TRAIN_STEP=cut       # Thursday, midnight Pacific
+ *   TRAIN_STEP=land      # Friday, midnight Pacific
  *   TRAIN_STEP=promote   # Saturday morning
  *   TRAIN_STEP=merge     # Sunday, midnight Pacific
  *
@@ -16,9 +17,16 @@
  *
  *   1. Cut a candidate: open a PR into dev that bumps package.json to the next
  *      version, worked out from the commit subjects since the last candidate
- *      (a `!` makes it major, any `feat` minor, anything else a patch). Once a
- *      person merges it, that bump commit is the candidate, and everything up
- *      to it is what the release will hold.
+ *      (a `!` makes it major, any `feat` minor, anything else a patch). That
+ *      bump commit, once merged, is the candidate, and everything up to it is
+ *      what the release will hold.
+ *   1b. Land it: a day later, refresh the bump PR onto dev's tip (so what
+ *      merged on Thursday rides along), record "Review acknowledged" on it, and
+ *      turn on auto-merge, so it joins the merge queue once its checks pass.
+ *      The train acknowledges only a PR whose whole diff is package.json's
+ *      "version" line set to the version it cut: there is nothing else for a
+ *      person to read, and a push to the branch moves its head past the
+ *      acknowledged commit, back to the usual review.
  *   2. Promote it: once the candidate has been on dev for SOAK_DAYS, open a
  *      PR into main from a branch at that bump commit (not dev's tip, which
  *      has kept moving), for people to check and approve during Saturday.
@@ -27,8 +35,8 @@
  *      have been. Merging deploys production, and release.yml tags it. If it
  *      isn't approved and green, it waits for a person to merge it.
  *
- * TRAIN_STEP picks which step a run takes: `cut`, `promote`, `merge`, or
- * `all` (the default, for running it by hand), which promotes the candidate
+ * TRAIN_STEP picks which step a run takes: `cut`, `land`, `promote`, `merge`,
+ * or `all` (the default, for running it by hand; it doesn't land), which promotes the candidate
  * that has settled and cuts the next one from what landed since. While a
  * candidate is still settling no new one is cut, so there is only ever one at
  * a time. The bump lands on dev before it reaches main, so main never holds a
@@ -73,13 +81,14 @@ const BUMP_PREFIX = "release-train/bump-v"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 /**
- * The candidate is cut early Thursday and promoted Saturday morning, so a bump
- * merged by Friday morning still goes out that weekend, after a day on staging.
+ * The bump lands at midnight going into Friday and is promoted Saturday
+ * morning, so it has more than a day on staging; one merged by hand as late as
+ * Friday morning still goes out that weekend.
  */
 export const DEFAULT_SOAK_DAYS = 1
 
-export type Step = "cut" | "promote" | "merge" | "all"
-const STEPS: Step[] = ["cut", "promote", "merge", "all"]
+export type Step = "cut" | "land" | "promote" | "merge" | "all"
+const STEPS: Step[] = ["cut", "land", "promote", "merge", "all"]
 
 export function parseStep(value: string | undefined): Step {
   const step = value?.trim() || "all"
@@ -88,8 +97,11 @@ export function parseStep(value: string | undefined): Step {
   return step as Step
 }
 
+/** A step that plans: `land` cuts as `cut` does, then lands what it cut. */
+export type PlanStep = Exclude<Step, "merge" | "land">
+
 /** The plan with the step this run doesn't take left out. */
-export function forStep(plan: Plan, step: Exclude<Step, "merge">): Plan {
+export function forStep(plan: Plan, step: PlanStep): Plan {
   const { promote, cut, ...rest } = plan
   return {
     ...rest,
@@ -325,7 +337,9 @@ export function bumpBody(cut: NonNullable<Plan["cut"]>, soakDays: number): strin
   return [
     `Cuts v${cut.version} as the next release candidate: a ${cut.level} release after v${cut.from}, because ${why}.`,
     "",
-    `Once this merges, the candidate settles on staging, and the first Saturday run at least ${days(soakDays)} later opens its release PR into main, which goes live at midnight going into Sunday once approved. It holds everything on dev up to this commit. The release train refreshes this PR each Thursday until it merges, taking in what landed since.`,
+    `**The release train merges this itself.** At midnight Pacific going into Friday it moves this bump onto dev's tip, taking in what merged since, records "Review acknowledged" (the diff is only the version), and turns on auto-merge, so it joins the merge queue once its checks pass. Merge what should ride along before then. To hold the release, close this PR.`,
+    "",
+    `Once this merges, the candidate settles on staging, and the first Saturday run at least ${days(soakDays)} later opens its release PR into main, which goes live at midnight going into Sunday once approved. It holds everything on dev up to this commit.`,
     "",
     `## Changes since v${cut.from}`,
     "",
@@ -335,11 +349,7 @@ export function bumpBody(cut: NonNullable<Plan["cut"]>, soakDays: number): strin
   ].join("\n")
 }
 
-export function describePlan(
-  plan: Plan,
-  mainVersion: string,
-  step: Exclude<Step, "merge"> = "all",
-): string {
+export function describePlan(plan: Plan, mainVersion: string, step: PlanStep = "all"): string {
   const lines = [`Production (main) is on v${mainVersion}.`]
   if (plan.promote) {
     lines.push(
@@ -388,12 +398,25 @@ export interface Deps {
   summary: (markdown: string) => void
   /** Waits between polls while GitHub works out whether a PR can merge. */
   wait?: (ms: number) => Promise<void>
+  /**
+   * Signed in with the workflow's own token, the GitHub Actions identity dev's
+   * "Review acknowledged" check is pinned to. Without it, `github` writes the
+   * status, which the check won't count.
+   */
+  actions?: Octokit
 }
 
 interface Pull {
   number: number
   html_url: string
+  node_id: string
   head: { ref: string; sha: string }
+}
+
+export interface ChangedFile {
+  filename: string
+  status: string
+  patch?: string
 }
 
 interface PullDetail extends Pull {
@@ -430,6 +453,15 @@ function githubApi({ github: octokit }: Pick<Deps, "github">, repo: string) {
       pulls.update({ ...at, pull_number: pr, ...body }),
     pull: async (pr: number): Promise<PullDetail> =>
       (await pulls.get({ ...at, pull_number: pr })).data,
+    /** Files changed between dev and `sha`, as a squash merge would land them. */
+    changedFiles: async (base: string, sha: string): Promise<ChangedFile[]> =>
+      ((await repos.compareCommitsWithBasehead({ ...at, basehead: `${base}...${sha}` })).data
+        .files ?? []) as ChangedFile[],
+    enableAutoMerge: (nodeId: string) =>
+      octokit.graphql(
+        `mutation($id: ID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH }) { clientMutationId } }`,
+        { id: nodeId },
+      ),
     reviews: async (pr: number): Promise<Review[]> =>
       (await pulls.listReviews({ ...at, pull_number: pr, per_page: 100 })).data as Review[],
     mergePull: (pr: number, sha: string) =>
@@ -575,6 +607,82 @@ async function mergeRelease(gh: Github, deps: Deps, dryRun: boolean): Promise<vo
   }
 }
 
+export const ACK_CHECK = "Review acknowledged"
+
+/**
+ * Whether a diff is the train's bump and nothing else: package.json alone,
+ * with only its "version" line changed, to `version`.
+ */
+export function onlyVersionBump(files: ChangedFile[], version: string): boolean {
+  const [file, ...rest] = files
+  if (!file?.patch || rest.length > 0) return false
+  if (file.filename !== "package.json" || file.status !== "modified") return false
+  const changed = file.patch
+    .split("\n")
+    .filter((line) => /^[-+]/.test(line))
+    .map((line) => line.replace(/\s+/g, ""))
+  return (
+    changed.length === 2 &&
+    /^-"version":"[^"]*",?$/.test(changed[0]!) &&
+    [`+"version":"${version}",`, `+"version":"${version}"`].includes(changed[1]!)
+  )
+}
+
+/**
+ * Acknowledge the bump PR's review on its head and turn on auto-merge, so the
+ * merge queue takes it once its checks pass. A diff beyond the version line is
+ * left for a person.
+ */
+async function landBump(
+  gh: Github,
+  deps: Deps,
+  repo: string,
+  pull: Pull,
+  version: string,
+  dryRun: boolean,
+): Promise<void> {
+  const say = (message: string) => {
+    deps.log(message)
+    deps.summary(`- ${message}`)
+  }
+  const sha = pull.head.sha
+  if (!onlyVersionBump(await gh.changedFiles("dev", sha), version)) {
+    say(
+      `Not landing ${pull.html_url}: it changes more than package.json's version, so it needs a person's review.`,
+    )
+    return
+  }
+  if (dryRun) {
+    say(`Would acknowledge and auto-merge ${pull.html_url}.`)
+    return
+  }
+  const [owner = "", name = ""] = repo.split("/")
+  if (!deps.actions)
+    deps.log(
+      `::warning::No workflow token: "${ACK_CHECK}" is written with the train's token, which dev's check doesn't count.`,
+    )
+  await (deps.actions ?? deps.github).rest.repos.createCommitStatus({
+    owner,
+    repo: name,
+    sha,
+    state: "success",
+    context: ACK_CHECK,
+    description: "Version bump only; acknowledged by the release train",
+  })
+  try {
+    await gh.enableAutoMerge(pull.node_id)
+  } catch (err) {
+    // Already on, most often; either way a person can still queue it.
+    say(
+      `Acknowledged ${pull.html_url}, but couldn't turn on auto-merge (${(err as Error).message}). Add it to the merge queue by hand.`,
+    )
+    return
+  }
+  say(
+    `Acknowledged ${pull.html_url} and turned on auto-merge; it joins the merge queue once its checks pass.`,
+  )
+}
+
 function required(env: Env, name: string): string {
   const value = env[name]?.trim()
   if (!value) throw new Error(`Missing required env var ${name}`)
@@ -612,19 +720,31 @@ export async function main(env: Env, deps: Deps): Promise<number> {
         throw err
       }
     }
+    const planStep: PlanStep = step === "land" ? "cut" : step
     const plan = forStep(
       planTrain({ mainVersion, commits, now: deps.now(), soakDays, mergesCleanly }),
-      step,
+      planStep,
     )
-    const description = describePlan(plan, mainVersion, step)
+    const description = describePlan(plan, mainVersion, planStep)
     deps.log(description)
     deps.summary(description)
-    if (env.DRY_RUN === "true") {
+    const dryRun = env.DRY_RUN === "true"
+    if (dryRun && step !== "land") {
       deps.log("Dry run: nothing written.")
       return 0
     }
 
-    const gh = githubApi(deps, required(env, "GITHUB_REPOSITORY"))
+    const repo = required(env, "GITHUB_REPOSITORY")
+    const gh = githubApi(deps, repo)
+    if (dryRun) {
+      // The bump PR as it stands: a dry run doesn't refresh it.
+      const { cut } = plan
+      const open =
+        cut && (await gh.openPulls("dev")).find((p) => p.head.ref === bumpBranch(cut.version))
+      if (cut && open) await landBump(gh, deps, repo, open, cut.version, true)
+      deps.log("Dry run: nothing written.")
+      return 0
+    }
 
     const { promote, stale, cut } = plan
     if (stale && !promote) {
@@ -658,7 +778,8 @@ export async function main(env: Env, deps: Deps): Promise<number> {
     if (cut) {
       const devSha = deps.git(["rev-parse", "origin/dev"]).trim()
       const branch = bumpBranch(cut.version)
-      await syncPull(
+      let bumpSha: string | undefined
+      const bump = await syncPull(
         gh,
         deps,
         {
@@ -672,15 +793,26 @@ export async function main(env: Env, deps: Deps): Promise<number> {
           // Already a bump on dev's tip: leave it, so its CI and approval stand.
           if (current && (await gh.commit(current.head.sha)).parents[0]?.sha === devSha) return
           const pkg = await gh.file("package.json", devSha)
-          const bump = await gh.commitFile(
+          const made = await gh.commitFile(
             devSha,
             "package.json",
             withVersion(pkg, cut.version),
             bumpMessage(cut.version),
           )
-          await gh.setBranch(branch, bump.sha)
+          await gh.setBranch(branch, made.sha)
+          bumpSha = made.sha
         },
       )
+      if (step === "land" && bump) {
+        await landBump(
+          gh,
+          deps,
+          repo,
+          { ...bump, head: { ...bump.head, sha: bumpSha ?? bump.head.sha } },
+          cut.version,
+          false,
+        )
+      }
     }
     return 0
   } catch (err) {
@@ -690,9 +822,17 @@ export async function main(env: Env, deps: Deps): Promise<number> {
 }
 
 /** The github-script entry point; returns the exit code. */
-export const run = ({ github }: { github: Octokit }): Promise<number> =>
+export const run = ({
+  github,
+  getOctokit,
+}: {
+  github: Octokit
+  getOctokit?: (token: string) => Octokit
+}): Promise<number> =>
   main(process.env, {
     github,
+    ...(getOctokit &&
+      process.env.ACTIONS_TOKEN && { actions: getOctokit(process.env.ACTIONS_TOKEN) }),
     git: (args) => execFileSync("git", args, { encoding: "utf8" }),
     now: () => Date.now(),
     log: (message) => process.stdout.write(`${message}\n`),

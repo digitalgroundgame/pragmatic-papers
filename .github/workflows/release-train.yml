@@ -5,9 +5,13 @@ name: Release train
 #
 #   - Thursday, midnight Pacific: "Bump package.json to vX.Y.Z" into dev, the
 #     next candidate, with the version worked out from the commit subjects since
-#     the last one, so PRs merged Wednesday evening make it. It goes through
-#     review and the merge queue like any PR. Merge it by Friday morning
-#     (SOAK_DAYS, 1, before Saturday's run) for it to go out that weekend.
+#     the last one, so PRs merged Wednesday evening make it.
+#   - Friday, midnight Pacific: the train lands that PR itself. It moves the
+#     bump onto dev's tip, so what merged Thursday rides along, records
+#     "Review acknowledged" on it (only when the whole diff is the version
+#     line), and turns on auto-merge, so it joins the merge queue once its
+#     checks pass. That leaves more than SOAK_DAYS (1) before Saturday's run.
+#     Close the PR to hold the release.
 #   - Saturday morning: "Release X.Y.Z" into main, from a branch at the
 #     candidate's bump commit. Check staging and approve it during the day.
 #   - Sunday, midnight Pacific: the train merges the release PR with a merge
@@ -19,15 +23,17 @@ name: Release train
 # main: the run closes its release PR and cuts nothing until the hotfix is
 # back-merged into dev (a trial merge with `git merge-tree` decides).
 #
-# Nothing reaches production without a person: the bump PR waits on a merge,
-# and the release PR on an approval. Holding a release is not approving it (or
+# Nothing reaches production without a person: the release PR waits on an
+# approval. The bump PR needs none, because it changes nothing but the version. Holding a release is not approving it (or
 # closing it); next week's run offers a newer one.
 #
 # Run it by hand with dry_run to see what it would do; by hand, step "all"
-# cuts and promotes in one run, and "merge" merges an approved release PR now. To ship a fix that landed after the candidate
-# without waiting a week, run it with soak_days: 0 to cut a candidate that
-# includes the fix, merge that bump PR, and run it again with soak_days: 0 to
-# open its release PR (closing the older one).
+# cuts and promotes in one run (it doesn't land), "land" cuts and lands a bump
+# PR now, and "merge" merges an approved release PR now. To ship a fix that
+# landed after the candidate without waiting a week, run step "land" with
+# soak_days: 0 to cut and land a candidate that includes the fix, then, once it
+# has merged, step "promote" with soak_days: 0 to open its release PR (closing
+# the older one).
 #
 # AUTHENTICATION
 # --------------
@@ -35,12 +41,16 @@ name: Release train
 # need it, so this uses one of:
 #   1. GitHub App (recommended): variable RELEASE_APP_ID and secret
 #      RELEASE_APP_PRIVATE_KEY (the full .pem). The App needs Repository →
-#      Contents: Read and write, and Pull requests: Read and write. It can be
+#      Contents: Read and write, and Pull requests: Read and write (auto-merge
+#      needs both, and the repository's "Allow auto-merge" setting). It can be
 #      the Projects App with those permissions added. To merge into main, it
 #      also has to be allowed past main's branch protection (an approved PR
 #      with green checks is enough unless the rules restrict who may merge).
 #   2. PAT fallback: secret RELEASE_TOKEN, fine-grained, with the same two
 #      permissions on this repository.
+#
+# "Review acknowledged" is pinned to GitHub Actions, so the workflow's own
+# token (ACTIONS_TOKEN, statuses: write) records it, not the App's.
 on:
   schedule:
     # Cron is always UTC. 08:00 UTC is midnight Pacific in winter (PST) and 1am
@@ -48,6 +58,7 @@ on:
     # maps each schedule to its step: change both together, or the run falls
     # back to "all".
     - cron: "0 8 * * 4" # Thursday 12am PST / 3am EST: cut
+    - cron: "0 8 * * 5" # Friday 12am PST / 3am EST: land
     - cron: "0 16 * * 6" # Saturday 8am PST / 9am PDT: promote
     - cron: "0 8 * * 0" # Sunday 12am PST / 3am EST: merge
   workflow_dispatch:
@@ -55,7 +66,7 @@ on:
       step:
         description: Which step to take
         type: choice
-        options: [all, cut, promote, merge]
+        options: [all, cut, land, promote, merge]
         default: all
       soak_days:
         description: Days a candidate must spend on dev before it's promoted
@@ -71,6 +82,8 @@ concurrency:
 
 permissions:
   contents: read
+  # "Review acknowledged" on the bump PR the land step merges.
+  statuses: write
 
 jobs:
   train:
@@ -113,12 +126,14 @@ jobs:
           # Keep these strings in sync with on.schedule above.
           TRAIN_STEP: >-
             ${{ github.event.schedule == '0 8 * * 4' && 'cut'
+            || github.event.schedule == '0 8 * * 5' && 'land'
             || github.event.schedule == '0 16 * * 6' && 'promote'
             || github.event.schedule == '0 8 * * 0' && 'merge'
             || inputs.step }}
           DRY_RUN: ${{ inputs.dry_run }}
+          ACTIONS_TOKEN: ${{ github.token }}
         with:
           github-token: ${{ steps.app-token.outputs.token || secrets.RELEASE_TOKEN || github.token }}
           script: |
             const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/release-train.ts`)
-            process.exitCode = await run({ github })
+            process.exitCode = await run({ github, getOctokit })

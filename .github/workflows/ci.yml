@@ -153,6 +153,10 @@ jobs:
           gh-font-read-token: ${{ secrets.GH_FONT_READ }}
           payload-secret: ci-payload-secret
 
+      # lint-staged formats what a commit stages, which a commit made with hooks off skips.
+      - name: Check formatting
+        run: pnpm run format
+
       - name: Lint
         run: pnpm run lint:ci
 

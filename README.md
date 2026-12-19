@@ -107,6 +107,7 @@ Here are the most important scripts available in the root `package.json`:
 - `pnpm storybook`: Browse every block and component in Storybook at http://localhost:6006.
 - `pnpm test:storybook`: Run every story as a test, with an accessibility check (needs `pnpm exec playwright install chromium`).
 - `pnpm showcase <pr-number | staging> <slug...>`: Push feature articles from the showcase catalog to a PR preview or staging.
+- `pnpm check`: Run everything a pull request must pass that fits on one machine (format, lint, types, unit tests, build) and list what failed. `pnpm check --only lint,types` reruns part of it.
 - `pnpm lint`: Lint files with `eslint`.
 - `pnpm format`: Format files with `prettier`.
 - `pnpm check-types`: Runs typescript compiler in no emit mode to check for type errors.

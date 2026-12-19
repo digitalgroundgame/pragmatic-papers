@@ -1,5 +1,5 @@
 import type { PostgresAdapterArgs } from "@payloadcms/db-postgres"
-import { date, index, integer, pgTable, primaryKey } from "@payloadcms/db-postgres/drizzle/pg-core"
+import { date, index, integer, pgTable, uniqueIndex } from "@payloadcms/db-postgres/drizzle/pg-core"
 
 type SchemaHook = NonNullable<PostgresAdapterArgs["afterSchemaInit"]>[number]
 
@@ -30,7 +30,10 @@ export const articleViewsAfterSchemaInit: SchemaHook = ({ schema }) => {
           views: integer("views").notNull().default(0),
         },
         (t) => [
-          primaryKey({ name: `${ARTICLE_VIEWS_TABLE}_pkey`, columns: [t.article_id, t.day] }),
+          // A unique index, which `recordView`'s upsert needs, rather than a two-column
+          // primary key: drizzle-kit's push drops the parameters of the query it runs for a
+          // composite key, so dev's schema push fails on a database that has one.
+          uniqueIndex(`${ARTICLE_VIEWS_TABLE}_article_day_idx`).on(t.article_id, t.day),
           // The first day anything was counted, which says when counting began.
           index(`${ARTICLE_VIEWS_TABLE}_day_idx`).on(t.day),
         ],

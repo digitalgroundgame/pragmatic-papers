@@ -86,7 +86,8 @@ The same steps, for production's database and hostname:
    limit (Micro: 60, of which the pooler may hold 40), and a new config's limit is 60
    already. So set its **Maximum connections** (the config's Settings, Origin connection
    limit) to 10, and lower it if the pooler's size is raised. Staging's is 10 too.
-2. **Repo secret** `PRODUCTION_PAYLOAD_SECRET` (production's `PAYLOAD_SECRET`) and
+2. **Repo secrets** `PRODUCTION_PAYLOAD_SECRET` and `PRODUCTION_PREVIEW_SECRET`
+   (production's `PAYLOAD_SECRET` and `PREVIEW_SECRET`) and
    **variables** `PRODUCTION_ORIGIN_URL` (production's Coolify URL),
    `WORKER_PRODUCTION_URL` (the Worker's URL: `https://production-worker.pragmaticpapers.com`
    until it takes over),
@@ -131,7 +132,10 @@ The same steps, for production's database and hostname:
    add the new column in one release and drop the old one in the next.
 3. `opennextjs-cloudflare deploy` uploads the prerendered pages to R2, creates D1's table,
    and runs `wrangler deploy` with `SERVER_URL`, `ORIGIN_URL`, `SENTRY_RELEASE` and the
-   secrets (`PAYLOAD_SECRET`, `SENTRY_DSN`).
+   secrets (`PAYLOAD_SECRET`, `SENTRY_DSN`, `PREVIEW_SECRET`). The admin's live preview
+   starts at `/next/preview`, which the Worker answers on a hostname it serves, so without
+   `PREVIEW_SECRET` (repo secret `PRODUCTION_PREVIEW_SECRET` or `STAGING_PREVIEW_SECRET`,
+   equal to the Coolify app's) every preview there is refused.
 4. `POST /next/revalidate-all` throws away the build's pages (it built from an empty
    database), so each renders from staging's data on its next request.
 5. `POST /next/warm-worker` on staging requests the most-read pages through the Worker's

@@ -22,8 +22,13 @@
 #   - variable SHOWCASE_STAGING_URL      staging's Coolify URL, which the Worker proxies to
 #   - variable WORKER_STAGING_URL        the Worker's own URL, e.g.
 #                                        https://staging-worker.pragmaticpapers.com
+#   - secret   STAGING_PREVIEW_SECRET    staging's PREVIEW_SECRET (optional: unset, live
+#                                        preview served by the Worker answers 403)
 # Production:
 #   - secret   PRODUCTION_PAYLOAD_SECRET production's PAYLOAD_SECRET, as for staging
+#   - secret   PRODUCTION_PREVIEW_SECRET production's PREVIEW_SECRET, as for staging. Once
+#                                        the Worker has pragmaticpapers.com, the admin's live
+#                                        preview (/next/preview) is answered by it
 #   - variable PRODUCTION_ORIGIN_URL     production's Coolify URL, on a hostname of its own
 #                                        once the Worker has pragmaticpapers.com
 #   - variable WORKER_PRODUCTION_URL     the Worker's own URL: its workers.dev address until
@@ -173,6 +178,7 @@ jobs:
         if: env.READY == 'true'
         env:
           SITE_PAYLOAD_SECRET: ${{ github.ref_name == 'main' && secrets.PRODUCTION_PAYLOAD_SECRET || secrets.STAGING_PAYLOAD_SECRET }}
+          SITE_PREVIEW_SECRET: ${{ github.ref_name == 'main' && secrets.PRODUCTION_PREVIEW_SECRET || secrets.STAGING_PREVIEW_SECRET }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
           PRODUCTION_S3_BUCKET: ${{ vars.PRODUCTION_S3_BUCKET }}
@@ -180,8 +186,13 @@ jobs:
           PRODUCTION_TURNSTILE_SITE_KEY: ${{ vars.PRODUCTION_TURNSTILE_SITE_KEY }}
         run: |
           secrets="$RUNNER_TEMP/worker-secrets.json"
-          jq -n --arg secret "$SITE_PAYLOAD_SECRET" --arg dsn "$SENTRY_DSN" \
-            '{PAYLOAD_SECRET: $secret} + (if $dsn == "" then {} else {SENTRY_DSN: $dsn} end)' > "$secrets"
+          jq -n --arg secret "$SITE_PAYLOAD_SECRET" --arg dsn "$SENTRY_DSN" --arg preview "$SITE_PREVIEW_SECRET" \
+            '{PAYLOAD_SECRET: $secret}
+              + (if $dsn == "" then {} else {SENTRY_DSN: $dsn} end)
+              + (if $preview == "" then {} else {PREVIEW_SECRET: $preview} end)' > "$secrets"
+          if [ -z "$SITE_PREVIEW_SECRET" ]; then
+            echo "::warning::No ${TARGET^^}_PREVIEW_SECRET: live preview through this Worker answers 403"
+          fi
           vars=(--var "SERVER_URL:$SERVER_URL" --var "ORIGIN_URL:$ORIGIN_URL" --var "SENTRY_RELEASE:$GITHUB_SHA")
           if [ "$TARGET" = production ]; then
             vars+=(--var "SUPABASE_URL:$PRODUCTION_SUPABASE_URL" --var "S3_BUCKET:$PRODUCTION_S3_BUCKET")

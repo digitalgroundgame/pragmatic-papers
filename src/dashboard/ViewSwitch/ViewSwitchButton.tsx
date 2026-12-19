@@ -48,13 +48,14 @@ export function ViewSwitchButton({ view }: { view: DashboardView }): React.JSX.E
   const router = useRouter()
   const [saving, setSaving] = useState(false)
 
-  const switchView = async () => {
+  const switchView = () => {
     setSaving(true)
-    await setPreference(DASHBOARD_VIEW_KEY, view === "role" ? "classic" : "role")
-    await setPreference(PREFERENCE_KEYS.DASHBOARD_LAYOUT, null)
-    router.refresh()
-    setSaving(false)
+    void setPreference(DASHBOARD_VIEW_KEY, view === "role" ? "classic" : "role")
+      .then(() => setPreference(PREFERENCE_KEYS.DASHBOARD_LAYOUT, null))
+      .then(() => router.refresh())
+      .catch((error: unknown) => console.error("Couldn't switch the dashboard view", error))
+      .finally(() => setSaving(false))
   }
 
-  return <ViewSwitchControl view={view} saving={saving} onSwitch={() => void switchView()} />
+  return <ViewSwitchControl view={view} saving={saving} onSwitch={switchView} />
 }

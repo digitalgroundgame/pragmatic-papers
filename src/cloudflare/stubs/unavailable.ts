@@ -18,3 +18,12 @@ export class BetaAnalyticsDataClient {
     unavailable("@google-analytics/data")()
   }
 }
+
+// `undici`, which only Payload's upload-from-URL (safeFetch) imports. safeFetch builds its
+// Agent when it loads, so that's allowed; fetching through it throws.
+export class Agent {}
+const undiciFetch = unavailable("undici")
+export { undiciFetch as fetch }
+
+// `lottie-react`, whose player the server never renders (AnimatedLogo.lazy.tsx).
+export const LottieLight = unavailable("lottie-react")

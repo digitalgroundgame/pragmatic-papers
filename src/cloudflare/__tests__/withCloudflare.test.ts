@@ -2,7 +2,7 @@
 import type { NextConfig } from "next"
 import { describe, expect, it } from "vitest"
 
-import { WORKER_STUBS, withCloudflare } from "../withCloudflare"
+import { WORKER_SERVER_STUBS, WORKER_STUBS, withCloudflare } from "../withCloudflare"
 
 type WebpackFn = NonNullable<NextConfig["webpack"]>
 
@@ -65,6 +65,16 @@ describe("withCloudflare", () => {
     expect(resolved.resolve.alias.existing).toBe("/somewhere")
     for (const name of WORKER_STUBS) {
       expect(resolved.resolve.alias[`${name}$`]).toMatch(/stubs[\\/]unavailable\.ts$/)
+    }
+  })
+
+  it("swaps undici and lottie-react on the server only, since the browser runs lottie", () => {
+    expect(WORKER_SERVER_STUBS).toEqual(["undici", "lottie-react"])
+    for (const name of WORKER_SERVER_STUBS) {
+      expect(runWebpack(config, true).resolve.alias[`${name}$`]).toMatch(
+        /stubs[\\/]unavailable\.ts$/,
+      )
+      expect(runWebpack(config, false).resolve.alias).not.toHaveProperty(`${name}$`)
     }
   })
 

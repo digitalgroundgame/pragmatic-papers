@@ -6,7 +6,8 @@
  * - Webpack, not Turbopack: Turbopack copies the Payload config's module graph into each
  *   route group's chunks (2.4x), which puts the Worker far over Cloudflare's 10 MiB limit.
  * - Without what only Coolify serves (`COOLIFY_ONLY`): the admin panel and Payload's
- *   REST/GraphQL routes, and the routes that draw link preview cards with `next/og`, whose
+ *   REST/GraphQL routes, the `/next/` routes the Worker sends there (`ORIGIN_ROUTES`), and the
+ *   routes that draw link preview cards with `next/og`, whose
  *   WebAssembly would add ~790 KiB gzipped to the Worker (`ORIGIN_PATTERNS` in
  *   src/cloudflare/origin.ts sends them to Coolify). The build moves each folder aside and
  *   puts it back afterwards. If a build is killed before it can, the next run puts them back
@@ -24,8 +25,15 @@ import { copyFileSync, existsSync, mkdirSync, renameSync } from "node:fs"
 import path from "node:path"
 
 import { OG_FONTS } from "../src/app/(frontend)/ogFonts.ts"
+import { ORIGIN_ROUTES } from "../src/cloudflare/origin.ts"
 
-const COOLIFY_ONLY = ["src/app/(payload)", "src/app/(frontend)/next/whip-counts/[slug]/image"]
+const COOLIFY_ONLY = [
+  "src/app/(payload)",
+  "src/app/(frontend)/next/whip-counts/[slug]/image",
+  // The /next/ routes the Worker already sends to Coolify; the seed brings the whole seed and
+  // `prompts`.
+  ...ORIGIN_ROUTES.map((route) => `src/app/(frontend)${route}`),
+]
 
 // Inside the repo (gitignored), so each move is a rename on the same filesystem.
 const moves = COOLIFY_ONLY.map((folder) => ({

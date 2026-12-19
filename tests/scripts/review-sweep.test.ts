@@ -75,6 +75,7 @@ describe("revertedPr()", () => {
 describe("clip()", () => {
   it("drops hidden markers and cuts long bodies", () => {
     expect(clip("<!-- claude-review sha=abc -->\nFinding")).toBe("Finding")
+    expect(clip("a<!-<!-- x -->- y -->b <!-- unclosed")).toBe("ab  unclosed")
     const long = clip("x".repeat(MAX_NOTE + 50))
     expect(long).toHaveLength(MAX_NOTE + " […]".length)
     expect(long.endsWith(" […]")).toBe(true)

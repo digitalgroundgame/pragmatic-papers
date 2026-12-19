@@ -56,7 +56,14 @@ export function revertedPr(title: string, body: string | null): number | undefin
 }
 
 export function clip(body: string, max = MAX_NOTE): string {
-  const text = body.replace(/<!--[\s\S]*?-->/g, "").trim()
+  // Until none is left: removing one comment can join the halves of another.
+  let text = body
+  let before: string
+  do {
+    before = text
+    text = text.replace(/<!--[\s\S]*?-->/g, "")
+  } while (text !== before)
+  text = text.replaceAll("<!--", "").trim()
   return text.length > max ? `${text.slice(0, max)} […]` : text
 }
 

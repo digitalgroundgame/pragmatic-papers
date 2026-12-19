@@ -23,6 +23,7 @@ describe("isOriginPath", () => {
     "/next/purge-edge",
     "/next/warm-worker",
     "/next/seed",
+    "/next/whip-counts/senate-majority-leader-2026/image",
   ])("sends %s to the origin", (path) => expect(isOriginPath(path)).toBe(true))
 
   it.each([
@@ -34,6 +35,8 @@ describe("isOriginPath", () => {
     "/next/revalidate-all",
     "/next/preview",
     "/next/versions",
+    "/next/whip-counts/senate-majority-leader-2026",
+    "/next/whip-counts/a/b/image",
   ])("serves %s from the Worker", (path) => expect(isOriginPath(path)).toBe(false))
 })
 

@@ -7,7 +7,7 @@ stay on Coolify. The point is client-side navigation: Next adds an `_rsc` value 
 navigation request that changes with the page it came from, so Cloudflare's zone cache
 stores every variation separately and almost every click misses. OpenNext keys its cache
 by route, so navigations from any page read the same entry. It needs Workers Paid: the
-Worker is ~4.9 MiB gzipped against a 10 MiB limit (3 MiB on Free). Open issue #916
+Worker is ~4.6 MiB gzipped against a 10 MiB limit (3 MiB on Free). Open issue #916
 tracks turning `next/link` back on.
 
 Nothing here changes the Coolify build: everything Worker-specific is behind
@@ -165,9 +165,9 @@ deployment.
 
 | Piece                                  | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/build-worker.mjs`             | Builds with webpack (Turbopack copies the Payload config into every route group: 2.4×, ~20 MiB) and without `src/app/(payload)`, which it moves aside and puts back                                                                                                                                                                                                                                                                                                         |
+| `scripts/build-worker.mjs`             | Builds with webpack (Turbopack copies the Payload config into every route group: 2.4×, ~20 MiB) and without what only Coolify serves (`src/app/(payload)` and the `next/og` card route), which it moves aside and puts back                                                                                                                                                                                                                                                 |
 | `withCloudflare.ts`                    | The Next config for the Worker: stubs, `pg` handling and traces, applied by `next.config.ts` when `OPENNEXT_BUILD=true`. Unit-tested in `__tests__/`                                                                                                                                                                                                                                                                                                                        |
-| `worker.mjs`, `origin.ts`              | The Worker's entry: OpenNext's handler, behind one that sends `/admin`, `/api` and the admin's `/_next/static` files to `ORIGIN_URL`, reads media for next/image from there too, and points Payload at Hyperdrive. Unit-tested                                                                                                                                                                                                                                              |
+| `worker.mjs`, `origin.ts`              | The Worker's entry: OpenNext's handler, behind one that sends `/admin`, `/api`, the admin's `/_next/static` files and `next/og` link cards to `ORIGIN_URL`, reads media for next/image from there too, and points Payload at Hyperdrive. Unit-tested                                                                                                                                                                                                                        |
 | `open-next.config.ts`                  | OpenNext's caches: pages in R2 keyed by route, a Durable Object queue that re-renders pages past their `revalidate` time, and D1 for `revalidatePath` / `revalidateTag`                                                                                                                                                                                                                                                                                                     |
 | `stubs/unavailable.ts`                 | Stands in for `sharp` and `@google-analytics/data` (~17 MB with its gRPC stack), which only Coolify's code paths call. Calling one in the Worker throws                                                                                                                                                                                                                                                                                                                     |
 | `stubs/sentry.ts`                      | Stands in for `@sentry/nextjs` in the server code. The Worker has no `SENTRY_DSN`, so it reported nothing, and its Node SDK and OpenTelemetry were ~1.8 MiB gzipped of what every new isolate loads. The browser's SDK is kept                                                                                                                                                                                                                                              |
@@ -181,8 +181,11 @@ deployment.
 
 ## Measured
 
-- **Size** (`wrangler deploy --dry-run`): 22.4 MB raw, 4.88 MiB gzipped, of which
-  `@sentry/cloudflare` is ~0.45 MiB (4.43 MiB without it). Stubbing the
+- **Size** (`wrangler deploy --dry-run`, or `Total Upload` in a deploy's log, which counts
+  in KiB): 5,445 KiB gzipped with the whip count link card, ~4,660 KiB without it: `next/og`
+  brings resvg's and yoga's WebAssembly, its JS and a font (~790 KiB), so the build leaves
+  `next/og` routes to Coolify and OpenNext drops the library. `@sentry/cloudflare` is ~0.45
+  MiB. Stubbing the
   server's Sentry SDK took it from 8.38 to 6.61 MiB, and passing the feed's server action
   down from its pages to 4.43 MiB: imported by a client component, an action is compiled
   in a layer of its own, with a second copy of everything it reaches, Payload's config

@@ -4,7 +4,8 @@
  * (`worker.mjs`, `exports` in wrangler.jsonc), and the default entrypoint is a gateway in
  * front of it that decides what may go through.
  *
- * Workers Cache keys a response by path and query only, never by cookie, so anything
+ * Workers Cache keys a response by path and query, and the request headers its `Vary` names,
+ * never by cookie, so anything
  * personal has to skip it: Payload's login, Next's draft mode, anything with an
  * Authorization header. So do Server Action requests (`Next-Action`), which Next answers
  * differently at the same URL, and OpenNext's own revalidation requests

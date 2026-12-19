@@ -9,8 +9,15 @@
  * Authorization header. So do Server Action requests (`Next-Action`), which Next answers
  * differently at the same URL, and OpenNext's own revalidation requests
  * (`x-prerender-revalidate`, through `WORKER_SELF_REFERENCE`), which must re-render. What's
- * left is full page loads and resized images, the same set the zone cache holds for Coolify,
- * kept for as long as `CDN-Cache-Control` says, and navigations (`toCachedNavigation`).
+ * left is full page loads, resized images and navigations, kept for as long as
+ * `CDN-Cache-Control` says.
+ *
+ * A navigation (an RSC request) is cached the way Next designed `_rsc` for: Next's client
+ * hashes the headers its answer depends on (the router's state, `Next-Url`, the prefetch
+ * headers) into `_rsc`, Next's server redirects when the hash doesn't match them, and its
+ * answer names the same headers in `Vary`, which Workers Cache honours. So the cache keys a
+ * navigation by its whole URL and those headers, and every reader on the same page tapping
+ * the same link shares one entry.
  *
  * The cache belongs to the Worker version, so a deploy starts it empty. Every page it keeps
  * is tagged with its path (`Cache-Tag`), so a save's `/next/revalidate-all` can purge just
@@ -159,33 +166,20 @@ async function purge(
   }
 }
 
-/**
- * The query parameter that stands in for `_rsc` in a navigation's cache key, and the header
- * that carries `_rsc` past the cache to the cached entrypoint, which puts it back.
- */
-export const NAVIGATION_KEY = "__nav"
-const NAVIGATION_RSC_HEADER = "x-edge-cache-rsc"
-
-/** Whether nothing about the request makes its answer personal, or one to render afresh. */
-function isAnonymous(request: Request): boolean {
-  const { headers } = request
-  if (new URL(request.url).searchParams.has(NAVIGATION_KEY)) return false
-  const uncached = ["Authorization", "Upgrade", "x-prerender-revalidate", "Next-Action"]
-  if (uncached.some((name) => headers.has(name))) {
-    return false
-  }
-  const cookies = headers.get("Cookie") ?? ""
-  return !PERSONAL_COOKIES.some((name) => hasCookie(cookies, name))
-}
-
 /** Whether the edge cache may answer this request, or store the answer. */
 export function isEdgeCacheable(request: Request): boolean {
   if (request.method !== "GET" && request.method !== "HEAD") return false
   const url = new URL(request.url)
   if (isOriginPath(url)) return false
   const { headers } = request
-  if (headers.has("RSC") || url.searchParams.has("_rsc")) return false
-  return isAnonymous(request)
+  // A navigation carries both, and Next checks one against the other.
+  if (headers.has("RSC") !== url.searchParams.has("_rsc")) return false
+  const uncached = ["Authorization", "Upgrade", "x-prerender-revalidate", "Next-Action"]
+  if (uncached.some((name) => headers.has(name))) {
+    return false
+  }
+  const cookies = headers.get("Cookie") ?? ""
+  return !PERSONAL_COOKIES.some((name) => hasCookie(cookies, name))
 }
 
 /**
@@ -209,69 +203,15 @@ function isKeepable(response: Response): boolean {
 }
 
 /**
- * A navigation (an RSC request) as the cached entrypoint should get it, or null when the
- * edge cache mustn't answer it.
- *
- * Next's client hashes the router's state and the page it's leaving into `_rsc`, so a
- * cache keyed by URL would hold one copy per page a reader came from. OpenNext's cache
- * interceptor answers a navigation from R2 with the route's whole payload, chosen by path
- * and `Next-Router-Segment-Prefetch` alone, so that answer is the same for every reader.
- * The key drops `_rsc` for those headers, and `afterCachedSite` keeps only the
- * interceptor's answers: a page Next renders per request sends only the part of the tree
- * the reader doesn't have, and Next's 307 for a wrong `_rsc` names the reader's own hash.
- * On a miss, Next still checks `_rsc` against the request's headers as usual.
+ * Whether the cache may keep a navigation's answer: a 200 that still varies on the router's
+ * state, so a copy only reaches readers whose headers match the hash it was stored under.
  */
-export function toCachedNavigation(request: Request): Request | null {
-  if (request.method !== "GET" && request.method !== "HEAD") return null
-  const url = new URL(request.url)
-  const rsc = url.searchParams.get("_rsc")
-  if (request.headers.get("RSC") !== "1" || rsc === null || isOriginPath(url)) return null
-  if (!isAnonymous(request)) return null
-  url.searchParams.delete("_rsc")
-  const prefetch = request.headers.get("Next-Router-Prefetch") ?? ""
-  const segment = request.headers.get("Next-Router-Segment-Prefetch") ?? ""
-  url.searchParams.append(NAVIGATION_KEY, `${prefetch}:${segment}`)
-  const keyed = new Request(url, request)
-  keyed.headers.set(NAVIGATION_RSC_HEADER, rsc)
-  return keyed
-}
-
-const isCachedNavigation = (request: Request): boolean =>
-  new URL(request.url).searchParams.has(NAVIGATION_KEY)
-
-/** In the cached entrypoint: the navigation as the browser sent it, `_rsc` and all. */
-export function fromCachedNavigation(request: Request): Request {
-  if (!isCachedNavigation(request)) return request
-  const url = new URL(request.url)
-  url.searchParams.delete(NAVIGATION_KEY)
-  const rsc = request.headers.get(NAVIGATION_RSC_HEADER)
-  if (rsc !== null) url.searchParams.append("_rsc", rsc)
-  const restored = new Request(url, request)
-  restored.headers.delete(NAVIGATION_RSC_HEADER)
-  return restored
-}
-
-/**
- * What a kept navigation varies on. Next's own `Vary` names the router's state and
- * `Next-Url`, and Workers Cache honours `Vary`, so it would keep one copy per reader again.
- */
-const NAVIGATION_VARY = "RSC, Next-Router-Prefetch, Next-Router-Segment-Prefetch"
-
-/** Whether a navigation's answer is OpenNext's cached payload, the same for every reader. */
 function isKeepableNavigation(response: Response): boolean {
-  const cache = response.headers.get("x-opennext-cache")
-  return (
-    response.status === 200 &&
-    (cache === "HIT" || cache === "STALE") &&
-    (response.headers.get("Content-Type") ?? "").startsWith("text/x-component") &&
-    isKeepable(response)
-  )
+  const vary = (response.headers.get("Vary") ?? "").toLowerCase()
+  return response.status === 200 && vary.includes("next-router-state-tree") && isKeepable(response)
 }
 
-/** The request to hand the cached entrypoint, or null for one it mustn't get. */
-export function toCachedSite(request: Request): Request | null {
-  return goesToCachedSite(request) ? request : toCachedNavigation(request)
-}
+const isNavigation = (request: Request): boolean => request.headers.has("RSC")
 
 /**
  * The cached entrypoint's answer: only what `isKeepable` allows is left cacheable, so an
@@ -288,11 +228,9 @@ export async function afterCachedSite(
     if (response.ok) await purge(cache, tagsToPurge(request), log)
     return response
   }
-  const navigation = isCachedNavigation(request)
-  if (navigation ? isKeepableNavigation(response) : isKeepable(response)) {
+  if (isNavigation(request) ? isKeepableNavigation(response) : isKeepable(response)) {
     const tagged = new Response(response.body, response)
     tagged.headers.append("Cache-Tag", edgeCacheTags(new URL(request.url).pathname).join(","))
-    if (navigation) tagged.headers.set("Vary", NAVIGATION_VARY)
     return tagged
   }
   const uncached = new Response(response.body, response)
@@ -344,8 +282,7 @@ export function withEdgeCache<Env extends WorkerEnv>(
     fetch(request, env, ctx) {
       isolateRequests += 1
       const cached = (ctx as GatewayContext | undefined)?.exports?.CachedSite
-      const forCache = cached ? toCachedSite(request) : null
-      if (cached && forCache) return cached.fetch(forCache)
+      if (cached && goesToCachedSite(request)) return cached.fetch(request)
       return handler.fetch(request, env, ctx)
     },
   }

@@ -30,20 +30,16 @@ describe("handleGatewayRequest", () => {
     expect(env.CACHED_SITE.fetch).toHaveBeenCalledOnce()
   })
 
-  it("sends a tap to CachedSite under a key without _rsc", async () => {
+  it("sends a navigation to CachedSite as it came, _rsc and all", async () => {
     const env = sites()
-    await handleGatewayRequest(
-      new Request(`${W}/articles/a?_rsc=x`, { headers: { RSC: "1" } }),
-      env,
-    )
-    const [[sent]] = env.CACHED_SITE.fetch.mock.calls as unknown as [[Request]]
-    expect(new URL(sent.url).search).toBe("?__nav=%3A")
-    expect(env.SITE.fetch).not.toHaveBeenCalled()
+    const request = new Request(`${W}/articles/a?_rsc=x`, { headers: { RSC: "1" } })
+    await handleGatewayRequest(request, env)
+    expect(env.CACHED_SITE.fetch).toHaveBeenCalledWith(request)
   })
 
   it.each([
     ["a signed-in editor", { headers: { Cookie: "payload-token=abc" } }],
-    ["a navigation without _rsc", { headers: { RSC: "1" } }],
+    ["an RSC request without _rsc", { headers: { RSC: "1" } }],
     ["a POST", { method: "POST" }],
   ])("sends %s to the site's default entrypoint", async (_, init) => {
     const env = sites()

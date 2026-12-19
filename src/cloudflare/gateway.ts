@@ -9,7 +9,7 @@
  * It serves the same static assets as the site, so Cloudflare answers those before either
  * Worker runs, as it does for the site today.
  */
-import { toCachedSite } from "./edgeCache"
+import { goesToCachedSite } from "./edgeCache"
 
 /** A service binding to one of the site's entrypoints. */
 interface SiteBinding {
@@ -50,8 +50,8 @@ export async function handleGatewayRequest(request: Request, env: GatewayEnv): P
   isolateRequests += 1
   const requests = isolateRequests
   const startedAt = Date.now()
-  const forCache = toCachedSite(request)
-  const response = await (forCache ? env.CACHED_SITE.fetch(forCache) : env.SITE.fetch(request))
+  const site = goesToCachedSite(request) ? env.CACHED_SITE : env.SITE
+  const response = await site.fetch(request)
   // A WebSocket's answer carries the socket, which a copied Response would drop.
   if (response.status === 101) return response
   return withGatewayTiming(response, startedAt, requests)

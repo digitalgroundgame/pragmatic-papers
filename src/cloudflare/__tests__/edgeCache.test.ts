@@ -1,18 +1,11 @@
-import { readdirSync } from "node:fs"
-import { join } from "node:path"
-
 import { describe, expect, it, vi } from "vitest"
 
 import {
   afterCachedSite,
   edgeCacheTags,
-  fromCachedNavigation,
   goesToCachedSite,
   isEdgeCacheable,
-  NAVIGATION_KEY,
   REVALIDATE_ALL_PATH,
-  toCachedNavigation,
-  toCachedSite,
   withEdgeCache,
   withServerTiming,
 } from "../edgeCache"
@@ -39,14 +32,23 @@ describe("isEdgeCacheable", () => {
     ["draft mode", { Cookie: "__prerender_bypass=abc" }],
     ["an Authorization header", { Authorization: "Bearer secret" }],
     ["OpenNext's revalidation", { "x-prerender-revalidate": "id", "x-isr": "1" }],
-    ["a navigation", { RSC: "1" }],
+    ["an RSC request without _rsc", { RSC: "1" }],
     ["a WebSocket", { Upgrade: "websocket" }],
     ["a Server Action", { "Next-Action": "x" }],
   ])("skips %s", (_, headers) => {
     expect(isEdgeCacheable(new Request(`${W}/articles/a`, { headers }))).toBe(false)
   })
 
-  it("skips a navigation's _rsc URL, other methods, and what Coolify serves", () => {
+  it("caches a navigation, by its whole URL, _rsc included", () => {
+    const headers = { RSC: "1", "Next-Router-State-Tree": "%5B%22%22%5D", "Next-Url": "/" }
+    expect(isEdgeCacheable(new Request(`${W}/articles/a?_rsc=abc`, { headers }))).toBe(true)
+    const signedIn = { ...headers, Cookie: "payload-token=abc" }
+    expect(isEdgeCacheable(new Request(`${W}/articles/a?_rsc=abc`, { headers: signedIn }))).toBe(
+      false,
+    )
+  })
+
+  it("skips an _rsc URL without RSC, other methods, and what Coolify serves", () => {
     expect(isEdgeCacheable(new Request(`${W}/articles/a?_rsc=abc`))).toBe(false)
     expect(isEdgeCacheable(new Request(`${W}/feed`, { method: "POST" }))).toBe(false)
     expect(isEdgeCacheable(new Request(`${W}/admin`))).toBe(false)
@@ -69,126 +71,6 @@ describe("goesToCachedSite", () => {
     const revalidate = new Request(`${W}${REVALIDATE_ALL_PATH}`, { method: "POST" })
     expect(goesToCachedSite(revalidate)).toBe(true)
     expect(goesToCachedSite(new Request(`${W}/next/version`, { method: "POST" }))).toBe(false)
-  })
-})
-
-const TAP = {
-  RSC: "1",
-  "Next-Router-State-Tree": "%5B%22%22%5D",
-  "Next-Url": "/",
-}
-const PREFETCH = { RSC: "1", "Next-Router-Prefetch": "1", "Next-Router-Segment-Prefetch": "/_tree" }
-const keyOf = (request: Request | null) => {
-  if (!request) return null
-  const url = new URL(request.url)
-  return url.pathname + url.search
-}
-
-describe("toCachedNavigation", () => {
-  it("keys a tap by path and prefetch headers, not by _rsc", () => {
-    const from = (hash: string, page: string) =>
-      new Request(`${W}/articles/a?_rsc=${hash}`, { headers: { ...TAP, "Next-Url": page } })
-    const key = keyOf(toCachedNavigation(from("one", "/")))
-    expect(key).toBe(`/articles/a?${NAVIGATION_KEY}=%3A`)
-    expect(keyOf(toCachedNavigation(from("two", "/topics")))).toBe(key)
-  })
-
-  it("keeps a segment prefetch apart from a tap, and other query parameters", () => {
-    const prefetch = new Request(`${W}/topics?page=2&_rsc=x`, { headers: PREFETCH })
-    expect(keyOf(toCachedNavigation(prefetch))).toBe(
-      `/topics?page=2&${NAVIGATION_KEY}=1%3A%2F_tree`,
-    )
-  })
-
-  it("carries _rsc past the cache, and the cached entrypoint puts it back", () => {
-    const tap = new Request(`${W}/articles/a?_rsc=abc`, { headers: TAP })
-    const restored = fromCachedNavigation(toCachedNavigation(tap)!)
-    expect(restored.url).toBe(tap.url)
-    expect(restored.headers.get("Next-Router-State-Tree")).toBe(TAP["Next-Router-State-Tree"])
-    expect([...restored.headers.keys()]).not.toContain("x-edge-cache-rsc")
-  })
-
-  it.each([
-    ["a full page load", `${W}/articles/a`, {}],
-    ["a tap without _rsc", `${W}/articles/a`, TAP],
-    ["a signed-in editor's tap", `${W}/articles/a?_rsc=x`, { ...TAP, Cookie: "payload-token=1" }],
-    ["a draft's tap", `${W}/articles/a?_rsc=x`, { ...TAP, Cookie: "__prerender_bypass=1" }],
-    ["a Server Action", `${W}/articles/a?_rsc=x`, { ...TAP, "Next-Action": "a".repeat(42) }],
-    ["the admin", `${W}/admin?_rsc=x`, TAP],
-    ["a request already carrying the key", `${W}/a?_rsc=x&${NAVIGATION_KEY}=%3A`, TAP],
-  ])("leaves out %s", (_, url, headers) => {
-    expect(toCachedNavigation(new Request(url, { headers }))).toBeNull()
-  })
-
-  it("leaves out a POST", () => {
-    const post = new Request(`${W}/articles/a?_rsc=x`, { method: "POST", headers: TAP })
-    expect(toCachedNavigation(post)).toBeNull()
-  })
-
-  it("passes any other request through fromCachedNavigation untouched", () => {
-    const page = new Request(`${W}/articles/a`)
-    expect(fromCachedNavigation(page)).toBe(page)
-  })
-  it("relies on the site having no intercepting routes, whose payload depends on Next-Url", () => {
-    const folders = readdirSync(join(process.cwd(), "src/app"), {
-      recursive: true,
-      withFileTypes: true,
-    })
-      .filter((entry) => entry.isDirectory() && /^\(\.{1,3}\)/.test(entry.name))
-      .map((entry) => join(entry.parentPath, entry.name))
-    expect(folders).toEqual([])
-  })
-})
-
-describe("toCachedSite", () => {
-  it("hands over full pages as they are, taps keyed, and nothing else", () => {
-    const page = new Request(`${W}/articles/a`)
-    expect(toCachedSite(page)).toBe(page)
-    const tap = new Request(`${W}/articles/a?_rsc=x`, { headers: TAP })
-    expect(keyOf(toCachedSite(tap))).toBe(`/articles/a?${NAVIGATION_KEY}=%3A`)
-    expect(toCachedSite(new Request(`${W}/next/version`, { method: "POST" }))).toBeNull()
-  })
-})
-
-describe("afterCachedSite for a tap", () => {
-  const tap = () =>
-    toCachedNavigation(new Request(`${W}/articles/a?_rsc=x`, { headers: TAP })) as Request
-  const answer = (status: number, headers: Record<string, string>) =>
-    new Response(status === 307 ? null : "0:{}", {
-      status,
-      headers: {
-        ...PUBLIC,
-        "Content-Type": "text/x-component",
-        Vary: "RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Next-Url",
-        ...headers,
-      },
-    })
-
-  it.each(["HIT", "STALE"])(
-    "keeps OpenNext's cached payload (%s), varied only on what picks it",
-    async (cache) => {
-      const kept = await afterCachedSite(tap(), answer(200, { "x-opennext-cache": cache }), {})
-      expect(kept.headers.get("Vary")).toBe(
-        "RSC, Next-Router-Prefetch, Next-Router-Segment-Prefetch",
-      )
-      expect(kept.headers.get("Cache-Tag")).toContain("path:/articles/a")
-      expect(kept.headers.get("CDN-Cache-Control")).toBe("max-age=600")
-    },
-  )
-
-  it.each([
-    ["a page Next rendered for this reader", answer(200, {})],
-    ["an OpenNext miss", answer(200, { "x-opennext-cache": "MISS" })],
-    ["Next's redirect for a wrong _rsc", answer(307, { Location: "/articles/a?_rsc=y" })],
-    ["a cached redirect", answer(308, { "x-opennext-cache": "HIT", Location: "/b" })],
-    [
-      "a page that isn't a payload",
-      answer(200, { "x-opennext-cache": "HIT", "Content-Type": "text/html" }),
-    ],
-  ])("doesn't keep %s", async (_, response) => {
-    const answered = await afterCachedSite(tap(), response, {})
-    expect(answered.headers.get("Cache-Control")).toBe("no-store")
-    expect(answered.headers.has("CDN-Cache-Control")).toBe(false)
   })
 })
 
@@ -300,6 +182,33 @@ describe("afterCachedSite", () => {
   })
 })
 
+describe("afterCachedSite for a navigation", () => {
+  const VARY =
+    "RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Next-Url"
+  const nav = () => new Request(`${W}/articles/a?_rsc=abc`, { headers: { RSC: "1" } })
+  const answer = (status: number, headers: Record<string, string> = {}) =>
+    new Response(status === 200 ? "0:{}" : null, {
+      status,
+      headers: { ...PUBLIC, "Content-Type": "text/x-component", Vary: VARY, ...headers },
+    })
+
+  it("keeps Next's answer as it is, varied on the headers _rsc hashes", async () => {
+    const kept = await afterCachedSite(nav(), answer(200), {})
+    expect(kept.headers.get("Vary")).toBe(VARY)
+    expect(kept.headers.get("CDN-Cache-Control")).toBe("max-age=600")
+    expect(kept.headers.get("Cache-Tag")).toContain("path:/articles/a")
+  })
+
+  it.each([
+    ["Next's redirect for a wrong _rsc", answer(307, { Location: "/articles/a?_rsc=x" })],
+    ["an answer that doesn't vary on the router's state", answer(200, { Vary: "RSC" })],
+  ])("doesn't keep %s", async (_, response) => {
+    const answered = await afterCachedSite(nav(), response, {})
+    expect(answered.headers.get("Cache-Control")).toBe("no-store")
+    expect(answered.headers.has("CDN-Cache-Control")).toBe(false)
+  })
+})
+
 describe("edgeCacheTags", () => {
   it.each([
     ["/", ["path:/", "shared"]],
@@ -332,17 +241,11 @@ describe("withEdgeCache", () => {
     expect(await response.text()).toBe("cached")
   })
 
-  it("renders drafts itself", async () => {
+  it("renders drafts itself, and sends navigations through CachedSite", async () => {
     const draft = new Request(`${W}/articles/a`, { headers: { Cookie: "__prerender_bypass=x" } })
     expect(await (await gateway.fetch(draft, env, ctx)).text()).toBe("rendered")
-  })
-
-  it("sends a tap through CachedSite under its navigation key", async () => {
-    cachedSite.fetch.mockClear()
     const nav = new Request(`${W}/articles/a?_rsc=abc`, { headers: { RSC: "1" } })
     expect(await (await gateway.fetch(nav, env, ctx)).text()).toBe("cached")
-    const sent = (cachedSite.fetch.mock.calls[0] as unknown as [Request])[0]
-    expect(new URL(sent.url).searchParams.has("_rsc")).toBe(false)
   })
 
   it("renders everything itself without ctx.exports", async () => {

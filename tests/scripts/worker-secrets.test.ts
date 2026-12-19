@@ -10,10 +10,16 @@ describe("worker.yml's Deploy step", () => {
   // app's PREVIEW_SECRET every live preview there is refused.
   it("hands the Worker each site's PREVIEW_SECRET", () => {
     expect(deploy).toContain(
-      "SITE_PREVIEW_SECRET: ${{ github.ref_name == 'main' && secrets.PRODUCTION_PREVIEW_SECRET || secrets.STAGING_PREVIEW_SECRET }}",
+      "SITE_PREVIEW_SECRET: ${{ github.ref_name == 'main' && secrets.PRODUCTION_PREVIEW_SECRET || github.ref_name != 'main' && secrets.STAGING_PREVIEW_SECRET || '' }}",
     )
     expect(deploy).toContain('--arg preview "$SITE_PREVIEW_SECRET"')
     expect(deploy).toContain('(if $preview == "" then {} else {PREVIEW_SECRET: $preview} end)')
+  })
+
+  // `a && b || c` falls through to c when b is empty, which would hand production
+  // staging's secret and hide the warning.
+  it("never gives one site the other's preview secret", () => {
+    expect(deploy).toContain("github.ref_name != 'main' && secrets.STAGING_PREVIEW_SECRET || ''")
   })
 
   it("documents both secrets in the setup notes", () => {

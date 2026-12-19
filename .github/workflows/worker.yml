@@ -178,7 +178,7 @@ jobs:
         if: env.READY == 'true'
         env:
           SITE_PAYLOAD_SECRET: ${{ github.ref_name == 'main' && secrets.PRODUCTION_PAYLOAD_SECRET || secrets.STAGING_PAYLOAD_SECRET }}
-          SITE_PREVIEW_SECRET: ${{ github.ref_name == 'main' && secrets.PRODUCTION_PREVIEW_SECRET || secrets.STAGING_PREVIEW_SECRET }}
+          SITE_PREVIEW_SECRET: ${{ github.ref_name == 'main' && secrets.PRODUCTION_PREVIEW_SECRET || github.ref_name != 'main' && secrets.STAGING_PREVIEW_SECRET || '' }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
           PRODUCTION_S3_BUCKET: ${{ vars.PRODUCTION_S3_BUCKET }}

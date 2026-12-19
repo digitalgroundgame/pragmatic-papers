@@ -1,7 +1,8 @@
 name: Deployments
 
 # Coolify deploys staging (each push to `dev`) and production (each push to
-# `main`) itself and never tells GitHub (dockerfiles/README.md). This records
+# `main`), building them itself or running the image deploy-image.yml built, and
+# never tells GitHub (dockerfiles/README.md). This records
 # each push as a Deployment of that site, Staging or Production, which stays in
 # progress until the site's `/next/version` names the pushed commit: then it's
 # live, and the repo's Deployments list links to it. A deploy that never goes

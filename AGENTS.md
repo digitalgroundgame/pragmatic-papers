@@ -323,7 +323,12 @@ The Interactive Map block (a choropleth), drilldown interactive pages and whip c
 The site is hosted by Coolify in three applications: **staging** (from `dev`) and
 **production** (from `main`), which Coolify builds from
 `dockerfiles/PragmaticPapers.Dockerfile`, and **preview** (one per PR), which runs the
-image GitHub Actions builds from `dockerfiles/PragmaticPapers.ci.Dockerfile`. Coolify doesn't report
+image GitHub Actions builds from `dockerfiles/PragmaticPapers.ci.Dockerfile`. Staging and production
+move to the same pattern when `COOLIFY_STAGING_GHCR_APP_UUID` / `COOLIFY_PRODUCTION_GHCR_APP_UUID`
+are set: `.github/workflows/deploy-image.yml` builds that file on each push, pushes it to GHCR and
+deploys the app: the existing one, whose Dockerfile is then a `FROM` line in `dockerfiles/ghcr/`, or a
+Docker Image app replacing it later (the deploy script reads which); either switch cleared falls back to
+Coolify building. Coolify doesn't report
 its deploys to GitHub, so `.github/workflows/deployments.yml` records each push to `dev` and `main` as a
 Staging or Production Deployment, live once the site's `/next/version` names the commit. `dockerfiles/README.md` records how _our_
 applications are set up and what's been verified about them; read it first.

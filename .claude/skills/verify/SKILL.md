@@ -49,7 +49,9 @@ node .claude/skills/verify/shoot.ts / --phone --dark --full --out /tmp/verify/ho
 saves a PNG under `/tmp/verify/`. A 404, or a redirect to `/admin/login`, means
 the role can't see the page. In a cloud session one `ERR_TUNNEL_CONNECTION_FAILED`
 console error is the admin's blocked CDN request, not the change. Read the PNG to look at it. `--as` signs in as a
-seeded user, all with the password `password123`:
+seeded user. Staff use the password `password123`. A member has no password, so
+`--as member` signs in as admin and asks `/next/member-session` (local dev only)
+for the member's session, the one a provider sign-in would make:
 
 | `--as`        | Role         |
 | ------------- | ------------ |
@@ -57,12 +59,16 @@ seeded user, all with the password `password123`:
 | `chiefeditor` | chief editor |
 | `editor`      | editor       |
 | `writer1`     | writer       |
+| `writer2`     | writer       |
 | `narrator`    | narrator     |
+| `member`      | member       |
 
-Seeded content: `/articles`, `/volumes`, `/topics`, `/docs`, and the feature
-articles in `src/endpoints/seed/features/` (one per block or feature; open
-`/articles` to find their slugs). A change behind an experiment needs it on:
-the seed turns on the ones listed in its "Enabling experiments..." step.
+Seeded content: `SEEDED_PAGES` in `src/endpoints/seed/configurations.ts` lists
+every seeded page worth opening, each with its path, what it shows, the help docs
+it illustrates, the login to view it as (`as`, a `SeedLogin`, the same names as
+`--as`) and the experiments it needs. Pick the entry whose `docs` or `shows`
+matches your change. The seed turns on every experiment in its "Enabling
+experiments..." step.
 
 For anything a screenshot can't show (typing, clicking, a form), write a short
 Playwright script beside your scratch files that imports `chromium` from

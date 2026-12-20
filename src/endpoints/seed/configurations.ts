@@ -1,11 +1,23 @@
 import type { Experiment } from "@/globals/SiteSettings/isExperimentEnabled"
 
-/** A seeded user to view a page as; each signs in as `<login>@example.com` with `password123`. */
-export type SeedLogin = "admin" | "chiefeditor" | "editor" | "writer1" | "narrator"
+/**
+ * A seeded user to view a page as, `<login>@example.com`. Staff sign in with `password123`;
+ * `member` has no password and gets a session from `/next/member-session`.
+ */
+export const SEED_LOGINS = [
+  "admin",
+  "chiefeditor",
+  "editor",
+  "writer1",
+  "writer2",
+  "narrator",
+  "member",
+] as const
+export type SeedLogin = (typeof SEED_LOGINS)[number]
 
 /** One page of the local seed worth opening to check the site. */
 export interface SeededPage {
-  /** Short id, unique, for naming the page in a check. */
+  /** Short id, unique, for naming the page in a check. A path can be listed once per `as`. */
   name: string
   /** Where it is on the site. */
   path: string
@@ -78,8 +90,9 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
   {
     name: "footnotes",
     path: "/articles/demonstrating-footnotes-comprehensive-guide",
-    shows: "Footnotes, the Sources list and a four-author byline",
-    docs: ["content/footnotes"],
+    shows:
+      "Footnotes, the Sources list, a four-author byline, and a comment thread a member started with the writer's reply marked",
+    docs: ["content/footnotes", "community/comments"],
   },
   {
     name: "social-embeds",
@@ -162,7 +175,27 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
     docs: ["interactives/interactive-pages"],
     experiments: ["interactives"],
   },
+  {
+    name: "contributor",
+    path: "/contributors/teagan-wordsmith",
+    shows: "A writer's contributor page: bio, socials and articles",
+    docs: ["getting-started/profile"],
+  },
   { name: "docs", path: "/docs", shows: "The help docs home", docs: [] },
+  {
+    name: "member-account",
+    path: "/account",
+    shows: "A member's account page: their name, connections, sign out and delete",
+    docs: ["community/sign-in"],
+    as: "member",
+  },
+  {
+    name: "member-comments",
+    path: "/articles/demonstrating-footnotes-comprehensive-guide",
+    shows: "The comment box signed in as a member, above the thread they started",
+    docs: ["community/comments"],
+    as: "member",
+  },
   {
     name: "admin-dashboard",
     path: "/admin",
@@ -173,8 +206,29 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
   {
     name: "admin-articles",
     path: "/admin/collections/articles",
-    shows: "A writer's article list",
+    shows: "A writer's article list: a draft, a shared draft, edits pending, scheduled, taken down",
     docs: ["getting-started/publishing"],
     as: "writer1",
+  },
+  {
+    name: "admin-articles-shared",
+    path: "/admin/collections/articles",
+    shows: "The draft a second writer is credited on, which they can edit",
+    docs: ["getting-started/publishing"],
+    as: "writer2",
+  },
+  {
+    name: "admin-articles-editor",
+    path: "/admin/collections/articles",
+    shows: "Every article in every state, with an editor's publish and unpublish",
+    docs: ["getting-started/publishing"],
+    as: "editor",
+  },
+  {
+    name: "admin-trash",
+    path: "/admin/collections/articles/trash",
+    shows: "An article in the trash, to restore or delete for good",
+    docs: ["content/trash"],
+    as: "editor",
   },
 ]

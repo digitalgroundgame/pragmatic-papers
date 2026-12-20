@@ -27,6 +27,7 @@ import { createLoremIpsumContent, generateLoremIspumSentence } from "./richtext"
 import { createTopics } from "./topics"
 import { createUsers } from "./users"
 import { createVolumes } from "./volumes"
+import { createCommentThread, createWorkflowArticles } from "./workflow"
 
 interface SeedContext {
   media: Media[]
@@ -35,6 +36,7 @@ interface SeedContext {
   editor: User
   writers: User[]
   narrator: User
+  member: User
   topics: number[]
   volume1Articles: number[]
   volume2Articles: number[]
@@ -70,6 +72,7 @@ export const seed = async (
                 "editor@example.com",
                 ...Array.from({ length: 22 }, (_, i) => `writer${i + 1}@example.com`),
                 "narrator@example.com",
+                "member@example.com",
               ],
             },
           },
@@ -78,6 +81,13 @@ export const seed = async (
           slug: "article-recommendations",
           context,
           data: { rankings: [] },
+        })
+        // Comments and scheduled publishes point at articles, so they go first.
+        await payload.delete({ collection: "comments", context, overrideAccess: true, where: {} })
+        await payload.delete({
+          collection: "payload-jobs",
+          context,
+          where: { taskSlug: { equals: "schedulePublish" } },
         })
         // `trash: true` takes what's in the trash too, which a delete otherwise leaves.
         await payload.delete({ collection: "articles", context, trash: true, where: {} })
@@ -111,7 +121,7 @@ export const seed = async (
     {
       name: "Creating users...",
       fn: async () => {
-        const { admin, chiefEditor, editor, writers, narrator } = await createUsers(
+        const { admin, chiefEditor, editor, writers, narrator, member } = await createUsers(
           payload,
           ctx.media,
         )
@@ -120,6 +130,7 @@ export const seed = async (
         ctx.editor = editor
         ctx.writers = writers
         ctx.narrator = narrator
+        ctx.member = member
         validateWriters([writers[0]!, writers[1]!])
         if (!context.disableRevalidate) {
           revalidatePath("/contributors")
@@ -351,6 +362,27 @@ export const seed = async (
             [ctx.topics[3]!],
             context,
           ),
+        )
+      },
+    },
+    {
+      name: "Creating articles at each step of publishing...",
+      fn: async () => {
+        await createWorkflowArticles(
+          payload,
+          { writer: ctx.writers[0]!, coWriter: ctx.writers[1]! },
+          context,
+        )
+      },
+    },
+    {
+      name: "Starting a comment thread...",
+      fn: async () => {
+        // On the footnotes article, whose first credited writer is writer1.
+        await createCommentThread(
+          payload,
+          { articleId: ctx.featureArticles[1]!, reader: ctx.member, writer: ctx.writers[0]! },
+          context,
         )
       },
     },

@@ -17,7 +17,7 @@ Nothing here changes the Coolify build: everything Worker-specific is behind
 `pragmatic-papers-production` (`env.production` in `wrangler.jsonc`), behind its gateway.
 Coolify's production app answers at `origin.pragmaticpapers.com`, where
 the Worker sends `/admin`, `/api` and Coolify's own `/next/` routes.
-`production-worker.pragmaticpapers.com` still reaches the same gateway.
+`production-worker.pragmaticpapers.com` reaches the same gateway.
 **Staging's Worker**, `pragmatic-papers-staging`, runs at
 `staging-worker.pragmaticpapers.com` (behind its gateway) and on workers.dev, reading
 staging's database through Hyperdrive, while staging itself keeps running on Coolify.
@@ -101,18 +101,18 @@ The same steps, for production's database and hostname:
    challenge. Turnstile's widget only loads on the hostnames its Hostname management lists;
    a root domain there covers its subdomains.
 3. **Coolify production**: `WORKER_URL` (`https://pragmaticpapers.com`), as for staging.
-4. **The hostname**, as it stands since the Worker took it over:
+4. **The hostname**:
    - Coolify's production app has a hostname of its own, `origin.pragmaticpapers.com` (its
      own proxied A record), beside `pragmaticpapers.com`, and `PRODUCTION_ORIGIN_URL` is set
      to it. The Worker sends the admin panel, the API and Coolify's own `/next/` routes there
      (`ORIGIN_ROUTES` in `origin.ts`), so `start.sh`'s `/next/purge-edge` and the deploy
-     records' `/next/version` still reach Coolify. People still use the admin at
+     records' `/next/version` still reach Coolify. People use the admin at
      `pragmaticpapers.com/admin`: Payload trusts only `SERVER_URL`'s host, so
      `origin.pragmaticpapers.com/admin` signs nobody in;
    - `pragmaticpapers.com` is on the gateway, `pragmatic-papers-production-gateway`, as the
      Route `pragmaticpapers.com/*` (Settings, Domains & Routes; the `/*` matters, or only the
-     home page matches). A Custom Domain was refused because the hostname already had an A
-     record; the Route keeps that record, which must stay proxied. Never add a Route for
+     home page matches). A Custom Domain can't take a hostname that has an A record; the
+     Route keeps that record, which must stay proxied. Never add a Route for
      `*.pragmaticpapers.com/*`: it would catch `origin.` and loop.
      `www.pragmaticpapers.com` stays off the Worker, with its record proxied: the zone's
      www-to-apex redirect (`cloudflare/rulesets/`) answers it before any Worker or origin;
@@ -208,7 +208,7 @@ deployment.
   alike, and a navigation with a different `_rsc` value reads the same entry. `/` and
   the other dynamic pages render each time (90–280 ms warm); a cold isolate's first
   request pays Payload's init (~1.4 s locally).
-- **Coolify behind Cloudflare's zone cache**, as production ran before the Worker: a
+- **Coolify behind Cloudflare's zone cache**: a
   navigation that missed waited ~500 ms; a full page from Cloudflare's cache took ~65 ms.
 
 ## Serving production
@@ -241,7 +241,7 @@ Known limits:
   whole Payload config, with no single module above ~100 ms, so the lever there is fewer
   misses. A hit never runs Next, so a slow one is either a new isolate loading the 22 MB
   script or the upper cache tier; the gateway Worker takes the first away, and its
-  `Server-Timing` tells the two apart. Every hostname now points at a gateway.
+  `Server-Timing` tells the two apart. Every hostname points at a gateway.
 - **Skew protection** (`skewProtection` in `open-next.config.ts`, experimental) would send a
   tab opened before a deploy to the version that built its page, which also avoids Next's
   "router state header could not be parsed" error on stale tabs. It reaches that version

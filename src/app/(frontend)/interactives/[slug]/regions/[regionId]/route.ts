@@ -1,6 +1,6 @@
 import { draftMode } from "next/headers"
 
-import { loadInteractiveRegion, queryInteractiveBySlug } from "@/interactives/load"
+import { loadInteractiveRegion, queryInteractiveBySlug } from "@/data/interactives"
 import { INTERACTIVE_DATA_CACHE_CONTROL } from "@/utilities/cacheControl"
 
 interface Args {

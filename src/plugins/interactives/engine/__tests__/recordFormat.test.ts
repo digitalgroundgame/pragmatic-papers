@@ -11,8 +11,8 @@ import {
   passesCondition,
   safeHref,
   surname,
-} from "@/interactives/engine/recordFormat"
-import type { RecordDisplay } from "@/interactives/engine/types"
+} from "@/plugins/interactives/engine/recordFormat"
+import type { RecordDisplay } from "@/plugins/interactives/engine/types"
 
 const display: RecordDisplay = {
   title: "full_name",

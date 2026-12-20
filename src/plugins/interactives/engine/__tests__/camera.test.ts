@@ -11,8 +11,8 @@ import {
   wheelZoomFactor,
   wholeCamera,
   zoomCameraAbout,
-} from "@/interactives/engine/camera"
-import type { ViewBox } from "@/interactives/engine/types"
+} from "@/plugins/interactives/engine/camera"
+import type { ViewBox } from "@/plugins/interactives/engine/types"
 
 const BOX: ViewBox = [0, 0, 100, 50]
 

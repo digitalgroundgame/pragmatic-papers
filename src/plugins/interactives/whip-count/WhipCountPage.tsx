@@ -1,7 +1,8 @@
 import { draftMode } from "next/headers"
+import type { Payload } from "payload"
 import React from "react"
 
-import { Sources } from "@/interactives/Sources"
+import { Sources } from "@/plugins/interactives/Sources"
 import RichText from "@/components/RichText"
 import { Separator } from "@/components/ui/separator"
 import type { Interactive } from "@/payload-types"
@@ -15,12 +16,14 @@ import { WhipCount } from "./WhipCount"
  * snapshot, which the reader can redraft in their browser.
  */
 export async function WhipCountPage({
+  payload,
   interactive,
 }: {
+  payload: Payload
   interactive: Interactive
 }): Promise<React.ReactNode> {
   const { isEnabled: draft } = await draftMode()
-  const parsed = await loadWhipCount(interactive)
+  const parsed = await loadWhipCount(payload, interactive)
 
   return (
     <>

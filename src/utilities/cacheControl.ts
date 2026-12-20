@@ -7,7 +7,7 @@ export const FEED_CACHE_CONTROL = "public, s-maxage=1200, stale-while-revalidate
 
 /**
  * An interactive's data (search index, region records): 5 minutes in the browser, an hour at
- * the edge, then up to a day stale. `src/interactives/load.ts` caches on the server to match.
+ * the edge, then up to a day stale. `src/plugins/interactives/load.ts` caches on the server to match.
  */
 export const INTERACTIVE_DATA_CACHE_CONTROL =
   "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"

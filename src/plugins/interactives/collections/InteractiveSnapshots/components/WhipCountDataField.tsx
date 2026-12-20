@@ -17,7 +17,7 @@ import {
   type WhipCountData,
   type WhipCountMember,
   type WhipCountStatement,
-} from "@/interactives/whip-count/model"
+} from "@/plugins/interactives/whip-count/model"
 
 const cellInput: React.CSSProperties = {
   width: "100%",

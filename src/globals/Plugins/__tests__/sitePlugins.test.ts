@@ -18,6 +18,7 @@ describe("the site's plugins", () => {
     expect(listed.map((p) => p.slug)).toEqual(plugins.map((p) => p.slug))
     expect(new Set(listed.map((p) => p.slug)).size).toBe(plugins.length)
     expect(listed.map((p) => p.name)).toEqual([
+      "Interactives",
       "Search",
       "Redirects",
       "Nested docs",

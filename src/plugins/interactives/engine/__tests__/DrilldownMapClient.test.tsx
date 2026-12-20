@@ -2,12 +2,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { DrilldownMapClient } from "@/interactives/engine/DrilldownMapClient"
-import { DrilldownOverviewSvg } from "@/interactives/engine/DrilldownOverviewSvg"
-import { parseDrilldownAssetString } from "@/interactives/engine/parseAsset"
-import { buildRegionIndex } from "@/interactives/engine/regions"
-import { DRILLDOWN_SEARCH_SCHEMA } from "@/interactives/engine/search"
-import { DRILLDOWN_SCHEMA, type DrilldownAsset } from "@/interactives/engine/types"
+import { DrilldownMapClient } from "@/plugins/interactives/engine/DrilldownMapClient"
+import { DrilldownOverviewSvg } from "@/plugins/interactives/engine/DrilldownOverviewSvg"
+import { parseDrilldownAssetString } from "@/plugins/interactives/engine/parseAsset"
+import { buildRegionIndex } from "@/plugins/interactives/engine/regions"
+import { DRILLDOWN_SEARCH_SCHEMA } from "@/plugins/interactives/engine/search"
+import { DRILLDOWN_SCHEMA, type DrilldownAsset } from "@/plugins/interactives/engine/types"
 
 const display = {
   title: "name",

@@ -1,3 +1,4 @@
+import type { Payload } from "payload"
 import { describe, expect, it, vi } from "vitest"
 
 import { whipCountData } from "@/stories/fixtures/whipCount"
@@ -7,6 +8,8 @@ const { loadWhipCount } = vi.hoisted(() => ({ loadWhipCount: vi.fn() }))
 vi.mock("../load", () => ({ loadWhipCount }))
 
 const { whipCountMeta } = await import("../meta")
+
+const payload = {} as Payload
 
 const page = {
   title: "Who leads?",
@@ -19,7 +22,7 @@ const now = new Date("2026-11-14T17:00:00Z")
 describe("whipCountMeta", () => {
   it("puts the count in the title and the generated card in the link preview", async () => {
     loadWhipCount.mockResolvedValue(success(whipCountData))
-    const meta = await whipCountMeta(page, interactive, "leader", now)
+    const meta = await whipCountMeta(payload, page, interactive, "leader", now)
     expect(meta.title).toBe("Marion Hale 3, Daniel Ortiz 2: Who leads?")
     expect(meta.openGraph).toMatchObject({
       title: meta.title,
@@ -39,6 +42,7 @@ describe("whipCountMeta", () => {
   it("starts from an editor's SEO title when there is one", async () => {
     loadWhipCount.mockResolvedValue(success(whipCountData))
     const meta = await whipCountMeta(
+      payload,
       page,
       { ...interactive, meta: { title: "The caucus vote" } },
       "leader",
@@ -51,6 +55,7 @@ describe("whipCountMeta", () => {
     loadWhipCount.mockResolvedValue(success(whipCountData))
     const picked = { url: "https://example.com/picked.jpg" }
     const meta = await whipCountMeta(
+      payload,
       {
         ...page,
         openGraph: { ...page.openGraph, images: [picked] },
@@ -70,6 +75,6 @@ describe("whipCountMeta", () => {
 
   it("leaves the page's metadata alone with no count to read", async () => {
     loadWhipCount.mockResolvedValue(failure("no count"))
-    expect(await whipCountMeta(page, interactive, "leader", now)).toBe(page)
+    expect(await whipCountMeta(payload, page, interactive, "leader", now)).toBe(page)
   })
 })

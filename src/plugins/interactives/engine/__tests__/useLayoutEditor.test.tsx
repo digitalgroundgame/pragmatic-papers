@@ -1,10 +1,14 @@
 import { renderHook, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-import { LayoutEditor } from "@/interactives/engine/layoutEditor"
-import { DEBUG_LAYOUT, DEBUG_PARAM, LAYOUT_TOOL_NOTES } from "@/interactives/engine/layoutTools"
-import type { MapStage } from "@/interactives/engine/stage"
-import { useLayoutEditor } from "@/interactives/engine/useLayoutEditor"
+import { LayoutEditor } from "@/plugins/interactives/engine/layoutEditor"
+import {
+  DEBUG_LAYOUT,
+  DEBUG_PARAM,
+  LAYOUT_TOOL_NOTES,
+} from "@/plugins/interactives/engine/layoutTools"
+import type { MapStage } from "@/plugins/interactives/engine/stage"
+import { useLayoutEditor } from "@/plugins/interactives/engine/useLayoutEditor"
 
 function fakeStage(): { stage: MapStage; setLayoutEditor: ReturnType<typeof vi.fn> } {
   const setLayoutEditor = vi.fn()

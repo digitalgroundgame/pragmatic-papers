@@ -8,7 +8,7 @@ import { storyFeedContext } from "@/stories/fixtures/feedContext"
 import { mediaFixture } from "@/stories/fixtures/media"
 
 import { interactiveMapToHTML, interactiveMapToImage } from "./converters"
-import { logoMarkup } from "@/interactives/picture/save"
+import { logoMarkup } from "@/plugins/interactives/picture/save"
 import { InteractiveMapBlock } from "./InteractiveMapBlock"
 
 // The seed's district maps, served from the static dir in .storybook/main.ts: an

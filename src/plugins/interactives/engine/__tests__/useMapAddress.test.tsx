@@ -1,9 +1,9 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { Place } from "@/interactives/engine/navigation"
-import type { RegionIndex, RegionInfo } from "@/interactives/engine/types"
-import { useMapAddress } from "@/interactives/engine/useMapAddress"
+import type { Place } from "@/plugins/interactives/engine/navigation"
+import type { RegionIndex, RegionInfo } from "@/plugins/interactives/engine/types"
+import { useMapAddress } from "@/plugins/interactives/engine/useMapAddress"
 
 const regions: RegionIndex = {
   byId: { west: { id: "west", label: "West", parentId: null } as RegionInfo },

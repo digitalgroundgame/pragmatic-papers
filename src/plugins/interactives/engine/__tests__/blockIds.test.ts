@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { blockIdsFor } from "@/interactives/engine/DrilldownMapClient"
-import type { DrilldownAsset, RegionIndex } from "@/interactives/engine/types"
+import { blockIdsFor } from "@/plugins/interactives/engine/DrilldownMapClient"
+import type { DrilldownAsset, RegionIndex } from "@/plugins/interactives/engine/types"
 
 /** Two circuits: one with a map of its own, one whose children are drawn on the national map. */
 const regions = {

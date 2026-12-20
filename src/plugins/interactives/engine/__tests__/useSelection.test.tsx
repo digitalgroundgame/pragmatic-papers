@@ -1,10 +1,10 @@
 import { act, fireEvent, renderHook } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-import type { DrilldownPaneHandle } from "@/interactives/engine/DrilldownPane"
-import type { RegionIndex, RegionInfo } from "@/interactives/engine/types"
-import { useRailPane } from "@/interactives/engine/useRailPane"
-import { useSelection } from "@/interactives/engine/useSelection"
+import type { DrilldownPaneHandle } from "@/plugins/interactives/engine/DrilldownPane"
+import type { RegionIndex, RegionInfo } from "@/plugins/interactives/engine/types"
+import { useRailPane } from "@/plugins/interactives/engine/useRailPane"
+import { useSelection } from "@/plugins/interactives/engine/useSelection"
 
 const region = (id: string, parentId: string | null = null): RegionInfo =>
   ({ id, label: id, parentId }) as RegionInfo

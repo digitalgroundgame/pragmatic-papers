@@ -1,4 +1,4 @@
-import type { DeclaredRegion, DrilldownRecord } from "@/interactives/engine/types"
+import type { DeclaredRegion, DrilldownRecord } from "@/plugins/interactives/engine/types"
 
 import { DRILLDOWN_DATA_SCHEMA, type DrilldownData, type FeedSnapshot } from "../types"
 import { aggregateAppointments } from "./appointments"

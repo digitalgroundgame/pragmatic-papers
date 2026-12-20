@@ -2,7 +2,9 @@ import type { TaskConfig } from "payload"
 
 import { revalidateTag } from "next/cache"
 
-import { interactiveTag } from "@/collections/InteractiveSnapshots/tag"
+import { isPluginOn, type PluginEnabled } from "@/utilities/registerPlugin"
+
+import { interactiveTag } from "../../collections/InteractiveSnapshots/tag"
 
 import { syncInteractive, type SyncOutcome } from "./logic"
 
@@ -17,7 +19,9 @@ import { syncInteractive, type SyncOutcome } from "./logic"
  * A run writes drafts unless the interactive is set to auto-publish, so the schedule never
  * changes what readers see on its own; an editor does, by publishing the snapshot.
  */
-export const syncInteractiveDataTask: TaskConfig<"syncInteractiveData"> = {
+export const syncInteractiveDataTask = (
+  enabled: PluginEnabled | undefined,
+): TaskConfig<"syncInteractiveData"> => ({
   slug: "syncInteractiveData",
   label: "Sync Interactive Data Feeds",
   retries: { attempts: 2, backoff: { type: "exponential", delay: 60_000 } },
@@ -46,16 +50,9 @@ export const syncInteractiveDataTask: TaskConfig<"syncInteractiveData"> = {
     const interactiveId = typeof input?.interactiveId === "number" ? input.interactiveId : null
     const force = input?.force === true
 
-    // Interactives are an experiment (Settings). The global is read straight from
-    // Payload rather than through `isExperimentEnabled`, whose cache wants the request scope
-    // a scheduled run does not have.
-    const settings = await payload.findGlobal({
-      slug: "site-settings",
-      depth: 0,
-      overrideAccess: true,
-    })
-    if (settings.experiments?.interactives !== true) {
-      log.info("[interactive-sync] skipped: the interactives experiment is off in Settings")
+    // The plugin's `enabled`, read straight from Payload: a scheduled run has no request scope.
+    if (!(await isPluginOn(enabled, payload))) {
+      log.info("[interactive-sync] skipped: interactives are switched off")
       return { output: counts }
     }
 
@@ -112,4 +109,4 @@ export const syncInteractiveDataTask: TaskConfig<"syncInteractiveData"> = {
     )
     return { output: counts }
   },
-}
+})

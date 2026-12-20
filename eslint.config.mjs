@@ -126,7 +126,6 @@ const eslintConfig = [
                 "@/components/*",
                 "@/data/*",
                 "@/integrations/*",
-                "@/interactives/*",
                 "@/plugins/*",
                 "next/headers",
               ],
@@ -157,7 +156,8 @@ const eslintConfig = [
           patterns: [
             payloadUiFields,
             {
-              group: [...appModules, "@/data/*"],
+              // use-mobile is shadcn's, like components/ui, which plugins share.
+              group: [...appModules, "!@/hooks/use-mobile", "@/data/*"],
               message:
                 "A plugin takes what's app-specific as an option, and reads Payload through req.payload. @/utilities is fine.",
             },

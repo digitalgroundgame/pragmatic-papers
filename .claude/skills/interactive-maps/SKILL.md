@@ -28,7 +28,7 @@ parsed again; its facts and records arrive separately, from the feed.
 
 The tree says the same thing: `src/blocks/InteractiveMap/` is the choropleth
 block and nothing else, and the drilldown engine that draws an interactive page
-lives with the pages it serves, in `src/interactives/engine/`. Nothing in the
+lives with the pages it serves, in `src/plugins/interactives/engine/`. Nothing in the
 block imports the engine. They share exactly two modules — the SVG sanitizer
 (`sanitize.ts`) and the `Sources` strip — plus the `--chart-*` colour palette,
 which is a site theme token in `globals.css`.
@@ -275,8 +275,8 @@ records, labels and colours are not in these files — they come from the feed
 and from the profile's `presentation.ts`. See
 [Interactive pages](#interactive-pages--drilldown-from-a-synced-feed) for those.
 
-Source of truth is `src/interactives/engine/types.ts` (the engine's
-input) and `src/interactives/geometry.ts` (the SVG → JSON snapshot step).
+Source of truth is `src/plugins/interactives/engine/types.ts` (the engine's
+input) and `src/plugins/interactives/geometry.ts` (the SVG → JSON snapshot step).
 
 ### Two kinds of file
 
@@ -324,7 +324,7 @@ Y-flip. The engine **recomputes the flip from the viewBox** rather than trusting
 the string, and pads the viewBox 3% so edge strokes are not clipped.
 
 The snapshot rounds each file's coordinates to a coarser grid: it divides them
-by the file's `step` (`geometryStep` in `src/interactives/geometry.ts`, the
+by the file's `step` (`geometryStep` in `src/plugins/interactives/geometry.ts`, the
 largest 1-2-5 step that moves no vertex a device pixel at the stage's deepest
 zoom) and records it in the JSON. No vertex is dropped, so morph pairs survive.
 `offsets.json` and `anchors.json` are in each map's **file** units, not the
@@ -352,24 +352,24 @@ A long-lived page at `/interactives/<slug>` whose data a researcher keeps
 updating, drawn by the same drilldown engine. The point of the design is an
 **ownership split**:
 
-| Layer            | Contains                                                          | Owner            | Lives in                                         |
-| ---------------- | ----------------------------------------------------------------- | ---------------- | ------------------------------------------------ |
-| **Geometry**     | region shapes, ids, hierarchy                                     | Pragmatic Papers | `src/interactives/<profile>/geometry/*.json`     |
-| **Presentation** | labels, colours, ordering, formats, seat grouping                 | Pragmatic Papers | `src/interactives/<profile>/presentation.ts`     |
-| **Editorial**    | title, standfirst, sources, which profile, feed ref, publish gate | editors          | `interactives` collection                        |
-| **Data**         | region facts and records (plus named extra datasets)              | the researcher   | their repo → `interactive-snapshots` (versioned) |
+| Layer            | Contains                                                          | Owner            | Lives in                                             |
+| ---------------- | ----------------------------------------------------------------- | ---------------- | ---------------------------------------------------- |
+| **Geometry**     | region shapes, ids, hierarchy                                     | Pragmatic Papers | `src/plugins/interactives/<profile>/geometry/*.json` |
+| **Presentation** | labels, colours, ordering, formats, seat grouping                 | Pragmatic Papers | `src/plugins/interactives/<profile>/presentation.ts` |
+| **Editorial**    | title, standfirst, sources, which profile, feed ref, publish gate | editors          | `interactives` collection                            |
+| **Data**         | region facts and records (plus named extra datasets)              | the researcher   | their repo → `interactive-snapshots` (versioned)     |
 
 **The rule:** data carries values and meanings (`party: "D"`,
 `status: "senior"`); code carries appearance (what colour "D" is). A feed cannot
-set a colour, label or order: `src/interactives/compose.ts` reads `facts`,
+set a colour, label or order: `src/plugins/interactives/compose.ts` reads `facts`,
 `seats` and `display` from the profile and from nothing else, and empties
-per-path facts from geometry. Source of truth: `src/interactives/types.ts`.
+per-path facts from geometry. Source of truth: `src/plugins/interactives/types.ts`.
 
 ### How data flows
 
 1. The researcher publishes what they already publish (court-tracker's
    `data/manifest.json` + the files it lists). Nothing on their side changes;
-   the **adapter** (`src/interactives/<profile>/adapter.ts`) absorbs their
+   the **adapter** (`src/plugins/interactives/<profile>/adapter.ts`) absorbs their
    shape and is ours to maintain. Where upstream publishes arithmetic we would
    otherwise redo — `seat_blocks.json`'s per-court counts, the manifest's
    `national_totals` — take theirs: a second implementation of a
@@ -422,7 +422,7 @@ which means "resolve whatever upstream last published":
   renders its own map. One request for the whole feed, and it cannot be seen
   half-built. (Not `data-package.tar.gz`: that one is ~21 MB of
   `assets/photos/` and `assets/geo/`, which we do not use — we hotlink photos
-  and keep our own committed geometry.) `src/interactives/sources/tarball.ts`
+  and keep our own committed geometry.) `src/plugins/interactives/sources/tarball.ts`
   reads it: fifty lines over ustar, no dependency.
 - A release with no archive attached — anything cut before upstream published
   that asset — falls back to reading the files one by one at the tag, which is
@@ -604,10 +604,10 @@ shows the full overview, strip, facts and any records carried in the overview.
 
 ### Adding an interactive
 
-1. `src/interactives/<profile>/` with `presentation.ts`, `adapter.ts`,
+1. `src/plugins/interactives/<profile>/` with `presentation.ts`, `adapter.ts`,
    `feed.ts` (implements `FeedAdapter`), `geometry.ts` (lazy JSON imports) and
    `index.ts` exporting an `InteractiveProfile`; register it in
-   `src/interactives/profiles.ts`.
+   `src/plugins/interactives/profiles.ts`.
 2. Snapshot the geometry once from the upstream export and commit the JSON —
    for Federal Courts: `pnpm tsx scripts/snapshot-federal-courts.ts geometry --source ../court-tracker`.
 3. Snapshot the data fixture the seed and tests use — a real adapter output,
@@ -659,14 +659,14 @@ shows the full overview, strip, facts and any records carried in the overview.
 ## Reference
 
 - Block config and fields — `src/blocks/InteractiveMap/config.ts`
-- Sanitizer allowlist — `src/interactives/picture/sanitize.ts`
+- Sanitizer allowlist — `src/plugins/interactives/picture/sanitize.ts`
 - Parser (id / value / transform extraction) — `src/blocks/InteractiveMap/parseInlineSvg.ts`
 - Color scale, breakpoints, bias, formatting — `src/blocks/InteractiveMap/colorScale.ts`
 - Maps collection (`map-assets`) — `src/collections/MapAssets/index.ts`
-- Drilldown engine contract — `src/interactives/engine/types.ts`, `contract.ts`
-- Drilldown rendering, regions, morph, seat layout, search — `src/interactives/engine/`
-- Drilldown stylesheet — `src/interactives/engine/styles.css`; the `--chart-*` palette both
+- Drilldown engine contract — `src/plugins/interactives/engine/types.ts`, `contract.ts`
+- Drilldown rendering, regions, morph, seat layout, search — `src/plugins/interactives/engine/`
+- Drilldown stylesheet — `src/plugins/interactives/engine/styles.css`; the `--chart-*` palette both
   maps read is in `src/app/(frontend)/globals.css`
-- Ownership split and composition — `src/interactives/types.ts`, `compose.ts`
-- SVG → geometry snapshot — `src/interactives/geometry.ts`, `scripts/snapshot-federal-courts.ts`
+- Ownership split and composition — `src/plugins/interactives/types.ts`, `compose.ts`
+- SVG → geometry snapshot — `src/plugins/interactives/geometry.ts`, `scripts/snapshot-federal-courts.ts`
 - Worked examples — `src/endpoints/seed/features/interactive-maps/` (two choropleths with a shared scale) and `src/endpoints/seed/features/interactives/` (the Federal Courts page)

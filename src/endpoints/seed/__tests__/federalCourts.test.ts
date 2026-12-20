@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import fixture from "@/interactives/federal-courts/fixtures/data.json"
+import fixture from "@/plugins/interactives/federal-courts/fixtures/data.json"
 import type * as integrations from "@/integrations"
 
 const { status, fetchFeed, adapt } = vi.hoisted(() => ({
@@ -18,7 +18,7 @@ vi.mock("@/integrations", async (importOriginal) => ({
     missing: status.configured ? [] : ["COURT_TRACKER_GITHUB_TOKEN"],
   }),
 }))
-vi.mock("@/interactives/federal-courts/feed", () => ({
+vi.mock("@/plugins/interactives/federal-courts/feed", () => ({
   courtTrackerFeed: { fetch: fetchFeed, adapt },
 }))
 

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { Payload } from "payload"
+
 import type { Interactive } from "@/payload-types"
 
 import { composeChildData, composeChildGeometry } from "../compose"
@@ -13,10 +15,9 @@ import {
   type InteractiveProfile,
 } from "../types"
 
-const { find, draft, experiment, unstableCache } = vi.hoisted(() => ({
+const { find, draft, unstableCache } = vi.hoisted(() => ({
   find: vi.fn(),
   draft: { isEnabled: false },
-  experiment: { on: true },
   // `unstable_cache` needs a Next.js request scope to cache anything; only its key and
   // options matter here, so it hands the composer straight back.
   unstableCache: vi.fn(
@@ -32,10 +33,7 @@ vi.mock("next/headers", () => ({ draftMode: async () => draft }))
 vi.mock("next/cache", () => ({
   unstable_cache: (...args: Parameters<typeof unstableCache>) => unstableCache(...args),
 }))
-vi.mock("@/data/payload", () => ({ getPayloadClient: async () => ({ find }) }))
-vi.mock("@/globals/SiteSettings/isExperimentEnabled", () => ({
-  isExperimentEnabled: async (name: string) => name === "interactives" && experiment.on,
-}))
+const payload = { find } as unknown as Payload
 
 const path = (id: string, parentId: string | null) => ({
   id,
@@ -106,7 +104,7 @@ const {
   loadInteractiveOverview,
   loadInteractiveRegion,
   loadInteractiveSearchIndex,
-  queryInteractiveBySlug,
+  findInteractiveBySlug,
 } = await import("../load")
 
 // Profile ids are a closed union in the generated types; these name the mocked registry's.
@@ -131,7 +129,6 @@ const cacheOptions = { tags: ["interactive:5"], revalidate: 3600 }
 
 beforeEach(() => {
   draft.isEnabled = false
-  experiment.on = true
   find.mockReset()
   unstableCache.mockClear()
   summaryCompose.mockClear()
@@ -139,10 +136,10 @@ beforeEach(() => {
   serveSnapshot(data)
 })
 
-describe("queryInteractiveBySlug", () => {
+describe("findInteractiveBySlug", () => {
   it("reads the published version under the reader's access outside draft mode", async () => {
     find.mockResolvedValue({ docs: [interactive] })
-    await expect(queryInteractiveBySlug("courts")).resolves.toBe(interactive)
+    await expect(findInteractiveBySlug(payload, "courts")).resolves.toBe(interactive)
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({
         collection: "interactives",
@@ -156,7 +153,7 @@ describe("queryInteractiveBySlug", () => {
   it("reads the newest draft, past access control, in draft mode", async () => {
     draft.isEnabled = true
     find.mockResolvedValue({ docs: [interactive] })
-    await queryInteractiveBySlug("draft-courts")
+    await findInteractiveBySlug(payload, "draft-courts")
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({ draft: true, overrideAccess: true }),
     )
@@ -164,33 +161,25 @@ describe("queryInteractiveBySlug", () => {
 
   it("returns null for a slug nothing has", async () => {
     find.mockResolvedValue({ docs: [] })
-    await expect(queryInteractiveBySlug("missing")).resolves.toBeNull()
-  })
-
-  it("finds nothing at any slug while the interactives experiment is off, draft mode included", async () => {
-    experiment.on = false
-    draft.isEnabled = true
-    find.mockResolvedValue({ docs: [interactive] })
-    await expect(queryInteractiveBySlug("courts-off")).resolves.toBeNull()
-    expect(find).not.toHaveBeenCalled()
+    await expect(findInteractiveBySlug(payload, "missing")).resolves.toBeNull()
   })
 })
 
 describe("loadInteractiveOverview", () => {
   it("returns null for a profile the site no longer has, without reading anything", async () => {
-    await expect(loadInteractiveOverview(orphan)).resolves.toBeNull()
+    await expect(loadInteractiveOverview(payload, orphan)).resolves.toBeNull()
     expect(find).not.toHaveBeenCalled()
   })
 
   it("returns null when there is no snapshot, or one written to another schema", async () => {
     serveSnapshot()
-    await expect(loadInteractiveOverview(interactive)).resolves.toBeNull()
+    await expect(loadInteractiveOverview(payload, interactive)).resolves.toBeNull()
     serveSnapshot({ ...data, schema: "someone-else/data@1" })
-    await expect(loadInteractiveOverview(interactive)).resolves.toBeNull()
+    await expect(loadInteractiveOverview(payload, interactive)).resolves.toBeNull()
   })
 
   it("points each region at a records URL and a geometry URL named by its own hash", async () => {
-    const result = await loadInteractiveOverview(interactive)
+    const result = await loadInteractiveOverview(payload, interactive)
     expect(result?.childAssets).toEqual([
       {
         regionId: "ca8",
@@ -207,7 +196,7 @@ describe("loadInteractiveOverview", () => {
   })
 
   it("carries the profile's summary and meta line and the feed's provenance", async () => {
-    const result = await loadInteractiveOverview(interactive)
+    const result = await loadInteractiveOverview(payload, interactive)
     expect(summaryCompose).toHaveBeenCalledWith({ presentation, data })
     expect(result).toMatchObject({
       summary: { judges: 2 },
@@ -219,12 +208,12 @@ describe("loadInteractiveOverview", () => {
   })
 
   it("leaves summary and meta line null for a profile that declares neither", async () => {
-    const result = await loadInteractiveOverview(bare)
+    const result = await loadInteractiveOverview(payload, bare)
     expect(result).toMatchObject({ summary: null, metaLine: null })
   })
 
   it("caches under the profile's fingerprint, tagged so the sync can drop it", async () => {
-    await loadInteractiveOverview(interactive)
+    await loadInteractiveOverview(payload, interactive)
     expect(unstableCache).toHaveBeenCalledWith(
       expect.any(Function),
       ["interactive-overview", "5", "courts", fingerprint],
@@ -234,7 +223,7 @@ describe("loadInteractiveOverview", () => {
 
   it("skips the cache and reads the draft snapshot in draft mode", async () => {
     draft.isEnabled = true
-    await expect(loadInteractiveOverview(interactive)).resolves.not.toBeNull()
+    await expect(loadInteractiveOverview(payload, interactive)).resolves.not.toBeNull()
     expect(unstableCache).not.toHaveBeenCalled()
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -251,20 +240,20 @@ describe("loadInteractiveOverview", () => {
       ...geometry,
       overview: { ...geometry.overview, viewBox: null },
     })
-    const result = await loadInteractiveOverview(interactive)
+    const result = await loadInteractiveOverview(payload, interactive)
     expect(result?.problems).toEqual(["overview geometry has no usable viewBox"])
   })
 })
 
 describe("loadInteractiveRegion", () => {
   it("returns null for an unknown profile or a missing snapshot", async () => {
-    await expect(loadInteractiveRegion(orphan, "ca8")).resolves.toBeNull()
+    await expect(loadInteractiveRegion(payload, orphan, "ca8")).resolves.toBeNull()
     serveSnapshot()
-    await expect(loadInteractiveRegion(interactive, "ca8")).resolves.toBeNull()
+    await expect(loadInteractiveRegion(payload, interactive, "ca8")).resolves.toBeNull()
   })
 
   it("composes the region's records, cached per region under the fingerprint", async () => {
-    await expect(loadInteractiveRegion(interactive, "ca8")).resolves.toEqual(
+    await expect(loadInteractiveRegion(payload, interactive, "ca8")).resolves.toEqual(
       composeChildData({ presentation, geometry, data }, "ca8"),
     )
     expect(unstableCache).toHaveBeenCalledWith(
@@ -276,7 +265,7 @@ describe("loadInteractiveRegion", () => {
 
   it("skips the cache in draft mode", async () => {
     draft.isEnabled = true
-    await expect(loadInteractiveRegion(interactive, "ca8")).resolves.not.toBeNull()
+    await expect(loadInteractiveRegion(payload, interactive, "ca8")).resolves.not.toBeNull()
     expect(unstableCache).not.toHaveBeenCalled()
   })
 })
@@ -311,13 +300,13 @@ describe("loadInteractiveGeometryHash", () => {
 
 describe("loadInteractiveSearchIndex", () => {
   it("returns null for an unknown profile or a missing snapshot", async () => {
-    await expect(loadInteractiveSearchIndex(orphan)).resolves.toBeNull()
+    await expect(loadInteractiveSearchIndex(payload, orphan)).resolves.toBeNull()
     serveSnapshot()
-    await expect(loadInteractiveSearchIndex(interactive)).resolves.toBeNull()
+    await expect(loadInteractiveSearchIndex(payload, interactive)).resolves.toBeNull()
   })
 
   it("composes the index from the profile and the snapshot, cached under the fingerprint", async () => {
-    await expect(loadInteractiveSearchIndex(interactive)).resolves.toEqual(
+    await expect(loadInteractiveSearchIndex(payload, interactive)).resolves.toEqual(
       composeSearchIndex({ presentation, data }),
     )
     expect(unstableCache).toHaveBeenCalledWith(
@@ -329,7 +318,7 @@ describe("loadInteractiveSearchIndex", () => {
 
   it("skips the cache in draft mode", async () => {
     draft.isEnabled = true
-    await expect(loadInteractiveSearchIndex(interactive)).resolves.not.toBeNull()
+    await expect(loadInteractiveSearchIndex(payload, interactive)).resolves.not.toBeNull()
     expect(unstableCache).not.toHaveBeenCalled()
   })
 })

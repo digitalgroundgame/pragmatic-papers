@@ -5,7 +5,7 @@ import {
   resolveColor,
 } from "@/blocks/InteractiveMap/colorScale"
 import { parseInlineSvg } from "@/blocks/InteractiveMap/parseInlineSvg"
-import { sanitizeMapSvg } from "@/interactives/picture/sanitize"
+import { sanitizeMapSvg } from "@/plugins/interactives/picture/sanitize"
 import type { RegionDatum, ResolvedMap, ResolvedRegion } from "@/blocks/InteractiveMap/types"
 
 const DEFAULT_VIEWBOX = "0 0 100 100"

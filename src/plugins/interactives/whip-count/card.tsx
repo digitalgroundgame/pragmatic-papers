@@ -1,6 +1,6 @@
 import React from "react"
 
-import { CARD_COLORS, CardFrame } from "@/interactives/picture/CardFrame"
+import { CARD_COLORS, CardFrame } from "@/plugins/interactives/picture/CardFrame"
 
 import { whipCountLayout, type Side } from "./layout"
 import { refusalForecastLine, type WhipCountData } from "./model"

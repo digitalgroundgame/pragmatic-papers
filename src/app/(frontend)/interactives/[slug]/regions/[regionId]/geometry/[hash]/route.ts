@@ -2,7 +2,7 @@ import {
   loadInteractiveGeometry,
   loadInteractiveGeometryHash,
   queryInteractiveBySlug,
-} from "@/interactives/load"
+} from "@/data/interactives"
 
 interface Args {
   params: Promise<{ slug: string; regionId: string; hash: string }>

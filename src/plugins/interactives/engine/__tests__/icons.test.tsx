@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import { regionGlyph } from "@/interactives/engine/icons"
+import { regionGlyph } from "@/plugins/interactives/engine/icons"
 
 const region = (id: string, facts: Record<string, string>, layer: string | null = "circuit") => ({
   id,

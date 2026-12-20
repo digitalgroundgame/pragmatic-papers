@@ -1,9 +1,9 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type { AssetLoader } from "@/interactives/engine/assetLoader"
-import type { DrilldownAsset } from "@/interactives/engine/types"
-import { useRegionAssets } from "@/interactives/engine/useRegionAssets"
+import type { AssetLoader } from "@/plugins/interactives/engine/assetLoader"
+import type { DrilldownAsset } from "@/plugins/interactives/engine/types"
+import { useRegionAssets } from "@/plugins/interactives/engine/useRegionAssets"
 
 const childAssets = [{ regionId: "west", url: "/west.json", geometryUrl: "/west.svg" }]
 const asset = { paths: [] } as unknown as DrilldownAsset

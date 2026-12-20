@@ -2,7 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react"
 import type React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const { load, draft, generateMeta, drilldown, whipCountPage } = vi.hoisted(() => ({
+const { load, draft, generateMeta, drilldown, whipCountPage, payload } = vi.hoisted(() => ({
+  payload: { find: () => null },
   load: { queryInteractiveBySlug: vi.fn(), loadInteractiveOverview: vi.fn() },
   draft: { isEnabled: false },
   generateMeta: vi.fn(async () => ({ title: "meta" })),
@@ -10,7 +11,8 @@ const { load, draft, generateMeta, drilldown, whipCountPage } = vi.hoisted(() =>
   whipCountPage: vi.fn(),
 }))
 
-vi.mock("@/interactives/load", () => load)
+vi.mock("@/data/interactives", () => load)
+vi.mock("@/data/payload", () => ({ getPayloadClient: async () => payload }))
 vi.mock("next/headers", () => ({ draftMode: async () => draft }))
 vi.mock("@/utilities/generateMeta", () => ({ generateMeta }))
 // Children with their own tests (or server-only dependencies) render as markers, so these
@@ -30,17 +32,17 @@ vi.mock("@/components/LivePreviewListener", () => ({
 vi.mock("@/components/RichText", () => ({
   default: () => <div data-testid="intro" />,
 }))
-vi.mock("@/interactives/Sources", () => ({
+vi.mock("@/plugins/interactives/Sources", () => ({
   Sources: () => <div data-testid="sources" />,
 }))
-vi.mock("@/interactives/InteractiveDrilldown", () => ({
+vi.mock("@/plugins/interactives/InteractiveDrilldown", () => ({
   InteractiveDrilldown: (props: unknown) => {
     drilldown(props)
     return <div data-testid="drilldown" />
   },
 }))
 
-vi.mock("@/interactives/whip-count/WhipCountPage", () => ({
+vi.mock("@/plugins/interactives/whip-count/WhipCountPage", () => ({
   WhipCountPage: (props: unknown) => {
     whipCountPage(props)
     return <div data-testid="whip-count-page" />
@@ -145,7 +147,7 @@ describe("InteractivePage", () => {
     const count = { ...interactive, slug: "leader", title: "Who will lead?", profile: "whip-count" }
     load.queryInteractiveBySlug.mockResolvedValue(count)
     await renderPage("leader")
-    expect(whipCountPage).toHaveBeenCalledWith({ interactive: count })
+    expect(whipCountPage).toHaveBeenCalledWith({ payload, interactive: count })
     expect(load.loadInteractiveOverview).not.toHaveBeenCalled()
     expect(screen.queryByTestId("drilldown")).not.toBeInTheDocument()
     expect(screen.getByRole("navigation", { name: "breadcrumb" })).toHaveTextContent(

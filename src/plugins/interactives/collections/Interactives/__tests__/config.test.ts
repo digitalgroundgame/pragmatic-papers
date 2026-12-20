@@ -6,7 +6,11 @@ const { generatePreviewPath } = vi.hoisted(() => ({
 }))
 vi.mock("@/utilities/generatePreviewPath", () => ({ generatePreviewPath }))
 
-import { Interactives } from "../index"
+import { interactivesOptions } from "@/plugins/interactivesOptions"
+
+import { interactivesCollection } from "../index"
+
+const Interactives = interactivesCollection(interactivesOptions)
 
 const req = {} as PayloadRequest
 

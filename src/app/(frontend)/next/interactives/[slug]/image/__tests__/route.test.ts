@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { composeOverview } from "@/interactives/compose"
-import { federalCourtsProfile } from "@/interactives/federal-courts"
-import data from "@/interactives/federal-courts/fixtures/data.json"
-import type { DrilldownData } from "@/interactives/types"
+import { composeOverview } from "@/plugins/interactives/compose"
+import { federalCourtsProfile } from "@/plugins/interactives/federal-courts"
+import data from "@/plugins/interactives/federal-courts/fixtures/data.json"
+import type { DrilldownData } from "@/plugins/interactives/types"
 
 const { queryInteractiveBySlug, loadInteractiveOverview } = vi.hoisted(() => ({
   queryInteractiveBySlug: vi.fn(),
   loadInteractiveOverview: vi.fn(),
 }))
-vi.mock("@/interactives/load", () => ({ queryInteractiveBySlug, loadInteractiveOverview }))
+vi.mock("@/data/interactives", () => ({ queryInteractiveBySlug, loadInteractiveOverview }))
 
 const { GET } = await import("../route")
 

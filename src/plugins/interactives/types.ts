@@ -19,10 +19,14 @@ import type {
   RecordDisplay,
   SeatBlockConfig,
   ViewBox,
-} from "@/interactives/engine/types"
+} from "@/plugins/interactives/engine/types"
+
+import type { Access, CollectionBeforeChangeHook, CollectionSlug, Field, Payload } from "payload"
 
 import type { FileSource } from "@/integrations/files"
 import type { Integration } from "@/integrations/types"
+import type { User } from "@/payload-types"
+import type { SitePluginOptions } from "@/utilities/registerPlugin"
 
 // ---- data: the researcher's half ------------------------------------------------------------
 
@@ -170,4 +174,30 @@ export interface InteractiveProfile<Raw = unknown> {
   summary?: {
     compose(input: { presentation: DrilldownPresentation; data: DrilldownData }): unknown
   }
+}
+
+// ---- the plugin's options -------------------------------------------------------------------
+
+/** What the site hands `interactivesPlugin`: its roles, its fields and its cache. */
+export interface InteractivesPluginConfig extends SitePluginOptions {
+  /** Who creates and edits interactives, publishes snapshots and runs the sync now. */
+  isEditor: (user: User | null | undefined) => boolean
+  /** Who deletes a snapshot. */
+  isAdmin: (user: User | null | undefined) => boolean
+  /** Read access to both collections: published documents for everyone, drafts for staff. */
+  readAccess: Access
+  /** The field each of an interactive's sources is (the site's link field), named `link`. */
+  sourceLinkField: Field
+  /** More `beforeChange` hooks for an interactive, run after the plugin's own. */
+  interactiveBeforeChange?: CollectionBeforeChangeHook[]
+  /** Drops the caches and edge copies a save changed for readers. */
+  onReadersChange: (logger: Payload["logger"], reason: string, change: ReadersChange) => void
+  /** The collection the plugin's collections follow in the admin's list. Last, when unset. */
+  after?: CollectionSlug
+}
+
+/** What a save changed for readers: Next cache tags, and pages to purge from the edge. */
+export interface ReadersChange {
+  tags: readonly string[]
+  purgeOnly: readonly (string | null | undefined)[]
 }

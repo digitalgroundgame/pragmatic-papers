@@ -85,7 +85,7 @@ function buildGeometryAsset(events: Iterable<SvgEvent>): DrilldownAsset {
 
 /**
  * Geometry out of an exported SVG: shapes, ids, hierarchy and the `data-*` attributes that
- * describe them. Runs at snapshot time (`src/interactives/geometry.ts`), never at render time
+ * describe them. Runs at snapshot time (`src/plugins/interactives/geometry.ts`), never at render time
  * and never in the browser — facts and records reach the engine from a feed, not from a file.
  */
 export function parseDrilldownAssetString(sanitizedSvg: string): DrilldownAsset {
@@ -110,7 +110,7 @@ const str = (v: unknown): string | null => (typeof v === "string" && v ? v : nul
 
 /**
  * The wire format the client reads: an asset already composed on the server
- * (`src/interactives/compose.ts`) and served as JSON. The shape is ours, so this is a guard
+ * (`src/plugins/interactives/compose.ts`) and served as JSON. The shape is ours, so this is a guard
  * rather than a parser — a wrong field degrades to an empty path or a null payload with a
  * readable `payloadError`, never a throw inside the drill-in.
  */

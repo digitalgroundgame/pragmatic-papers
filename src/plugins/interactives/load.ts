@@ -1,15 +1,14 @@
 import { unstable_cache } from "next/cache"
 import { draftMode } from "next/headers"
+import type { Payload } from "payload"
 import { cache } from "react"
 
-import { interactivePath, interactiveTag } from "@/collections/InteractiveSnapshots/tag"
-import { isExperimentEnabled } from "@/globals/SiteSettings/isExperimentEnabled"
-import type { SearchIndex } from "@/interactives/engine/search"
-import type { ChildAssetRef, DrilldownAsset } from "@/interactives/engine/types"
 import type { Interactive } from "@/payload-types"
-import { getPayloadClient } from "@/data/payload"
 import { isRecord } from "@/utilities/isRecord"
 
+import { interactivePath, interactiveTag } from "./collections/InteractiveSnapshots/tag"
+import type { SearchIndex } from "./engine/search"
+import type { ChildAssetRef, DrilldownAsset } from "./engine/types"
 import { childKeys, composeChildData, composeChildGeometry, composeOverview } from "./compose"
 import { geometryHash, profileFingerprint } from "./hash"
 import { getProfile } from "./profiles"
@@ -23,33 +22,38 @@ import { DRILLDOWN_DATA_SCHEMA, type DrilldownData, type InteractiveProfile } fr
  *   across requests is the *composed* asset for one view, tagged so the sync can drop them.
  * - In draft mode nothing is cached and the newest snapshot version is read, so an editor
  *   previewing from the admin sees the researcher's latest data before publishing it.
+ *
+ * Each takes the site's Payload; the site binds it, and checks the plugin is on, in
+ * `@/data/interactives`.
  */
 
 /**
  * The interactive at a slug, or null — which the page and every JSON route under it already
- * answer with a 404. Interactives are an experiment (Settings), so with it off in this
- * environment there is no interactive at any slug, and one check here closes all of them.
+ * answer with a 404.
  */
-export const queryInteractiveBySlug = cache(async (slug: string): Promise<Interactive | null> => {
-  if (!(await isExperimentEnabled("interactives"))) return null
-  const { isEnabled: draft } = await draftMode()
-  const payload = await getPayloadClient()
-  const { docs } = await payload.find({
-    collection: "interactives",
-    draft,
-    limit: 1,
-    overrideAccess: draft,
-    pagination: false,
-    where: { slug: { equals: slug } },
-    depth: 1,
-  })
-  return docs[0] ?? null
-})
+export const findInteractiveBySlug = cache(
+  async (payload: Payload, slug: string): Promise<Interactive | null> => {
+    const { isEnabled: draft } = await draftMode()
+    const { docs } = await payload.find({
+      collection: "interactives",
+      draft,
+      limit: 1,
+      overrideAccess: draft,
+      pagination: false,
+      where: { slug: { equals: slug } },
+      depth: 1,
+    })
+    return docs[0] ?? null
+  },
+)
 
 /** The snapshot as the sync validated it; drafts only when asked. */
 const readSnapshotData = cache(
-  async (interactiveId: number, draft: boolean): Promise<DrilldownData | null> => {
-    const payload = await getPayloadClient()
+  async (
+    payload: Payload,
+    interactiveId: number,
+    draft: boolean,
+  ): Promise<DrilldownData | null> => {
     const { docs } = await payload.find({
       collection: "interactive-snapshots",
       where: { interactive: { equals: interactiveId } },
@@ -98,12 +102,13 @@ export interface ComposedOverview {
 }
 
 async function composeOverviewFor(
+  payload: Payload,
   interactive: Interactive,
   profile: InteractiveProfile,
   draft: boolean,
 ): Promise<ComposedOverview | null> {
   const [data, geometry] = await Promise.all([
-    readSnapshotData(interactive.id, draft),
+    readSnapshotData(payload, interactive.id, draft),
     profile.loadGeometry(),
   ])
   if (!data) return null
@@ -133,13 +138,14 @@ async function composeOverviewFor(
 }
 
 async function composeChildFor(
+  payload: Payload,
   interactive: Interactive,
   profile: InteractiveProfile,
   regionId: string,
   draft: boolean,
 ): Promise<DrilldownAsset | null> {
   const [data, geometry] = await Promise.all([
-    readSnapshotData(interactive.id, draft),
+    readSnapshotData(payload, interactive.id, draft),
     profile.loadGeometry(),
   ])
   if (!data) return null
@@ -151,13 +157,13 @@ async function composeChildFor(
  * request: the page and its metadata both read it.
  */
 export const loadInteractiveOverview = cache(
-  async (interactive: Interactive): Promise<ComposedOverview | null> => {
+  async (payload: Payload, interactive: Interactive): Promise<ComposedOverview | null> => {
     const profile = getProfile(interactive.profile)
     if (!profile) return null
     const { isEnabled: draft } = await draftMode()
-    if (draft) return composeOverviewFor(interactive, profile, true)
+    if (draft) return composeOverviewFor(payload, interactive, profile, true)
     return unstable_cache(
-      () => composeOverviewFor(interactive, profile, false),
+      () => composeOverviewFor(payload, interactive, profile, false),
       [
         "interactive-overview",
         String(interactive.id),
@@ -204,15 +210,16 @@ export async function loadInteractiveGeometryHash(
 
 /** One region's records, or null when the region is not drillable / there is no snapshot. */
 export async function loadInteractiveRegion(
+  payload: Payload,
   interactive: Interactive,
   regionId: string,
 ): Promise<DrilldownAsset | null> {
   const profile = getProfile(interactive.profile)
   if (!profile) return null
   const { isEnabled: draft } = await draftMode()
-  if (draft) return composeChildFor(interactive, profile, regionId, true)
+  if (draft) return composeChildFor(payload, interactive, profile, regionId, true)
   return unstable_cache(
-    () => composeChildFor(interactive, profile, regionId, false),
+    () => composeChildFor(payload, interactive, profile, regionId, false),
     ["interactive-region", String(interactive.id), regionId, await fingerprintOf(profile)],
     // See loadInteractiveOverview: the TTL is the fallback for a missed tag invalidation, not
     // the primary one, and it matches this route's own s-maxage.
@@ -221,25 +228,27 @@ export async function loadInteractiveRegion(
 }
 
 async function composeSearchIndexFor(
+  payload: Payload,
   interactive: Interactive,
   profile: InteractiveProfile,
   draft: boolean,
 ): Promise<SearchIndex | null> {
-  const data = await readSnapshotData(interactive.id, draft)
+  const data = await readSnapshotData(payload, interactive.id, draft)
   if (!data) return null
   return composeSearchIndex({ presentation: profile.presentation, data })
 }
 
 /** The record search index, or null when the interactive has no snapshot to search. */
 export async function loadInteractiveSearchIndex(
+  payload: Payload,
   interactive: Interactive,
 ): Promise<SearchIndex | null> {
   const profile = getProfile(interactive.profile)
   if (!profile) return null
   const { isEnabled: draft } = await draftMode()
-  if (draft) return composeSearchIndexFor(interactive, profile, true)
+  if (draft) return composeSearchIndexFor(payload, interactive, profile, true)
   return unstable_cache(
-    () => composeSearchIndexFor(interactive, profile, false),
+    () => composeSearchIndexFor(payload, interactive, profile, false),
     ["interactive-search", String(interactive.id), interactive.slug, await fingerprintOf(profile)],
     // See loadInteractiveOverview: the TTL is the fallback for a missed tag invalidation, not
     // the primary one, and it matches this route's own s-maxage.

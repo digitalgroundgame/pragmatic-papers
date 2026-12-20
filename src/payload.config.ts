@@ -1,8 +1,6 @@
 import { isAdmin } from "@/access/roles"
 import { Articles } from "@/collections/Articles"
 import { Categories } from "@/collections/Categories"
-import { Interactives } from "@/collections/Interactives"
-import { InteractiveSnapshots } from "@/collections/InteractiveSnapshots"
 import { MapAssets } from "@/collections/MapAssets"
 import { Media } from "@/collections/Media"
 import { Merch } from "@/collections/Merch"
@@ -25,7 +23,6 @@ import { Header } from "@/Header/config"
 import { integrationStatus, siteEmail } from "@/integrations"
 import { cloudflareEmailAdapter } from "@/integrations/cloudflare"
 import { canRunJobs } from "@/jobs/access"
-import { syncInteractiveDataTask } from "@/jobs/syncInteractiveData"
 import { syncShopifyProductsTask } from "@/jobs/syncShopifyProducts"
 import { updateRecommendationsTask } from "@/jobs/updateRecommendations"
 import { plugins } from "@/plugins"
@@ -170,14 +167,13 @@ export default buildConfig({
     })
   },
   collections: [
-    // The admin sidebar lists groups in the order their first entry appears here.
+    // The admin sidebar lists groups in the order their first entry appears here. Plugins add
+    // theirs where they're told (`interactivesPlugin` after Pages).
     Articles,
     Volumes,
     Topics,
     Media,
     Pages,
-    Interactives,
-    InteractiveSnapshots,
     MapAssets,
     Merch,
     Users,
@@ -259,6 +255,6 @@ export default buildConfig({
       run: canRunJobs,
     },
     autoRun: [{ cron: "*/5 * * * *", queue: "default" }],
-    tasks: [updateRecommendationsTask, syncShopifyProductsTask, syncInteractiveDataTask],
+    tasks: [updateRecommendationsTask, syncShopifyProductsTask],
   },
 })

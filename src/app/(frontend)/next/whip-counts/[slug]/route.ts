@@ -2,9 +2,12 @@ import { Locked } from "payload"
 
 import { getPayloadClient } from "@/data/payload"
 import { isExperimentEnabled } from "@/globals/SiteSettings/isExperimentEnabled"
-import { WHIP_COUNT_PROFILE_ID } from "@/interactives/whip-count/profile"
-import { mergePushedCount, parseWhipCount } from "@/interactives/whip-count/model"
-import { whipCountSnapshotFields, whipCountSnapshotStamp } from "@/interactives/whip-count/snapshot"
+import { WHIP_COUNT_PROFILE_ID } from "@/plugins/interactives/whip-count/profile"
+import { mergePushedCount, parseWhipCount } from "@/plugins/interactives/whip-count/model"
+import {
+  whipCountSnapshotFields,
+  whipCountSnapshotStamp,
+} from "@/plugins/interactives/whip-count/snapshot"
 
 import { hasBearer } from "../../bearer"
 

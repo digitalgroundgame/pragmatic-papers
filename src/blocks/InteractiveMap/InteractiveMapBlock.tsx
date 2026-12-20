@@ -10,7 +10,7 @@ import { getDivergingRedBlueLegend } from "./colorScale"
 import { InteractiveMapClient } from "./InteractiveMapClient.lazy"
 import { Legend } from "./Legend"
 import { DownloadMapButton } from "./download/MapDownload"
-import { Sources } from "@/interactives/Sources"
+import { Sources } from "@/plugins/interactives/Sources"
 
 type Props = InteractiveMapBlockProps & {
   className?: string

@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { User } from "@/payload-types"
 import { whipCountData } from "@/stories/fixtures/whipCount"
 
-import { InteractiveSnapshots } from "../index"
+import { interactivesOptions } from "@/plugins/interactivesOptions"
+
+import { snapshotsCollection } from "../index"
+
+const InteractiveSnapshots = snapshotsCollection(interactivesOptions)
 
 const editor = { id: 1, roles: ["editor"] } as unknown as User
 const writer = { id: 2, roles: ["writer"] } as unknown as User

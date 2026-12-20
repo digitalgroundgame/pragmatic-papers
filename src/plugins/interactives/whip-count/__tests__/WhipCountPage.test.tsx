@@ -2,6 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react"
 import type React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { Payload } from "payload"
+
 import type { Interactive } from "@/payload-types"
 import { whipCountData } from "@/stories/fixtures/whipCount"
 
@@ -12,9 +14,8 @@ const { draft, find, view } = vi.hoisted(() => ({
 }))
 
 vi.mock("next/headers", () => ({ draftMode: async () => draft }))
-vi.mock("@/data/payload", () => ({ getPayloadClient: async () => ({ find }) }))
 vi.mock("@/components/RichText", () => ({ default: () => <div data-testid="intro" /> }))
-vi.mock("@/interactives/Sources", () => ({
+vi.mock("@/plugins/interactives/Sources", () => ({
   Sources: () => <div data-testid="sources" />,
 }))
 // The count has tests of its own; here it is a marker that records what it was given.
@@ -28,6 +29,8 @@ vi.mock("../WhipCount", () => ({
 import { loadWhipCount, whipCountUpdatedAt } from "../load"
 import { WhipCountPage } from "../WhipCountPage"
 
+const payload = { find } as unknown as Payload
+
 const interactive = {
   id: 3,
   slug: "leader",
@@ -39,7 +42,7 @@ const interactive = {
 } as unknown as Interactive
 
 const renderPage = async (doc: Interactive = interactive) =>
-  render((await WhipCountPage({ interactive: doc })) as React.ReactElement)
+  render((await WhipCountPage({ payload, interactive: doc })) as React.ReactElement)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -50,7 +53,7 @@ afterEach(cleanup)
 
 describe("loadWhipCount", () => {
   it("reads the published snapshot for readers, and the newest draft in preview", async () => {
-    await expect(loadWhipCount({ id: 3 })).resolves.toMatchObject({ success: true })
+    await expect(loadWhipCount(payload, { id: 3 })).resolves.toMatchObject({ success: true })
     expect(find.mock.calls[0]).toMatchObject([
       {
         collection: "interactive-snapshots",
@@ -60,7 +63,7 @@ describe("loadWhipCount", () => {
       },
     ])
     draft.isEnabled = true
-    await loadWhipCount({ id: 4 })
+    await loadWhipCount(payload, { id: 4 })
     expect(find.mock.calls[1]).toMatchObject([{ draft: true, overrideAccess: true }])
   })
 
@@ -68,18 +71,18 @@ describe("loadWhipCount", () => {
     find.mockResolvedValue({
       docs: [{ id: 7, data: whipCountData, syncedAt: "2026-11-14T19:37:00Z", updatedAt: "x" }],
     })
-    await expect(whipCountUpdatedAt({ id: 8 })).resolves.toBe("2026-11-14T19:37:00Z")
+    await expect(whipCountUpdatedAt(payload, { id: 8 })).resolves.toBe("2026-11-14T19:37:00Z")
     find.mockResolvedValue({
       docs: [{ id: 7, data: whipCountData, updatedAt: "2026-11-14T20:00:00Z" }],
     })
-    await expect(whipCountUpdatedAt({ id: 9 })).resolves.toBe("2026-11-14T20:00:00Z")
+    await expect(whipCountUpdatedAt(payload, { id: 9 })).resolves.toBe("2026-11-14T20:00:00Z")
     find.mockResolvedValue({ docs: [] })
-    await expect(whipCountUpdatedAt({ id: 10 })).resolves.toBeUndefined()
+    await expect(whipCountUpdatedAt(payload, { id: 10 })).resolves.toBeUndefined()
   })
 
   it("says why there is no count", async () => {
     find.mockResolvedValue({ docs: [] })
-    await expect(loadWhipCount({ id: 5 })).resolves.toEqual({
+    await expect(loadWhipCount(payload, { id: 5 })).resolves.toEqual({
       success: false,
       error: "no count has been pushed to it yet",
     })

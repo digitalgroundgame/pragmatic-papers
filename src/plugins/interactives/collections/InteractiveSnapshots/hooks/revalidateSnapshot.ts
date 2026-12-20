@@ -1,10 +1,12 @@
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, PayloadRequest } from "payload"
 
-import { revalidateForReaders } from "@/hooks/revalidateForReaders"
 import type { InteractiveSnapshot } from "@/payload-types"
 import { relationshipId } from "@/utilities/relationships"
 
+import type { InteractivesPluginConfig } from "../../../types"
 import { interactivePaths, interactiveTag } from "../tag"
+
+type OnReadersChange = InteractivesPluginConfig["onReadersChange"]
 
 /**
  * The interactive's page, for the Worker to purge. Null, so the Worker purges every page,
@@ -42,31 +44,32 @@ async function interactivePagePath(
  * it outside a real request throws DynamicServerError (no cookies to read draftMode from),
  * which surfaces as a crash to whichever visitor's request lands during that regeneration.
  */
-async function revalidate(snapshot: InteractiveSnapshot, req: PayloadRequest): Promise<void> {
+async function revalidate(
+  onReadersChange: OnReadersChange,
+  snapshot: InteractiveSnapshot,
+  req: PayloadRequest,
+): Promise<void> {
   const interactiveId = relationshipId(snapshot.interactive)
   if (interactiveId == null) return
-  revalidateForReaders(req.payload.logger, `interactive ${interactiveId} snapshot`, {
+  onReadersChange(req.payload.logger, `interactive ${interactiveId} snapshot`, {
     tags: [interactiveTag(interactiveId)],
     purgeOnly: [await interactivePagePath(snapshot, interactiveId, req)],
   })
 }
 
-export const revalidateSnapshot: CollectionAfterChangeHook<InteractiveSnapshot> = async ({
-  doc,
-  previousDoc,
-  req,
-}) => {
-  if (req.context.disableRevalidate) return doc
-  const wasPublished = previousDoc?._status === "published"
-  const isPublished = doc._status === "published"
-  if (isPublished || wasPublished) await revalidate(doc, req)
-  return doc
-}
+export const revalidateSnapshot =
+  (onReadersChange: OnReadersChange): CollectionAfterChangeHook<InteractiveSnapshot> =>
+  async ({ doc, previousDoc, req }) => {
+    if (req.context.disableRevalidate) return doc
+    const wasPublished = previousDoc?._status === "published"
+    const isPublished = doc._status === "published"
+    if (isPublished || wasPublished) await revalidate(onReadersChange, doc, req)
+    return doc
+  }
 
-export const revalidateSnapshotDelete: CollectionAfterDeleteHook<InteractiveSnapshot> = async ({
-  doc,
-  req,
-}) => {
-  if (!req.context.disableRevalidate) await revalidate(doc, req)
-  return doc
-}
+export const revalidateSnapshotDelete =
+  (onReadersChange: OnReadersChange): CollectionAfterDeleteHook<InteractiveSnapshot> =>
+  async ({ doc, req }) => {
+    if (!req.context.disableRevalidate) await revalidate(onReadersChange, doc, req)
+    return doc
+  }

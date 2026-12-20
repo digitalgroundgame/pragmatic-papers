@@ -26,7 +26,8 @@ const SKIPPED: Record<string, string> = {
   "src/collections/Articles/components/CloneFromProduction/Client.tsx":
     "throw inside try, for await",
   "src/collections/Articles/components/ExtractNarrationButton.tsx": "try/finally",
-  "src/collections/InteractiveSnapshots/components/SyncNowButton.tsx": "try/finally",
+  "src/plugins/interactives/collections/InteractiveSnapshots/components/SyncNowButton.tsx":
+    "try/finally",
   "src/collections/Media/components/BlurDataURLField.tsx": "try with no catch",
   "src/collections/Media/components/Unsplash/UnsplashSearch.tsx": "try/finally",
   "src/collections/Merch/components/SyncNowButton.tsx": "try/finally",
@@ -37,9 +38,9 @@ const SKIPPED: Record<string, string> = {
   "src/components/Comments/CommentForm.tsx": "try/finally",
   "src/components/Comments/index.tsx": "throw inside try",
   "src/globals/ArticleRecommendations/components/RunNowField.tsx": "try/finally",
-  "src/interactives/engine/DrilldownSearch.tsx": "try/finally",
-  "src/interactives/federal-courts/Charts.tsx": "`++` on a variable a callback captures",
-  "src/interactives/whip-count/WhipCountDownload.tsx": "try/finally, dynamic import()",
+  "src/plugins/interactives/engine/DrilldownSearch.tsx": "try/finally",
+  "src/plugins/interactives/federal-courts/Charts.tsx": "`++` on a variable a callback captures",
+  "src/plugins/interactives/whip-count/WhipCountDownload.tsx": "try/finally, dynamic import()",
   "src/plugins/sso/components/LinkedAccounts.tsx": "try/finally",
   "src/plugins/sso/components/SignInButtons.tsx": "throw inside try",
   "src/plugins/tours/TourProvider.tsx": "dynamic import()",

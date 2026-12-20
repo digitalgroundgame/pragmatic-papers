@@ -1,12 +1,12 @@
 import type { Payload } from "payload"
 
-import { validateDrilldownData } from "@/interactives/contract"
-import { hashDrilldownData } from "@/interactives/hash"
+import { validateDrilldownData } from "@/plugins/interactives/contract"
+import { hashDrilldownData } from "@/plugins/interactives/hash"
 import { describeStatus, integrationStatus } from "@/integrations"
 import type { FileSource } from "@/integrations/files"
 import { RELEASE_REF } from "@/integrations/github"
-import { getProfile, profileKind } from "@/interactives/profiles"
-import type { DrilldownData, InteractiveProfile } from "@/interactives/types"
+import { getProfile, profileKind } from "@/plugins/interactives/profiles"
+import type { DrilldownData, InteractiveProfile } from "@/plugins/interactives/types"
 import type { Interactive, InteractiveSnapshot } from "@/payload-types"
 
 export interface Logger {

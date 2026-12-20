@@ -1,7 +1,7 @@
 import { draftMode } from "next/headers"
+import type { Payload } from "payload"
 import { cache } from "react"
 
-import { getPayloadClient } from "@/data/payload"
 import type { Interactive, InteractiveSnapshot } from "@/payload-types"
 import { failure, type Result } from "@/utilities/result"
 
@@ -12,9 +12,11 @@ import { parseWhipCount, type WhipCountData } from "./model"
  * Not cached across requests: the page renders per request and the edge holds its copy.
  */
 const loadSnapshot = cache(
-  async (interactive: Pick<Interactive, "id">): Promise<InteractiveSnapshot | undefined> => {
+  async (
+    payload: Payload,
+    interactive: Pick<Interactive, "id">,
+  ): Promise<InteractiveSnapshot | undefined> => {
     const { isEnabled: draft } = await draftMode()
-    const payload = await getPayloadClient()
     const { docs } = await payload.find({
       collection: "interactive-snapshots",
       where: { interactive: { equals: interactive.id } },
@@ -30,9 +32,10 @@ const loadSnapshot = cache(
 
 /** A whip count interactive's count, from its snapshot (`loadSnapshot`). */
 export async function loadWhipCount(
+  payload: Payload,
   interactive: Pick<Interactive, "id">,
 ): Promise<Result<WhipCountData, string>> {
-  const snapshot = await loadSnapshot(interactive)
+  const snapshot = await loadSnapshot(payload, interactive)
   if (!snapshot) return failure("no count has been pushed to it yet")
   return parseWhipCount(snapshot.data)
 }
@@ -42,8 +45,9 @@ export async function loadWhipCount(
  * and a push that changes nothing leaves alone. Undefined without a snapshot.
  */
 export async function whipCountUpdatedAt(
+  payload: Payload,
   interactive: Pick<Interactive, "id">,
 ): Promise<string | undefined> {
-  const snapshot = await loadSnapshot(interactive)
+  const snapshot = await loadSnapshot(payload, interactive)
   return snapshot?.syncedAt ?? snapshot?.updatedAt
 }

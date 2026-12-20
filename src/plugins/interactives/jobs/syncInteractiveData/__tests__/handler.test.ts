@@ -7,24 +7,31 @@ const { revalidateTag, syncInteractive } = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ revalidateTag }))
 vi.mock("../logic", () => ({ syncInteractive }))
 
+import type { PluginEnabled } from "@/utilities/registerPlugin"
+
 import { syncInteractiveDataTask } from ".."
 import type { SyncOutcome } from "../logic"
 
 const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }
 const find = vi.fn()
-const findGlobal = vi.fn()
 
 interface Row {
   id: number
   slug: string | null
 }
 
-async function run(interactives: Row[], input: Record<string, unknown> = {}) {
+const payload = { find, logger: log }
+
+async function run(
+  interactives: Row[],
+  input: Record<string, unknown> = {},
+  enabled?: PluginEnabled,
+) {
   find.mockResolvedValue({ docs: interactives })
-  const handler = syncInteractiveDataTask.handler as (args: unknown) => Promise<{
+  const handler = syncInteractiveDataTask(enabled).handler as (args: unknown) => Promise<{
     output: Record<"synced" | "unchanged" | "skipped" | "failed", number>
   }>
-  return handler({ input, req: { payload: { find, findGlobal, logger: log } } })
+  return handler({ input, req: { payload } })
 }
 
 const synced = (status: "draft" | "published"): SyncOutcome => ({
@@ -36,23 +43,26 @@ const synced = (status: "draft" | "published"): SyncOutcome => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
-  findGlobal.mockResolvedValue({ experiments: { interactives: true } })
 })
 
 describe("syncInteractiveDataTask", () => {
   it.each([
-    ["off", { experiments: { interactives: false } }],
-    ["never saved", {}],
-  ])("does nothing while the interactives experiment is %s", async (_label, settings) => {
-    findGlobal.mockResolvedValue(settings)
-    const { output } = await run([{ id: 1, slug: "courts" }])
+    ["switched off", false],
+    ["switched off at runtime", async () => false],
+  ])("does nothing while the plugin is %s", async (_label, enabled) => {
+    const { output } = await run([{ id: 1, slug: "courts" }], {}, enabled)
     expect(output).toEqual({ synced: 0, unchanged: 0, skipped: 0, failed: 0 })
     expect(find).not.toHaveBeenCalled()
     expect(syncInteractive).not.toHaveBeenCalled()
     expect(log.info).toHaveBeenCalledWith(
-      "[interactive-sync] skipped: the interactives experiment is off in Settings",
+      "[interactive-sync] skipped: interactives are switched off",
     )
-    expect(findGlobal).toHaveBeenCalledWith(expect.objectContaining({ slug: "site-settings" }))
+  })
+
+  it("asks the plugin's switch with the run's Payload", async () => {
+    const enabled = vi.fn(async () => true)
+    await run([], {}, enabled)
+    expect(enabled).toHaveBeenCalledWith(payload)
   })
 
   it("syncs every interactive, drafts included, and counts each outcome", async () => {

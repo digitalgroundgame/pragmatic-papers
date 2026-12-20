@@ -27,7 +27,7 @@ export function DownloadWhipCountButton({
     try {
       const [{ drawWhipCountSVG }, save] = await Promise.all([
         import("./picture"),
-        import("@/interactives/picture/save"),
+        import("@/plugins/interactives/picture/save"),
       ])
       const logo =
         ref.current?.closest("[data-whip-count]")?.querySelector("[data-whip-count-logo] svg") ??

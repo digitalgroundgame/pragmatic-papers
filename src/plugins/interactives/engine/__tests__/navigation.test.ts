@@ -7,8 +7,8 @@ import {
   type OpenContext,
   openRegion,
   placeOf,
-} from "@/interactives/engine/navigation"
-import type { RegionIndex, RegionInfo } from "@/interactives/engine/types"
+} from "@/plugins/interactives/engine/navigation"
+import type { RegionIndex, RegionInfo } from "@/plugins/interactives/engine/types"
 
 const region = (id: string, parentId: string | null = null): RegionInfo =>
   ({ id, label: id, parentId }) as RegionInfo

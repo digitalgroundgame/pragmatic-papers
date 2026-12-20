@@ -24,17 +24,17 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
-import { validateDrilldownData } from "../src/interactives/contract"
-import type { DrilldownData, GeometryFile } from "../src/interactives/types"
-import { courtTrackerFeed } from "../src/interactives/federal-courts/feed"
-import { loadFederalCourtsGeometry } from "../src/interactives/federal-courts/geometry"
-import { svgToGeometryFile } from "../src/interactives/geometry"
-import { hashDrilldownData } from "../src/interactives/hash"
+import { validateDrilldownData } from "../src/plugins/interactives/contract"
+import type { DrilldownData, GeometryFile } from "../src/plugins/interactives/types"
+import { courtTrackerFeed } from "../src/plugins/interactives/federal-courts/feed"
+import { loadFederalCourtsGeometry } from "../src/plugins/interactives/federal-courts/geometry"
+import { svgToGeometryFile } from "../src/plugins/interactives/geometry"
+import { hashDrilldownData } from "../src/plugins/interactives/hash"
 import { localFileSource } from "../src/integrations/files"
 import { RELEASE_REF } from "../src/integrations/github"
 import { isMain } from "./is-main.ts"
 
-const PROFILE_DIR = path.resolve("src/interactives/federal-courts")
+const PROFILE_DIR = path.resolve("src/plugins/interactives/federal-courts")
 export const CIRCUITS = [
   "ca1",
   "ca2",

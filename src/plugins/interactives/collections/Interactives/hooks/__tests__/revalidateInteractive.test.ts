@@ -8,7 +8,12 @@ const { revalidateTag, purgeEdgeCache } = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ revalidateTag }))
 vi.mock("@/hooks/purgeEdgeCache", () => ({ purgeEdgeCache }))
 
-import { revalidateInteractive, revalidateInteractiveDelete } from "../revalidateInteractive"
+import { revalidateForReaders } from "@/hooks/revalidateForReaders"
+
+import * as hooks from "../revalidateInteractive"
+
+const revalidateInteractive = hooks.revalidateInteractive(revalidateForReaders)
+const revalidateInteractiveDelete = hooks.revalidateInteractiveDelete(revalidateForReaders)
 
 interface Doc {
   id: number

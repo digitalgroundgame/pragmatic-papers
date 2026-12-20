@@ -8,8 +8,11 @@ const { queryInteractiveBySlug, loadWhipCount, whipCountUpdatedAt } = vi.hoisted
   loadWhipCount: vi.fn(),
   whipCountUpdatedAt: vi.fn(),
 }))
-vi.mock("@/interactives/load", () => ({ queryInteractiveBySlug }))
-vi.mock("@/interactives/whip-count/load", () => ({ loadWhipCount, whipCountUpdatedAt }))
+vi.mock("@/data/interactives", () => ({
+  queryInteractiveBySlug,
+  loadWhipCount,
+  whipCountUpdatedAt,
+}))
 
 const { GET } = await import("../route")
 

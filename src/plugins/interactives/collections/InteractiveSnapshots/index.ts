@@ -5,16 +5,10 @@ import type {
   PayloadRequest,
 } from "payload"
 
-import { admin, editor } from "@/access/collections"
-import { isPublishedOrStaff } from "@/access/policies"
-import { isEditor } from "@/access/roles"
-import { profileKind } from "@/interactives/profiles"
-import {
-  keepReplacedStatements,
-  parseWhipCount,
-  WHIP_COUNT_SCHEMA,
-} from "@/interactives/whip-count/model"
-import { isWhipCountData, whipCountSnapshotStamp } from "@/interactives/whip-count/snapshot"
+import { profileKind } from "../../profiles"
+import type { InteractivesPluginConfig } from "../../types"
+import { keepReplacedStatements, parseWhipCount, WHIP_COUNT_SCHEMA } from "../../whip-count/model"
+import { isWhipCountData, whipCountSnapshotStamp } from "../../whip-count/snapshot"
 
 import { revalidateSnapshot, revalidateSnapshotDelete } from "./hooks/revalidateSnapshot"
 
@@ -50,8 +44,10 @@ async function forWhipCount(req: PayloadRequest, interactive: unknown): Promise<
  * A whip count's data is the one thing here an editor writes: positions, statements, blocs
  * and tags, row by row. A map's feed stays the sync's alone.
  */
-const editableWhipCount: FieldAccess = ({ req, doc }) =>
-  isEditor(req.user) && isWhipCountData(doc?.data)
+const editableWhipCount =
+  (isEditor: InteractivesPluginConfig["isEditor"]): FieldAccess =>
+  ({ req, doc }) =>
+    isEditor(req.user) && isWhipCountData(doc?.data)
 
 /**
  * Keeps a whip count's provenance true to its data when an editor changes it in the table:
@@ -88,7 +84,12 @@ const stampWhipCount: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
  * first push (`POST /next/whip-counts/<slug>`) or the seed, every push writes a version of it,
  * and editors change its count row by row (`WhipCountDataField`).
  */
-export const InteractiveSnapshots: CollectionConfig = {
+export const snapshotsCollection = ({
+  isEditor,
+  isAdmin,
+  readAccess,
+  onReadersChange,
+}: InteractivesPluginConfig): CollectionConfig => ({
   slug: "interactive-snapshots",
   labels: {
     singular: "Snapshot",
@@ -104,16 +105,14 @@ export const InteractiveSnapshots: CollectionConfig = {
       isEditor(req.user) &&
       isWhipCountData(data?.data) &&
       (await forWhipCount(req, data?.interactive)),
-    delete: admin,
+    delete: ({ req }) => isAdmin(req.user),
     // Editors publish and unpublish; the fields themselves are sync-owned.
-    update: editor,
-    read: isPublishedOrStaff,
+    update: ({ req }) => isEditor(req.user),
+    read: readAccess,
   },
   admin: {
     components: {
-      beforeListTable: [
-        "@/collections/InteractiveSnapshots/components/SyncNowButton#SyncNowButton",
-      ],
+      beforeListTable: ["@/plugins/interactives/exports/client#SyncNowButton"],
     },
     useAsTitle: "label",
     defaultColumns: ["label", "interactive", "sourceVersion", "generatedAt", "syncedAt", "_status"],
@@ -123,8 +122,8 @@ export const InteractiveSnapshots: CollectionConfig = {
   },
   hooks: {
     beforeChange: [stampWhipCount],
-    afterChange: [revalidateSnapshot],
-    afterDelete: [revalidateSnapshotDelete],
+    afterChange: [revalidateSnapshot(onReadersChange)],
+    afterDelete: [revalidateSnapshotDelete(onReadersChange)],
   },
   endpoints: [
     {
@@ -248,11 +247,10 @@ export const InteractiveSnapshots: CollectionConfig = {
       name: "data",
       type: "json",
       required: true,
-      access: { update: editableWhipCount },
+      access: { update: editableWhipCount(isEditor) },
       admin: {
         components: {
-          Field:
-            "@/collections/InteractiveSnapshots/components/WhipCountDataField#WhipCountDataField",
+          Field: "@/plugins/interactives/exports/client#WhipCountDataField",
         },
         description: `A whip count: every voter's public position, edited row by row. To replace it whole, use "Edit as JSON" and paste a document (schema "${WHIP_COUNT_SCHEMA}"). Saving checks it and says what is wrong.`,
       },
@@ -274,4 +272,4 @@ export const InteractiveSnapshots: CollectionConfig = {
     // Daily syncs of a feed that changes a few times a month: this is months of history.
     maxPerDoc: 20,
   },
-}
+})

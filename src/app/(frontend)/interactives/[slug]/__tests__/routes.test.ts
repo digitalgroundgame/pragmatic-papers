@@ -11,7 +11,7 @@ const { load, draft } = vi.hoisted(() => ({
   draft: { isEnabled: false },
 }))
 
-vi.mock("@/interactives/load", () => load)
+vi.mock("@/data/interactives", () => load)
 vi.mock("next/headers", () => ({ draftMode: async () => draft }))
 
 import { GET as getGeometry } from "../regions/[regionId]/geometry/[hash]/route"

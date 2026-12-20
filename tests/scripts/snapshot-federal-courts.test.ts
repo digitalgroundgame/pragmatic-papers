@@ -4,11 +4,11 @@ import path from "node:path"
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { courtTrackerFeed } from "@/interactives/federal-courts/feed"
+import { courtTrackerFeed } from "@/plugins/interactives/federal-courts/feed"
 import {
   DEFAULT_JUDGE,
   miniCourtTracker,
-} from "@/interactives/federal-courts/__tests__/miniUpstream"
+} from "@/plugins/interactives/federal-courts/__tests__/miniUpstream"
 import type * as filesModule from "@/integrations/files"
 import { localFileSource } from "@/integrations/files"
 

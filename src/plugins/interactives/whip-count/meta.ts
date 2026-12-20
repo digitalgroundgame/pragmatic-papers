@@ -1,9 +1,10 @@
 import type { Metadata } from "next"
+import type { Payload } from "payload"
 
 import type { Interactive } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
 
-import { CARD_SIZE } from "@/interactives/picture/CardFrame"
+import { CARD_SIZE } from "@/plugins/interactives/picture/CardFrame"
 import { loadWhipCount } from "./load"
 import { headToHead, whipCountImagePath, whipCountTitle } from "./seo"
 
@@ -14,12 +15,13 @@ import { headToHead, whipCountImagePath, whipCountTitle } from "./seo"
  * (`generateMeta`). Without a count to read, the page's metadata stands as it is.
  */
 export async function whipCountMeta(
+  payload: Payload,
   meta: Metadata,
   interactive: Pick<Interactive, "id" | "title" | "meta">,
   slug: string,
   now = new Date(),
 ): Promise<Metadata> {
-  const count = await loadWhipCount(interactive)
+  const count = await loadWhipCount(payload, interactive)
   if (!count.success) return meta
 
   const title = whipCountTitle(interactive.meta?.title || interactive.title, count.value)

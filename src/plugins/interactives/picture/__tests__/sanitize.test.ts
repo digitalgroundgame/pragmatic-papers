@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { sanitizeMapSvg } from "@/interactives/picture/sanitize"
+import { sanitizeMapSvg } from "@/plugins/interactives/picture/sanitize"
 
 describe("sanitizeMapSvg", () => {
   it("strips <script> tags", () => {

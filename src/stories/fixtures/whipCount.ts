@@ -1,4 +1,4 @@
-import { WHIP_COUNT_SCHEMA, type WhipCountData } from "@/interactives/whip-count/model"
+import { WHIP_COUNT_SCHEMA, type WhipCountData } from "@/plugins/interactives/whip-count/model"
 
 /**
  * A nine-vote leadership election with one of each stance, an outgoing member and an uncalled

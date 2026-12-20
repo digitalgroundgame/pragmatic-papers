@@ -1,4 +1,4 @@
-import { fieldString } from "@/interactives/engine/recordFormat"
+import { fieldString } from "@/plugins/interactives/engine/recordFormat"
 import { isRecord } from "@/utilities/isRecord"
 
 import type { DrilldownData } from "../types"

@@ -7,7 +7,12 @@ const { revalidateTag, purgeEdgeCache } = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ revalidateTag }))
 vi.mock("@/hooks/purgeEdgeCache", () => ({ purgeEdgeCache }))
 
-import { revalidateSnapshot, revalidateSnapshotDelete } from "../revalidateSnapshot"
+import { revalidateForReaders } from "@/hooks/revalidateForReaders"
+
+import * as hooks from "../revalidateSnapshot"
+
+const revalidateSnapshot = hooks.revalidateSnapshot(revalidateForReaders)
+const revalidateSnapshotDelete = hooks.revalidateSnapshotDelete(revalidateForReaders)
 
 interface Snapshot {
   id: number

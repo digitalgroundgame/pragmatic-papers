@@ -1,12 +1,12 @@
 import { ImageResponse } from "next/og"
 import React from "react"
 
-import { queryInteractiveBySlug } from "@/interactives/load"
-import { profileKind } from "@/interactives/profiles"
-import { CARD_SIZE } from "@/interactives/picture/CardFrame"
-import { WhipCountCard } from "@/interactives/whip-count/card"
+import { queryInteractiveBySlug } from "@/data/interactives"
+import { profileKind } from "@/plugins/interactives/profiles"
+import { CARD_SIZE } from "@/plugins/interactives/picture/CardFrame"
+import { WhipCountCard } from "@/plugins/interactives/whip-count/card"
 import { loadOgFonts } from "@/app/(frontend)/ogFonts"
-import { loadWhipCount, whipCountUpdatedAt } from "@/interactives/whip-count/load"
+import { loadWhipCount, whipCountUpdatedAt } from "@/data/interactives"
 import { OG_IMAGE_CACHE_CONTROL } from "@/utilities/cacheControl"
 
 interface Args {

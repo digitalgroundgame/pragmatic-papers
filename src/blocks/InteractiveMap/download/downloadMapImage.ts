@@ -4,7 +4,7 @@ import {
   pictureFileName,
   saveSVGAsPNG,
   themePalette,
-} from "@/interactives/picture/save"
+} from "@/plugins/interactives/picture/save"
 
 import { drawInteractiveMapSVG, type MapDrawing } from "../converters"
 

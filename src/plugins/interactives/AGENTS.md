@@ -1,5 +1,18 @@
 # Interactives
 
+## The plugin
+
+`interactivesPlugin` (`index.ts`) adds the `interactives` and `interactive-snapshots`
+collections, after the collection its `after` option names, and the daily
+`syncInteractiveData` task. What is the site's comes in through its options
+(`InteractivesPluginConfig` in `types.ts`; the site's are `src/plugins/interactivesOptions.ts`):
+who edits and who deletes, read access, the field each source is, more hooks for an
+interactive, `onReadersChange` (the site's `revalidateForReaders`), and `enabled`, which the
+sync checks. The loaders in `load.ts` and `whip-count/load.ts` take the site's Payload: pages
+and routes call them through `@/data/interactives`, which binds `getPayloadClient` and closes
+every slug while the experiment is off. The routes stay in `src/app/`. Admin components are
+referenced through `exports/client.ts`.
+
 ## Interactive maps
 
 The site has two kinds of map, and they are not two modes of one block:
@@ -8,7 +21,7 @@ The site has two kinds of map, and they are not two modes of one block:
   value, R+/D+ color scale, from an SVG a writer uploads to Maps. The
   skill covers the sanitizer allowlist that silently eats most exports.
 - A **drilldown** is an **interactive page** (`/interactives/<slug>`, the
-  `interactives` + `interactive-snapshots` collections, `src/interactives/`):
+  `interactives` + `interactive-snapshots` collections, `src/plugins/interactives/`):
   an overview map whose regions open into their children and records, whose
   data a researcher's feed keeps updating. Pragmatic Papers owns geometry and
   presentation in code; the feed owns facts and records; `syncInteractiveData`
@@ -25,12 +38,12 @@ feed's query looks that name up, so an unchanged map isn't drawn twice, a
 changed one gets a new picture, and the old one stays for posts Substack
 already imported. A map with no picture gets the RSS feeds' link back to the
 article. The block's download button (`download/`) draws the same picture in the
-reader's browser, with the sources and the logo in a footer and the font embedded, in the theme the page shows (`themePalette`, `src/interactives/picture/save.ts`), and saves it as a PNG for sharing. The text in the picture needs a font in the image
+reader's browser, with the sources and the logo in a footer and the font embedded, in the theme the page shows (`themePalette`, `src/plugins/interactives/picture/save.ts`), and saves it as a PNG for sharing. The text in the picture needs a font in the image
 (both Dockerfiles install fontconfig and the site's own fonts as TTFs from their packages, Geist and Libertinus Serif, since fontconfig can't read woff2; a download embeds the site's woff2). Like the page, the titles and sources are in Libertinus Serif, scaled 112% as `fonts.ts` scales it, and the legend in Geist.
 
-A **whip count** (`src/interactives/whip-count/`) is a third kind of interactive page, with no
+A **whip count** (`src/plugins/interactives/whip-count/`) is a third kind of interactive page, with no
 map: a leadership vote tracked voter by voter. It is an `interactives` document with the
-`whip-count` profile (`profileKind` in `src/interactives/profiles.ts`; `getProfile` returns
+`whip-count` profile (`profileKind` in `src/plugins/interactives/profiles.ts`; `getProfile` returns
 drilldown profiles only), at `/interactives/<slug>` like the others (the old
 `/interactives/whip-counts/<slug>` redirects there), and the document adds a methodology note.
 The count is one JSON document in its snapshot's `data` field, which `parseWhipCount`
@@ -46,7 +59,7 @@ kept in their browser only and hidden until they ask for it. Outgoing
 members aren't counted until the reader ticks the box to count them. With a `voteAt` time in the data the page counts down to the vote. With an `updates`
 schedule (times of day in a time zone) it names the next check for new statements, in the
 reader's own time. The page, the picture and the link preview draw from one layout (`whipCountLayout`, `layout.ts`: totals, ticks, the line to win), so they can't disagree. The bars draw one rectangle a voter, each opening a card with their source, and a button saves the public count
-as a PNG with the logo (`picture.ts`, saved by `saveSVGAsPNG` in `src/interactives/picture/save.ts`). Its title puts the two leading
+as a PNG with the logo (`picture.ts`, saved by `saveSVGAsPNG` in `src/plugins/interactives/picture/save.ts`). Its title puts the two leading
 candidates' public backers ahead of the page's own (`whipCountTitle`, `seo.ts`), and its link
 preview is drawn per count at `/next/whip-counts/<slug>/image` (`WhipCountCard`, with
 `next/og`): the two head to head with any refusal forecast, one tick a voter, the countdown, the wordmark, and the time the count last changed (the snapshot's `syncedAt`) in the eyebrow. The brand orange stays on the frame, away from the candidates' colors. Its fonts come from the site's list for link preview cards (`loadOgFonts`, `src/app/(frontend)/ogFonts.ts`), which any `next/og` route can call: Coolify reads the TTFs from their packages. Coolify draws the card: `pnpm build:worker` leaves its route out (`COOLIFY_ONLY` in `scripts/build-worker.mjs`) and the Worker sends it there (`ORIGIN_PATTERNS` in `src/cloudflare/origin.ts`), since `next/og`'s WebAssembly adds ~790 KiB gzipped to every Worker isolate. Add a new `next/og` route to both lists, and to `NOT_EDGE_CACHED` in `next.config.ts`, whose public-page `Cache-Control` would otherwise replace the route's own.
@@ -70,7 +83,9 @@ snapshot time into `geometry/*.json`, and never parsed again;
 and data fixture from a court-tracker checkout. The fixture is trimmed to three
 courts' benches (`--keep`); `pnpm dev:db-seed` with `COURT_TRACKER_GITHUB_TOKEN`
 set seeds every judge from upstream's newest release instead. Interactive pages
-are the `interactives` experiment: with it off in Settings they 404, their
-sitemap is empty, and the daily sync skips. Validate a file before
+are the `interactives` experiment: with it off in Settings they 404
+(`queryInteractiveBySlug` in `@/data/interactives`), their sitemap is empty, and
+the daily sync skips (the plugin's `enabled`, which the site reads from the
+same checkbox). Validate a file before
 committing or uploading it:
 `pnpm tsx .claude/skills/interactive-maps/validate-map-svg.ts <file.svg> [--mode geometry]`.

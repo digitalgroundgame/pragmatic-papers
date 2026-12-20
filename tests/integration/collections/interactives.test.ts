@@ -2,11 +2,11 @@ import type { Payload } from "payload"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { createFederalCourtsInteractive } from "@/endpoints/seed/features/interactives"
-import { composeOverview } from "@/interactives/compose"
-import { validateDrilldownData } from "@/interactives/contract"
-import { loadFederalCourtsGeometry } from "@/interactives/federal-courts/geometry"
-import { federalCourtsPresentation } from "@/interactives/federal-courts/presentation"
-import type { DrilldownData } from "@/interactives/types"
+import { composeOverview } from "@/plugins/interactives/compose"
+import { validateDrilldownData } from "@/plugins/interactives/contract"
+import { loadFederalCourtsGeometry } from "@/plugins/interactives/federal-courts/geometry"
+import { federalCourtsPresentation } from "@/plugins/interactives/federal-courts/presentation"
+import type { DrilldownData } from "@/plugins/interactives/types"
 import { getPayloadClient } from "@/data/payload"
 
 let payload: Payload

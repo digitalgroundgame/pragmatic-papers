@@ -23,12 +23,12 @@ import {
   DEFAULT_NEUTRAL,
   inferValueFormat,
 } from "@/blocks/InteractiveMap/colorScale"
-import { sanitizeMapSvg } from "@/interactives/picture/sanitize"
-import { flipConstant } from "@/interactives/engine/geometry"
-import { buildMorphPairs, parsePathAbs } from "@/interactives/engine/morph"
-import { parseDrilldownAssetString } from "@/interactives/engine/parseAsset"
-import { buildRegionIndex } from "@/interactives/engine/regions"
-import type { DrilldownAsset } from "@/interactives/engine/types"
+import { sanitizeMapSvg } from "@/plugins/interactives/picture/sanitize"
+import { flipConstant } from "@/plugins/interactives/engine/geometry"
+import { buildMorphPairs, parsePathAbs } from "@/plugins/interactives/engine/morph"
+import { parseDrilldownAssetString } from "@/plugins/interactives/engine/parseAsset"
+import { buildRegionIndex } from "@/plugins/interactives/engine/regions"
+import type { DrilldownAsset } from "@/plugins/interactives/engine/types"
 
 const SURVIVING_TAGS = new Set(["svg", "g", "path", "title", "desc", "metadata"])
 

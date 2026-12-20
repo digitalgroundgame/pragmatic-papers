@@ -5,8 +5,8 @@ import type { Payload } from "payload"
 import {
   DEFAULT_JUDGE,
   miniCourtTracker,
-} from "@/interactives/federal-courts/__tests__/miniUpstream"
-import type { Judge } from "@/interactives/federal-courts/upstream"
+} from "@/plugins/interactives/federal-courts/__tests__/miniUpstream"
+import type { Judge } from "@/plugins/interactives/federal-courts/upstream"
 import type { Interactive, InteractiveSnapshot } from "@/payload-types"
 
 import { describeData, syncInteractive } from "../logic"

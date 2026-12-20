@@ -15,7 +15,7 @@ const PROFILES: Record<string, InteractiveProfile<any>> = {
 /**
  * What an interactive is, which decides how its page draws its snapshot: a `drilldown` map
  * (the profiles above), or a `whip-count`, whose snapshot holds a whip count instead
- * (`src/interactives/whip-count`).
+ * (`src/plugins/interactives/whip-count`).
  */
 export type ProfileKind = "drilldown" | "whip-count"
 

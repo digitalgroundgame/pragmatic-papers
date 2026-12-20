@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { parseDrilldownAssetString } from "@/interactives/engine/parseAsset"
-import { buildRegionIndex, displayFacts } from "@/interactives/engine/regions"
-import { DRILLDOWN_SCHEMA, type DrilldownAsset } from "@/interactives/engine/types"
+import { parseDrilldownAssetString } from "@/plugins/interactives/engine/parseAsset"
+import { buildRegionIndex, displayFacts } from "@/plugins/interactives/engine/regions"
+import { DRILLDOWN_SCHEMA, type DrilldownAsset } from "@/plugins/interactives/engine/types"
 
 // Geometry comes out of an SVG; the payload is attached the way `compose.ts` attaches it.
 const geometry = parseDrilldownAssetString(`<svg viewBox="0 0 10 10">

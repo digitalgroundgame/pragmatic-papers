@@ -11,7 +11,7 @@ import {
   serif,
   viewBoxSize,
   wrap,
-} from "@/interactives/picture/svg"
+} from "@/plugins/interactives/picture/svg"
 
 import { resolveInlineSvgMap } from "./adapters/inlineSvg"
 import {

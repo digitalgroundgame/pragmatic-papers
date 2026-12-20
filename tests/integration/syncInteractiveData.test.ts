@@ -4,8 +4,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import {
   DEFAULT_JUDGE,
   miniCourtTracker,
-} from "@/interactives/federal-courts/__tests__/miniUpstream"
-import { findLatestSnapshot, syncInteractive } from "@/jobs/syncInteractiveData/logic"
+} from "@/plugins/interactives/federal-courts/__tests__/miniUpstream"
+import {
+  findLatestSnapshot,
+  syncInteractive,
+} from "@/plugins/interactives/jobs/syncInteractiveData/logic"
 import type { Interactive } from "@/payload-types"
 import { getPayloadClient } from "@/data/payload"
 

@@ -8,17 +8,15 @@ import {
   PreviewField,
 } from "@payloadcms/plugin-seo/fields"
 
-import { editor } from "@/access/collections"
-import { isPublishedOrStaff } from "@/access/policies"
-import { link } from "@/fields/link"
 import { slugField } from "payload"
-import { populatePublishedAt } from "@/hooks/populatePublishedAt"
-import { profileOptions } from "@/interactives/profiles"
-import { WHIP_COUNT_PROFILE_ID } from "@/interactives/whip-count/profile"
-import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 
-import { revalidateInteractive, revalidateInteractiveDelete } from "./hooks/revalidateInteractive"
+import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 import { rememberReadersCopy } from "@/utilities/readersCopy"
+
+import { profileOptions } from "../../profiles"
+import type { InteractivesPluginConfig } from "../../types"
+import { WHIP_COUNT_PROFILE_ID } from "../../whip-count/profile"
+import { revalidateInteractive, revalidateInteractiveDelete } from "./hooks/revalidateInteractive"
 
 /** Shows a field only on a whip count, or only on a drilldown fed by a sync. */
 const isWhipCount = (data: { profile?: unknown } | undefined): boolean =>
@@ -30,24 +28,30 @@ const isWhipCount = (data: { profile?: unknown } | undefined): boolean =>
  * This is the editorial half of an interactive: the title, standfirst and sources, which
  * code-owned profile draws it, and how its data feed is read. The data itself lives in
  * `interactive-snapshots`, written by the sync job; the layout, colours and geometry live in
- * code under `src/interactives/<profile>`. An editor here never touches data and a researcher
- * never touches layout — see `src/interactives/types.ts` for the rule.
+ * code under `src/plugins/interactives/<profile>`. An editor here never touches data and a researcher
+ * never touches layout — see `src/plugins/interactives/types.ts` for the rule.
  *
  * A whip count (profile `whip-count`) is the exception: its snapshot holds one count that
  * pushes keep current and editors change row by row in the snapshot, so it has no feed to
  * read and adds a methodology note.
  */
-export const Interactives: CollectionConfig<"interactives"> = {
+export const interactivesCollection = ({
+  isEditor,
+  readAccess,
+  sourceLinkField,
+  interactiveBeforeChange = [],
+  onReadersChange,
+}: InteractivesPluginConfig): CollectionConfig<"interactives"> => ({
   slug: "interactives",
   labels: {
     singular: "Interactive",
     plural: "Interactives",
   },
   access: {
-    create: editor,
-    delete: editor,
-    read: isPublishedOrStaff,
-    update: editor,
+    create: ({ req }) => isEditor(req.user),
+    delete: ({ req }) => isEditor(req.user),
+    read: readAccess,
+    update: ({ req }) => isEditor(req.user),
   },
   defaultPopulate: {
     title: true,
@@ -85,7 +89,7 @@ export const Interactives: CollectionConfig<"interactives"> = {
               options: profileOptions(),
               admin: {
                 description:
-                  "Which code-owned profile draws this interactive: a map with its geometry, presentation and feed adapter, or a whip count. Adding one is a code change under src/interactives.",
+                  "Which code-owned profile draws this interactive: a map with its geometry, presentation and feed adapter, or a whip count. Adding one is a code change under src/plugins/interactives.",
               },
             },
             {
@@ -103,16 +107,7 @@ export const Interactives: CollectionConfig<"interactives"> = {
               admin: {
                 description: "Shown as a small attribution footer beneath the interactive.",
               },
-              fields: [
-                link({
-                  label: "Source",
-                  component: {
-                    type: { defaultValue: "custom" },
-                    label: { label: "Name" },
-                    variant: { admin: { hidden: true } },
-                  },
-                }),
-              ],
+              fields: [sourceLinkField],
             },
             {
               name: "methodology",
@@ -199,9 +194,9 @@ export const Interactives: CollectionConfig<"interactives"> = {
     slugField(),
   ],
   hooks: {
-    afterChange: [revalidateInteractive],
-    beforeChange: [rememberReadersCopy, populatePublishedAt],
-    afterDelete: [revalidateInteractiveDelete],
+    afterChange: [revalidateInteractive(onReadersChange)],
+    beforeChange: [rememberReadersCopy, ...interactiveBeforeChange],
+    afterDelete: [revalidateInteractiveDelete(onReadersChange)],
   },
   versions: {
     drafts: {
@@ -210,4 +205,4 @@ export const Interactives: CollectionConfig<"interactives"> = {
     },
     maxPerDoc: 50,
   },
-}
+})

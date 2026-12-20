@@ -1315,7 +1315,7 @@ export interface Interactive {
   id: number;
   title: string;
   /**
-   * Which code-owned profile draws this interactive: a map with its geometry, presentation and feed adapter, or a whip count. Adding one is a code change under src/interactives.
+   * Which code-owned profile draws this interactive: a map with its geometry, presentation and feed adapter, or a whip count. Adding one is a code change under src/plugins/interactives.
    */
   profile: 'federal-courts' | 'whip-count';
   /**

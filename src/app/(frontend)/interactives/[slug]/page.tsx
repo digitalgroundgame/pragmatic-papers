@@ -2,20 +2,21 @@ import type { Metadata } from "next"
 import { draftMode } from "next/headers"
 import React from "react"
 
-import { Sources } from "@/interactives/Sources"
-import { LAYOUT_TOOL_NOTES } from "@/interactives/engine/layoutTools"
-import { MAP_SHORTCUTS } from "@/interactives/engine/shortcuts"
-import { interactivePath } from "@/collections/InteractiveSnapshots/tag"
+import { Sources } from "@/plugins/interactives/Sources"
+import { LAYOUT_TOOL_NOTES } from "@/plugins/interactives/engine/layoutTools"
+import { MAP_SHORTCUTS } from "@/plugins/interactives/engine/shortcuts"
+import { interactivePath } from "@/plugins/interactives/collections/InteractiveSnapshots/tag"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
 import RichText from "@/components/RichText"
 import { Separator } from "@/components/ui/separator"
-import { InteractiveDrilldown } from "@/interactives/InteractiveDrilldown"
-import { loadInteractiveOverview, queryInteractiveBySlug } from "@/interactives/load"
-import { drilldownMeta } from "@/interactives/meta"
-import { profileKind } from "@/interactives/profiles"
-import { WhipCountPage } from "@/interactives/whip-count/WhipCountPage"
-import { whipCountMeta } from "@/interactives/whip-count/meta"
+import { InteractiveDrilldown } from "@/plugins/interactives/InteractiveDrilldown"
+import { loadInteractiveOverview, queryInteractiveBySlug } from "@/data/interactives"
+import { getPayloadClient } from "@/data/payload"
+import { drilldownMeta } from "@/plugins/interactives/meta"
+import { profileKind } from "@/plugins/interactives/profiles"
+import { WhipCountPage } from "@/plugins/interactives/whip-count/WhipCountPage"
+import { whipCountMeta } from "@/plugins/interactives/whip-count/meta"
 import { generateMeta } from "@/utilities/generateMeta"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { BetaBadge } from "@/components/BetaBadge"
@@ -37,7 +38,7 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const meta = await generateMeta({ doc: interactive, canonicalPath: interactivePath(slug) })
   if (!interactive) return meta
   if (profileKind(interactive.profile) === "whip-count") {
-    return whipCountMeta(meta, interactive, slug)
+    return whipCountMeta(await getPayloadClient(), meta, interactive, slug)
   }
   return drilldownMeta(meta, interactive, slug, await loadInteractiveOverview(interactive))
 }
@@ -78,7 +79,7 @@ export default async function InteractivePage({
         <div className="container pt-8 pb-16">
           <PayloadRedirects disableNotFound url={url} />
           {draft && <LivePreviewListener />}
-          <WhipCountPage interactive={interactive} />
+          <WhipCountPage payload={await getPayloadClient()} interactive={interactive} />
         </div>
       </>
     )
@@ -88,7 +89,7 @@ export default async function InteractivePage({
   // Parked: the overview pane stays empty until the reader picks something, the same as every
   // other unselected state, rather than landing on a filled-in SCOTUS bench. The profile still
   // composes one (see `federalCourtsProfile.summary`). To bring it back, set this to
-  // `renderSummary(interactive.profile, composed.summary)` from `@/interactives/summaryViews`;
+  // `renderSummary(interactive.profile, composed.summary)` from `@/plugins/interactives/summaryViews`;
   // importing that while it's parked would only ship the unused view.
   const summary: React.ReactNode = undefined
 

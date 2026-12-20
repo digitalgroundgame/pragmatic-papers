@@ -2,12 +2,12 @@
 
 import React, { useState } from "react"
 
-import { RecordAvatar } from "@/interactives/engine/RecordAvatar"
-import { fieldString } from "@/interactives/engine/recordFormat"
-import { Segmented } from "@/interactives/engine/Segmented"
-import { useDrilldownSelection } from "@/interactives/engine/selection"
-import { layoutArc, REGULAR_METRICS } from "@/interactives/engine/seatLayout"
-import type { DrilldownRecord } from "@/interactives/engine/types"
+import { RecordAvatar } from "@/plugins/interactives/engine/RecordAvatar"
+import { fieldString } from "@/plugins/interactives/engine/recordFormat"
+import { Segmented } from "@/plugins/interactives/engine/Segmented"
+import { useDrilldownSelection } from "@/plugins/interactives/engine/selection"
+import { layoutArc, REGULAR_METRICS } from "@/plugins/interactives/engine/seatLayout"
+import type { DrilldownRecord } from "@/plugins/interactives/engine/types"
 
 import { AppointmentsChart, ChangeChart } from "./Charts"
 import { federalCourtsPresentation } from "./presentation"

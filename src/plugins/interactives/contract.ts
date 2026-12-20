@@ -1,5 +1,5 @@
-import { validateRecordItems, validateRegions } from "@/interactives/engine/contract"
-import type { DeclaredRegion, DrilldownRecord } from "@/interactives/engine/types"
+import { validateRecordItems, validateRegions } from "@/plugins/interactives/engine/contract"
+import type { DeclaredRegion, DrilldownRecord } from "@/plugins/interactives/engine/types"
 import { isRecord } from "@/utilities/isRecord"
 
 import { DRILLDOWN_DATA_SCHEMA, type DrilldownData, type DrilldownGeometry } from "./types"

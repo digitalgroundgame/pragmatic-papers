@@ -4,8 +4,8 @@ import {
   flipTransform,
   padViewBox,
   viewBoxAttr,
-} from "@/interactives/engine/geometry"
-import type { DrilldownAsset, SeatGroup } from "@/interactives/engine/types"
+} from "@/plugins/interactives/engine/geometry"
+import type { DrilldownAsset, SeatGroup } from "@/plugins/interactives/engine/types"
 
 import { round } from "./svg"
 

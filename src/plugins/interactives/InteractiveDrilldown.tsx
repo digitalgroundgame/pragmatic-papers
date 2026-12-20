@@ -1,11 +1,11 @@
 import React from "react"
 
-import "@/interactives/engine/styles.css"
+import "@/plugins/interactives/engine/styles.css"
 
-import { DrilldownMapClient } from "@/interactives/engine/DrilldownMapClient"
-import { DrilldownOverviewSvg } from "@/interactives/engine/DrilldownOverviewSvg"
-import { buildRegionIndex } from "@/interactives/engine/regions"
-import type { DrilldownAsset } from "@/interactives/engine/types"
+import { DrilldownMapClient } from "@/plugins/interactives/engine/DrilldownMapClient"
+import { DrilldownOverviewSvg } from "@/plugins/interactives/engine/DrilldownOverviewSvg"
+import { buildRegionIndex } from "@/plugins/interactives/engine/regions"
+import type { DrilldownAsset } from "@/plugins/interactives/engine/types"
 
 import type { ComposedOverview } from "./load"
 

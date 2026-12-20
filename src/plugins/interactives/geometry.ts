@@ -1,9 +1,9 @@
-import { sanitizeMapSvg } from "@/interactives/picture/sanitize"
-import { ZOOM_MAX } from "@/interactives/engine/camera"
-import { padViewBox } from "@/interactives/engine/geometry"
-import { parsePathAbs, serializePath } from "@/interactives/engine/morph"
-import { parseDrilldownAssetString } from "@/interactives/engine/parseAsset"
-import type { ViewBox } from "@/interactives/engine/types"
+import { sanitizeMapSvg } from "@/plugins/interactives/picture/sanitize"
+import { ZOOM_MAX } from "@/plugins/interactives/engine/camera"
+import { padViewBox } from "@/plugins/interactives/engine/geometry"
+import { parsePathAbs, serializePath } from "@/plugins/interactives/engine/morph"
+import { parseDrilldownAssetString } from "@/plugins/interactives/engine/parseAsset"
+import type { ViewBox } from "@/plugins/interactives/engine/types"
 
 import type { GeometryFile } from "./types"
 

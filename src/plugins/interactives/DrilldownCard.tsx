@@ -1,9 +1,14 @@
 import React from "react"
 
-import { DEFAULT_VIEWBOX, padViewBox } from "@/interactives/engine/geometry"
-import type { DrilldownAsset } from "@/interactives/engine/types"
-import { CARD_COLORS, CARD_PAD, CARD_SIZE, CardFrame } from "@/interactives/picture/CardFrame"
-import { overviewSVG, pictureColor, regionShades } from "@/interactives/picture/overview"
+import { DEFAULT_VIEWBOX, padViewBox } from "@/plugins/interactives/engine/geometry"
+import type { DrilldownAsset } from "@/plugins/interactives/engine/types"
+import {
+  CARD_COLORS,
+  CARD_PAD,
+  CARD_SIZE,
+  CardFrame,
+} from "@/plugins/interactives/picture/CardFrame"
+import { overviewSVG, pictureColor, regionShades } from "@/plugins/interactives/picture/overview"
 
 /** Unshaded regions, and the swatch for a tie: the site's light border grey. */
 const NEUTRAL = "#e5e5e5"

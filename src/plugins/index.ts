@@ -37,6 +37,8 @@ import { type Payload, type Plugin } from "payload"
 
 import { achievementsPlugin } from "./achievements"
 import { commentsPlugin } from "./comments"
+import { interactivesPlugin } from "./interactives"
+import { interactivesOptions } from "./interactivesOptions"
 import { type InviteRole, invitesPlugin } from "./invites"
 import { achievementsOptions, readerAchievements } from "./readerAchievements"
 import { commentsOn, signUpProviders, ssoOptions } from "./signIn"
@@ -257,6 +259,8 @@ export const storageFileURL =
  * Plugins (`registerPlugin`); the packages don't yet, so they're described here (`describePlugin`).
  */
 export const plugins: Plugin[] = [
+  // First, so the plugins below that name its collections (seo) find them.
+  interactivesPlugin(interactivesOptions),
   describePlugin(
     searchPlugin({
       collections: ["articles", "pages", "volumes", "topics"],

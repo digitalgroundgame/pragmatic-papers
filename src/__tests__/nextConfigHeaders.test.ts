@@ -67,6 +67,7 @@ describe("next.config.ts Cache-Control", () => {
       "/articles/some-article/substack.xml",
       "/recommended-articles.json",
       "/next/whip-counts/senate-leader/image",
+      "/next/interactives/federal-courts/image",
       "/api/ticker",
       "/next/purge-edge",
       "/next/version",

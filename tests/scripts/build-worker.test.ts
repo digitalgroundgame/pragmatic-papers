@@ -19,15 +19,18 @@ import { ORIGIN_ROUTES } from "@/cloudflare/origin"
 const ROOT = resolve(__dirname, "../..")
 const SCRIPT = join(ROOT, "scripts/build-worker.mjs")
 
-const CARD = "src/app/(frontend)/next/whip-counts/[slug]/image"
+const CARDS = [
+  "src/app/(frontend)/next/whip-counts/[slug]/image",
+  "src/app/(frontend)/next/interactives/[slug]/image",
+]
 
-// Logs each call with the environment the build reads and whether the admin and card
-// folders are there, then exits with $FAIL_ON's status when its arguments contain that word.
+// Logs each call with the environment the build reads, whether the admin folder is there and
+// how many card folders are, then exits with $FAIL_ON's status when its arguments contain that word.
 const FAKE_PNPM = `#!/bin/sh
 admin=absent
 [ -d "src/app/(payload)" ] && admin=present
-card=absent
-[ -d "${CARD}" ] && card=present
+card=0
+${CARDS.map((card) => `[ -d "${card}" ] && card=$((card + 1))`).join("\n")}
 seed=absent
 [ -d "src/app/(frontend)/next/seed" ] && seed=present
 echo "$* | OPENNEXT_BUILD=$OPENNEXT_BUILD SKIP_BUILD_TYPE_CHECK=$SKIP_BUILD_TYPE_CHECK admin=$admin card=$card seed=$seed" >> calls.log
@@ -45,8 +48,10 @@ beforeEach(() => {
   chmodSync(join(dir, "bin/pnpm"), 0o755)
   mkdirSync(join(dir, "src/app/(payload)/admin"), { recursive: true })
   writeFileSync(join(dir, "src/app/(payload)/admin/page.tsx"), "")
-  mkdirSync(join(dir, CARD), { recursive: true })
-  writeFileSync(join(dir, CARD, "route.tsx"), "")
+  for (const card of CARDS) {
+    mkdirSync(join(dir, card), { recursive: true })
+    writeFileSync(join(dir, card, "route.tsx"), "")
+  }
   for (const route of ORIGIN_ROUTES) {
     mkdirSync(join(dir, "src/app/(frontend)", route), { recursive: true })
     writeFileSync(join(dir, "src/app/(frontend)", route, "route.ts"), "")
@@ -74,7 +79,7 @@ function build(env: Record<string, string> = {}) {
     status: result.status,
     calls: existsSync(log) ? readFileSync(log, "utf-8").trim().split("\n") : [],
     adminBack: existsSync(join(dir, "src/app/(payload)/admin/page.tsx")),
-    cardBack: existsSync(join(dir, CARD, "route.tsx")),
+    cardsBack: CARDS.every((card) => existsSync(join(dir, card, "route.tsx"))),
     routesBack: ORIGIN_ROUTES.every((route) =>
       existsSync(join(dir, "src/app/(frontend)", route, "route.ts")),
     ),
@@ -82,15 +87,15 @@ function build(env: Record<string, string> = {}) {
 }
 
 describe("build-worker.mjs", () => {
-  it("builds with webpack, without the admin or the next/og card, skipping Next's type check", () => {
+  it("builds with webpack, without the admin or the next/og cards, skipping Next's type check", () => {
     const result = build()
     expect(result.status).toBe(0)
     expect(result.calls).toEqual([
-      "exec next build --webpack | OPENNEXT_BUILD=true SKIP_BUILD_TYPE_CHECK=true admin=absent card=absent seed=absent",
-      "exec opennextjs-cloudflare build --skipNextBuild | OPENNEXT_BUILD=true SKIP_BUILD_TYPE_CHECK= admin=absent card=absent seed=absent",
+      "exec next build --webpack | OPENNEXT_BUILD=true SKIP_BUILD_TYPE_CHECK=true admin=absent card=0 seed=absent",
+      "exec opennextjs-cloudflare build --skipNextBuild | OPENNEXT_BUILD=true SKIP_BUILD_TYPE_CHECK= admin=absent card=0 seed=absent",
     ])
     expect(result.adminBack).toBe(true)
-    expect(result.cardBack).toBe(true)
+    expect(result.cardsBack).toBe(true)
     expect(result.routesBack).toBe(true)
     expect(readFileSync(join(dir, ".open-next/assets/_headers"), "utf-8")).toBe("/_next/static/*\n")
     // The link preview card's fonts, which the Worker fetches from its static assets.
@@ -104,15 +109,18 @@ describe("build-worker.mjs", () => {
     expect(result.status).not.toBe(0)
     expect(result.calls).toHaveLength(1)
     expect(result.adminBack).toBe(true)
-    expect(result.cardBack).toBe(true)
+    expect(result.cardsBack).toBe(true)
+  })
+
+  it.each(CARDS)("leaves out the real card route %s, which the Worker sends to Coolify", (card) => {
+    expect(existsSync(join(ROOT, card, "route.tsx"))).toBe(true)
+    expect(readFileSync(SCRIPT, "utf-8")).toContain(`"${card}"`)
   })
 
   it("leaves out the real routes the Worker sends to Coolify", () => {
-    expect(existsSync(join(ROOT, CARD, "route.tsx"))).toBe(true)
     for (const route of ORIGIN_ROUTES) {
       expect(existsSync(join(ROOT, "src/app/(frontend)", route, "route.ts")), route).toBe(true)
     }
-    expect(readFileSync(SCRIPT, "utf-8")).toContain(`"${CARD}"`)
   })
 
   it("leaves out every route that draws with next/og", () => {

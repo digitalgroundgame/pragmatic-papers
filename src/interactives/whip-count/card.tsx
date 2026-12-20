@@ -1,27 +1,15 @@
 import React from "react"
 
-import { LogomarkIcon } from "@/components/Logo/icons/LogomarkIcon"
+import { CARD_COLORS, CardFrame } from "@/interactives/picture/CardFrame"
 
 import { whipCountLayout, type Side } from "./layout"
 import { refusalForecastLine, type WhipCountData } from "./model"
 import { lightColor } from "./picture"
 import { asOpened, countdownLine, updatedLine } from "./seo"
 
-/** The size link previews are drawn at: Open Graph's 1.91:1. */
-export const CARD_SIZE = { width: 1200, height: 630 }
-
-const BRAND = "#ff401a"
-// Brand-colored text on white: the brand's own orange is too light for it (the site's
-// --brand-text). The brand stays in the frame (the top bar, the logo, the eyebrow) and out of
-// the count, where it would sit beside the second candidate's red.
-const BRAND_TEXT = "#e0330f"
-const INK = "#171717"
-const QUIET = "#525252"
+const { ink: INK, quiet: QUIET } = CARD_COLORS
 // The forecast, lighter than the count it stands beside.
 const FORECAST = "#737373"
-const PAD = 56
-/** The wordmark is 100×12, so this height draws it 300 wide. */
-const LOGO_HEIGHT = 36
 
 interface Props {
   title: string
@@ -87,54 +75,7 @@ export function WhipCountCard({ title, data, now, updatedAt }: Props): React.Rea
   const countdown = countdownLine(data, now)
 
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        background: "#ffffff",
-        fontFamily: "Geist",
-        borderTop: `14px solid ${BRAND}`,
-        padding: `${PAD - 14}px ${PAD}px 0`,
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <LogomarkIcon
-          fill={INK}
-          brandFill={BRAND}
-          width={(LOGO_HEIGHT * 100) / 12}
-          height={LOGO_HEIGHT}
-        />
-        <div
-          style={{
-            display: "flex",
-            // The site's eyebrow: Libertinus Serif, scaled 112% as the site scales it, in bold
-            // (it has no semibold).
-            fontFamily: "Libertinus Serif",
-            fontSize: 22,
-            fontWeight: 700,
-            letterSpacing: 2,
-            color: BRAND_TEXT,
-          }}
-        >
-          {updatedLine(data, updatedAt)}
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          fontSize: 38,
-          fontWeight: 600,
-          color: INK,
-          marginTop: 26,
-          lineHeight: 1.15,
-        }}
-      >
-        {title}
-      </div>
-
+    <CardFrame eyebrow={updatedLine(data, updatedAt)} title={title}>
       {first && (
         <div style={{ display: "flex", alignItems: "flex-start", marginTop: 26 }}>
           <SideCount side={first} align="flex-start" />
@@ -210,6 +151,6 @@ export function WhipCountCard({ title, data, now, updatedAt }: Props): React.Rea
           </div>
         )}
       </div>
-    </div>
+    </CardFrame>
   )
 }

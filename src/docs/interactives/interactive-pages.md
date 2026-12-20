@@ -13,7 +13,7 @@ An **interactive page** lives at `/interactives/<slug>` and is drawn by code, fr
 
 ## Reading
 
-On a drilldown map, clicking a region opens what's inside it, down to its records.
+On a drilldown map, clicking a region opens what's inside it, down to its records. A shared link shows a card of the overview map, each region shaded by who holds the most seats in it.
 
 On a whip count, readers see how many have publicly backed each candidate, one block per voter. Clicking a block opens that person's statement and its source. Readers can also draft their own guess of how the vote breaks, one voter or one group at a time. Their guess stays in their browser, and nobody else sees it. When the vote has a date, the page counts down to it, and when the count is checked on a schedule, it says when the next check is in the reader's own time. A button saves the count as a picture to share, and a shared link shows a card with the current count.
 
@@ -24,7 +24,7 @@ Interactive pages are under **Interactives → Interactives**. Editors own the w
 - **Title**, **Intro** (the standfirst above it) and **Sources / Attribution**.
 - **Methodology**: how the count or map was made.
 - **Profile**: which kind of page it is. Profiles are added in code, so pick the one a developer set up.
-- An **SEO** tab, like an article's. A whip count draws its own link preview card, which replaces the meta image.
+- An **SEO** tab, like an article's. A whip count draws its own link preview card, which replaces the meta image. A drilldown map draws a card of its map too, but a meta image picked here wins over it.
 
 The data lives in **Interactives → Snapshots**, one snapshot per interactive.
 

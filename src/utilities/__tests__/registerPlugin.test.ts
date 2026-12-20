@@ -87,6 +87,16 @@ describe("registerPlugin", () => {
     expect(config.collections?.map((c) => c.slug)).toEqual(["articles", "one"])
   })
 
+  it("records where the host keeps its switch, when it says", async () => {
+    const config = await run(base(), [
+      registerPlugin({ slug: "a", manifest: manifest("A"), plugin: ({ config: c }) => c })({
+        switchedIn: "Settings",
+      }),
+      registerPlugin({ slug: "b", manifest: manifest("B"), plugin: ({ config: c }) => c })(),
+    ])
+    expect(registeredPlugins(config).map((p) => p.switchedIn)).toEqual(["Settings", undefined])
+  })
+
   it("records a disabled plugin as off, whatever its switch says", async () => {
     const config = await run(base(), [
       registerPlugin({ slug: "a", manifest: manifest("A"), plugin: ({ config: c }) => c })({

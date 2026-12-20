@@ -25,6 +25,6 @@ export const interactivesOptions: InteractivesPluginConfig = {
   }),
   interactiveBeforeChange: [populatePublishedAt],
   onReadersChange: revalidateForReaders,
-  // In the admin's list, after Pages, where the Interactives group has always been.
   after: "pages",
+  switchedIn: "System → Settings (Interactive pages)",
 }

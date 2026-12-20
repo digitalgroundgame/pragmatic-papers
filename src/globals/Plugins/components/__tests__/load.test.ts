@@ -101,6 +101,22 @@ describe("loadPlugins", () => {
     ])
   })
 
+  it("says where a plugin's switch is when another admin page holds it", async () => {
+    const rows = await loadPlugins(
+      config([
+        plugin({ name: "Package" }),
+        plugin({ name: "Experiment", enabled: async () => true, switchedIn: "Settings" }),
+        plugin({ name: "Off in code", enabled: false, switchedIn: "Settings" }),
+      ]),
+      admin,
+    )
+    expect(rows.map((r) => [r.name, r.switchedIn])).toEqual([
+      ["Package", null],
+      ["Experiment", "Settings"],
+      ["Off in code", null],
+    ])
+  })
+
   it("reads each plugin's switch now", async () => {
     const rows = await loadPlugins(
       config([

@@ -48,7 +48,7 @@ describe("interactivesPlugin", () => {
     expect(tasks).toEqual(["updateRecommendations", "syncInteractiveData"])
   })
 
-  it("runs the site's hooks on an interactive after its own, and tells the site what changed", () => {
+  it("runs the site's hooks on an interactive after its own", () => {
     const stamp = vi.fn()
     const config = install({ interactiveBeforeChange: [stamp] })
     const beforeChange = find(config, "interactives").hooks?.beforeChange ?? []
@@ -63,13 +63,14 @@ describe("interactivesPlugin", () => {
     expect(fields).toContain(JSON.stringify(sourceLinkField))
   })
 
-  it("lists itself on System → Plugins with its collections and its switch", () => {
+  it("lists itself on System → Plugins with its collections and where its switch is", () => {
     const config = install()
     expect(registeredPlugins(config)).toEqual([
       expect.objectContaining({
         slug: "interactives",
         name: "Interactives",
         enabled: interactivesOptions.enabled,
+        switchedIn: "System → Settings (Interactive pages)",
         collections: ["interactives", "interactive-snapshots"],
       }),
     ])

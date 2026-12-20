@@ -47,7 +47,7 @@ export interface InvitesPluginConfig extends SitePluginOptions {
   siteName?: string
 }
 
-export type ResolvedInvitesConfig = Required<Omit<InvitesPluginConfig, "enabled" | "disabled">> & {
+export type ResolvedInvitesConfig = Required<Omit<InvitesPluginConfig, keyof SitePluginOptions>> & {
   disabled: boolean
   enabled: (req: Pick<PayloadRequest, "payload">) => Promise<boolean>
 }

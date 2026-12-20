@@ -49,6 +49,11 @@ export interface SitePluginOptions {
   enabled?: PluginEnabled
   /** Off in code: the plugin leaves its schema in place but registers no behavior. */
   disabled?: boolean
+  /**
+   * Where an admin flips the switch `enabled` reads, when the host keeps it somewhere other
+   * than System → Plugins (a Settings experiment, say). System → Plugins points there.
+   */
+  switchedIn?: string
 }
 
 /** A Payload plugin that carries its manifest, beside Payload's `slug` and `options`. */
@@ -59,6 +64,8 @@ export interface RegisteredPlugin extends PluginManifest {
   slug: string
   /** Its `enabled` option, or `false` when it's `disabled`; unset when it's always on. */
   enabled?: PluginEnabled
+  /** Its `switchedIn` option. */
+  switchedIn?: string
   collections: string[]
   globals: string[]
 }
@@ -124,7 +131,12 @@ export const registerPlugin =
       plugin: (args) =>
         recording(
           args.config,
-          { ...manifest, slug: descriptor.slug, enabled: enabledOf(options) },
+          {
+            ...manifest,
+            slug: descriptor.slug,
+            enabled: enabledOf(options),
+            ...(options.switchedIn && { switchedIn: options.switchedIn }),
+          },
           // A disabled plugin is handed `enabled: false`, so it stops whatever its switch says.
           (config) => plugin({ ...args, config, enabled: enabledOf(options) }),
         ),

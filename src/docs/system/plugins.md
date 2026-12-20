@@ -12,7 +12,7 @@ Much of the admin is built from **plugins**: help docs, comments, sign-in, invit
 
 **System → Plugins** lists every plugin, whether it's on here, and links to the pages that hold its collections.
 
-- **Switches.** A plugin that can be turned off has a switch in its **Status** column. Flip it and save, and it takes effect without a redeploy. A plugin that can't be switched off shows its switch greyed out, on.
+- **Switches.** A plugin that can be turned off has a switch in its **Status** column. Flip it and save, and it takes effect without a redeploy. A plugin that can't be switched off shows its switch greyed out, on. A plugin switched somewhere else shows its switch greyed out with that page named beside it: Interactives turns on and off with the Interactive pages checkbox in **System → Settings**.
 - **Beta.** A plugin still being tried out carries a **Beta** badge, and starts switched off. Readers see a flask beside what it adds to the site, with a note that it may change.
 - **Off.** Switching a plugin off stops what it does, but keeps everything it stored, so switching it back on brings it all back.
 

@@ -36,8 +36,13 @@ function Status({
         name={plugin.name}
         checked={plugin.status === "on"}
         disabled
-        title={FIXED[plugin.status]}
+        title={
+          plugin.switchedIn && plugin.status !== "unknown"
+            ? `Switched on and off in ${plugin.switchedIn}.`
+            : FIXED[plugin.status]
+        }
       />
+      {plugin.switchedIn && <AdminMuted>In {plugin.switchedIn}</AdminMuted>}
       {plugin.status === "unknown" && <AdminMuted>Couldn&apos;t read</AdminMuted>}
     </span>
   )

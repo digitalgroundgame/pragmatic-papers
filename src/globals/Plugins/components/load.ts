@@ -29,6 +29,8 @@ export interface PluginRow {
    * or switched off in code).
    */
   switchPath: string | null
+  /** Where its switch is instead, when another admin page holds it. */
+  switchedIn: string | null
   pages: PluginPage[]
 }
 
@@ -107,6 +109,7 @@ export async function loadPlugins(
         beta: isBeta(plugin),
         switchPath:
           plugin.switch && plugin.enabled !== false ? `${SWITCHES_GROUP}.${plugin.slug}` : null,
+        switchedIn: (plugin.enabled !== false && plugin.switchedIn) || null,
         pages: [...collections, ...globals],
       } satisfies PluginRow
     }),

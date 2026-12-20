@@ -28,6 +28,7 @@ const meta = {
         status: "on",
         beta: false,
         switchPath: null,
+        switchedIn: null,
         pages: [{ label: "Search", href: "/admin/collections/search" }],
       },
       {
@@ -37,6 +38,7 @@ const meta = {
         status: "on",
         beta: false,
         switchPath: null,
+        switchedIn: null,
         pages: [
           { label: "Forms", href: null },
           { label: "Form Submissions", href: null },
@@ -50,6 +52,7 @@ const meta = {
         status: "on",
         beta: false,
         switchPath: null,
+        switchedIn: null,
         pages: [],
       },
       {
@@ -60,6 +63,7 @@ const meta = {
         status: "off",
         beta: true,
         switchPath: "switches.docs",
+        switchedIn: null,
         pages: [{ label: "Docs", href: "/admin/collections/docs" }],
       },
       {
@@ -69,6 +73,7 @@ const meta = {
         status: "on",
         beta: true,
         switchPath: "switches.notifications",
+        switchedIn: null,
         pages: [],
       },
       {
@@ -78,7 +83,18 @@ const meta = {
         status: "unknown",
         beta: true,
         switchPath: null,
+        switchedIn: null,
         pages: [],
+      },
+      {
+        name: "Interactives",
+        source: "src/plugins/interactives",
+        description: "Interactive pages and whip counts.",
+        status: "off",
+        beta: false,
+        switchPath: null,
+        switchedIn: "System → Settings (Interactive pages)",
+        pages: [{ label: "Interactives", href: "/admin/collections/interactives" }],
       },
     ],
   },
@@ -110,5 +126,17 @@ export const Default: Story = {
     )
     await expect(table.getByText("Forms (hidden)")).toBeInTheDocument()
     await expect(table.getByRole("row", { name: /SEO/ })).toHaveTextContent("None")
+    await expect(search.closest("[title]")).toHaveAttribute(
+      "title",
+      "Always on: this plugin has no switch.",
+    )
+    const interactives = table.getByRole("switch", { name: "Interactives" })
+    await expect(interactives.closest("[title]")).toHaveAttribute(
+      "title",
+      "Switched on and off in System → Settings (Interactive pages).",
+    )
+    await expect(table.getByRole("row", { name: /Interactives/ })).toHaveTextContent(
+      "In System → Settings (Interactive pages)",
+    )
   },
 }

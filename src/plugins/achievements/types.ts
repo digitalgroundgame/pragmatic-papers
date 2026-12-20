@@ -106,7 +106,7 @@ export interface AchievementsPluginConfig extends SitePluginOptions {
 }
 
 export type ResolvedAchievementsConfig = Required<
-  Omit<AchievementsPluginConfig, "disabled" | "enabled">
+  Omit<AchievementsPluginConfig, keyof SitePluginOptions>
 > & {
   disabled: boolean
   /** Whether achievements show right now: off, nobody's do. */

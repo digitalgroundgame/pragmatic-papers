@@ -296,8 +296,6 @@ await createMyFeatureArticle(
 )
 ```
 
-## Listing a Page in the Seed's Map
-
 ## Example Articles
 
 `examples/` holds articles written the way a real one would be: a long-form piece with a table
@@ -305,6 +303,8 @@ of contents, footnotes, math and narration; a news brief with embeds and a timel
 note with code; an imported legacy post; a picture essay. Each composes the block builders in
 `features/`, so a new block goes into the example it would really appear in, not into an article
 of its own. A block's own demo is its help doc in `src/docs/`, which can show it live.
+
+## Listing a Page in the Seed's Map
 
 `configurations.ts` lists every seeded page worth opening to check the site (`SEEDED_PAGES`):
 its path, what it shows, the help docs it illustrates, who to view it as and the experiments

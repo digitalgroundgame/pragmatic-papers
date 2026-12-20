@@ -35,6 +35,7 @@ export async function createImportedLegacyExample(
       topics,
       heroImage: hero,
       publishedAt: "2023-03-14T15:00:00.000Z",
+      syndicateToSubstack: true,
       substackUrl: "https://thepragmaticpapers.substack.com/p/notes-from-the-first-volume",
       meta: {
         title: TITLE,

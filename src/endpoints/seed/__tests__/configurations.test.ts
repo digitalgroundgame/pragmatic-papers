@@ -8,7 +8,7 @@ import { SEEDED_PAGES } from "../configurations"
 
 // Docs with a Reading section whose feature the seed doesn't show yet. Seed an example and
 // list it in SEEDED_PAGES, then take the doc off this list.
-const NOT_SEEDED_YET = ["community/achievements", "community/sign-in", "site/ticker"]
+const NOT_SEEDED_YET = ["community/achievements", "site/ticker"]
 
 const docs = await listDocFiles()
 const docPaths = new Set(docs.map((doc) => doc.urlPath))

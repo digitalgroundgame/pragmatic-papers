@@ -100,8 +100,8 @@ describe("seed outside Next.js", () => {
     const missing: string[] = []
     for (const { path } of SEEDED_PAGES) {
       const [first = "home", second] = path.split("/").filter(Boolean)
-      // The admin and the app's own routes (/docs) aren't documents.
-      if (first === "admin" || first === "docs") continue
+      // The admin and the app's own routes (/docs, /account) aren't documents.
+      if (first === "admin" || first === "docs" || first === "account") continue
       const collection = second ? collections[first as keyof typeof collections] : "pages"
       if (!collection) {
         missing.push(path)

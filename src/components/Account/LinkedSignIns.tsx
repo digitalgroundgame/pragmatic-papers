@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation"
 import React, { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { goToRedirect } from "@/plugins/sso/components/goToRedirect"
 import type { LinkedProvider } from "@/plugins/sso/types"
 
 /** What the provider's callback puts in `?error=` when a link doesn't take. */
@@ -52,15 +53,7 @@ export const LinkedSignIns: React.FC<{ apiPath: string }> = ({ apiPath }) => {
   const connect = async (provider: string) => {
     setPending(provider)
     setError(null)
-    try {
-      const response = await fetch(`${base}/${provider}`, {
-        method: "POST",
-        credentials: "same-origin",
-      })
-      const { url } = (await response.json()) as { url?: string }
-      if (!response.ok || !url) throw new Error("no redirect")
-      window.location.assign(url)
-    } catch {
+    if (!(await goToRedirect(`${base}/${provider}`, { credentials: "same-origin" }))) {
       setError(LINK_FAILED)
       setPending(null)
     }
@@ -69,21 +62,20 @@ export const LinkedSignIns: React.FC<{ apiPath: string }> = ({ apiPath }) => {
   const disconnect = async (provider: string) => {
     setPending(provider)
     setError(null)
-    try {
-      const response = await fetch(`${base}/${provider}`, {
-        method: "DELETE",
-        credentials: "same-origin",
-      })
+    const response = await fetch(`${base}/${provider}`, {
+      method: "DELETE",
+      credentials: "same-origin",
+    }).catch(() => null)
+    if (!response) {
+      setError(LINK_FAILED)
+    } else {
       if (!response.ok) {
         const { message } = (await response.json().catch(() => ({}))) as { message?: string }
         setError(message ?? LINK_FAILED)
       }
       setVersion((n) => n + 1)
-    } catch {
-      setError(LINK_FAILED)
-    } finally {
-      setPending(null)
     }
+    setPending(null)
   }
 
   return (

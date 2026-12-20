@@ -296,8 +296,6 @@ await createMyFeatureArticle(
 )
 ```
 
-## Listing a Page in the Seed's Map
-
 ## Example Articles
 
 `examples/` holds articles written the way a real one would be: a long-form piece with a table
@@ -313,6 +311,8 @@ Epistemology none, and `/support` is a landing page the header's Donate button l
 `presets.ts` names what a seed makes: `full`, `stable` (beta switches off) or `fresh` (a new
 site's state plus the accounts). A step in `index.ts` runs in the presets it lists, and example
 content in `full` and `stable` when it lists none.
+
+## Listing a Page in the Seed's Map
 
 `configurations.ts` lists every seeded page worth opening to check the site (`SEEDED_PAGES`):
 its path, what it shows, the help docs it illustrates, who to view it as and the experiments

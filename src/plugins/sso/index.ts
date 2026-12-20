@@ -20,6 +20,7 @@ export {
 } from "./constants"
 export { ssoAfterSchemaInit } from "./schema"
 export { getSignedInUser, type SignedInUser } from "./session"
+export { startMemberSession, type MemberSessionResult } from "./memberSession"
 export { MAX_NAME_LENGTH, type AccountSummary } from "./endpoints/account"
 export type {
   SsoPluginConfig,

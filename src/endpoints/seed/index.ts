@@ -406,9 +406,9 @@ export const seed = async (
               volumeNumber: 3,
               title: "Volume 3: Floor Time",
               description:
-                "How the Senate spends its days: a long explainer, a news brief, a methods note, an early post and a picture essay.",
+                "How the Senate spends its days: a long explainer, a news brief, a methods note, an early post and a picture essay, beside tours of rich text, the table of contents and a whip count.",
               editorsNoteContent:
-                "Every kind of piece we publish, in one volume: start with the explainer, and keep the methods note for last.",
+                "Every kind of piece we publish, in one volume: start with the explainer.",
               articleIds: ctx.featureArticles,
             },
             {

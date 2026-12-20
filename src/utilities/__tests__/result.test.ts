@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest"
 
 import {
+  attempt,
   failure,
   isFailure,
   isSuccess,
@@ -43,5 +44,20 @@ describe("results", () => {
     if (isFailure(result)) {
       expectTypeOf(result).toEqualTypeOf<Failure<Error>>()
     }
+  })
+
+  it("returns what an attempt gave back", async () => {
+    await expect(attempt(() => 42)).resolves.toEqual({ success: true, value: 42 })
+    await expect(attempt(async () => "done")).resolves.toEqual({ success: true, value: "done" })
+  })
+
+  it("returns what an attempt threw", async () => {
+    const error = new Error("boom")
+    await expect(
+      attempt(() => {
+        throw error
+      }),
+    ).resolves.toEqual({ success: false, error })
+    await expect(attempt(() => Promise.reject(error))).resolves.toEqual({ success: false, error })
   })
 })

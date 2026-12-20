@@ -72,7 +72,7 @@ export const revalidateUser: CollectionAfterChangeHook<User> = async ({
 
   for (const volume of volumes.docs) paths.push(`/volumes/${volume.slug}`)
 
-  // Bylines show on the listings too; `shared` covers them on the Worker.
+  // Bylines show on the listings too; `shared` covers them.
   revalidateForReaders(payload.logger, `author ${doc.slug ?? doc.id}`, { paths, shared: true })
 
   return doc

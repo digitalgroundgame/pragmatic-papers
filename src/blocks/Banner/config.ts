@@ -7,9 +7,11 @@ import {
 } from "@payloadcms/richtext-lexical"
 
 import { blockImages } from "@/blocks/blockImages"
+import { bannerJSX } from "./markdown"
 
 export const Banner: Block = {
   slug: "banner",
+  jsx: bannerJSX,
   admin: { images: blockImages("banner") },
   fields: [
     {

@@ -63,12 +63,14 @@ const toSlug = (value: string): string =>
 export const createTopics = async (
   payload: Payload,
   topicsToCreate: SeedTopicConfig[] = defaultTopics,
+  context: Record<string, unknown> = {},
 ): Promise<Topic[]> => {
   const topics: Topic[] = []
 
   for (const topic of topicsToCreate) {
     const createdTopic = await payload.create({
       collection: "topics",
+      context,
       draft: false,
       data: {
         name: topic.name,

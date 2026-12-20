@@ -9,10 +9,9 @@ import { revalidateForReaders } from "@/hooks/revalidateForReaders"
 import type { Topic } from "@/payload-types"
 
 /**
- * A topic's name shows on every published article filed under it, which Next caches for an
- * hour, and on the topic's own page and the listings, which render per request (`shared`
- * covers them on the Worker). A slug change also moves the nav, which `revalidateNavLinks`
- * handles.
+ * A topic's name shows on every published article filed under it, on the topic's own page and
+ * on the listings (`shared` covers those). A slug change also moves the nav, which
+ * `revalidateNavLinks` handles.
  */
 async function articlePaths(payload: Payload, topicId: number | string): Promise<string[]> {
   const articles = await payload.find({
@@ -34,8 +33,11 @@ const revalidateTopic = (
   slugs: (string | null | undefined)[],
 ): void => {
   revalidateForReaders(payload.logger, reason, {
-    paths: articles,
-    purgeOnly: [...new Set(slugs.filter(Boolean))].map((slug) => `/topics/${slug}`),
+    paths: [
+      ...articles,
+      ...[...new Set(slugs.filter(Boolean))].map((slug) => `/topics/${slug}`),
+      "/topics",
+    ],
     shared: true,
   })
 }
@@ -48,10 +50,13 @@ export const revalidateTopicChange: CollectionAfterChangeHook<Topic> = async ({
   operation,
   req: { payload, context },
 }) => {
-  // A new topic has no articles yet, and the topics index is a shared page.
+  // A new topic has no articles yet: only the topics index, a shared page, shows it.
   if (context.disableRevalidate) return doc
   if (operation === "create") {
-    revalidateForReaders(payload.logger, `topic ${doc.slug} created`, { shared: true })
+    revalidateForReaders(payload.logger, `topic ${doc.slug} created`, {
+      paths: ["/topics"],
+      shared: true,
+    })
     return doc
   }
   const articles = await articlePaths(payload, doc.id)

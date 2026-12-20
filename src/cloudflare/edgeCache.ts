@@ -89,9 +89,8 @@ function documentPath(pathname: string): string | null {
 /**
  * The tag on every page that lists or shows articles, volumes and contributors: the home
  * page and other Pages, the indexes, topic and contributor pages, feeds, sitemaps and search.
- * Most render per request on Coolify, so no save's hook names them, and a save to an article,
- * volume or contributor purges them all (`?shared`). The home page is prerendered, so such a
- * save also names it (`revalidateForReaders`).
+ * No save's hook can name them all, so a save to an article, volume or contributor purges
+ * them all (`?shared`), and revalidates them in Next's cache by route (`LISTING_ROUTES`).
  */
 export const SHARED_TAG = "shared"
 
@@ -115,8 +114,18 @@ function isShared(pathname: string): boolean {
  */
 const WHOLE_SECTIONS = new Set(["docs"])
 
+/** A later page of a listing (`/topics/page/2`), capturing the listing's own path. */
+const LATER_PAGE = /^(.*)\/page\/[1-9]\d*$/
+
 /** The tags the cache keeps a page under. */
 export function edgeCacheTags(pathname: string): string[] {
+  const later = LATER_PAGE.exec(normalize(pathname))
+  if (later) {
+    // Purged with its listing, and whenever the listing's first page would be.
+    const listing = later[1] || "/"
+    const [, ...shared] = edgeCacheTags(listing)
+    return [...new Set([pathTag(pathname), withinTag(listing), ...shared])]
+  }
   const tags = [pathTag(pathname)]
   const document = documentPath(pathname)
   if (document) tags.push(withinTag(document))

@@ -121,7 +121,7 @@ describe("seed", () => {
     await seed(payload)
 
     expect(revalidatePath).toHaveBeenCalledWith("/contributors")
-    expect(revalidatePath).toHaveBeenCalledWith("/contributors/[slug]", "page")
+    expect(revalidatePath).toHaveBeenCalledWith("/(frontend)/contributors/[slug]", "page")
   })
 
   it("empties the recommendation rankings before deleting articles", async () => {

@@ -172,7 +172,7 @@ deployment.
 | `stubs/unavailable.ts`                 | Stands in for `sharp` and `@google-analytics/data` (~17 MB with its gRPC stack), which only Coolify's code paths call. Calling one in the Worker throws                                                                                                                                                                                                                                                                                                                     |
 | `stubs/sentry.ts`                      | Stands in for `@sentry/nextjs` in the server code. The Worker has no `SENTRY_DSN`, so it reported nothing, and its Node SDK and OpenTelemetry were ~1.8 MiB gzipped of what every new isolate loads. The browser's SDK is kept                                                                                                                                                                                                                                              |
 | `_headers`                             | Copied into `.open-next/assets` by the build: hashed `/_next/static` files are cached for a year, where Workers Static Assets would send `max-age=0, must-revalidate`                                                                                                                                                                                                                                                                                                       |
-| `edgeCache.ts`, `CachedSite`           | Workers Cache, on the `CachedSite` entrypoint (`exports` in `wrangler.jsonc`). The default entrypoint is a gateway that sends it anonymous full pages and images only: logins, drafts, `Authorization`, Server Actions, OpenNext's revalidations and navigations (RSC) skip it. Only a 2xx or 3xx with caching headers is kept, tagged with its path (and `shared` for listings); `/next/revalidate-all` purges the paths it names (`?path=`, `?shared`), or all of it      |
+| `edgeCache.ts`, `CachedSite`           | Workers Cache, on the `CachedSite` entrypoint (`exports` in `wrangler.jsonc`). The default entrypoint is a gateway that sends it anonymous pages, images and navigations (RSC, keyed by the URL with `_rsc` and Next's `Vary`): logins, drafts, `Authorization`, Server Actions and revalidations skip it. Only a 2xx or 3xx with caching headers is kept, tagged with its path (and `shared` for listings); `/next/revalidate-all` purges the paths it names, or all of it |
 | `gateway.ts`, `gateway.wrangler.jsonc` | A Worker of its own (`pragmatic-papers-<env>-gateway`, about 3 KB) that makes the same choice in front of the site, over service bindings to its two entrypoints, so a page the edge cache holds is answered without a new isolate loading the site's 22 MB. It serves the site's assets too, and adds a `gateway` entry to `Server-Timing` that says whether its isolate was cold. Deployed after the site; staging-worker's and production-worker's hostnames point at it |
 | `withImageCaching` in `origin.ts`      | Gives `/_next/image` responses the `Cache-Control` Next's optimizer sends on Coolify. OpenNext sets one only on images it can call immutable, which Payload's media never are                                                                                                                                                                                                                                                                                               |
 | `sharp.ts`                             | Payload's `sharp`, imported from here because Next keeps `sharp` external however it's aliased; the Worker build swaps this module instead                                                                                                                                                                                                                                                                                                                                  |
@@ -212,6 +212,16 @@ In the repo now:
   through `stubs/sentry.ts`, and the browser SDK reads its DSN from the page as on
   Coolify.
 - **Production's Worker** and its deploy, and Coolify's `/next/` routes passed through.
+- **Navigations from the edge cache.** The zone's Cache Rules don't apply to a Worker,
+  so its edge cache is [Workers Cache](https://developers.cloudflare.com/workers/cache/)
+  (`edgeCache.ts`). Next hashes what a navigation's answer depends on (the router's state,
+  `Next-Url`, the prefetch headers) into `_rsc`, redirects when they don't match, and names
+  them in `Vary`. The zone cache ignored `Vary`; Workers Cache honours it, so navigations are
+  cached by their whole URL as Next intends: readers on the same page tapping the same link
+  share an entry, and a tap from a page few readers start on misses. Only a 200 that still
+  varies on the router's state is kept. With caching on, every request is billed as a Worker
+  request, static files included, and a request the gateway hands to `CachedSite` counts
+  twice.
 
 Still open:
 
@@ -233,10 +243,3 @@ Still open:
   Durable Object.
 - **The setup above** for production, then a stretch on workers.dev reading production's
   data before the hostname moves.
-- **Navigations from the edge cache.** The zone's Cache Rules don't apply to a Worker,
-  so its edge cache is [Workers Cache](https://developers.cloudflare.com/workers/cache/)
-  (`edgeCache.ts`), which holds full pages and images but not navigations: Next varies
-  those on the router's state and redirects when `_rsc` doesn't match it. They come from
-  R2 (~130 ms), and dynamic pages' navigations render each time. With caching on, every
-  request is billed as a Worker request, static files included, and a request the gateway
-  hands to `CachedSite` counts twice.

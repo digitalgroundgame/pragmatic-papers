@@ -1,4 +1,4 @@
-import { sanitizeMapSvg } from "@/blocks/InteractiveMap/sanitize"
+import { sanitizeMapSvg } from "@/interactives/picture/sanitize"
 import { ZOOM_MAX } from "@/interactives/engine/camera"
 import { padViewBox } from "@/interactives/engine/geometry"
 import { parsePathAbs, serializePath } from "@/interactives/engine/morph"

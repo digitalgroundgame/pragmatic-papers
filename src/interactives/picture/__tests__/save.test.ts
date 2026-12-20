@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { fontFaces, logoMarkup, mapFileName, saveSVGAsPNG } from "../downloadMapImage"
+import { fontFaces, logoMarkup, pictureFileName, saveSVGAsPNG } from "../save"
 
-describe("mapFileName", () => {
+describe("pictureFileName", () => {
   it.each([
     ["Districts & margins", "districts-margins.png"],
     ["Missouri's 2026 map — before/after", "missouris-2026-map-beforeafter.png"],
@@ -12,7 +12,11 @@ describe("mapFileName", () => {
     [null, "map.png"],
     ["!!!", "map.png"],
   ])("names %j as %s", (title, name) => {
-    expect(mapFileName(title)).toBe(name)
+    expect(pictureFileName(title, "map")).toBe(name)
+  })
+
+  it("falls back to the name it's given", () => {
+    expect(pictureFileName("", "whip-count")).toBe("whip-count.png")
   })
 })
 

@@ -253,6 +253,17 @@ confidence:
 - `worth-noting` — real but minor. Skip hypotheticals that need the system
   to grow by an order of magnitude, and anything the author can't act on.
 
+A reader or user seeing data they shouldn't, a deploy or migration that
+breaks, and the edge cache serving the wrong page are failures here: each
+is at least a `should-fix`.
+
+Report at most five `worth-noting` findings, the ones with the largest
+consequence: every fix is another push, and every push resets the review
+gate. `blocker` and `should-fix` findings have no cap.
+
+When a bug is one case of a pattern, grep for the others and list every
+place in the one finding, so a single push fixes them all.
+
 Then write the summary, which is what most readers will read:
 
 1. A `## Code Review` heading, then the verdict on its own line, led by a

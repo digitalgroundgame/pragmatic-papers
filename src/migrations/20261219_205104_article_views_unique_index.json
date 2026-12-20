@@ -19561,13 +19561,6 @@
           "notNull": false,
           "default": false
         },
-        "experiments_staff_dashboard": {
-          "name": "experiments_staff_dashboard",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "experiments_interactives": {
           "name": "experiments_interactives",
           "type": "boolean",
@@ -20749,6 +20742,27 @@
         }
       },
       "indexes": {
+        "article_views_article_day_idx": {
+          "name": "article_views_article_day_idx",
+          "columns": [
+            {
+              "expression": "article_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "article_views_day_idx": {
           "name": "article_views_day_idx",
           "columns": [
@@ -20776,12 +20790,7 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "article_views_pkey": {
-          "name": "article_views_pkey",
-          "columns": ["article_id", "day"]
-        }
-      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -21305,6 +21314,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "310c4aaf-45e2-45e9-8b62-89c8acf782ee",
+  "id": "415fee92-1bed-4ca0-880b-54ff1fa51aba",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

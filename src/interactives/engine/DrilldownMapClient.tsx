@@ -1,26 +1,30 @@
 "use client"
 
-import React, { useEffect, useEffectEvent, useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/utilities/utils"
 
 import { AssetLoader } from "./assetLoader"
-import { DrilldownPane, type DrilldownPaneHandle, type PinRequest } from "./DrilldownPane"
+import { DrilldownPane, type DrilldownPaneHandle } from "./DrilldownPane"
 import { DrilldownSearch } from "./DrilldownSearch"
 import { DrilldownSelector, type SelectVia } from "./DrilldownSelector"
 import { DrilldownToolbar } from "./DrilldownToolbar"
 import { DrilldownTooltip, type DrilldownTooltipHandle } from "./DrilldownTooltip"
-import { DEFAULT_VIEWBOX } from "./geometry"
 import { assetKeyFor, recordsFor } from "./records"
 import { buildRegionIndex, displayFacts } from "./regions"
 import type { SearchResult } from "./search"
 import { DrilldownSelectionProvider } from "./selection"
-import { MapStage, type StageCallbacks, type StageOptions, ZOOM_MAX, ZOOM_STEP } from "./stage"
 import { DEBUG_LAYOUT, DEBUG_PARAM } from "./layoutTools"
+import { openRegion } from "./navigation"
+import { type MapStage, ZOOM_MAX, ZOOM_STEP } from "./stage"
 import { useFullscreen } from "./useFullscreen"
 import { useLayoutEditor } from "./useLayoutEditor"
+import { useMapAddress } from "./useMapAddress"
+import { useMapStage } from "./useMapStage"
 import { useRailPane } from "./useRailPane"
+import { useRegionAssets } from "./useRegionAssets"
+import { useSelection } from "./useSelection"
 import type { ChildAssetRef, DrilldownAsset, RegionIndex, RegionInfo } from "./types"
 
 export interface DrilldownMapClientProps {
@@ -46,7 +50,6 @@ export interface DrilldownMapClientProps {
 interface View {
   parentId: string | null
 }
-type LoadState = "loading" | "error"
 
 export function blockIdsFor(
   view: View,
@@ -64,160 +67,6 @@ export function blockIdsFor(
   return hasGeometry ? [view.parentId, ...children] : [...regions.topLevel, ...children]
 }
 
-/** A copy of `record` without `key`. */
-function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T> {
-  const rest = { ...record }
-  delete rest[key]
-  return rest
-}
-
-/**
- * The map's stage, or null when it can't be built. Outside the component because the React
- * Compiler can't compile a `try` around `??` and `?.`, and would leave the component unmemoized.
- */
-function mountStage(options: StageOptions): MapStage | null {
-  try {
-    return new MapStage(options)
-  } catch (err) {
-    console.error("[interactive-map] drilldown stage failed to mount:", err)
-    return null
-  }
-}
-
-/**
- * Where an address says the reader is: the region they have chosen, or else the map they are
- * standing on — never both, since a region already says which map it is on. A history entry
- * is measured against this rather than against the query string.
- */
-function placeOf(q: URLSearchParams): string {
-  const region = q.get("region")
-  return `${region ?? ""}|${region ? "" : (q.get("view") ?? "")}`
-}
-
-/** What `openRegion` needs from the map. */
-interface OpenContext {
-  regions: RegionIndex
-  childAssets: ChildAssetRef[]
-  drillable: Set<string>
-  shownParent: () => string | null
-  drillIn: (parentId: string, via?: SelectVia | null) => Promise<void>
-  drillOut: () => Promise<unknown>
-  select: (id: string, via?: SelectVia, opts?: { force?: boolean }) => void
-  /** Set while the reader is between places; see the component. */
-  moving: React.RefObject<boolean>
-  setSettled: React.Dispatch<React.SetStateAction<number>>
-}
-
-/**
- * What choosing a region means, wherever it is chosen from. One with a map of its own opens
- * it in a single click; one on a map the reader is not standing on is reached by moving to
- * that map first. One with no map of its own at all — a court with no territory — lives on
- * the overview, so choosing it from inside a child map means leaving that map first. Anything
- * already on screen simply selects.
- *
- * Outside the component because the React Compiler can't compile `try`/`finally` yet, and
- * would leave the whole map unmemoized. The `try` has to stay: a move with nothing to wait
- * for settles in the same tick it starts, before the reader's next click is handled.
- */
-async function openRegion(
-  {
-    regions,
-    childAssets,
-    drillable,
-    shownParent,
-    drillIn,
-    drillOut,
-    select,
-    moving,
-    setSettled,
-  }: OpenContext,
-  id: string,
-  via: SelectVia,
-  opts?: { force?: boolean },
-): Promise<void> {
-  if (!regions.byId[id]) return
-  // The whole move is one journey: writing the states it passes through would put a map
-  // the reader only crossed into their history, so the address is written once, at the end.
-  const outer = moving.current
-  moving.current = true
-  try {
-    if (drillable.has(id) && shownParent() !== id) {
-      await drillIn(id, via)
-      return
-    }
-    const key = assetKeyFor(id, regions, childAssets)
-    if (key && key !== id && shownParent() !== key) await drillIn(key)
-    else if (!key && shownParent() !== null) await drillOut()
-  } finally {
-    moving.current = outer
-    if (!outer) setSettled((n) => n + 1)
-  }
-  select(id, via, opts)
-}
-
-/** What `applyAddress` needs from the map. */
-interface AddressContext {
-  regions: RegionIndex
-  shownParent: () => string | null
-  revealRegion: (regionId: string) => Promise<boolean>
-  drillIn: (parentId: string) => Promise<void>
-  drillOut: () => Promise<unknown>
-  deselect: () => void
-  showPane: (open: boolean) => void
-  /** Pin a record in the region's pane. */
-  pin: (regionId: string, recordId: string) => void
-  moving: React.RefObject<boolean>
-  /** The place the address last named; see the component. */
-  placed: React.RefObject<string | null>
-}
-
-/**
- * Take the reader to where an address says they are. Outside the component for the same
- * reason as `openRegion`.
- */
-async function applyAddress(
-  {
-    regions,
-    shownParent,
-    revealRegion,
-    drillIn,
-    drillOut,
-    deselect,
-    showPane,
-    pin,
-    moving,
-    placed,
-  }: AddressContext,
-  query: string,
-): Promise<void> {
-  const q = new URLSearchParams(query)
-  const region = q.get("region")
-  const parent = q.get("view")
-  const record = q.get("record")
-  moving.current = true
-  try {
-    if (region && regions.byId[region]) {
-      await revealRegion(region)
-      // Revealing a region opens the pane, which is only right if the address agrees. A
-      // pinned record agrees by itself: the card it names lives in the pane.
-      showPane(q.get("pane") === "1" || !!record)
-      if (record) pin(region, record)
-      return
-    }
-    deselect()
-    // Against the stage, not against state: on a remount the address has already been
-    // applied to a stage that no longer exists.
-    if (parent && parent !== shownParent()) await drillIn(parent)
-    else if (!parent && shownParent()) await drillOut()
-    // Only when the address asks for it: a bare arrival names nothing, and closing the
-    // pane here would do it over a reader who had just opened it.
-    if (q.get("pane") === "1") showPane(true)
-  } finally {
-    moving.current = false
-    placed.current = placeOf(q)
-  }
-}
-
 export function DrilldownMapClient({
   overview,
   childAssets,
@@ -230,15 +79,13 @@ export function DrilldownMapClient({
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const layersRef = useRef<HTMLDivElement | null>(null)
   const stageRef = useRef<MapStage | null>(null)
-  // The same stage as a value, for the one hook that has to re-run when it appears.
-  const [mounted, setMounted] = useState<MapStage | null>(null)
   const paneRef = useRef<DrilldownPaneHandle | null>(null)
   const [loader] = useState(() => new AssetLoader())
   const isMobile = useIsMobile()
   const { full, toggleFull } = useFullscreen(rootRef)
+  const rail = useRailPane(isMobile)
   const {
     railChoice,
-    setRailChoice,
     railOpen,
     railId,
     paneOpen,
@@ -247,12 +94,9 @@ export function DrilldownMapClient({
     showRail,
     showPane,
     unfoldToSearch,
-  } = useRailPane(isMobile)
-
-  const [loaded, setLoaded] = useState<Record<string, DrilldownAsset>>({})
-  const [loadState, setLoadState] = useState<Record<string, LoadState>>({})
+  } = rail
+  const { loaded, loadState, ensureAsset } = useRegionAssets(loader, childAssets)
   const [view, setView] = useState<View>({ parentId: null })
-  const [selected, setSelected] = useState<string | null>(null)
 
   // The tooltip is driven straight rather than through state: it follows a pointer, and a
   // pointer reports itself far more often than anything above it has anything new to say.
@@ -261,21 +105,17 @@ export function DrilldownMapClient({
   // there is anything to pan around or come back from.
   const [zoom, setZoom] = useState(1)
   const [busy, setBusy] = useState(false)
-  const [pinRequest, setPinRequest] = useState<(PinRequest & { regionId: string }) | null>(null)
-  // The record the reader has pinned in the pane, mirrored here only so the URL can carry it.
-  const [pinned, setPinned] = useState<string | null>(null)
   // The one region showing its children in the rail. One at a time: 94 districts open at once
   // turn it into a scroll with no landmarks. Drilling in opens that branch, and fetches it.
   const [expanded, setExpanded] = useState<string | null>(null)
-  // How the last selection was made, so keyboard users land in the pane they just opened.
-  const lastVia = useRef<SelectVia>("pointer")
   // Set while the reader is between places — a move in flight, or the address being read
-  // back. The address records where they land, never the steps taken to get there: reaching a
-  // district is one click and one entry to go back from. `settled` is bumped when a move ends.
+  // back; `settled` is bumped when a move ends. See `useMapAddress`.
   const moving = useRef(false)
   const [settled, setSettled] = useState(0)
 
   const regions = buildRegionIndex([overview, ...Object.values(loaded)])
+  const { selected, pinned, setPinned, pinRequest, requestPin, arrive, select, deselect } =
+    useSelection({ regions, childAssets, ensureAsset, rail, rootRef, paneRef })
   // Read once, from the address the page was opened at: a tool an editor arrives with, not a
   // mode to toggle. See `useLayoutEditor`.
   const [layoutEditing] = useState(
@@ -283,78 +123,10 @@ export function DrilldownMapClient({
       typeof window !== "undefined" &&
       new URLSearchParams(window.location.search).get(DEBUG_PARAM) === DEBUG_LAYOUT,
   )
-  useLayoutEditor(mounted, layoutEditing)
 
   const drillable = new Set(childAssets.map((a) => a.regionId))
-  const refFor = (regionId: string) => childAssets.find((a) => a.regionId === regionId) ?? null
 
-  // ---- asset loading -----------------------------------------------------------------------
-
-  const ensureAsset = async (key: string): Promise<DrilldownAsset | null> => {
-    const ref = refFor(key)
-    if (!ref) return null
-    const cached = loader.get(ref.url)
-    if (cached) return cached
-    setLoadState((s) => ({ ...s, [key]: "loading" }))
-    try {
-      const asset = await loader.load(ref.url, ref.geometryUrl)
-      setLoaded((prev) => (prev[key] === asset ? prev : { ...prev, [key]: asset }))
-      setLoadState((s) => withoutKey(s, key))
-      return asset
-    } catch (err) {
-      console.error(`[interactive-map] failed to load region asset for "${key}":`, err)
-      setLoadState((s) => ({ ...s, [key]: "error" }))
-      return null
-    }
-  }
-
-  // ---- selection / navigation -------------------------------------------------------------
-
-  const focusSelectorItem = (id: string | null) => {
-    if (!id || !rootRef.current) return
-    const items = rootRef.current.querySelectorAll<HTMLButtonElement>(
-      "[data-drilldown-selector] button[data-region-item]",
-    )
-    for (const item of items) if (item.dataset.regionItem === id) return item.focus()
-  }
-
-  const deselect = () => {
-    setSelected((cur) => {
-      // Hand focus back to where the selection is made from, so Escape/× do not drop it.
-      if (cur && rootRef.current?.contains(document.activeElement)) focusSelectorItem(cur)
-      return null
-    })
-    setPinned(null)
-    setPaneOpen(false)
-  }
-
-  const select = (
-    id: string,
-    via: SelectVia = "pointer",
-    { force = false }: { force?: boolean } = {},
-  ) => {
-    if (!regions.byId[id]) return
-    lastVia.current = via
-    // A pin belongs to the region it was made for; selecting elsewhere drops it.
-    setPinRequest((cur) => (cur && cur.regionId !== id ? null : cur))
-    setPinned(null)
-    setSelected((cur) => {
-      if (cur === id) {
-        // `force` is for a search result: landing on the region it is already on must not
-        // toggle the pane shut.
-        setPaneOpen((open) => {
-          const next = force || !open
-          if (next) setRailChoice(false)
-          return next
-        })
-        return id
-      }
-      showPane(true)
-      return id
-    })
-    const key = assetKeyFor(id, regions, childAssets)
-    if (key) void ensureAsset(key)
-  }
+  // ---- navigation --------------------------------------------------------------------------
 
   /**
    * Which map the stage is actually showing, which React state can be wrong about: a rebuilt
@@ -367,7 +139,7 @@ export function DrilldownMapClient({
     const stage = stageRef.current
     if (!stage) return "cancelled"
     setPaneOpen(false)
-    setSelected(null)
+    arrive(null, null)
     setPinned(null)
     setView({ parentId: null })
     setBusy(true)
@@ -400,10 +172,9 @@ export function DrilldownMapClient({
       if (via) select(parentId, via)
       return
     }
-    if (via) lastVia.current = via
     setExpanded(parentId)
     showPane(via !== null)
-    setSelected(via ? parentId : null)
+    arrive(via ? parentId : null, via)
     // The state update carrying this asset has not committed yet.
     const merged = buildRegionIndex([overview, ...Object.values(loaded), asset])
     stage.setRegions(merged)
@@ -434,16 +205,12 @@ export function DrilldownMapClient({
         drillOut,
         select,
         moving,
-        setSettled,
+        settle: () => setSettled((n) => n + 1),
       },
       id,
       via,
       opts,
     )
-
-  // A search result names a record, not a region. The pane does the pinning once the region's
-  // asset has arrived, so a result in a region not loaded yet still lands on the right card.
-  const pinNonce = useRef(0)
 
   /** Show the map the region sits on, then select it. Returns false for an unknown region. */
   const revealRegion = async (regionId: string): Promise<boolean> => {
@@ -452,11 +219,12 @@ export function DrilldownMapClient({
     return true
   }
 
+  // A search result names a record, not a region. The pane does the pinning once the region's
+  // asset has arrived, so a result in a region not loaded yet still lands on the right card.
   const revealRecord = async (result: SearchResult) => {
     if (!(await revealRegion(result.region))) return
-    pinNonce.current += 1
     // The selection above is what clears a pin left on another region, so pin after it.
-    setPinRequest({ regionId: result.region, recordId: result.id, nonce: pinNonce.current })
+    requestPin(result.region, result.id)
   }
 
   /** Open a region's children in the rail — closing whichever was open — or close its own. */
@@ -465,140 +233,42 @@ export function DrilldownMapClient({
     if (expanded !== id) void ensureAsset(id)
   }
 
-  // ---- the URL as the map's address ----------------------------------------------------------
-
-  /**
-   * Where the reader is, written into the query string: `region` is the one selected, `view`
-   * the map they stand on with nothing selected, `pane` whether the pane is open and `record`
-   * the pinned card. Written by hand rather than through the router — this is the same
-   * document either way, and a navigation would re-run the page's fetch for the same markup.
-   */
-  /** Nothing is written until the address has been read, or the read would erase itself. */
-  const restored = useRef(false)
-  /**
-   * The place the address last named, so a write that only rephrases it is not a step taken.
-   * A flag for "just restored" cannot do this job: a bare arrival needs no tidying, so nothing
-   * clears it, and it swallows the reader's first real move instead — which is the entry Back
-   * needs.
-   */
-  const placed = useRef<string | null>(null)
-
-  const applyUrl = (query: string) =>
-    applyAddress(
-      {
-        regions,
-        shownParent,
-        revealRegion,
-        drillIn,
-        drillOut,
-        deselect,
-        showPane,
-        pin: (regionId, recordId) => {
-          pinNonce.current += 1
-          setPinRequest({ regionId, recordId, nonce: pinNonce.current })
-          setPinned(recordId)
-        },
-        moving,
-        placed,
+  const { restore } = useMapAddress(
+    { selected, parentId: view.parentId, paneOpen, pinned },
+    settled,
+    {
+      regions,
+      shownParent,
+      revealRegion,
+      drillIn,
+      drillOut,
+      deselect,
+      showPane,
+      pin: (regionId, recordId) => {
+        requestPin(regionId, recordId)
+        setPinned(recordId)
       },
-      query,
-    )
-
-  // Read the address once on mount, and again whenever the reader moves through history.
-  const onAddress = useEffectEvent((query: string) => applyUrl(query))
-  useEffect(() => {
-    const onPop = (): void => void onAddress(window.location.search)
-    window.addEventListener("popstate", onPop)
-    return () => window.removeEventListener("popstate", onPop)
-  }, [])
-
-  useEffect(() => {
-    if (!restored.current || moving.current) return
-    const q = new URLSearchParams(window.location.search)
-    const before = q.toString()
-    const set = (key: string, value: string | null): void => {
-      if (value) q.set(key, value)
-      else q.delete(key)
-    }
-    // Two questions, two keys: where the reader is — a selected region, which already says
-    // which map it is on, or else the map itself, never both — and whether the pane is open.
-    // Implying the second from which of the first two was written made closing the pane on a
-    // circuit look like going somewhere.
-    set("region", selected)
-    set("view", selected ? null : view.parentId)
-    set("pane", paneOpen ? "1" : null)
-    set("record", selected && paneOpen ? pinned : null)
-    const after = q.toString()
-    // Moving the map or the pane is a step worth going back from; re-pinning a card is not,
-    // and nor is saying the same place a second way.
-    const place = placeOf(q)
-    const step = placed.current !== null && placed.current !== place
-    placed.current = place
-    if (after === before) return
-    const url = `${window.location.pathname}${after ? `?${after}` : ""}${window.location.hash}`
-    window.history[step ? "pushState" : "replaceState"](null, "", url)
-  }, [view.parentId, selected, paneOpen, pinned, settled])
+      moving,
+    },
+  )
 
   // ---- stage lifecycle ---------------------------------------------------------------------
 
-  // The stage is created once; it calls back into whichever `open` and index are current.
-  const onStageHover = useEffectEvent<StageCallbacks["onHover"]>((id, point) => {
-    const region = id ? (regions.byId[id] ?? null) : null
-    tooltipRef.current?.point(region && { label: region.label, summary: region.summary }, point)
-  })
-  const onStageSelect = useEffectEvent<StageCallbacks["onSelect"]>((id, via) => void open(id, via))
-
-  useEffect(() => {
-    const viewport = viewportRef.current
-    const layersHost = layersRef.current
-    const overviewLayer = viewport?.querySelector<HTMLElement>('[data-drilldown-layer="overview"]')
-    if (!viewport || !layersHost || !overviewLayer) return
-    const stage = mountStage({
-      viewport,
-      overviewLayer,
-      layersHost,
-      overviewViewBox: overview.viewBox ?? DEFAULT_VIEWBOX,
-      flipY: overview.flipY,
-      overviewStep: overview.step,
-      regions: buildRegionIndex([overview]),
-      seats: overview.payload?.seats ?? null,
-      callbacks: {
-        onHover: (id, point) => onStageHover(id, point),
-        onSelect: (id, via) => onStageSelect(id, via),
-        onCamera: setZoom,
-        // The map a drag happened on decides what its number is worth: the Ninth's block
-        // has one place on the national map and another in the gutter of its own.
-        onAnchorMoved: (id, at, where) =>
-          // eslint-disable-next-line no-console -- the layout editor's whole output
-          console.info(
-            `[interactive-map] anchor "${id}": [${at[0]}, ${at[1]}] — on ${where.layer}` +
-              (where.writable ? " (anchors.json)" : " (gutter, computed — not from a file)"),
-          ),
-        onLayoutReset: (id, where) =>
-          // eslint-disable-next-line no-console -- the layout editor's whole output
-          console.info(`[interactive-map] reset "${id}" — on ${where.layer}`),
-        onRegionMoved: (id, by, where) =>
-          // eslint-disable-next-line no-console -- the layout editor's whole output
-          console.info(
-            `[interactive-map] offset "${id}": [${by[0]}, ${by[1]}] — on ${where.layer}` +
-              (where.writable ? " (offsets.json)" : " (this map has no offsets file)"),
-          ),
-      },
-    })
-    if (!stage) return
-    stageRef.current = stage
-    setMounted(stage)
-    stage.renderBlocks(buildRegionIndex([overview]).topLevel)
+  const mounted = useMapStage({
+    stageRef,
+    viewportRef,
+    layersRef,
+    overview,
+    onHover: (id, point) => {
+      const region = id ? (regions.byId[id] ?? null) : null
+      tooltipRef.current?.point(region && { label: region.label, summary: region.summary }, point)
+    },
+    onSelect: (id, via) => void open(id, via),
+    onCamera: setZoom,
     // Only now can a drill run, so this is where a deep link is honoured.
-    void onAddress(window.location.search).finally(() => {
-      restored.current = true
-    })
-    return () => {
-      stage.destroy()
-      if (stageRef.current === stage) stageRef.current = null
-      setMounted(null)
-    }
-  }, [overview])
+    onReady: () => void restore(),
+  })
+  useLayoutEditor(mounted, layoutEditing)
 
   useEffect(() => {
     const stage = stageRef.current
@@ -619,24 +289,6 @@ export function DrilldownMapClient({
     if (selected && !stage.drawsShape(selected)) stage.focusOn(selected)
     else stage.clearSentCamera()
   }, [selected])
-
-  // A keyboard selection moves focus into the pane it opened, since a keyboard reader has no
-  // other way there. A pointer selection moves nothing: the map is what they are looking at.
-  useEffect(() => {
-    if (!selected || !paneOpen) return
-    if (lastVia.current === "keyboard") paneRef.current?.focusHeading()
-  }, [selected, paneOpen])
-
-  // Escape closes an open pane from anywhere on the page.
-  const onEscape = useEffectEvent(() => deselect())
-  useEffect(() => {
-    if (!paneOpen) return
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") onEscape()
-    }
-    document.addEventListener("keydown", onKey)
-    return () => document.removeEventListener("keydown", onKey)
-  }, [paneOpen])
 
   /**
    * The map's shortcuts, live while focus is inside it — elsewhere on the page these keys

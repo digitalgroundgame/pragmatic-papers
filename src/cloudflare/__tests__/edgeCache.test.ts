@@ -32,14 +32,23 @@ describe("isEdgeCacheable", () => {
     ["draft mode", { Cookie: "__prerender_bypass=abc" }],
     ["an Authorization header", { Authorization: "Bearer secret" }],
     ["OpenNext's revalidation", { "x-prerender-revalidate": "id", "x-isr": "1" }],
-    ["a navigation", { RSC: "1" }],
+    ["an RSC request without _rsc", { RSC: "1" }],
     ["a WebSocket", { Upgrade: "websocket" }],
     ["a Server Action", { "Next-Action": "x" }],
   ])("skips %s", (_, headers) => {
     expect(isEdgeCacheable(new Request(`${W}/articles/a`, { headers }))).toBe(false)
   })
 
-  it("skips a navigation's _rsc URL, other methods, and what Coolify serves", () => {
+  it("caches a navigation, by its whole URL, _rsc included", () => {
+    const headers = { RSC: "1", "Next-Router-State-Tree": "%5B%22%22%5D", "Next-Url": "/" }
+    expect(isEdgeCacheable(new Request(`${W}/articles/a?_rsc=abc`, { headers }))).toBe(true)
+    const signedIn = { ...headers, Cookie: "payload-token=abc" }
+    expect(isEdgeCacheable(new Request(`${W}/articles/a?_rsc=abc`, { headers: signedIn }))).toBe(
+      false,
+    )
+  })
+
+  it("skips an _rsc URL without RSC, other methods, and what Coolify serves", () => {
     expect(isEdgeCacheable(new Request(`${W}/articles/a?_rsc=abc`))).toBe(false)
     expect(isEdgeCacheable(new Request(`${W}/feed`, { method: "POST" }))).toBe(false)
     expect(isEdgeCacheable(new Request(`${W}/admin`))).toBe(false)
@@ -173,6 +182,33 @@ describe("afterCachedSite", () => {
   })
 })
 
+describe("afterCachedSite for a navigation", () => {
+  const VARY =
+    "RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Next-Url"
+  const nav = () => new Request(`${W}/articles/a?_rsc=abc`, { headers: { RSC: "1" } })
+  const answer = (status: number, headers: Record<string, string> = {}) =>
+    new Response(status === 200 ? "0:{}" : null, {
+      status,
+      headers: { ...PUBLIC, "Content-Type": "text/x-component", Vary: VARY, ...headers },
+    })
+
+  it("keeps Next's answer as it is, varied on the headers _rsc hashes", async () => {
+    const kept = await afterCachedSite(nav(), answer(200), {})
+    expect(kept.headers.get("Vary")).toBe(VARY)
+    expect(kept.headers.get("CDN-Cache-Control")).toBe("max-age=600")
+    expect(kept.headers.get("Cache-Tag")).toContain("path:/articles/a")
+  })
+
+  it.each([
+    ["Next's redirect for a wrong _rsc", answer(307, { Location: "/articles/a?_rsc=x" })],
+    ["an answer that doesn't vary on the router's state", answer(200, { Vary: "RSC" })],
+  ])("doesn't keep %s", async (_, response) => {
+    const answered = await afterCachedSite(nav(), response, {})
+    expect(answered.headers.get("Cache-Control")).toBe("no-store")
+    expect(answered.headers.has("CDN-Cache-Control")).toBe(false)
+  })
+})
+
 describe("edgeCacheTags", () => {
   it.each([
     ["/", ["path:/", "shared"]],
@@ -205,11 +241,11 @@ describe("withEdgeCache", () => {
     expect(await response.text()).toBe("cached")
   })
 
-  it("renders drafts and navigations itself", async () => {
+  it("renders drafts itself, and sends navigations through CachedSite", async () => {
     const draft = new Request(`${W}/articles/a`, { headers: { Cookie: "__prerender_bypass=x" } })
     expect(await (await gateway.fetch(draft, env, ctx)).text()).toBe("rendered")
     const nav = new Request(`${W}/articles/a?_rsc=abc`, { headers: { RSC: "1" } })
-    expect(await (await gateway.fetch(nav, env, ctx)).text()).toBe("rendered")
+    expect(await (await gateway.fetch(nav, env, ctx)).text()).toBe("cached")
   })
 
   it("renders everything itself without ctx.exports", async () => {

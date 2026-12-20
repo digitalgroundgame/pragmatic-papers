@@ -4,6 +4,7 @@ import path from "node:path"
 import type { Payload } from "payload"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { RepoBaseline } from "../repoChanges"
 import { mediaFilename } from "../repoDoc"
 import { listDocFiles } from "../repoDocFiles"
 import { planRepoDoc, syncRepoDocs } from "../syncRepoDocs"
@@ -57,6 +58,8 @@ interface FakeOptions {
   seeded?: string[]
   /** Ids with a published version. */
   published?: number[]
+  /** The key-value store, beyond the seeded slugs. */
+  store?: Map<string, unknown>
 }
 
 /**
@@ -69,6 +72,7 @@ const fakePayload = ({
   account = true,
   seeded = [],
   published = [],
+  store = new Map<string, unknown>(),
 }: FakeOptions = {}) => {
   let nextDoc = 1
   const payload = {
@@ -97,8 +101,12 @@ const fakePayload = ({
     update: vi.fn(async () => ({})),
     delete: vi.fn(async () => ({})),
     kv: {
-      has: vi.fn(async (key: string) => seeded.some((slug) => key === `seeded:docs:${slug}`)),
-      set: vi.fn(async () => undefined),
+      get: vi.fn(async (key: string) => store.get(key) ?? null),
+      has: vi.fn(
+        async (key: string) =>
+          store.has(key) || seeded.some((slug) => key === `seeded:docs:${slug}`),
+      ),
+      set: vi.fn(async (key: string, value: unknown) => void store.set(key, value)),
     },
     logger: { warn: vi.fn() },
   }
@@ -129,6 +137,7 @@ const empty = {
   updated: [],
   unchanged: [],
   owned: [],
+  repoChanged: [],
   deleted: [],
   unpublished: [],
 }
@@ -339,6 +348,41 @@ describe("syncRepoDocs", () => {
     })
     expect(payload.update).not.toHaveBeenCalled()
     expect(payload.create.mock.calls.some(([args]) => args.collection === "docs")).toBe(false)
+  })
+
+  it("tells editors what the repo changed in a doc they took over, in one diff from their copy", async () => {
+    const store = new Map<string, unknown>()
+    const sync = () =>
+      syncRepoDocs(
+        fakePayload({
+          docs: [{ id: 3, slug: "experiments", syncedFromRepo: false, sourceHash: null }],
+          store,
+        }),
+        { dir },
+      )
+    // Taken over before copies were kept: this deploy's copy becomes theirs.
+    expect((await sync()).repoChanged).toEqual([])
+    expect(store.get("doc-source:docs:experiments")).toEqual({ source })
+
+    const file = path.join(dir, "experiments.md")
+    await writeFile(file, source.replace("Switch beta", "Turn beta"))
+    expect((await sync()).repoChanged).toEqual(["experiments"])
+    await writeFile(file, source.replace("Switch beta", "Flip beta"))
+    expect((await sync()).repoChanged).toEqual(["experiments"])
+    const { changes } = store.get("doc-source:docs:experiments") as RepoBaseline
+    expect(changes?.diff).toContain("-summary: Switch beta")
+    expect(changes?.diff).toContain("+summary: Flip beta")
+    expect(changes?.diff).not.toContain("Turn beta")
+  })
+
+  it("leaves the repo's copy alone in the local seed", async () => {
+    const store = new Map<string, unknown>()
+    const payload = fakePayload({
+      docs: [{ id: 3, slug: "experiments", syncedFromRepo: false, sourceHash: null }],
+      store,
+    })
+    await syncRepoDocs(payload, { dir, localSeed: true })
+    expect(store.size).toBe(0)
   })
 
   it("adopts a draft an earlier deploy seeded that nobody published", async () => {

@@ -25,7 +25,14 @@ import {
 } from "@payloadcms/richtext-lexical"
 import type { CollectionConfig } from "payload"
 
-import { creditCreator, editorUnlessSynced, repoFieldsLocked, takeOverEndpoint } from "./ownership"
+import {
+  creditCreator,
+  dismissRepoChangesEndpoint,
+  editorUnlessSynced,
+  repoChangesEndpoint,
+  repoFieldsLocked,
+  takeOverEndpoint,
+} from "./ownership"
 import { revalidateDoc, revalidateDocDelete } from "./revalidateDoc"
 
 export const DOCS_SLUG = "docs"
@@ -73,7 +80,7 @@ export const Docs: CollectionConfig<"docs"> = {
     preview: (data, { req }) =>
       generatePreviewPath({ slug: data?.slug as string, collection: DOCS_SLUG, req }),
   },
-  endpoints: [takeOverEndpoint],
+  endpoints: [takeOverEndpoint, repoChangesEndpoint, dismissRepoChangesEndpoint],
   fields: [
     {
       // Above the rest, so an editor opening a synced doc sees why it's read-only.
@@ -83,6 +90,16 @@ export const Docs: CollectionConfig<"docs"> = {
         position: "sidebar",
         condition: (data) => Boolean(data?.syncedFromRepo),
         components: { Field: "@/plugins/docs/components/TakeOver#TakeOver" },
+      },
+    },
+    {
+      // On a doc a person writes, once the repo has changed its copy since they took it over.
+      name: "repoChanges",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        condition: (data) => Boolean(data?.id) && !data?.syncedFromRepo,
+        components: { Field: "@/plugins/docs/components/RepoChanges#RepoChanges" },
       },
     },
     {

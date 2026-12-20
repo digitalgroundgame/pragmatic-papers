@@ -3,6 +3,16 @@ import { escapeHTML, type FeedContext } from "@/utilities/feedHTML"
 import { absoluteURL } from "@/utilities/getURL"
 import { isResolved } from "@/utilities/relationships"
 
+import {
+  logoBox,
+  type PicturePalette,
+  round,
+  SERIF,
+  serif,
+  viewBoxSize,
+  wrap,
+} from "@/interactives/picture/svg"
+
 import { resolveInlineSvgMap } from "./adapters/inlineSvg"
 import {
   getDivergingRedBlueLegend,
@@ -70,19 +80,8 @@ const GAP = 12
 // (dockerfiles/), then the image's fallback, so a picture drawn in development looks like
 // production's wherever those fonts are installed.
 const FONT = "Geist, Helvetica, Arial, sans-serif"
-// The article's serif, which the map's title and its sources sit in on the page: Libertinus
-// Serif, which the deployed image installs and a download embeds.
-const SERIF = "'Libertinus Serif', Georgia, 'Times New Roman', serif"
-/** The colors a picture is drawn in. `LIGHT` is the light theme's, on white. */
-export interface MapPalette {
-  background: string
-  ink: string
-  quietInk: string
-  /** The lines between regions. */
-  outline: string
-  /** A region's or legend swatch's color as the page gives it (`var(--chart-…, fallback)`). */
-  color: (color: string) => string
-}
+/** The colors a map is drawn in, with `outline` for the lines between regions. */
+export type MapPalette = PicturePalette & { outline: string }
 
 const LIGHT: MapPalette = {
   background: "#ffffff",
@@ -92,33 +91,11 @@ const LIGHT: MapPalette = {
   color: staticColor,
 }
 
-const round = (n: number): number => Math.round(n * 100) / 100
-// The page draws Libertinus at 112% (`size-adjust` in fonts.ts), so a serif size here is
-// scaled the same way to match it.
-const serif = (size: number): number => round(size * 1.12)
-
 // Libertinus comes in regular and bold, so the page's semibold title is drawn bold and its
 // medium map titles regular, as a browser picks them.
 const TITLE = { size: serif(18), line: 24, weight: 700, family: SERIF }
 const MAP_TITLE = { size: serif(14), line: 20, weight: 400, family: SERIF }
 const LEGEND = { swatch: 16, size: 11, line: 16, gap: 4 }
-
-/** Break a title into lines that fit `width`, judging by an average character's width. */
-function wrap(title: string, size: number, width: number): string[] {
-  const perLine = Math.max(8, Math.floor(width / (size * 0.6)))
-  const lines: string[] = []
-  let line = ""
-  for (const word of title.trim().split(/\s+/)) {
-    if (line && line.length + 1 + word.length > perLine) {
-      lines.push(line)
-      line = word
-    } else {
-      line = line ? `${line} ${word}` : word
-    }
-  }
-  if (line) lines.push(line)
-  return lines
-}
 
 function text(
   lines: string[],
@@ -136,15 +113,6 @@ function text(
         } font-size="${size}"${weight ? ` font-weight="${weight}"` : ""} fill="${fill}" text-anchor="${anchor}">${escapeHTML(content)}</text>`,
     )
     .join("")
-}
-
-/** A viewBox's size, or a square when it can't be read. */
-function viewBoxSize(viewBox: string): { width: number; height: number } {
-  const [, , width, height] = viewBox
-    .trim()
-    .split(/[\s,]+/)
-    .map(Number)
-  return width && height && width > 0 && height > 0 ? { width, height } : { width: 1, height: 1 }
 }
 
 const ATTRIBUTE_NAME = /^[A-Za-z_][\w:.-]*$/
@@ -203,27 +171,6 @@ export interface MapDrawing {
 
 const FOOTER = { size: serif(11), line: 16, logo: 10, family: SERIF }
 
-/**
- * A logo's viewBox, its width at the footer's height, the fill its parts inherit, and the
- * markup inside its `<svg>`.
- */
-function logoBox(
-  logo: string,
-): { viewBox: string; width: number; fill: string | undefined; inner: string } | null {
-  const open = /^\s*<svg\b([^>]*)>/i.exec(logo)
-  const close = logo.lastIndexOf("</svg>")
-  if (!open || close < 0) return null
-  const viewBox = /\bviewBox="([^"]+)"/.exec(open[1] ?? "")?.[1]
-  if (!viewBox) return null
-  const size = viewBoxSize(viewBox)
-  return {
-    viewBox,
-    width: (FOOTER.logo * size.width) / size.height,
-    fill: /\bfill="([^"]+)"/.exec(open[1] ?? "")?.[1],
-    inner: logo.slice(open[0].length, close),
-  }
-}
-
 /** Resolved maps drawn as one standalone SVG (see `interactiveMapToSVG`). */
 export const drawInteractiveMapSVG = (fields: MapDrawing): string => {
   const { scaleType, maps } = fields
@@ -276,7 +223,7 @@ export const drawInteractiveMapSVG = (fields: MapDrawing): string => {
 
   if (fields.footer) {
     const { sources = [], logo } = fields.footer
-    const logoSize = logo ? logoBox(logo) : null
+    const logoSize = logo ? logoBox(logo, FOOTER.logo) : null
     if (sources.length) {
       const label = `Source${sources.length > 1 ? "s" : ""}: ${sources.join(", ")}`
       const room = inner - (logoSize ? logoSize.width + GAP : 0)

@@ -1,0 +1,180 @@
+import type { Experiment } from "@/globals/SiteSettings/isExperimentEnabled"
+
+/** A seeded user to view a page as; each signs in as `<login>@example.com` with `password123`. */
+export type SeedLogin = "admin" | "chiefeditor" | "editor" | "writer1" | "narrator"
+
+/** One page of the local seed worth opening to check the site. */
+export interface SeededPage {
+  /** Short id, unique, for naming the page in a check. */
+  name: string
+  /** Where it is on the site. */
+  path: string
+  /** What it shows, in a line. */
+  shows: string
+  /** The help docs it illustrates, as their paths under /docs (`content/footnotes`). */
+  docs: readonly string[]
+  /** Who to view it as; a signed-out reader when absent. */
+  as?: SeedLogin
+  /** Experiments it needs on; the full seed turns every one on. */
+  experiments?: readonly Experiment[]
+}
+
+/**
+ * Every page `seed()` makes that's worth opening to check a change: the seed's map, for people
+ * and for sessions verifying their work. `__tests__/configurations.test.ts` keeps it honest
+ * against the help docs, and `tests/integration/seed.test.ts` against what the seed creates.
+ */
+export const SEEDED_PAGES: readonly SeededPage[] = [
+  {
+    name: "home",
+    path: "/",
+    shows: "Collection Grid home with a full-width Merch block",
+    docs: ["site/pages", "store/merch"],
+  },
+  {
+    name: "articles",
+    path: "/articles",
+    shows: "Articles page with its Template of panels",
+    docs: ["site/pages"],
+  },
+  {
+    name: "topics",
+    path: "/topics",
+    shows: "Topics list with its Aside",
+    docs: ["content/topics", "site/pages"],
+  },
+  {
+    name: "topic",
+    path: "/topics/philosophy",
+    shows: "One topic's articles",
+    docs: ["content/topics"],
+  },
+  {
+    name: "volumes",
+    path: "/volumes",
+    shows: "Volume View of every volume",
+    docs: ["content/volumes"],
+  },
+  {
+    name: "volume",
+    path: "/volumes/3",
+    shows: "A volume with an editor's note",
+    docs: ["content/volumes"],
+  },
+  {
+    name: "about",
+    path: "/about",
+    shows: "Content and Contributors blocks",
+    docs: ["site/pages"],
+  },
+  { name: "contact", path: "/contact", shows: "A Form block", docs: ["site/pages"] },
+  { name: "feeds", path: "/feeds", shows: "An editor-written page of links", docs: ["site/pages"] },
+  {
+    name: "rich-text",
+    path: "/articles/rich-text-showcase",
+    shows: "Headings, lists, quotes, tables and links in an article",
+    docs: ["getting-started/editor"],
+  },
+  {
+    name: "footnotes",
+    path: "/articles/demonstrating-footnotes-comprehensive-guide",
+    shows: "Footnotes, the Sources list and a four-author byline",
+    docs: ["content/footnotes"],
+  },
+  {
+    name: "social-embeds",
+    path: "/articles/social-media-embed-test-all-variations",
+    shows: "Social Embed blocks from each platform",
+    docs: ["content/blocks"],
+  },
+  {
+    name: "legacy-social-embeds",
+    path: "/articles/legacy-social-media-embed-test-all-variations",
+    shows: "Social embeds stored the old way",
+    docs: ["content/blocks"],
+  },
+  {
+    name: "media-collage",
+    path: "/articles/grids-carousels-captions-exploring-rich-media-layouts",
+    shows: "Media Collage grids and carousels, captions and the lightbox",
+    docs: ["content/media", "content/blocks"],
+  },
+  {
+    name: "math",
+    path: "/articles/equations-in-context-demonstrating-inline-and-display-math",
+    shows: "Inline and display math",
+    docs: ["content/math"],
+  },
+  {
+    name: "timeline",
+    path: "/articles/lorem-ipsum-timeline",
+    shows: "A Timeline block",
+    docs: ["content/blocks"],
+  },
+  {
+    name: "narration",
+    path: "/articles/narration-demo",
+    shows: "The narration player",
+    docs: ["content/narration"],
+  },
+  {
+    name: "banners",
+    path: "/articles/banners-editorial-notices-in-context",
+    shows: "Banner blocks in each style",
+    docs: ["content/blocks"],
+  },
+  {
+    name: "code",
+    path: "/articles/code-blocks-syntax-samples-for-authors",
+    shows: "Code blocks in several languages",
+    docs: ["content/blocks"],
+  },
+  {
+    name: "table-of-contents",
+    path: "/articles/finding-your-way-table-of-contents",
+    shows: "An article's table of contents",
+    docs: ["content/table-of-contents"],
+    experiments: ["tableOfContents"],
+  },
+  {
+    name: "whip-count-article",
+    path: "/articles/whip-counts-draft-your-own-leadership-vote",
+    shows: "An article linking to a whip count",
+    docs: ["interactives/interactive-pages"],
+  },
+  {
+    name: "whip-count",
+    path: "/interactives/senate-majority-leader-2026",
+    shows: "A whip count interactive",
+    docs: ["interactives/interactive-pages"],
+    experiments: ["interactives"],
+  },
+  {
+    name: "maps",
+    path: "/articles/missouri-shifting-margins-119-120-congressional-maps",
+    shows: "Interactive Map blocks",
+    docs: ["interactives/maps"],
+  },
+  {
+    name: "federal-courts",
+    path: "/interactives/federal-courts",
+    shows: "A drilldown interactive page",
+    docs: ["interactives/interactive-pages"],
+    experiments: ["interactives"],
+  },
+  { name: "docs", path: "/docs", shows: "The help docs home", docs: [] },
+  {
+    name: "admin-dashboard",
+    path: "/admin",
+    shows: "The admin as an editor",
+    docs: ["getting-started/editor"],
+    as: "editor",
+  },
+  {
+    name: "admin-articles",
+    path: "/admin/collections/articles",
+    shows: "A writer's article list",
+    docs: ["getting-started/publishing"],
+    as: "writer1",
+  },
+]

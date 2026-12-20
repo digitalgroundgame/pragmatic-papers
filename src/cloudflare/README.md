@@ -13,9 +13,9 @@ tracks turning `next/link` back on.
 Nothing here changes the Coolify build: everything Worker-specific is behind
 `OPENNEXT_BUILD=true`, which only `pnpm build:worker` sets.
 
-**Production runs on it**: `pragmaticpapers.com` has been served by production's Worker,
-`pragmatic-papers-production` (`env.production` in `wrangler.jsonc`), behind its gateway
-since 2026-12-10. Coolify's production app answers at `origin.pragmaticpapers.com`, where
+**Production runs on it**: `pragmaticpapers.com` is served by production's Worker,
+`pragmatic-papers-production` (`env.production` in `wrangler.jsonc`), behind its gateway.
+Coolify's production app answers at `origin.pragmaticpapers.com`, where
 the Worker sends `/admin`, `/api` and Coolify's own `/next/` routes.
 `production-worker.pragmaticpapers.com` still reaches the same gateway.
 **Staging's Worker**, `pragmatic-papers-staging`, runs at

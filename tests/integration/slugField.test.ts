@@ -1,10 +1,12 @@
-import { beforeAll, describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 import { sql, type MigrateUpArgs } from "@payloadcms/db-postgres"
 import type { Payload } from "payload"
 import type { Article, Interactive, Page, Volume } from "@/payload-types"
 import { createUser, getPayload } from "./helpers/testUsers"
 import { ARTICLE_CONTENT } from "./fixtures/content"
 import { up as untickGenerateSlug } from "@/migrations/20261122_235342_untick_generate_slug"
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 // Payload's slugField generates the slug in a hook on its hidden `generateSlug` checkbox, and
 // while the box is ticked it re-slugs from the title on every update. Pin both halves: slugs

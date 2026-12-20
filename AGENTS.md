@@ -202,6 +202,7 @@ Coverage reporting is informational only — chore/docs PRs don't need special h
 
 - before pushing, run `pnpm check` (while fixing, rerun only what failed: `pnpm check --only lint,types`)
 - run integration tests as needed, _skip running e2e_.
+- before pushing a new test, break the line it covers and watch it fail; a test that relies on data another test made checks that data itself first.
 - touched a block or component? run `pnpm test:storybook`, and add or update its story.
 - does the change, or what you tell someone, depend on how Payload, Coolify, GitHub, Cloudflare or
   Sentry behaves (an option, a setting, a permission, a sampling or cache rule)? Check it with the

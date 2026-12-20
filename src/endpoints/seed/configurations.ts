@@ -88,12 +88,6 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
     docs: ["content/blocks"],
   },
   {
-    name: "legacy-social-embeds",
-    path: "/articles/legacy-social-media-embed-test-all-variations",
-    shows: "Social embeds stored the old way",
-    docs: ["content/blocks"],
-  },
-  {
     name: "media-collage",
     path: "/articles/grids-carousels-captions-exploring-rich-media-layouts",
     shows: "Media Collage grids and carousels, captions and the lightbox",

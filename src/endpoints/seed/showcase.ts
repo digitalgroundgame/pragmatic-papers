@@ -7,7 +7,7 @@ import { createMoCongressionalMapsArticle } from "./features/interactive-maps"
 import { createMathBlocksArticle } from "./features/math-blocks"
 import { createMediaCollageArticle } from "./features/media-collage"
 import { createRichTextShowcaseArticle } from "./features/rich-text-showcase"
-import { createLegacySocialEmbedArticle, createSocialEmbedArticle } from "./features/social-embeds"
+import { createSocialEmbedArticle } from "./features/social-embeds"
 import { createTableOfContentsArticle } from "./features/table-of-contents"
 import { createTimelineArticle } from "./features/timeline"
 import { createSenateLeaderWhipCount, createWhipCountArticle } from "./features/whip-count"
@@ -81,11 +81,6 @@ export const showcaseEntries: ShowcaseEntry[] = [
     slug: "social-media-embed-test-all-variations",
     create: (payload, writers, media, context) =>
       createSocialEmbedArticle(payload, writers[0]!, media, [], context),
-  },
-  {
-    slug: "legacy-social-media-embed-test-all-variations",
-    create: (payload, writers, media, context) =>
-      createLegacySocialEmbedArticle(payload, writers[0]!, media, [], context),
   },
   {
     // Also creates the whip count interactive the article links to, which takes an editor's account.

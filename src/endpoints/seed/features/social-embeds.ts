@@ -143,76 +143,6 @@ const createSocialEmbedContent = () => {
   return createRichText(children)
 }
 
-/**
- * Maps platform to legacy blockType
- */
-const getLegacyBlockType = (platform: string): LegacySocialBlockType => {
-  switch (platform) {
-    case "twitter":
-      return "twitterEmbed"
-    case "youtube":
-      return "youtubeEmbed"
-    case "reddit":
-      return "redditEmbed"
-    case "bluesky":
-      return "blueSkyEmbed"
-    case "tiktok":
-      return "tiktokEmbed"
-    default:
-      throw new Error(`Unknown platform: ${platform}`)
-  }
-}
-
-type LegacySocialBlockType =
-  "twitterEmbed" | "youtubeEmbed" | "redditEmbed" | "blueSkyEmbed" | "tiktokEmbed"
-
-interface LegacyEmbedBlockNode {
-  type: "block"
-  fields: {
-    blockType: LegacySocialBlockType
-    url: string
-    hideMedia?: boolean
-    hideThread?: boolean
-  }
-  format: ""
-  version: 2
-}
-
-/**
- * Creates a legacy social embed block node for use within Lexical content
- */
-function createLegacyEmbedBlock(item: (typeof SOCIAL_MEDIA_URLS)[number]): LegacyEmbedBlockNode {
-  return {
-    type: "block",
-    fields: {
-      blockType: getLegacyBlockType(item.platform ?? ""),
-      url: item.url,
-      ...(item.platform === "twitter" && {
-        hideMedia: false,
-        hideThread: false,
-      }),
-    },
-    format: "",
-    version: 2,
-  }
-}
-
-/**
- * Creates article content with legacy social media blocks (one per platform), lorem ipsum between each.
- */
-const createLegacySocialEmbedContent = () => {
-  const lipsumParagraphs = generateLoremIpsumParagraphs(2).map((text) => createParagraph(text))
-  const children: SerializedLexicalNode[] = []
-
-  for (const item of SOCIAL_MEDIA_URLS) {
-    children.push(...lipsumParagraphs)
-    children.push(createLegacyEmbedBlock(item))
-  }
-  children.push(...lipsumParagraphs)
-
-  return createRichText(children)
-}
-
 export const createSocialEmbedArticle = async (
   payload: Payload,
   writer: User,
@@ -246,44 +176,6 @@ export const createSocialEmbedArticle = async (
       ...context,
       // Seed provides snapshots explicitly (including intentionally stale ones).
       // Skip the SocialEmbed url hook that would otherwise rebuild snapshots on create.
-      skipSocialEmbedSnapshot: true,
-    },
-  )
-
-  return article.id
-}
-
-export const createLegacySocialEmbedArticle = async (
-  payload: Payload,
-  writer: User,
-  mediaDocs: Media[],
-  topics: number[] = [],
-  context?: Record<string, unknown>,
-): Promise<number> => {
-  if (!writer?.id) {
-    throw new Error("Writer must have an ID")
-  }
-
-  const title = "Legacy Social Media Embed Test - All Variations"
-
-  const article = await createArticle(
-    payload,
-    {
-      title,
-      content: createLegacySocialEmbedContent(),
-      authors: [writer.id],
-      topics: topics,
-      slug: "legacy-social-media-embed-test-all-variations",
-      heroImage: mediaDocs[Math.floor(Math.random() * mediaDocs.length)]?.id,
-      meta: {
-        title,
-        description:
-          "Test article containing all legacy social media block variations using the old blockType structure (twitterEmbed, youtubeEmbed, etc.).",
-        image: mediaDocs[0]?.id ?? undefined,
-      },
-    },
-    {
-      ...context,
       skipSocialEmbedSnapshot: true,
     },
   )

@@ -1003,34 +1003,6 @@ describe("extractNarrationText", () => {
     expect(text).toContain("(A gallery of images.)")
   })
 
-  it("describes the legacy per-platform embed blocks by provider", () => {
-    const text = extractNarrationText({
-      content: {
-        root: {
-          type: "root",
-          children: [
-            {
-              type: "block",
-              fields: { blockType: "youtubeEmbed", url: "https://youtu.be/abc123" },
-            },
-            { type: "block", fields: { blockType: "tiktokEmbed" } },
-            { type: "block", fields: { blockType: "twitterEmbed" } },
-            { type: "block", fields: { blockType: "redditEmbed" } },
-            { type: "block", fields: { blockType: "blueSkyEmbed" } },
-          ],
-        },
-      },
-    })
-
-    expect(text).toContain("(An embedded YouTube video.)")
-    expect(text).toContain("(An embedded TikTok video.)")
-    expect(text).toContain("(An embedded Twitter post.)")
-    expect(text).toContain("(An embedded Reddit post.)")
-    expect(text).toContain("(An embedded Bluesky post.)")
-    // A spoken URL is unintelligible and is never read aloud.
-    expect(text).not.toContain("youtu.be")
-  })
-
   it("names unhandled block types from the readable noun map", () => {
     const text = extractNarrationText({
       content: {

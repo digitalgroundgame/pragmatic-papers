@@ -10,14 +10,7 @@ import { LightboxMediaBlock } from "@/blocks/MediaBlock/LightboxMediaBlock"
 import { MediaCollageBlock } from "@/blocks/MediaCollageBlock/component.lazy"
 import { MerchBlock } from "@/blocks/Merch/Component"
 import { NewsletterSignupBlock } from "@/blocks/NewsletterSignup/Component"
-import {
-  BlueskyEmbedBlock,
-  RedditEmbedBlock,
-  SocialEmbedBlock,
-  TikTokEmbedBlock,
-  TwitterEmbedBlock,
-  YouTubeEmbedBlock,
-} from "@/blocks/SocialEmbed/components"
+import { SocialEmbedBlock } from "@/blocks/SocialEmbed/components"
 import { SquiggleRuleBlock } from "@/blocks/SquiggleRule/Component"
 import { TimelineBlock } from "@/blocks/Timeline/Component"
 import { tableOfContentsConverter, withTableOfContentsAnchors } from "@/components/TableOfContents"
@@ -111,22 +104,6 @@ export const jsxConverters: JSXConvertersFunction<NodeTypes> = ({ defaultConvert
     squiggleRule: ({ node }) => <SquiggleRuleBlock className="col-start-2" {...node.fields} />,
     timeline: ({ node }: { node: SerializedBlockNode<TimelineBlockProps> }) => (
       <TimelineBlock className="col-start-2 my-8" {...node.fields} />
-    ),
-    // Legacy block types for backward compatibility with existing content
-    twitterEmbed: ({ node }: { node: SerializedBlockNode<SocialEmbedBlockProps> }) => (
-      <TwitterEmbedBlock {...node.fields} />
-    ),
-    youtubeEmbed: ({ node }: { node: SerializedBlockNode<SocialEmbedBlockProps> }) => (
-      <YouTubeEmbedBlock {...node.fields} />
-    ),
-    redditEmbed: ({ node }: { node: SerializedBlockNode<SocialEmbedBlockProps> }) => (
-      <RedditEmbedBlock {...node.fields} />
-    ),
-    blueSkyEmbed: ({ node }: { node: SerializedBlockNode<SocialEmbedBlockProps> }) => (
-      <BlueskyEmbedBlock {...node.fields} />
-    ),
-    tiktokEmbed: ({ node }: { node: SerializedBlockNode<SocialEmbedBlockProps> }) => (
-      <TikTokEmbedBlock {...node.fields} />
     ),
   }),
   inlineBlocks: {

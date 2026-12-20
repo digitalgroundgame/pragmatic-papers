@@ -15,11 +15,6 @@ import { DisplayMathBlock, InlineMathBlock } from "@/blocks/Math/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { MediaCollageBlock } from "@/blocks/MediaCollageBlock/config"
 import { SocialEmbed } from "@/blocks/SocialEmbed/config"
-import { LegacyBlueskyEmbed } from "@/blocks/SocialEmbed/embeds/BlueskyEmbed/config"
-import { LegacyRedditEmbed } from "@/blocks/SocialEmbed/embeds/RedditEmbed/config"
-import { LegacyTikTokEmbed } from "@/blocks/SocialEmbed/embeds/TikTokEmbed/config"
-import { LegacyTwitterEmbed } from "@/blocks/SocialEmbed/embeds/TwitterEmbed/config"
-import { LegacyYouTubeEmbed } from "@/blocks/SocialEmbed/embeds/YouTubeEmbed/config"
 import { SquiggleRule } from "@/blocks/SquiggleRule/config"
 import { Timeline } from "@/blocks/Timeline/config"
 import {
@@ -148,12 +143,6 @@ export const Articles: CollectionConfig = {
                         SquiggleRule,
                         SocialEmbed,
                         Timeline,
-                        // Legacy blocks for backward compatibility with existing content
-                        LegacyBlueskyEmbed,
-                        LegacyRedditEmbed,
-                        LegacyTikTokEmbed,
-                        LegacyTwitterEmbed,
-                        LegacyYouTubeEmbed,
                       ],
                       inlineBlocks: [InlineMathBlock, FootnoteBlock],
                     }),

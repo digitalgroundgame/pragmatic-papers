@@ -16,7 +16,7 @@ import { createMathBlocksArticle } from "./features/math-blocks"
 import { createMediaCollageArticle } from "./features/media-collage"
 import { createNarrationDemoArticle } from "./features/narration-demo"
 import { createRichTextShowcaseArticle } from "./features/rich-text-showcase"
-import { createLegacySocialEmbedArticle, createSocialEmbedArticle } from "./features/social-embeds"
+import { createSocialEmbedArticle } from "./features/social-embeds"
 import { createTableOfContentsArticle } from "./features/table-of-contents"
 import { createTimelineArticle } from "./features/timeline"
 import { createWhipCountArticle } from "./features/whip-count"
@@ -266,15 +266,6 @@ export const seed = async (
             ctx.writers[0]!,
             ctx.media,
             [ctx.topics[0]!, ctx.topics[1]!, ctx.topics[7]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createLegacySocialEmbedArticle(
-            payload,
-            ctx.writers[0]!,
-            ctx.media,
-            [ctx.topics[0]!, ctx.topics[1]!, ctx.topics[10]!],
             context,
           ),
         )

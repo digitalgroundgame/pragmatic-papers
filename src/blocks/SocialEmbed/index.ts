@@ -3,7 +3,6 @@ import { TvIcon } from "lucide-react"
 import { spokenText } from "@/blocks/narration"
 import { defineBlock } from "@/blocks/types"
 
-import type { LegacyEmbedSlug } from "./picker"
 import type { SocialEmbedBlock } from "@/payload-types"
 import { describeVisual } from "@/utilities/describeVisual"
 
@@ -46,21 +45,3 @@ export const socialEmbedBlock = defineBlock<SocialEmbedBlock>({
     icon: TvIcon,
   }),
 })
-
-/** One of the per-platform embed blocks old articles still hold, from before `socialEmbed`. */
-const legacyEmbed = (slug: LegacyEmbedSlug, spoken: string) =>
-  defineBlock<SocialEmbedBlock>({
-    slug,
-    picker: () =>
-      import("./picker").then(({ legacyEmbedPickers }) => ({ default: legacyEmbedPickers[slug] })),
-    html: socialEmbedToHTML,
-    narrate: () => describeVisual(spoken),
-  })
-
-export const legacyEmbedBlocks = [
-  legacyEmbed("blueSkyEmbed", "an embedded Bluesky post"),
-  legacyEmbed("redditEmbed", "an embedded Reddit post"),
-  legacyEmbed("tiktokEmbed", "an embedded TikTok video"),
-  legacyEmbed("twitterEmbed", "an embedded Twitter post"),
-  legacyEmbed("youtubeEmbed", "an embedded YouTube video"),
-]

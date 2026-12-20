@@ -58,12 +58,6 @@ describe("RichText's block converters", () => {
     ["socialEmbed", Embeds.SocialEmbedBlock],
     ["squiggleRule", SquiggleRuleBlock],
     ["timeline", TimelineBlock],
-    // Legacy embed blocks still found in old articles.
-    ["twitterEmbed", Embeds.TwitterEmbedBlock],
-    ["youtubeEmbed", Embeds.YouTubeEmbedBlock],
-    ["redditEmbed", Embeds.RedditEmbedBlock],
-    ["blueSkyEmbed", Embeds.BlueskyEmbedBlock],
-    ["tiktokEmbed", Embeds.TikTokEmbedBlock],
   ])("renders %s with its block component and fields", (slug, Component) => {
     const converter = converters.blocks[slug]
     expect(converter).toBeTypeOf("function")

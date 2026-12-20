@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -98,6 +99,22 @@ describe("build-worker.mjs", () => {
   it("leaves out the real card route, which the Worker sends to Coolify", () => {
     expect(existsSync(join(ROOT, CARD, "route.tsx"))).toBe(true)
     expect(readFileSync(SCRIPT, "utf-8")).toContain(`"${CARD}"`)
+  })
+
+  it("leaves out every route that draws with next/og", () => {
+    const listed = /const COOLIFY_ONLY = \[([\s\S]*?)\]\n/.exec(readFileSync(SCRIPT, "utf-8"))?.[1]
+    const folders = [...(listed ?? "").matchAll(/"([^"]+)"/g)].map(([, folder]) => folder)
+    const ogFiles = readdirSync(join(ROOT, "src/app"), { recursive: true, encoding: "utf-8" })
+      .filter((file) => /\.tsx?$/.test(file))
+      .map((file) => `src/app/${file}`)
+      .filter((file) => /from "next\/og"/.test(readFileSync(join(ROOT, file), "utf-8")))
+    expect(ogFiles).not.toHaveLength(0)
+    for (const file of ogFiles) {
+      expect(
+        folders.some((folder) => file.startsWith(`${folder}/`)),
+        file,
+      ).toBe(true)
+    }
   })
 })
 

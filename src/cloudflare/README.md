@@ -157,7 +157,7 @@ pnpm exec wrangler deploy --dry-run --outdir .wrangler/dry-run   # gzipped size;
 
 The build takes several minutes and prerenders against the database, like `pnpm build`.
 `wrangler dev` simulates R2, D1 and Durable Objects locally. Without `ORIGIN_URL`,
-`/admin`, `/api` and media 404.
+`/admin`, `/api`, media and link preview cards 404.
 `scripts/bench-cache.sh <origin> <path>` times full pages and navigations against any
 deployment.
 

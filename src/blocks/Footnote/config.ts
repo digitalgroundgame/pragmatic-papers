@@ -1,9 +1,11 @@
 import { blockImages } from "@/blocks/blockImages"
 import { footnoteFields } from "@/fields/footnotes"
 import type { Block } from "payload"
+import { footnoteJSX } from "./markdown"
 
 export const FootnoteBlock: Block = {
   slug: "footnote",
+  jsx: footnoteJSX,
   interfaceName: "FootnoteBlock",
   fields: [
     {

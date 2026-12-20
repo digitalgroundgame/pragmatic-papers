@@ -13,7 +13,7 @@ Footnotes cite a source or add an aside without breaking up the text.
 
 ## Reading
 
-A footnote shows as a small number in the text. Clicking it jumps to the note, listed under **Sources** at the end of the article. A note with a source link opens it in a new tab.
+A footnote shows as a small number in the text, like this one<footnote note="An aside: a footnote can hold a thought that would break up the sentence."/>. Clicking it jumps to the note, listed under **Sources** at the end of the article (and of this page). A note with a source link opens it in a new tab, like the second one here<footnote note="Footnotes on Wikipedia, for the history of the form." url="https://en.wikipedia.org/wiki/Note_(typography)"/>.
 
 ## Writing
 

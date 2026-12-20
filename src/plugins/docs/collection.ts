@@ -4,8 +4,11 @@ import { isPublishedOrStaff } from "@/access/policies"
 import { type Role, STAFF_ROLES } from "@/access/roles"
 import { Banner } from "@/blocks/Banner/config"
 import { Code } from "@/blocks/Code/config"
+import { FootnoteBlock } from "@/blocks/Footnote/config"
+import { DisplayMathBlock, InlineMathBlock } from "@/blocks/Math/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { MediaCollageBlock } from "@/blocks/MediaCollageBlock/config"
+import { Timeline } from "@/blocks/Timeline/config"
 import { populateTableOfContentsAnchors, tableOfContentsField } from "@/components/TableOfContents"
 import { TableOfContentsLabelsFeature } from "@/components/TableOfContents/feature"
 import { slugField } from "payload"
@@ -23,7 +26,7 @@ import {
   OrderedListFeature,
   UnorderedListFeature,
 } from "@payloadcms/richtext-lexical"
-import type { CollectionConfig } from "payload"
+import type { Block, CollectionConfig } from "payload"
 
 import {
   creditCreator,
@@ -34,6 +37,17 @@ import {
   takeOverEndpoint,
 } from "./ownership"
 import { revalidateDoc, revalidateDocDelete } from "./revalidateDoc"
+
+/** The blocks a doc can hold. Those with a `jsx` converter can be written in its Markdown. */
+export const DOCS_BLOCKS: Block[] = [
+  Banner,
+  Code,
+  DisplayMathBlock,
+  MediaBlock,
+  MediaCollageBlock,
+  Timeline,
+]
+export const DOCS_INLINE_BLOCKS: Block[] = [InlineMathBlock, FootnoteBlock]
 
 export const DOCS_SLUG = "docs"
 
@@ -136,7 +150,11 @@ export const Docs: CollectionConfig<"docs"> = {
         features: ({ rootFeatures }) => [
           ...rootFeatures,
           HeadingFeature({ enabledHeadingSizes: ["h2", "h3"] }),
-          BlocksFeature({ blocks: [Banner, Code, MediaBlock, MediaCollageBlock] }),
+          // A doc shows the blocks it describes, so the article's text blocks are here too.
+          BlocksFeature({
+            blocks: DOCS_BLOCKS,
+            inlineBlocks: DOCS_INLINE_BLOCKS,
+          }),
           FixedToolbarFeature(),
           InlineToolbarFeature(),
           HorizontalRuleFeature(),

@@ -37,7 +37,6 @@ function fakePayload() {
   return { payload, created, article }
 }
 
-/** Every block type in an article's content, inline ones included. */
 function blockTypes(content: unknown): string[] {
   const found: string[] = []
   const walk = (node: unknown) => {

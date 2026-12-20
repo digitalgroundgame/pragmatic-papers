@@ -478,6 +478,7 @@ export const seed = async (
             experiments: {
               newsreel: true,
               pageTransitions: true,
+              staffDashboard: true,
               interactives: true,
               tableOfContents: true,
             },

@@ -263,6 +263,7 @@ export interface Config {
   };
   locale: null;
   widgets: {
+    'my-articles': MyArticlesWidget;
     collections: CollectionsWidget;
   };
   user: User;
@@ -3100,6 +3101,10 @@ export interface SiteSetting {
      */
     pageTransitions?: boolean | null;
     /**
+     * The admin dashboard starts each staff member on what their role works with, such as their own articles for writers. Someone who has rearranged their dashboard keeps their own layout.
+     */
+    staffDashboard?: boolean | null;
+    /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
     interactives?: boolean | null;
@@ -3374,6 +3379,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         feed?: T;
         newsreel?: T;
         pageTransitions?: T;
+        staffDashboard?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;
@@ -3505,6 +3511,16 @@ export interface PayloadJobsStatsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "my-articles_widget".
+ */
+export interface MyArticlesWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

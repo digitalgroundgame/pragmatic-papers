@@ -84,6 +84,15 @@ export const SiteSettings: GlobalConfig = {
           },
         }),
         experimentField({
+          name: "staffDashboard",
+          label: "Staff dashboard",
+          defaultValue: false,
+          admin: {
+            description:
+              "The admin dashboard starts each staff member on what their role works with, such as their own articles for writers. Someone who has rearranged their dashboard keeps their own layout.",
+          },
+        }),
+        experimentField({
           name: "interactives",
           label: "Interactive pages",
           defaultValue: false,

@@ -79,19 +79,27 @@ async function download(url: string): Promise<Buffer> {
   return Buffer.from(await res.arrayBuffer())
 }
 
-/**
- * Fetches a file from a URL and returns a File object compatible with Payload. When the
- * download fails, it answers a placeholder of the same kind instead (`placeholderFile`), and
- * throws only when it can't make one.
- */
-export async function fetchFileByURL(url: string): Promise<File> {
+export interface FetchOptions {
+  /**
+   * Answer a placeholder of the same kind (`placeholderFile`) when the download fails,
+   * rather than throw. Only the seed asks for it: anything that copies real content must
+   * fail instead of saving a grey image in its place.
+   */
+  placeholder?: boolean
+}
+
+/** Fetches a file from a URL and returns a File object compatible with Payload. */
+export async function fetchFileByURL(
+  url: string,
+  { placeholder: orPlaceholder = false }: FetchOptions = {},
+): Promise<File> {
   let data: Buffer
   let extension = extensionOf(url)
   let baseName = url.split("/").pop() || `file-${Date.now()}`
   try {
     data = await download(url)
   } catch (error) {
-    const placeholder = await placeholderFile(url)
+    const placeholder = orPlaceholder ? await placeholderFile(url) : undefined
     if (!placeholder) throw error
     console.warn(`Couldn't download ${url}; seeding a placeholder instead.`)
     data = placeholder.data
@@ -120,12 +128,14 @@ export async function fetchFileByURL(url: string): Promise<File> {
  * `Symbol(drizzle:Columns)` or `_uuid` undefined), which can occur when
  * Next.js hot-reloads the adapter mid-run or when the DB is in a partially
  * cleaned state. On the final attempt, `additionalData` (e.g. caption) is
- * stripped to maximise the chance of success.
+ * stripped to maximise the chance of success. A download that fails is retried the same
+ * way; with `placeholder`, the last attempt uploads a stand-in instead, with its data kept.
  *
  * @param payload - Payload instance
  * @param url - URL of the file to fetch
  * @param alt - Alt text for the media
  * @param additionalData - Optional additional data to include (e.g., caption)
+ * @param options - `placeholder`: see `FetchOptions`
  * @returns The created media document
  */
 export async function createMediaFromURL(
@@ -133,18 +143,27 @@ export async function createMediaFromURL(
   url: string,
   alt: string,
   additionalData?: Partial<Omit<Media, "id" | "alt">>,
+  { placeholder = false }: FetchOptions = {},
 ): Promise<Media> {
   const maxAttempts = 3
+  let failedDownloads = 0
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    // On the last attempt, strip optional data so only core fields remain
+    // On the last attempt, strip optional data so only core fields remain, unless every
+    // failure so far was the download's: then the data was never the trouble.
     const isLastAttempt = attempt === maxAttempts
-    const useAdditionalData = additionalData && !isLastAttempt
+    const onlyDownloadsFailed = failedDownloads === attempt - 1
+    const useAdditionalData = additionalData && (!isLastAttempt || onlyDownloadsFailed)
 
     try {
       // Re-fetch the file on each attempt so the filename timestamp is fresh,
       // which avoids Payload's filename-conflict increment path on retries.
-      const file = await fetchFileByURL(url)
+      const file = await fetchFileByURL(url, { placeholder: placeholder && isLastAttempt }).catch(
+        (error: unknown) => {
+          failedDownloads++
+          throw error
+        },
+      )
       return await payload.create({
         collection: "media",
         data: { alt, ...(useAdditionalData ? additionalData : {}) },
@@ -176,7 +195,9 @@ const STOCK_IMAGE_ALT = "Curving abstract shapes with an orange and blue gradien
 export function createStockMedia(payload: Payload): Promise<Media[]> {
   return Promise.all(
     ["image-post1.webp", "image-post2.webp", "image-post3.webp", "image-hero1.webp"].map((name) =>
-      createMediaFromURL(payload, `${STOCK_IMAGE_BASE}/${name}`, STOCK_IMAGE_ALT),
+      createMediaFromURL(payload, `${STOCK_IMAGE_BASE}/${name}`, STOCK_IMAGE_ALT, undefined, {
+        placeholder: true,
+      }),
     ),
   )
 }

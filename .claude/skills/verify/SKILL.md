@@ -15,8 +15,9 @@ In a **cloud session** (no Docker; Postgres is already installed):
 ```bash
 pnpm install --frozen-lockfile        # only when node_modules is missing
 pg_isready || pg_ctlcluster 16 main start
-export DATABASE_URI=postgres://postgres:postgres@127.0.0.1:5432/pp_dev
-export PAYLOAD_SECRET=dev-secret USE_LOCAL_STORAGE=true SERVER_URL=http://localhost:8000
+# once: .env is gitignored, and the seed and next dev both read it, in every later command
+[ -f .env ] || printf '%s\n' DATABASE_URI=postgres://postgres:postgres@127.0.0.1:5432/pp_dev \
+  PAYLOAD_SECRET=dev-secret USE_LOCAL_STORAGE=true SERVER_URL=http://localhost:8000 > .env
 psql postgres://postgres:postgres@127.0.0.1:5432/postgres -c 'create database pp_dev'   # once
 NODE_ENV=development pnpm exec tsx scripts/seed-dev.ts                                  # ~35 s
 mkdir -p /tmp/verify && (pnpm dev:next > /tmp/verify/dev.log 2>&1 &)
@@ -35,8 +36,6 @@ them apart, since the seed deletes all content. On a **machine with Docker**,
 - The `curl` retries until the server listens, then waits for the first compile.
   The first request to any route compiles it (10 to 20 seconds). `/tmp/verify/dev.log`
   has the server's output; read it when a page answers 500.
-- `next dev` appends a "Next.js upgrade reminders" block to `AGENTS.md`. Leave it
-  out of your commit: `git checkout AGENTS.md` after stopping the server.
 
 ## 2. Look at the change
 

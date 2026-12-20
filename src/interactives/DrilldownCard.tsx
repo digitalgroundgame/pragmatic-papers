@@ -26,11 +26,19 @@ interface LegendEntry {
 }
 
 /**
- * The legend for the shading: each seat group that leads somewhere, in the profile's order,
- * then "Tied" when two groups lead a region together.
+ * The legend for the shading: each seat group that leads a region the map draws, in the
+ * profile's order, then "Tied" when two groups lead one together. Regions with no shape on the
+ * overview (a court with no territory) are left out, as nothing on the card shows them.
  */
 export function drilldownLegend(overview: DrilldownAsset): LegendEntry[] {
-  const shades = [...regionShades(overview).values()]
+  const drawn = new Set(
+    overview.paths.flatMap((p) =>
+      !p.id ? [] : p.parentId ? (p.inset ? [p.parentId] : []) : [p.id],
+    ),
+  )
+  const shades = [...regionShades(overview)]
+    .filter(([id]) => drawn.has(id))
+    .map(([, shade]) => shade)
   const groups = overview.payload?.seats?.groups ?? []
   const entries = groups
     .filter((group) => shades.includes(group))

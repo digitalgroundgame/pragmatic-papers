@@ -45,14 +45,24 @@ describe("DrilldownCard", () => {
       { label: "Most seats: Republican-appointed", color: "#e54858" },
       { label: "Most seats: Democratic-appointed", color: "#2c86ed" },
     ])
-    const tied = {
+    const withRegions = (regions: { id: string; facts: Record<string, string> }[]) => ({
       ...overview,
-      payload: {
-        ...overview.payload!,
-        regions: [{ id: "x", facts: { "seats-r": "2", "seats-d": "2" } }],
-      },
-    }
-    expect(drilldownLegend(tied)).toEqual([{ label: "Tied", color: "#e5e5e5" }])
+      payload: { ...overview.payload!, regions },
+    })
+    // A drawn circuit that ties.
+    expect(
+      drilldownLegend(withRegions([{ id: "ca1", facts: { "seats-r": "2", "seats-d": "2" } }])),
+    ).toEqual([{ label: "Tied", color: "#e5e5e5" }])
+    // A court with no shape on the overview adds nothing, tied or not.
+    expect(
+      drilldownLegend(
+        withRegions([
+          { id: "ca1", facts: { "seats-r": "3", "seats-d": "2" } },
+          { id: "cafc", facts: { "seats-r": "6", "seats-d": "6" } },
+          { id: "scotus", facts: { "seats-r": "0", "seats-d": "9" } },
+        ]),
+      ),
+    ).toEqual([{ label: "Most seats: Republican-appointed", color: "#e54858" }])
   })
 
   it("sizes the map to the card's map area, keeping its shape", () => {

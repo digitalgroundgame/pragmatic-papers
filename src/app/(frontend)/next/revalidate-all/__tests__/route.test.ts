@@ -96,6 +96,17 @@ describe("POST /next/revalidate-all", () => {
     expect(createMissingStarterPages).not.toHaveBeenCalled()
   })
 
+  it("revalidates every page of a route the save names by its pattern", async () => {
+    await POST(
+      request(
+        "Bearer s3cret",
+        `?save=1&shared=1&next=1&next-path=/&next-path=${encodeURIComponent("/(frontend)/topics/[slug]")}`,
+      ),
+    )
+
+    expect(revalidatePath.mock.calls).toEqual([["/"], ["/(frontend)/topics/[slug]", "page"]])
+  })
+
   it("revalidates nothing in Next's cache for a save that revalidated nothing there", async () => {
     await POST(request("Bearer s3cret", "?save=1&path=/interactives/a&next=1"))
 

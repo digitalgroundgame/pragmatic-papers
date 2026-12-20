@@ -11,7 +11,13 @@ audience: [writer, editor]
 
 ## Reading
 
-Formulas are typeset as they would be in print. Screen readers read each formula's description rather than its symbols.
+Formulas are typeset as they would be in print. A short one sits in a sentence, like <inlineMathBlock description="a squared plus b squared equals c squared">a^2 + b^2 = c^2</inlineMathBlock>, and a longer one gets a line of its own:
+
+<displayMathBlock description="the quadratic formula: x equals minus b, plus or minus the square root of b squared minus 4 a c, all over 2 a">
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+</displayMathBlock>
+
+Screen readers read each formula's description rather than its symbols.
 
 ## Writing
 

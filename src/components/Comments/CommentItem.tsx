@@ -1,7 +1,7 @@
 "use client"
 
 import { CornerDownRightIcon, PlusIcon } from "lucide-react"
-import React, { useEffect, useEffectEvent, useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/utilities/utils"
@@ -116,15 +116,16 @@ export const CommentItem: React.FC<{
     if (!toggled.current) return
     ;(collapsed ? expandRef : collapseRef).current?.focus()
   }, [collapsed])
-  // Arriving on a link to this comment, or to one under it, opens what hides it.
-  // Only a new link reopens: the rest is read when it arrives, not watched.
-  const openForLink = useEffectEvent(() => {
-    if (!path.has(id)) return
-    setCollapsed(false)
-    if (linkedPastPreview()) setShowAll(true)
-  })
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- the link arrives after mount
-  useEffect(() => openForLink(), [path])
+  // Arriving on a new link to this comment, or to one under it, opens what hides it. Done while
+  // rendering, not in an effect, so it can't land after a fold the reader has already made.
+  const [openedFor, setOpenedFor] = useState(path)
+  if (openedFor !== path) {
+    setOpenedFor(path)
+    if (path.has(id)) {
+      setCollapsed(false)
+      if (linkedPastPreview()) setShowAll(true)
+    }
+  }
   const toggle = (next: boolean) => {
     toggled.current = true
     setCollapsed(next)

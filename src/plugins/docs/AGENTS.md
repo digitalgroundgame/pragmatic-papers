@@ -68,7 +68,45 @@ see every doc), `order`, its place among its siblings, and `writtenBy` when some
 is public at /docs, as the repo is. The body is Markdown the docs editor can
 hold (headings, lists, bold, italic, inline code, links), plus pictures on a
 line of their own, `![alt](<slug>-picture.webp)`, which become Media blocks.
-Link to other pages by URL. Other blocks can't be written in Markdown.
+Link to other pages by URL. A doc that describes a block shows it working, written as the
+block's tag (each block's `jsx` converter, in its `markdown.ts`, which Payload's Markdown
+import and export read; the tag is the block's slug):
+
+| Tag                  | Where                                 | Body                                                     |
+| -------------------- | ------------------------------------- | -------------------------------------------------------- |
+| `<banner>`           | opening and closing tags on own lines | Markdown (bold, italic, links)                           |
+| ` ```<language> `    | a fenced code block                   | the code                                                 |
+| `<displayMathBlock>` | opening and closing tags on own lines | LaTeX                                                    |
+| `<inlineMathBlock>`  | inside a sentence                     | LaTeX                                                    |
+| `<footnote/>`        | inside a sentence, self-closing       | none                                                     |
+| `<timeline>`         | opening and closing tags on own lines | one `- YYYY-MM-DD **Title**: description` line per event |
+
+Their options:
+
+| Tag                                       | Option        | Values                                                                     | Default      |
+| ----------------------------------------- | ------------- | -------------------------------------------------------------------------- | ------------ |
+| `<banner>`                                | `style`       | `info`, `warning`, `error`, `success`                                      | `info`       |
+| code fence                                | language      | `typescript`, `javascript`, `css`                                          | `typescript` |
+| `<displayMathBlock>`, `<inlineMathBlock>` | `description` | the formula in plain words, read aloud and used as its screen reader label | none         |
+| `<footnote/>`                             | `note`        | the footnote's text (required)                                             | none         |
+| `<footnote/>`                             | `url`         | a full `https://` link to its source                                       | none         |
+| `<timeline>`                              | `title`       | text shown above the events                                                | none         |
+
+```md
+<banner style="warning">
+**Correction, March 4:** The vote was held on March 2.
+</banner>
+
+The ratio is <inlineMathBlock description="a over b">\frac{a}{b}</inlineMathBlock>.<footnote note="Census Bureau, 2020." url="https://www.census.gov"/>
+```
+
+A doc's page lists its footnotes under Sources. Writers in the admin can't type or paste these
+tags: the editor reads them only when it converts Markdown (sync, take-over, `docs:export`), so a
+doc for writers tells them to insert blocks with **+** or `/` instead.
+
+Other blocks (Media Collage, Social Embed, maps) can't be written in Markdown; link to a page
+that shows them instead. A block you add a tag for joins `DOCS_BLOCKS` or `DOCS_INLINE_BLOCKS`
+in `collection.ts`.
 `src/plugins/docs/__tests__/repoDocs.test.ts` and `markdown.test.ts` check every
 doc.
 

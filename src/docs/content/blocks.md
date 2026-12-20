@@ -19,7 +19,11 @@ A **Banner** is a coloured box for an aside readers shouldn't miss: a correction
 2. Pick a **Style**: _Info_, _Warning_, _Error_ or _Success_. Each has its own colour.
 3. Write the note. It can have bold, italic, underline and links.
 
-Keep it to a sentence or two. For a correction, say what changed and when.
+Keep it to a sentence or two. For a correction, say what changed and when:
+
+<banner style="warning">
+**Correction, March 4:** An earlier version of this article gave the wrong date for the committee vote. It was held on March 2.
+</banner>
 
 ## Code
 
@@ -29,9 +33,13 @@ The **Code** block shows code in a fixed-width box with syntax colouring and a *
 2. Choose the **Language**: TypeScript, JavaScript or CSS.
 3. Paste the code.
 
-For a word or two of code inside a sentence, there's no need for a block.
+For a word or two of code inside a sentence, there's no need for a block. Readers see it like this:
 
-![A Code block showing a TypeScript function with a Copy button](blocks-banners-and-code.webp)
+```typescript
+function wordCount(text: string): number {
+  return text.trim().split(/\s+/).length
+}
+```
 
 ## Media
 
@@ -78,9 +86,14 @@ The **Timeline** block lays out dated events along a vertical line, alternating 
 - **Avatar**: a picture from Media, shown as a small circle beside the event.
 - **Enable citation**: tick it to add a source link.
 
-Events appear in the order you enter them, not sorted by date. Drag rows to reorder them.
+Events appear in the order you enter them, not sorted by date. Drag rows to reorder them. A short one looks like this:
 
-![A Timeline block showing how a district map changed](blocks-timeline-block.webp)
+<timeline title="How a bill becomes law">
+- 2025-01-09 **Introduced**: A member files the bill and it goes to committee.
+- 2025-03-12 **Reported**: The committee votes to send it to the floor.
+- 2025-04-02 **Passed the House**
+- 2025-05-21 **Signed into law**
+</timeline>
 
 ## Good to know
 

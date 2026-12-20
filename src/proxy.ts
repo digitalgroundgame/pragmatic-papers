@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 
+import { legacyPageRedirect } from "@/utilities/pagination"
+
 // A Server Action ID as Next 16 checks it before looking the action up: exactly 42
 // characters (SERVER_REFERENCE_ID_LENGTH, `mightBeServerReferenceId` in
 // next/dist/shared/lib/server-reference-info.js), hex-encoded — one info byte plus a
@@ -37,6 +39,12 @@ export function proxy(request: NextRequest): ReturnType<typeof NextResponse.next
 
   if (isMultipartWithoutBoundary(request)) {
     return new NextResponse(null, { status: 400 })
+  }
+
+  // Listings used to keep their page in `?p=`; links and search results still carry it.
+  if (request.method === "GET" || request.method === "HEAD") {
+    const moved = legacyPageRedirect(request.nextUrl.pathname, request.nextUrl.searchParams)
+    if (moved) return NextResponse.redirect(new URL(moved, request.nextUrl), 308)
   }
 
   const response = NextResponse.next()

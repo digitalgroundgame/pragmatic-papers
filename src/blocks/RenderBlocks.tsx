@@ -21,7 +21,7 @@ type LayoutBlock = Page["layout"][number]
 interface LayoutContext {
   index: number
   pageNumber?: number
-  paginated?: boolean
+  basePath?: string
 }
 
 /**
@@ -49,9 +49,11 @@ const LAYOUT_RENDERERS: {
     <NewsletterSignupBlock {...block} turnstileSiteKey={getTurnstileSiteKey()} />
   ),
   timeline: (block) => <TimelineBlock {...block} />,
-  topicsList: (block, { pageNumber }) => <TopicsListBlock {...block} pageNumber={pageNumber} />,
-  volumeView: (block, { pageNumber, paginated }) => (
-    <VolumeViewBlock {...block} pageNumber={pageNumber} paginated={paginated} />
+  topicsList: (block, { pageNumber, basePath }) => (
+    <TopicsListBlock {...block} pageNumber={pageNumber} basePath={basePath} />
+  ),
+  volumeView: (block, { pageNumber, basePath }) => (
+    <VolumeViewBlock {...block} pageNumber={pageNumber} basePath={basePath} />
   ),
 }
 
@@ -61,11 +63,14 @@ export const LAYOUT_BLOCK_TYPES = Object.keys(LAYOUT_RENDERERS)
 interface RenderBlocksProps {
   blocks: LayoutBlock[]
   pageNumber?: number
-  /** False where `?p=` isn't read, so lists show their first page without page links. */
-  paginated?: boolean
+  /**
+   * The page's path, when it has a route for its lists' later pages (`<basePath>/page/<n>`).
+   * Without one (the home page), lists show their first page without page links.
+   */
+  basePath?: string
 }
 
-export const RenderBlocks: React.FC<RenderBlocksProps> = ({ blocks, pageNumber, paginated }) => {
+export const RenderBlocks: React.FC<RenderBlocksProps> = ({ blocks, pageNumber, basePath }) => {
   return (
     <>
       {blocks.map((block, index) => {
@@ -74,7 +79,7 @@ export const RenderBlocks: React.FC<RenderBlocksProps> = ({ blocks, pageNumber, 
         if (!render) return null
         return (
           <React.Fragment key={`block-${block.id || index}`}>
-            {render(block, { index, pageNumber, paginated })}
+            {render(block, { index, pageNumber, basePath })}
           </React.Fragment>
         )
       })}

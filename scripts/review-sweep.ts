@@ -4,7 +4,7 @@
  *
  *   node scripts/review-sweep.ts [limit] > sweep.md
  *
- * For each pull request it prints the review notes people and Claude left (inline comments,
+ * For each pull request it prints the review notes people with write access and Claude left (inline comments,
  * review summaries, other comments), the commits pushed after the first of them (the
  * fix-ups), and which pull request it reverts, if any. It reads through `gh api` (REST only,
  * which is what a cloud session's GitHub access allows) and changes nothing. Pull requests
@@ -39,13 +39,17 @@ export interface Entry {
   fixups: string[]
 }
 
-/** Bots whose comments are reports, not review. Claude's review is kept. */
-const REPORT_BOTS = new Set(["github-actions[bot]", "dependabot[bot]", "sentry[bot]"])
+/** Who the project lets write to it. Anyone can comment on a public repository, and the
+ * digest is read by a Claude session, so an outsider's text stays out of it. */
+const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"])
+/** The bots that review; the rest post reports. */
+const REVIEW_BOTS = new Set(["claude[bot]", "github-advanced-security[bot]"])
 /** The reply that acknowledges a review: it says nothing about the code. */
 const ACKNOWLEDGEMENT = /^\s*(\/reviewed|lgtm)\b/i
 
-export function isReviewNote(author: string, body: string): boolean {
-  return body.trim() !== "" && !REPORT_BOTS.has(author) && !ACKNOWLEDGEMENT.test(body)
+export function isReviewNote(author: string, body: string, association?: string): boolean {
+  const trusted = REVIEW_BOTS.has(author) || TRUSTED.has(association ?? "")
+  return trusted && body.trim() !== "" && !ACKNOWLEDGEMENT.test(body)
 }
 
 /** The pull request a revert names: GitHub's Revert button writes "Reverts owner/repo#123". */
@@ -90,6 +94,7 @@ async function all<T>(get: GetPage, path: string): Promise<T[]> {
 
 interface User {
   user: { login: string } | null
+  author_association?: string
 }
 interface Comment extends User {
   created_at: string
@@ -102,12 +107,14 @@ interface Review extends User {
 }
 interface Commit {
   commit: { message: string; committer: { date?: string } | null }
+  parents?: unknown[]
 }
 interface Pull extends User {
   number: number
   title: string
   body: string | null
   merged_at: string | null
+  updated_at: string
 }
 type Merged = Pull & { merged_at: string }
 
@@ -119,23 +126,26 @@ async function entryFor(get: GetPage, pull: Merged): Promise<Entry> {
     all<Commit>(get, `pulls/${pull.number}/commits`),
   ])
   const notes: Note[] = [
-    ...inline.map((c) => ({ user: c.user, at: c.created_at, path: c.path, body: c.body })),
-    ...reviews.map((r) => ({ user: r.user, at: r.submitted_at, body: r.body })),
-    ...comments.map((c) => ({ user: c.user, at: c.created_at, body: c.body })),
+    ...inline.map((c) => ({ from: c, at: c.created_at, path: c.path, body: c.body })),
+    ...reviews.map((r) => ({ from: r, at: r.submitted_at, body: r.body })),
+    ...comments.map((c) => ({ from: c, at: c.created_at, body: c.body })),
   ]
-    .map(({ user, at, body, ...rest }) => ({
+    .map(({ from, at, body, ...rest }) => ({
       ...rest,
-      author: user?.login ?? "ghost",
+      author: from.user?.login ?? "ghost",
+      association: from.author_association,
       at: at ?? "",
       body: body ?? "",
     }))
-    .filter((note) => isReviewNote(note.author, note.body))
-    .map((note) => ({ ...note, body: clip(note.body) }))
+    .filter((note) => isReviewNote(note.author, note.body, note.association))
+    .map(({ association: _, ...note }) => ({ ...note, body: clip(note.body) }))
     .sort((a, b) => a.at.localeCompare(b.at))
 
   const first = notes.find((note) => note.at !== "")?.at
   const fixups = first
     ? commits
+        // A merge of the base only updates the branch.
+        .filter((commit) => (commit.parents?.length ?? 1) < 2)
         .filter((commit) => (commit.commit.committer?.date ?? "") > first)
         .map((commit) => commit.commit.message.split("\n")[0]!)
     : []
@@ -157,12 +167,16 @@ export async function collect(
 ): Promise<Entry[]> {
   const merged: Merged[] = []
   const list = `pulls?base=${base}&state=closed&sort=updated&direction=desc`
-  // Sorted by last update, not by merge: read whole pages past the limit before ordering.
+  const newestFirst = (a: Merged, b: Merged) => b.merged_at.localeCompare(a.merged_at)
+  // Sorted by last update, not by merge, so an old pull request someone touched today comes
+  // first. Nothing further down merged after the last one read was updated: stop once the
+  // `limit` newest merges held are all at least that new.
   for await (const page of pagesOf<Pull>(get, list)) {
     merged.push(...page.filter((pull): pull is Merged => pull.merged_at !== null))
-    if (merged.length >= limit) break
+    const oldestKept = merged.sort(newestFirst)[limit - 1]
+    const last = page.at(-1)
+    if (oldestKept && last && oldestKept.merged_at >= last.updated_at) break
   }
-  merged.sort((a, b) => b.merged_at.localeCompare(a.merged_at))
   const entries: Entry[] = []
   for (const pull of merged.slice(0, limit)) entries.push(await entryFor(get, pull))
   return entries

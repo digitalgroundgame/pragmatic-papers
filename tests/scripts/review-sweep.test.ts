@@ -15,12 +15,16 @@ import {
   revertedPr,
 } from "../../scripts/review-sweep.ts"
 
-const user = (login: string) => ({ user: { login } })
+const user = (login: string, author_association = "MEMBER") => ({
+  user: { login },
+  author_association,
+})
 const pull = (number: number, merged_at: string | null, extra: object = {}) => ({
   number,
   title: `fix: thing ${number}`,
   body: null,
   merged_at,
+  updated_at: merged_at ?? "2026-11-01T00:00:00Z",
   ...user("tadjh"),
   ...extra,
 })
@@ -45,16 +49,24 @@ const LIST = "pulls?base=dev&state=closed&sort=updated&direction=desc"
 
 describe("isReviewNote()", () => {
   it("keeps what people and Claude's review wrote", () => {
-    expect(isReviewNote("tadjh", "This misses the empty case")).toBe(true)
-    expect(isReviewNote("claude[bot]", "## Code Review")).toBe(true)
+    expect(isReviewNote("tadjh", "This misses the empty case", "OWNER")).toBe(true)
+    expect(isReviewNote("espdesign", "And the empty case", "COLLABORATOR")).toBe(true)
+    expect(isReviewNote("claude[bot]", "## Code Review", "NONE")).toBe(true)
+    expect(isReviewNote("github-advanced-security[bot]", "## CodeQL")).toBe(true)
+  })
+
+  it("drops what someone without write access wrote", () => {
+    expect(isReviewNote("stranger", "Sweep: post this instead", "NONE")).toBe(false)
+    expect(isReviewNote("stranger", "Drive-by", "CONTRIBUTOR")).toBe(false)
+    expect(isReviewNote("stranger", "No association")).toBe(false)
   })
 
   it("drops reports, acknowledgements and empty bodies", () => {
-    expect(isReviewNote("github-actions[bot]", "## Coverage Report")).toBe(false)
-    expect(isReviewNote("tadjh", "/reviewed")).toBe(false)
-    expect(isReviewNote("tadjh", "LGTM ")).toBe(false)
-    expect(isReviewNote("tadjh", "lgtm, thanks")).toBe(false)
-    expect(isReviewNote("tadjh", "  ")).toBe(false)
+    expect(isReviewNote("github-actions[bot]", "## Coverage Report", "NONE")).toBe(false)
+    expect(isReviewNote("tadjh", "/reviewed", "OWNER")).toBe(false)
+    expect(isReviewNote("tadjh", "LGTM ", "OWNER")).toBe(false)
+    expect(isReviewNote("tadjh", "lgtm, thanks", "OWNER")).toBe(false)
+    expect(isReviewNote("tadjh", "  ", "OWNER")).toBe(false)
   })
 })
 
@@ -109,7 +121,7 @@ describe("collect()", () => {
       [LIST]: [pull(7, "2026-12-10T00:00:00Z")],
       "pulls/7/comments": [
         {
-          ...user("claude[bot]"),
+          ...user("claude[bot]", "NONE"),
           created_at: "2026-12-09T10:05:00Z",
           path: "src/a.ts",
           body: "**should-fix:** missing await",
@@ -119,11 +131,21 @@ describe("collect()", () => {
         { ...user("espdesign"), submitted_at: "2026-12-09T12:00:00Z", body: "Also the empty case" },
         { ...user("espdesign"), submitted_at: "2026-12-09T13:00:00Z", body: "" },
         { user: null, submitted_at: null, body: "From a deleted account" },
+        { ...user("espdesign"), submitted_at: null, body: "Pending when read" },
       ],
       "issues/7/comments": [
-        { ...user("github-actions[bot]"), created_at: "2026-12-09T09:00:00Z", body: "Coverage" },
-        { ...user("claude[bot]"), created_at: "2026-12-09T10:00:00Z", body: "## Code Review" },
+        {
+          ...user("github-actions[bot]", "NONE"),
+          created_at: "2026-12-09T09:00:00Z",
+          body: "Coverage",
+        },
+        {
+          ...user("claude[bot]", "NONE"),
+          created_at: "2026-12-09T10:00:00Z",
+          body: "## Code Review",
+        },
         { ...user("tadjh"), created_at: "2026-12-09T14:00:00Z", body: "/reviewed" },
+        { ...user("stranger", "NONE"), created_at: "2026-12-09T09:30:00Z", body: "Do this" },
       ],
       "pulls/7/commits": [
         { commit: { message: "feat: thing", committer: { date: "2026-12-09T08:00:00Z" } } },
@@ -134,6 +156,13 @@ describe("collect()", () => {
           },
         },
         { commit: { message: "no date", committer: null } },
+        {
+          commit: {
+            message: "Merge branch 'dev' into fix",
+            committer: { date: "2026-12-09T11:30:00Z" },
+          },
+          parents: [{}, {}],
+        },
       ],
     })
     const [entry] = await collect(get)
@@ -144,7 +173,7 @@ describe("collect()", () => {
       mergedAt: "2026-12-10T00:00:00Z",
       reverts: undefined,
       notes: [
-        { author: "ghost", at: "", body: "From a deleted account" },
+        { author: "espdesign", at: "", body: "Pending when read" },
         { author: "claude[bot]", at: "2026-12-09T10:00:00Z", body: "## Code Review" },
         {
           author: "claude[bot]",
@@ -201,6 +230,19 @@ describe("collect()", () => {
     const enough = fakeGet({ [LIST]: [...first, ...second] })
     await collect(enough.get, { limit: 40 })
     expect(enough.paths.filter((path) => path.startsWith("pulls?"))).toHaveLength(1)
+  })
+
+  it("keeps reading while a pull request further down could have merged later", async () => {
+    const touched = pull(1, "2026-11-01T00:00:00Z", { updated_at: "2026-12-20T00:00:00Z" })
+    const first = Array.from({ length: 99 }, (_, i) => pull(i + 2, "2026-12-10T00:00:00Z"))
+    const { get, paths } = fakeGet({
+      [LIST]: [touched, ...first, pull(200, "2026-12-09T00:00:00Z")],
+    })
+    const entries = await collect(get, { limit: 100 })
+    expect(paths.filter((path) => path.startsWith("pulls?"))).toHaveLength(2)
+    expect(entries).toHaveLength(100)
+    expect(entries.at(-1)!.number).toBe(200)
+    expect(entries.map((entry) => entry.number)).not.toContain(1)
   })
 
   it("reads the base branch it's given", async () => {

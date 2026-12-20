@@ -439,6 +439,7 @@ export const seed = async (
           articlesPage,
           contactPage,
           privacyPolicyPage,
+          supportPage,
           termsOfUsePage,
           volumesPage,
         } = await createPages(
@@ -459,6 +460,7 @@ export const seed = async (
             articlesPage,
             contactPage,
             privacyPolicyPage,
+            supportPage,
             termsOfUsePage,
             volumesPage,
           },

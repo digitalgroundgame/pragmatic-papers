@@ -57,9 +57,10 @@ async function revalidate(
   })
 }
 
-export const revalidateSnapshot =
-  (onReadersChange: OnReadersChange): CollectionAfterChangeHook<InteractiveSnapshot> =>
-  async ({ doc, previousDoc, req }) => {
+export const revalidateSnapshot = (
+  onReadersChange: OnReadersChange,
+): CollectionAfterChangeHook<InteractiveSnapshot> =>
+  async function revalidateOnChange({ doc, previousDoc, req }) {
     if (req.context.disableRevalidate) return doc
     const wasPublished = previousDoc?._status === "published"
     const isPublished = doc._status === "published"
@@ -67,9 +68,10 @@ export const revalidateSnapshot =
     return doc
   }
 
-export const revalidateSnapshotDelete =
-  (onReadersChange: OnReadersChange): CollectionAfterDeleteHook<InteractiveSnapshot> =>
-  async ({ doc, req }) => {
+export const revalidateSnapshotDelete = (
+  onReadersChange: OnReadersChange,
+): CollectionAfterDeleteHook<InteractiveSnapshot> =>
+  async function revalidateOnDelete({ doc, req }) {
     if (!req.context.disableRevalidate) await revalidate(onReadersChange, doc, req)
     return doc
   }

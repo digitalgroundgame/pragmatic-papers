@@ -14,9 +14,10 @@ type OnReadersChange = InteractivesPluginConfig["onReadersChange"]
 // draftMode() — which throws DynamicServerError (digest DYNAMIC_SERVER_USAGE) and surfaces as
 // a crash to whichever visitor's request lands during that regeneration. revalidateTag is the
 // only invalidation this page's data actually needs (see loadInteractiveOverview's unstable_cache).
-export const revalidateInteractive =
-  (onReadersChange: OnReadersChange): CollectionAfterChangeHook<Interactive> =>
-  async (args) => {
+export const revalidateInteractive = (
+  onReadersChange: OnReadersChange,
+): CollectionAfterChangeHook<Interactive> =>
+  async function revalidateOnChange(args) {
     const { doc, req } = args
     if (req.context.disableRevalidate) return doc
     const change = await readersChange(args)
@@ -40,9 +41,10 @@ export const revalidateInteractive =
     return doc
   }
 
-export const revalidateInteractiveDelete =
-  (onReadersChange: OnReadersChange): CollectionAfterDeleteHook<Interactive> =>
-  ({ doc, req: { payload, context } }) => {
+export const revalidateInteractiveDelete = (
+  onReadersChange: OnReadersChange,
+): CollectionAfterDeleteHook<Interactive> =>
+  function revalidateOnDelete({ doc, req: { payload, context } }) {
     if (!context.disableRevalidate) {
       onReadersChange(payload.logger, `interactive ${doc.slug} deleted`, {
         tags: [interactiveTag(doc.id), "interactives-sitemap"],

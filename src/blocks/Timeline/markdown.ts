@@ -9,10 +9,20 @@ const EVENT = /^-\s+(\d{4}-\d{2}-\d{2})(?:\s+\*\*(.+?)\*\*)?(?::?\s*(.*))?$/
 
 const day = (date: string) => date.slice(0, 10)
 
-const eventLine = ({ date, title, description }: TimelineEvent) =>
-  [`- ${day(date)}`, title && ` **${title}**`, description && `${title ? ":" : ""} ${description}`]
+const eventLine = ({ date, title, description, avatar, enableCitation }: TimelineEvent) => {
+  if (avatar || enableCitation || description?.includes("\n")) {
+    throw new Error(
+      "A timeline event with an avatar, a citation or a description of several lines can't be written as Markdown",
+    )
+  }
+  return [
+    `- ${day(date)}`,
+    title && ` **${title}**`,
+    description && `${title ? ":" : ""} ${description}`,
+  ]
     .filter(Boolean)
     .join("")
+}
 
 /**
  * A timeline in a help doc's Markdown, one dated event per line:

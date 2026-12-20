@@ -173,6 +173,30 @@ describe("block tags", () => {
     expect(() => contentToMarkdown(content, editorConfig)).toThrow(/page on the site/)
   })
 
+  it.each([
+    ["an avatar", { avatar: 7 }],
+    ["a citation", { enableCitation: true, citation: { type: "custom", url: "https://a.b" } }],
+    ["a description of several lines", { description: "One.\nTwo." }],
+  ])("refuses a timeline event with %s", (_, extra) => {
+    const content = {
+      root: {
+        type: "root",
+        children: [
+          {
+            type: "block",
+            version: 2,
+            format: "",
+            fields: {
+              blockType: "timeline",
+              events: [{ date: "2025-01-09T12:00:00.000Z", title: "Introduced", ...extra }],
+            },
+          },
+        ],
+      },
+    }
+    expect(() => contentToMarkdown(content, editorConfig)).toThrow(/timeline event/)
+  })
+
   it("reads a timeline, one dated event per line", () => {
     const markdown = [
       '<timeline title="A bill">',

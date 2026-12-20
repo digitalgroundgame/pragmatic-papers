@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import type { Interactive } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
 
-import { CARD_SIZE } from "./card"
+import { CARD_SIZE } from "@/interactives/picture/CardFrame"
 import { loadWhipCount } from "./load"
 import { headToHead, whipCountImagePath, whipCountTitle } from "./seo"
 

@@ -11,6 +11,7 @@ import { Topics } from "@/collections/Topics"
 import { Users } from "@/collections/Users"
 import { Volumes } from "@/collections/Volumes"
 import { Webhooks } from "@/collections/Webhooks"
+import { dashboard } from "@/dashboard/config"
 import { defaultLexical } from "@/fields/defaultLexical"
 import { Footer } from "@/Footer/config"
 import { ArticleRecommendations } from "@/globals/ArticleRecommendations/config"
@@ -65,7 +66,10 @@ export default buildConfig({
       // The `BeforeLogin` component renders a message that you see while logging into your admin panel.
       // Feel free to delete this at any time. Simply remove the line below and the import `BeforeLogin` statement on line 15.
       beforeLogin: ["@/components/BeforeLogin"],
-      beforeDashboard: ["@/components/BeforeDashboard"],
+      beforeDashboard: [
+        "@/components/BeforeDashboard",
+        "@/dashboard/ViewSwitch#DashboardViewSwitch",
+      ],
       graphics: {
         Icon: "@/components/Logo/icons/PaperIcon#PaperIconAdmin",
         Logo: "@/components/Logo/icons/LogomarkIcon#LogomarkIcon",
@@ -75,6 +79,7 @@ export default buildConfig({
         "@/components/AdminBar/AdminBarHintProvider#AdminBarHintProvider",
       ],
     },
+    dashboard,
     meta: {
       title: "Dashboard",
       description: "The Pragmatic Papers Admin Dashboard",

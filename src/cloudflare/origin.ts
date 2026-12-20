@@ -42,7 +42,10 @@ export const ORIGIN_ROUTES = [
 ]
 
 /** Routes with a dynamic segment that only Coolify serves. */
-export const ORIGIN_PATTERNS = [/^\/next\/whip-counts\/[^/]+\/image$/]
+export const ORIGIN_PATTERNS = [
+  /^\/next\/whip-counts\/[^/]+\/image$/,
+  /^\/next\/interactives\/[^/]+\/image$/,
+]
 
 /** Whether a request, by its path or URL, goes to the origin. */
 export function isOriginPath(target: string | URL): boolean {

@@ -30,6 +30,7 @@ import { ORIGIN_ROUTES } from "../src/cloudflare/origin.ts"
 const COOLIFY_ONLY = [
   "src/app/(payload)",
   "src/app/(frontend)/next/whip-counts/[slug]/image",
+  "src/app/(frontend)/next/interactives/[slug]/image",
   // The /next/ routes the Worker already sends to Coolify; the seed brings the whole seed and
   // `prompts`.
   ...ORIGIN_ROUTES.map((route) => `src/app/(frontend)${route}`),

@@ -21,6 +21,19 @@ export function MapDownloadProvider({
   return <MapDownloadContext.Provider value={drawing}>{children}</MapDownloadContext.Provider>
 }
 
+/** Draws the map with the logo beside `button` and saves it, logging when it can't. */
+async function saveMap(drawing: Drawing, button: HTMLButtonElement | null): Promise<void> {
+  try {
+    const { downloadMapImage } = await import("./downloadMapImage")
+    const logo = button
+      ?.closest("[data-interactive-map-block]")
+      ?.querySelector("[data-map-logo] svg")
+    await downloadMapImage({ ...drawing, logo: logo ?? null })
+  } catch (error) {
+    console.error("Could not download the map", error)
+  }
+}
+
 /**
  * Saves the map as a PNG, with its title, legend, sources and the logo, for readers to share.
  * Renders nothing outside a `MapDownloadProvider`. The drawing code loads on the first click.
@@ -33,17 +46,8 @@ export function DownloadMapButton({ className }: { className?: string }): React.
 
   async function download() {
     setBusy(true)
-    try {
-      const { downloadMapImage } = await import("./downloadMapImage")
-      const logo = ref.current
-        ?.closest("[data-interactive-map-block]")
-        ?.querySelector("[data-map-logo] svg")
-      await downloadMapImage({ ...drawing!, logo: logo ?? null })
-    } catch (error) {
-      console.error("Could not download the map", error)
-    } finally {
-      setBusy(false)
-    }
+    await saveMap(drawing!, ref.current)
+    setBusy(false)
   }
 
   return (

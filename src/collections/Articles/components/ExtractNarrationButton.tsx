@@ -11,6 +11,7 @@ import {
   fetchAuthorsMap,
   fetchMediaMap,
 } from "@/collections/Articles/narration/fetchNarrationDocs"
+import { attempt } from "@/utilities/result"
 
 const noop = (): void => {
   // no-op for useSyncExternalStore
@@ -108,9 +109,9 @@ export function ExtractNarrationButton(): React.ReactNode {
 
   const handleGenerate = async (): Promise<void> => {
     setIsGenerating(true)
-    try {
-      // Either fetch failing throws, so the catch below reports it rather than a
-      // script without its byline or alt text.
+    // Either fetch failing fails the attempt, so it's reported rather than a script without
+    // its byline or alt text.
+    const result = await attempt(async () => {
       const authorIds = collectAuthorIds(authors)
       const [authorsMap, mediaMap] = await Promise.all([
         fetchAuthorsMap(authorIds),
@@ -119,26 +120,28 @@ export function ExtractNarrationButton(): React.ReactNode {
       // An author the API didn't return (a deleted user) is left out. Never fall
       // back to the raw id: it would be read aloud as the byline.
       const resolvedAuthors = authorIds.flatMap((id) => authorsMap[id] ?? [])
-
-      const text = extractNarrationText({
+      return extractNarrationText({
         title,
         authors: resolvedAuthors,
         publishedAt,
         content,
         mediaMap,
       })
+    })
+    if (result.success) {
+      const text = result.value
       const isRegenerating = hasGenerated
       setEditableText(text)
       setHasGenerated(true)
       inMemoryNarrationCache.set(cacheKey, { text, hasGenerated: true })
       toast.success(isRegenerating ? "Narration text regenerated!" : "Narration text generated!")
-    } catch (err) {
+    } else {
+      const err = result.error
       toast.error(
         `Failed to generate narration text: ${err instanceof Error ? err.message : "Unknown error"}`,
       )
-    } finally {
-      setIsGenerating(false)
     }
+    setIsGenerating(false)
   }
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>): void => {

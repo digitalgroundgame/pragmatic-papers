@@ -21,6 +21,7 @@ beforeEach(() => {
 })
 
 interface Created {
+  context?: Record<string, unknown>
   collection: string
   data: Record<string, unknown>
 }
@@ -33,8 +34,9 @@ function fakePayload() {
     return { id: nextId++ }
   })
   const payload = { create, logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } } as never
-  const article = () => created.find((args) => args.collection === "articles")!.data
-  return { payload, created, article }
+  const articleArgs = () => created.find((args) => args.collection === "articles")!
+  const article = () => articleArgs().data
+  return { payload, created, article, articleArgs }
 }
 
 function blockTypes(content: unknown): string[] {
@@ -82,10 +84,11 @@ describe("the long-form example", () => {
 
 describe("the news brief", () => {
   it("is published today by one writer, with a banner, embeds and a timeline", async () => {
-    const { payload, article } = fakePayload()
+    const { payload, article, articleArgs } = fakePayload()
     await createNewsBriefExample(payload, writers, media)
 
     const data = article()
+    expect(articleArgs().context).toMatchObject({ skipSocialEmbedSnapshot: true })
     expect(data.authors).toEqual([1])
     expect(String(data.publishedAt).slice(0, 10)).toBe(new Date().toISOString().slice(0, 10))
     expect(blockTypes(data.content)).toEqual(["banner", "socialEmbed", "socialEmbed", "timeline"])
@@ -111,6 +114,7 @@ describe("the imported legacy article", () => {
 
     const data = article()
     expect(data.publishedAt).toBe("2023-03-14T15:00:00.000Z")
+    expect(data.syndicateToSubstack).toBe(true)
     expect(data.substackUrl).toMatch(/^https:\/\/\w+\.substack\.com\/p\//)
     expect(blockTypes(data.content)).toEqual(["redditEmbed", "youtubeEmbed", "twitterEmbed"])
   })

@@ -15,13 +15,7 @@ import {
 
 export const PICTURE_ESSAY_SLUG = "a-week-on-the-campaign-trail-in-pictures"
 
-/**
- * A photo essay: single pictures and collages (grid and carousel), each opening in the
- * lightbox. The pictures cover the lightbox's edge cases: a wide panorama, a tall portrait,
- * a caption long enough to scroll, one with a link and one with no caption.
- */
-// Deliberately long caption to verify that the caption scrolls independently
-// without affecting the image area (tests overflow-y-auto on captionClassName).
+// Long enough that the caption scrolls on its own (`overflow-y-auto`), leaving the image put.
 const LONG_CAPTION =
   "This is a deliberately long caption to test the scrollable caption area in the lightbox. " +
   "When a caption exceeds approximately four lines of text it should begin scrolling within its own " +
@@ -30,6 +24,11 @@ const LONG_CAPTION =
   "Here is the fifth line, which should be hidden behind the scroll boundary and only visible " +
   "after scrolling down within the caption area itself."
 
+/**
+ * A photo essay: single pictures and collages (grid and carousel), each opening in the
+ * lightbox. The pictures cover the lightbox's edge cases: a wide panorama, a tall portrait,
+ * a caption long enough to scroll, one with a link and one with no caption.
+ */
 export const createPictureEssayExample = async (
   payload: Payload,
   writer: User,
@@ -62,7 +61,7 @@ export const createPictureEssayExample = async (
         },
         { placeholder: true },
       ),
-      // Wide landscape (≈5:1) — tests max-w-[90vw] constraint (horizontal overflow fix)
+      // ≈5:1, for `max-w-[90vw]`
       createMediaFromURL(
         payload,
         "https://picsum.photos/seed/pp-wide/1920/400.jpg",
@@ -74,7 +73,7 @@ export const createPictureEssayExample = async (
         },
         { placeholder: true },
       ),
-      // Tall portrait (≈4:9) — tests max-h-[80dvh] constraint (vertical overflow fix)
+      // ≈4:9, for `max-h-[80dvh]`
       createMediaFromURL(
         payload,
         "https://picsum.photos/seed/pp-portrait/400/900.jpg",
@@ -86,7 +85,6 @@ export const createPictureEssayExample = async (
         },
         { placeholder: true },
       ),
-      // Long caption — tests overflow-y-auto scrolling on the caption area
       createMediaFromURL(
         payload,
         "https://picsum.photos/seed/pp-caption/800/600.jpg",
@@ -99,19 +97,14 @@ export const createPictureEssayExample = async (
     ])
 
   const content = createRichText([
-    // Short caption baseline
     createParagraph("Monday began with a sign nobody had proofread."),
     createMediaBlockNode(itsBadMedia.id),
-    // Wide landscape — horizontal overflow regression test
     createParagraph("The county fairground from the stands, an hour before the gates opened."),
     createMediaBlockNode(wideMedia.id),
-    // Tall portrait — vertical overflow regression test
     createParagraph("The stage crew's ladder, the tallest thing on the field."),
     createMediaBlockNode(portraitMedia.id),
-    // Long caption — caption scroll test
     createParagraph("A volunteer explained the whole route to us, and we wrote it all down."),
     createMediaBlockNode(longCaptionMedia.id),
-    // No caption — baseline (mediaDocs have no caption set)
     ...(mediaDocs[0]
       ? [
           createParagraph("Some pictures need no explaining."),

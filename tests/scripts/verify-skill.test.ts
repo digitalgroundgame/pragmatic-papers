@@ -15,6 +15,7 @@ describe("shoot.ts readArgs()", () => {
       url: "http://localhost:8000/articles/some-slug",
       base: "http://localhost:8000",
       email: undefined,
+      member: false,
       out: "/tmp/verify/articles-some-slug.png",
       phone: false,
       dark: false,
@@ -31,6 +32,14 @@ describe("shoot.ts readArgs()", () => {
       dark: true,
       full: true,
     })
+  })
+
+  it("signs a member in through their session rather than a password", () => {
+    expect(args(["/account", "--as", "member"], {})).toMatchObject({
+      email: "member@example.com",
+      member: true,
+    })
+    expect(args(["/account", "--as", "editor"], {})).toMatchObject({ member: false })
   })
 
   it("takes another site and file", () => {

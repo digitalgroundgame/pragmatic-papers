@@ -296,8 +296,6 @@ await createMyFeatureArticle(
 )
 ```
 
-## Listing a Page in the Seed's Map
-
 ## Example Articles
 
 `examples/` holds articles written the way a real one would be: a long-form piece with a table
@@ -309,6 +307,8 @@ of its own. A block's own demo is its help doc in `src/docs/`, which can show it
 `layouts.ts` arranges pages the same way: the Topics and Articles pages' templates are changed
 from the code's defaults (retitled, reordered panels), Politics has panels of its own and
 Epistemology none, and `/support` is a landing page the header's Donate button links to.
+
+## Listing a Page in the Seed's Map
 
 `configurations.ts` lists every seeded page worth opening to check the site (`SEEDED_PAGES`):
 its path, what it shows, the help docs it illustrates, who to view it as and the experiments

@@ -4,7 +4,8 @@
  * saying so in the build. These tests run it over `src/` and check:
  *
  * - which components it skips, so a new one is a choice: rewrite it (usually by moving a
- *   `try`/`finally` out of the component, or into `.finally()`), or add it to `SKIPPED`
+ *   `try` into a plain function outside the component, or calling `attempt` from
+ *   `@/utilities/result`), or add it to `SKIPPED`
  * - that no compiled component still memoizes by hand
  */
 import { transformAsync } from "@babel/core"
@@ -19,32 +20,7 @@ const root = path.resolve(import.meta.dirname, "../..")
  * Components and hooks the compiler can't compile yet, by file, with what stops it. They run
  * as written, so their own useMemo and useCallback calls stay. Remove a file once it compiles.
  */
-const SKIPPED: Record<string, string> = {
-  "src/blocks/Form/FormBlockClient.tsx": "`?.` inside try/catch",
-  "src/blocks/InteractiveMap/download/MapDownload.tsx": "try/finally, dynamic import()",
-  "src/collections/Articles/components/ArticleStats/ArticleStatsView.tsx": "try/finally",
-  "src/collections/Articles/components/CloneFromProduction/Client.tsx":
-    "throw inside try, for await",
-  "src/collections/Articles/components/ExtractNarrationButton.tsx": "try/finally",
-  "src/collections/InteractiveSnapshots/components/SyncNowButton.tsx": "try/finally",
-  "src/collections/Media/components/BlurDataURLField.tsx": "try with no catch",
-  "src/collections/Media/components/Unsplash/UnsplashSearch.tsx": "try/finally",
-  "src/collections/Merch/components/SyncNowButton.tsx": "try/finally",
-  "src/collections/Volumes/components/ScheduleNewsletterButton.tsx": "try/finally",
-  "src/components/Account/LinkedSignIns.tsx": "try/finally",
-  "src/components/Account/index.tsx": "try/finally, throw inside try",
-  "src/components/BeforeDashboard/SeedButton/index.tsx": "try/finally, for await",
-  "src/components/Comments/CommentForm.tsx": "try/finally",
-  "src/components/Comments/index.tsx": "throw inside try",
-  "src/components/Pagination/index.tsx": "an arrow function in a reordered expression",
-  "src/globals/ArticleRecommendations/components/RunNowField.tsx": "try/finally",
-  "src/interactives/engine/DrilldownSearch.tsx": "try/finally",
-  "src/interactives/federal-courts/Charts.tsx": "`++` on a variable a callback captures",
-  "src/interactives/whip-count/WhipCountDownload.tsx": "try/finally, dynamic import()",
-  "src/plugins/sso/components/LinkedAccounts.tsx": "try/finally",
-  "src/plugins/sso/components/SignInButtons.tsx": "throw inside try",
-  "src/plugins/tours/TourProvider.tsx": "dynamic import()",
-}
+const SKIPPED: Record<string, string> = {}
 
 /**
  * Where hand memoization stays in compiled code: shadcn's components, copied from upstream

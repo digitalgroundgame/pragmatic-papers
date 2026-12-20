@@ -6,6 +6,7 @@ import React, { useEffect, useState } from "react"
 
 import { LINKS_ENDPOINT_PATH } from "../constants"
 import type { LinkedProvider } from "../types"
+import { goToRedirect } from "./goToRedirect"
 import { LinkedAccountsPanel } from "./LinkedAccountsPanel"
 
 /**
@@ -50,15 +51,7 @@ export const LinkedAccounts: React.FC = () => {
   const connect = async (provider: LinkedProvider["id"]) => {
     setPending(provider)
     setFailed(false)
-    try {
-      const response = await fetch(`${base}/${provider}`, {
-        method: "POST",
-        credentials: "include",
-      })
-      const { url } = (await response.json()) as { url?: string }
-      if (!response.ok || !url) throw new Error("no redirect")
-      window.location.assign(url)
-    } catch {
+    if (!(await goToRedirect(`${base}/${provider}`, { credentials: "include" }))) {
       setPending(null)
       setFailed(true)
     }
@@ -67,18 +60,13 @@ export const LinkedAccounts: React.FC = () => {
   const disconnect = async (provider: LinkedProvider["id"]) => {
     setPending(provider)
     setFailed(false)
-    try {
-      const response = await fetch(`${base}/${provider}`, {
-        method: "DELETE",
-        credentials: "include",
-      })
-      if (!response.ok) throw new Error("not disconnected")
-      setVersion((v) => v + 1)
-    } catch {
-      setFailed(true)
-    } finally {
-      setPending(null)
-    }
+    const response = await fetch(`${base}/${provider}`, {
+      method: "DELETE",
+      credentials: "include",
+    }).catch(() => null)
+    if (response?.ok) setVersion((v) => v + 1)
+    else setFailed(true)
+    setPending(null)
   }
 
   return (

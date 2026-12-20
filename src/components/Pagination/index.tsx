@@ -10,6 +10,8 @@ import {
 import { cn } from "@/utilities/utils"
 import React from "react"
 
+const pageQuery = (page: number): string => `?p=${page}`
+
 export const Pagination: React.FC<{
   buildHref?: (page: number) => string
   className?: string
@@ -17,7 +19,7 @@ export const Pagination: React.FC<{
   page: number | undefined
   totalPages: number
 }> = (props) => {
-  const { buildHref = (p) => `?p=${p}`, className, page, totalPages } = props
+  const { buildHref = pageQuery, className, page, totalPages } = props
   if (!page || totalPages <= 1) return null
 
   const hasNextPage = page < totalPages

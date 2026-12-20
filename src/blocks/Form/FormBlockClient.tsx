@@ -2,7 +2,7 @@
 
 import { type Form } from "@/payload-types"
 import { useRouter } from "next/navigation"
-import React, { useCallback, useId, useState } from "react"
+import React, { useId, useState } from "react"
 import { type FieldValues, FormProvider, type SubmitHandler, useForm } from "react-hook-form"
 
 import { Button } from "@/components/ui/button"
@@ -26,6 +26,36 @@ interface FormBlockClientProps {
   messages?: Record<number, React.ReactNode>
 }
 
+interface SubmitError {
+  message: string
+  status?: string
+}
+
+/** Posts the form's answers; returns what went wrong, or nothing when they were saved. */
+async function submitForm(form: Form["id"], data: FieldValues): Promise<SubmitError | undefined> {
+  const submissionData = Object.entries(data).map(([name, value]) => ({
+    field: name,
+    value,
+  }))
+  try {
+    const req = await fetch(`${getClientURL()}/api/form-submissions`, {
+      body: JSON.stringify({ form, submissionData }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    })
+    const res = await req.json()
+    if (req.status >= 400) {
+      return {
+        message: res.errors?.[0]?.message || "Internal Server Error",
+        status: res.status,
+      }
+    }
+  } catch (err) {
+    console.warn(err)
+    return { message: "Something went wrong." }
+  }
+}
+
 export const FormBlockClient: React.FC<FormBlockClientProps> = ({
   form,
   blockId,
@@ -35,7 +65,7 @@ export const FormBlockClient: React.FC<FormBlockClientProps> = ({
 }) => {
   const [isLoading, setIsLoading] = useState(false)
   const [hasSubmitted, setHasSubmitted] = useState<boolean>()
-  const [error, setError] = useState<{ message: string; status?: string } | undefined>()
+  const [error, setError] = useState<SubmitError | undefined>()
   const router = useRouter()
   const ownScope = useId()
   const scope = blockId || ownScope
@@ -46,72 +76,24 @@ export const FormBlockClient: React.FC<FormBlockClientProps> = ({
 
   const { id, confirmationType, redirect, submitButtonLabel } = form
 
-  const onSubmit: SubmitHandler<FieldValues> = useCallback(
-    (data) => {
-      let loadingTimerID: ReturnType<typeof setTimeout>
-      const submitForm = async () => {
-        setError(undefined)
+  const onSubmit: SubmitHandler<FieldValues> = async (data) => {
+    setError(undefined)
+    // delay loading indicator by 1s
+    const loadingTimerID = setTimeout(() => {
+      setIsLoading(true)
+    }, 1000)
 
-        const submissionData = Object.entries(data).map(([name, value]) => ({
-          field: name,
-          value,
-        }))
+    const failed = await submitForm(id, data)
+    clearTimeout(loadingTimerID)
+    setIsLoading(false)
+    if (failed) {
+      setError(failed)
+      return
+    }
 
-        // delay loading indicator by 1s
-        loadingTimerID = setTimeout(() => {
-          setIsLoading(true)
-        }, 1000)
-
-        try {
-          const req = await fetch(`${getClientURL()}/api/form-submissions`, {
-            body: JSON.stringify({
-              form: id,
-              submissionData,
-            }),
-            headers: {
-              "Content-Type": "application/json",
-            },
-            method: "POST",
-          })
-
-          const res = await req.json()
-
-          clearTimeout(loadingTimerID)
-
-          if (req.status >= 400) {
-            setIsLoading(false)
-
-            setError({
-              message: res.errors?.[0]?.message || "Internal Server Error",
-              status: res.status,
-            })
-
-            return
-          }
-
-          setIsLoading(false)
-          setHasSubmitted(true)
-
-          if (confirmationType === "redirect" && redirect) {
-            const { url } = redirect
-
-            const redirectUrl = url
-
-            if (redirectUrl) router.push(redirectUrl)
-          }
-        } catch (err) {
-          console.warn(err)
-          setIsLoading(false)
-          setError({
-            message: "Something went wrong.",
-          })
-        }
-      }
-
-      void submitForm()
-    },
-    [router, id, confirmationType, redirect],
-  )
+    setHasSubmitted(true)
+    if (confirmationType === "redirect" && redirect?.url) router.push(redirect.url)
+  }
 
   return (
     <div className="container lg:max-w-3xl">

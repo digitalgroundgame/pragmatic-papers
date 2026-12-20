@@ -1,9 +1,8 @@
 import type { Experiment } from "@/globals/SiteSettings/isExperimentEnabled"
 
 /**
- * A seeded staff user to view a page as; each signs in as `<login>@example.com` with
- * `password123`. The member account isn't one: password sign-in is for staff, and members sign
- * in through a provider.
+ * A seeded user to view a page as, `<login>@example.com`. Staff sign in with `password123`;
+ * `member` has no password and gets a session from `/next/member-session`.
  */
 export const SEED_LOGINS = [
   "admin",
@@ -12,6 +11,7 @@ export const SEED_LOGINS = [
   "writer1",
   "writer2",
   "narrator",
+  "member",
 ] as const
 export type SeedLogin = (typeof SEED_LOGINS)[number]
 
@@ -182,6 +182,20 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
     docs: ["getting-started/profile"],
   },
   { name: "docs", path: "/docs", shows: "The help docs home", docs: [] },
+  {
+    name: "member-account",
+    path: "/account",
+    shows: "A member's account page: their name, connections, sign out and delete",
+    docs: ["community/sign-in"],
+    as: "member",
+  },
+  {
+    name: "member-comments",
+    path: "/articles/demonstrating-footnotes-comprehensive-guide",
+    shows: "The comment box signed in as a member, above the thread they started",
+    docs: ["community/comments"],
+    as: "member",
+  },
   {
     name: "admin-dashboard",
     path: "/admin",

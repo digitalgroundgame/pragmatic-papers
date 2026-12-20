@@ -28,6 +28,7 @@ export const createNarrationDemoArticle = async (
     "I believe that this Nation should commit itself, to achieving the goal, before this decade is out, of landing a man on the Moon and returning him safely to the Earth."
   const file = await fetchFileByURL(
     "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/8d/Discurso_de_Kennedy.ogg/Discurso_de_Kennedy.ogg.mp3",
+    { placeholder: true },
   )
 
   const narration = await payload.create({

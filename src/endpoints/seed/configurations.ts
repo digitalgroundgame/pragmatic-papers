@@ -1,8 +1,16 @@
 import type { Experiment } from "@/globals/SiteSettings/isExperimentEnabled"
 
 /** A seeded user to view a page as; each signs in as `<login>@example.com` with `password123`. */
-export type SeedLogin =
-  "admin" | "chiefeditor" | "editor" | "writer1" | "writer2" | "narrator" | "member"
+export const SEED_LOGINS = [
+  "admin",
+  "chiefeditor",
+  "editor",
+  "writer1",
+  "writer2",
+  "narrator",
+  "member",
+] as const
+export type SeedLogin = (typeof SEED_LOGINS)[number]
 
 /** One page of the local seed worth opening to check the site. */
 export interface SeededPage {

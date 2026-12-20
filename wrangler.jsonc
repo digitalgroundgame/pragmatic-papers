@@ -19,7 +19,7 @@
   // permissions. With no `routes` here, `wrangler deploy` leaves the dashboard's alone.
   "observability": { "enabled": true },
   // Workers Cache, on the CachedSite entrypoint only: the default one is the gateway that
-  // keeps drafts, logins and navigations out of it (src/cloudflare/edgeCache.ts).
+  // keeps drafts, logins and Server Actions out of it (src/cloudflare/edgeCache.ts).
   "exports": {
     "CachedSite": { "type": "worker", "cache": { "enabled": true } },
   },

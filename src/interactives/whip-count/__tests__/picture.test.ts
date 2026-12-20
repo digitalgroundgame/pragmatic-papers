@@ -25,6 +25,24 @@ describe("drawWhipCountSVG", () => {
     expect(svg).toContain(">1 Won’t back Hale<")
   })
 
+  it("sets three or more candidates side by side, centred, without a forecast", () => {
+    const three = drawWhipCountSVG({
+      title: "Three way",
+      data: {
+        ...whipCountData,
+        candidates: [
+          ...whipCountData.candidates,
+          { id: "third", name: "Third Person", short: "Third" },
+        ],
+      },
+    })
+    expect(three).toMatch(/text-anchor="middle">Third Person</)
+    expect(three).toMatch(/font-size="136"[^>]*text-anchor="middle">0</)
+    expect(three).toContain(">backing, plus 1 leaning<")
+    expect(three).not.toContain(">vs<")
+    expect(three).not.toContain("hold to it")
+  })
+
   it("leaves out the list of votes and any reader's own count", () => {
     const candidates = new Set(whipCountData.candidates.map((c) => c.name))
     for (const member of whipCountData.members) {

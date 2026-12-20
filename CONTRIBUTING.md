@@ -63,9 +63,10 @@ fails a title that doesn't fit.
 **Fill in the template.** It asks why the change exists and how you tested it, and for
 screenshots of anything a reader sees.
 
-**Expect two reviews.** A maintainer and Claude both review pull requests into `dev`. The
-maintainer's approval is what lets yours merge. A new push needs a fresh approval, so batch your
-fixes into one push.
+**Expect two reviews.** A maintainer and Claude both review pull requests into `dev`, and the
+maintainer's sign-off is what lets yours merge. On a pull request from a fork, Claude's review
+doesn't start on its own, so a maintainer starts it. A new push needs a fresh sign-off, so batch
+your fixes into one push.
 
 **Previews depend on where your branch lives.** A pull request from a branch in this repository
 gets its own preview site. One from a fork doesn't.

@@ -80,6 +80,7 @@ export const createMediaCollageArticle = async (
             ]),
           ]),
         },
+        { placeholder: true },
       ),
       createMediaFromURL(
         payload,
@@ -88,6 +89,7 @@ export const createMediaCollageArticle = async (
         {
           caption: createRichTextFromString("A snazzy blue jacket"),
         },
+        { placeholder: true },
       ),
       // Wide landscape (≈5:1) — tests max-w-[90vw] constraint (horizontal overflow fix)
       createMediaFromURL(
@@ -99,6 +101,7 @@ export const createMediaCollageArticle = async (
             "Wide landscape: should never overflow the viewport horizontally.",
           ),
         },
+        { placeholder: true },
       ),
       // Tall portrait (≈4:9) — tests max-h-[80dvh] constraint (vertical overflow fix)
       createMediaFromURL(
@@ -110,6 +113,7 @@ export const createMediaCollageArticle = async (
             "Tall portrait: should fit within the viewport height.",
           ),
         },
+        { placeholder: true },
       ),
       // Long caption — tests overflow-y-auto scrolling on the caption area
       createMediaFromURL(
@@ -119,6 +123,7 @@ export const createMediaCollageArticle = async (
         {
           caption: createRichTextFromString(LONG_CAPTION),
         },
+        { placeholder: true },
       ),
     ])
 

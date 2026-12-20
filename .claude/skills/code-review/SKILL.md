@@ -96,7 +96,11 @@ zero, one, or many:
   who can read/create/update/delete
 - **Payload hooks** (`beforeChange`, `afterChange`, `beforeRead`,
   `afterRead`, `beforeDelete`, revalidation hooks) — side effects, cache
-  invalidation correctness, ordering, and per-document queries on read paths
+  invalidation correctness, ordering, and per-document queries on read paths.
+  On a collection with drafts, a hook that compares against `originalDoc` or
+  `previousDoc` sees the latest version, often an autosaved draft: walk it
+  through an autosave and an unpublish-then-rename, and expect `readersChange`
+  (`src/utilities/readersCopy.ts`) instead
 - **Drizzle migrations** (`src/migrations/*`) — backward compatibility,
   whether it's safe to run against a live production database with
   existing rows, column drops/renames that could break in-flight requests

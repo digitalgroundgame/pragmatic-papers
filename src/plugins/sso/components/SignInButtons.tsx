@@ -5,6 +5,7 @@ import React, { useState } from "react"
 
 import { PROVIDER_LABELS } from "../constants"
 import type { SsoProviderId } from "../types"
+import { goToRedirect } from "./goToRedirect"
 import { ProviderLogo } from "./ProviderLogo"
 import "./providerColors.css"
 import "./SignInButtons.css"
@@ -40,20 +41,15 @@ export const SignInButtons: React.FC<SignInButtonsProps> = ({ providers, authPat
   const signIn = async (provider: SsoProviderId) => {
     setPending(provider)
     setFailed(false)
-    try {
-      const response = await fetch(`${authPath}/sign-in/social`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider,
-          callbackURL: adminPath,
-          errorCallbackURL: `${adminPath}/login`,
-        }),
-      })
-      const { url } = (await response.json()) as { url?: string }
-      if (!response.ok || !url) throw new Error("no redirect")
-      window.location.assign(url)
-    } catch {
+    const redirected = await goToRedirect(`${authPath}/sign-in/social`, {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        provider,
+        callbackURL: adminPath,
+        errorCallbackURL: `${adminPath}/login`,
+      }),
+    })
+    if (!redirected) {
       setPending(null)
       setFailed(true)
     }

@@ -23,6 +23,7 @@ above it, Claude Code reads only `CLAUDE.md` files, so a folder's `AGENTS.md` lo
 
 ### Quality Checks
 
+- `pnpm check` — every check a PR must pass that fits on one machine: format, lint, types, the migrations index and pending migrations, unit and script tests, and a build against a throwaway database (`scripts/check.ts`). It installs dependencies when `node_modules` is missing or stale, keeps going after a failure, and ends with what failed. `--only lint,types` and `--skip build` pick steps. Integration tests, Storybook, E2E and Lighthouse are left to CI
 - `pnpm lint:ci` — ESLint with `--max-warnings 0`, as CI runs it (`pnpm lint:fix` fixes)
 - `pnpm format` / `pnpm format:fix` — Prettier check/fix
 - `pnpm check-types` — TypeScript type checking
@@ -186,8 +187,8 @@ Coverage reporting is informational only — chore/docs PRs don't need special h
 
 ### Testing your changes
 
-- run linting and type-checks
-- run unit and integration tests as needed, _skip running e2e_.
+- before pushing, run `pnpm check` (while fixing, rerun only what failed: `pnpm check --only lint,types`)
+- run integration tests as needed, _skip running e2e_.
 - touched a block or component? run `pnpm test:storybook`, and add or update its story.
 - does the change, or what you tell someone, depend on how Payload, Coolify, GitHub, Cloudflare or
   Sentry behaves (an option, a setting, a permission, a sampling or cache rule)? Check it with the

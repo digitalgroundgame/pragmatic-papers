@@ -4,6 +4,7 @@ import { createMissingStarterPages } from "@/collections/Pages/starterPages"
 import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
 import { readerAchievements } from "@/plugins/readerAchievements"
 import { getPayloadClient } from "@/data/payload"
+import { revalidateNextPath } from "@/hooks/revalidateForReaders"
 
 import { hasPayloadSecret } from "../bearer"
 
@@ -45,7 +46,7 @@ export async function POST(request: Request): Promise<Response> {
     if (searchParams.has("next")) {
       const paths = searchParams.getAll("next-path").filter((path) => path.startsWith("/"))
       const tags = searchParams.getAll("next-tag")
-      for (const path of paths) revalidatePath(path)
+      for (const path of paths) revalidateNextPath(path)
       for (const tag of tags) revalidateTag(tag, "max")
       return Response.json({ revalidated: true, paths, tags })
     }

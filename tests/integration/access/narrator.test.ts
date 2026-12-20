@@ -1,9 +1,11 @@
-import { describe, expect, it, beforeAll } from "vitest"
+import { describe, expect, it, beforeAll, vi } from "vitest"
 import type { Payload } from "payload"
 import type { Article, Media, User } from "@/payload-types"
 import { getPayload, createUser } from "../helpers/testUsers"
 import { ARTICLE_CONTENT } from "../fixtures/content"
 import { testFile } from "../fixtures/media"
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 describe("narrator access", () => {
   let payload: Payload

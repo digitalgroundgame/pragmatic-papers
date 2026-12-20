@@ -182,8 +182,7 @@ async function flush(): Promise<void> {
  * same flush clears the Worker's cache first, through its `/next/revalidate-all`: the Worker
  * keeps its own copy of every prerendered page, which neither Next's revalidation here nor the
  * edge purge reaches. `paths` are the paths the hook revalidated, and `shared` the pages that
- * list articles, volumes and contributors (which render per request here, so no hook names
- * them): given either, the Worker purges only those from its edge cache and keeps every other
+ * list articles, volumes and contributors (too many for a hook to name): given either, the Worker purges only those from its edge cache and keeps every other
  * page. A burst purges what all its saves named, or everything once one named nothing.
  *
  * Once the Worker has cleared its cache, its most-read pages are requested through its URL in

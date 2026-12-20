@@ -92,6 +92,7 @@ import * as migration_20261217_204116_remove_feeds_list_block from "./20261217_2
 import * as migration_20261217_232639_redirect_any_routed_collection from "./20261217_232639_redirect_any_routed_collection"
 import * as migration_20261218_010248_docs_repo_author from "./20261218_010248_docs_repo_author"
 import * as migration_20261219_205104_article_views_unique_index from "./20261219_205104_article_views_unique_index"
+import * as migration_20261220_060749_staff_dashboard_experiment from "./20261220_060749_staff_dashboard_experiment"
 
 export const migrations = [
   {
@@ -563,5 +564,10 @@ export const migrations = [
     up: migration_20261219_205104_article_views_unique_index.up,
     down: migration_20261219_205104_article_views_unique_index.down,
     name: "20261219_205104_article_views_unique_index",
+  },
+  {
+    up: migration_20261220_060749_staff_dashboard_experiment.up,
+    down: migration_20261220_060749_staff_dashboard_experiment.down,
+    name: "20261220_060749_staff_dashboard_experiment",
   },
 ]

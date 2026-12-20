@@ -501,6 +501,34 @@ describe("Comments", () => {
       await waitFor(() => expect(screen.getByText("Reply number 4")).toBeVisible())
     })
 
+    it("keeps a branch folded when it's folded the moment it appears", async () => {
+      const replies = Array.from({ length: 5 }, (_, i) => ({
+        ...reply!,
+        id: 10 + i,
+        body: `Reply number ${i + 1}`,
+      }))
+      window.history.replaceState(null, "", "/articles/x#comment-14")
+      fetchMock.mockResolvedValue(Response.json(commentThread({ comments: [first!, ...replies] })))
+
+      const { container } = render(<Comments articleId={7} />)
+      // Fold it from the commit that shows it, before React runs that render's effects.
+      const folded = new Promise<void>((resolve) => {
+        const observer = new MutationObserver(() => {
+          const button = screen.queryAllByRole("button", {
+            name: "Collapse Ada Reader's comment",
+          })[0]
+          if (!button) return
+          observer.disconnect()
+          button.click()
+          resolve()
+        })
+        observer.observe(container, { childList: true, subtree: true })
+      })
+      await folded
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(screen.getByText("Reply number 5")).not.toBeVisible()
+    })
+
     it("continues a deep branch on its own, with a way back", async () => {
       fetchMock.mockResolvedValue(Response.json(commentThread({ comments: chain(7) })))
 

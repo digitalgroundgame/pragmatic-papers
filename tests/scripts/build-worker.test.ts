@@ -14,6 +14,7 @@ import { join, resolve } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { OG_FONTS } from "@/app/(frontend)/ogFonts"
+import { ORIGIN_ROUTES } from "@/cloudflare/origin"
 
 const ROOT = resolve(__dirname, "../..")
 const SCRIPT = join(ROOT, "scripts/build-worker.mjs")
@@ -30,7 +31,9 @@ admin=absent
 [ -d "src/app/(payload)" ] && admin=present
 card=0
 ${CARDS.map((card) => `[ -d "${card}" ] && card=$((card + 1))`).join("\n")}
-echo "$* | OPENNEXT_BUILD=$OPENNEXT_BUILD SKIP_BUILD_TYPE_CHECK=$SKIP_BUILD_TYPE_CHECK admin=$admin card=$card" >> calls.log
+seed=absent
+[ -d "src/app/(frontend)/next/seed" ] && seed=present
+echo "$* | OPENNEXT_BUILD=$OPENNEXT_BUILD SKIP_BUILD_TYPE_CHECK=$SKIP_BUILD_TYPE_CHECK admin=$admin card=$card seed=$seed" >> calls.log
 case "$*" in *opennextjs-cloudflare*) mkdir -p .open-next/assets ;; esac
 if [ -n "$FAIL_ON" ]; then case "$*" in *"$FAIL_ON"*) exit 1 ;; esac; fi
 exit 0
@@ -48,6 +51,10 @@ beforeEach(() => {
   for (const card of CARDS) {
     mkdirSync(join(dir, card), { recursive: true })
     writeFileSync(join(dir, card, "route.tsx"), "")
+  }
+  for (const route of ORIGIN_ROUTES) {
+    mkdirSync(join(dir, "src/app/(frontend)", route), { recursive: true })
+    writeFileSync(join(dir, "src/app/(frontend)", route, "route.ts"), "")
   }
   mkdirSync(join(dir, "src/cloudflare"), { recursive: true })
   writeFileSync(join(dir, "src/cloudflare/_headers"), "/_next/static/*\n")
@@ -73,6 +80,9 @@ function build(env: Record<string, string> = {}) {
     calls: existsSync(log) ? readFileSync(log, "utf-8").trim().split("\n") : [],
     adminBack: existsSync(join(dir, "src/app/(payload)/admin/page.tsx")),
     cardsBack: CARDS.every((card) => existsSync(join(dir, card, "route.tsx"))),
+    routesBack: ORIGIN_ROUTES.every((route) =>
+      existsSync(join(dir, "src/app/(frontend)", route, "route.ts")),
+    ),
   }
 }
 
@@ -81,11 +91,12 @@ describe("build-worker.mjs", () => {
     const result = build()
     expect(result.status).toBe(0)
     expect(result.calls).toEqual([
-      "exec next build --webpack | OPENNEXT_BUILD=true SKIP_BUILD_TYPE_CHECK=true admin=absent card=0",
-      "exec opennextjs-cloudflare build --skipNextBuild | OPENNEXT_BUILD=true SKIP_BUILD_TYPE_CHECK= admin=absent card=0",
+      "exec next build --webpack | OPENNEXT_BUILD=true SKIP_BUILD_TYPE_CHECK=true admin=absent card=0 seed=absent",
+      "exec opennextjs-cloudflare build --skipNextBuild | OPENNEXT_BUILD=true SKIP_BUILD_TYPE_CHECK= admin=absent card=0 seed=absent",
     ])
     expect(result.adminBack).toBe(true)
     expect(result.cardsBack).toBe(true)
+    expect(result.routesBack).toBe(true)
     expect(readFileSync(join(dir, ".open-next/assets/_headers"), "utf-8")).toBe("/_next/static/*\n")
     // The link preview card's fonts, which the Worker fetches from its static assets.
     for (const font of OG_FONTS) {
@@ -104,6 +115,12 @@ describe("build-worker.mjs", () => {
   it.each(CARDS)("leaves out the real card route %s, which the Worker sends to Coolify", (card) => {
     expect(existsSync(join(ROOT, card, "route.tsx"))).toBe(true)
     expect(readFileSync(SCRIPT, "utf-8")).toContain(`"${card}"`)
+  })
+
+  it("leaves out the real routes the Worker sends to Coolify", () => {
+    for (const route of ORIGIN_ROUTES) {
+      expect(existsSync(join(ROOT, "src/app/(frontend)", route, "route.ts")), route).toBe(true)
+    }
   })
 
   it("leaves out every route that draws with next/og", () => {

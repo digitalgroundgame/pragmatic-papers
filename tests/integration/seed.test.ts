@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
-import type { Payload } from "payload"
+import type { Payload, Where } from "payload"
 import { seed } from "@/endpoints/seed"
+import { SEEDED_PAGES } from "@/endpoints/seed/configurations"
 import { getPayload } from "./helpers/testUsers"
 import { MINIMAL_PNG } from "./fixtures/media"
 
@@ -79,6 +80,34 @@ describe("seed outside Next.js", () => {
       invites: true,
     })
   }, 300_000)
+
+  it("creates every page its manifest lists, published", async () => {
+    const collections = {
+      articles: "articles",
+      volumes: "volumes",
+      topics: "topics",
+      interactives: "interactives",
+    } as const
+    const missing: string[] = []
+    for (const { path } of SEEDED_PAGES) {
+      const [first = "home", second] = path.split("/").filter(Boolean)
+      // The admin and the app's own routes (/docs) aren't documents.
+      if (first === "admin" || first === "docs") continue
+      const collection = second ? collections[first as keyof typeof collections] : "pages"
+      if (!collection) {
+        missing.push(path)
+        continue
+      }
+      const slug = second ?? first
+      const where: Where =
+        collection === "topics"
+          ? { slug: { equals: slug } }
+          : { slug: { equals: slug }, _status: { equals: "published" } }
+      const { totalDocs } = await payload.count({ collection, where })
+      if (totalDocs === 0) missing.push(path)
+    }
+    expect(missing).toEqual([])
+  })
 
   it("re-seeds over its own data, ranked articles included", async () => {
     const before = {

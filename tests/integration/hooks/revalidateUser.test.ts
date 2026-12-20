@@ -1,6 +1,7 @@
 import type { Payload } from "payload"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import { LISTING_ROUTES } from "@/hooks/revalidateForReaders"
 import type { User } from "@/payload-types"
 import { createArticle, createVolume } from "../helpers/content"
 import { createUser, getPayload } from "../helpers/testUsers"
@@ -76,12 +77,17 @@ describe("revalidateUser", () => {
     )
   })
 
-  it("refreshes only the author pages and home (which can list contributors) for someone with no articles", async () => {
+  it("refreshes only the author pages, home and the listings (which can list contributors) for someone with no articles", async () => {
     const author = await createUser("writer")
 
     const renamed = await rename(author, author.name!)
 
-    expect(paths()).toEqual([`/contributors/${renamed.slug}`, "/contributors", "/"])
+    expect(paths()).toEqual([
+      `/contributors/${renamed.slug}`,
+      "/contributors",
+      "/",
+      ...LISTING_ROUTES,
+    ])
   })
 
   it("refreshes no volume when the author's articles aren't in one", async () => {

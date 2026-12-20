@@ -19,7 +19,7 @@ export const SITE_PAGES = [
     label: "Topics (/topics)",
     value: "topics",
     path: "/topics",
-    children: "/topics/[slug]",
+    children: ["/(frontend)/topics/[slug]", "/(frontend)/topics/[slug]/page/[page]"],
     // Its route draws the page's own aside beside the list of topics.
     aside: true,
     // Its Template tab holds the aside every topic page shows.
@@ -29,7 +29,7 @@ export const SITE_PAGES = [
     label: "Articles (/articles)",
     value: "articles",
     path: "/articles",
-    children: "/articles/[slug]",
+    children: ["/(frontend)/articles/[slug]"],
     aside: false,
     // Its Template tab holds the aside at the end of every article.
     template: true,
@@ -38,8 +38,8 @@ export const SITE_PAGES = [
   label: string
   value: string
   path: string
-  /** The route of the pages under it, which read its template. */
-  children: string
+  /** The routes of the pages under it, which read its template, as `revalidatePath` takes them. */
+  children: readonly string[]
   aside: boolean
   template: boolean
 }[]
@@ -54,8 +54,8 @@ export const sitePagePath = (key: SitePageKey): string => sitePage(key)!.path
 /** Whether a page's route draws an aside beside it: a site page whose route has one. */
 export const hasOwnAside = (key: unknown): boolean => sitePage(key)?.aside ?? false
 
-/** The route of the pages under a site page, which its template reaches. */
-export const sitePageChildren = (key: SitePageKey): string => sitePage(key)!.children
+/** The routes of the pages under a site page, which its template reaches. */
+export const sitePageChildren = (key: SitePageKey): readonly string[] => sitePage(key)!.children
 
 /** Whether a site page holds a template for the pages under it (each topic, each article). */
 export const hasTemplate = (key: unknown): boolean => sitePage(key)?.template ?? false

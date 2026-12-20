@@ -22,13 +22,11 @@ import { AccountMenu } from "./AccountMenu.lazy"
 import { SortMenu } from "./SortMenu.lazy"
 import {
   CONTINUE_DEPTH,
-  indexTree,
   parseTarget,
-  pathTo,
   type ThreadNav,
   ThreadNavContext,
+  threadView,
   useHash,
-  viewRoot,
 } from "./threadNav"
 import { buildTree, sortRoots, visibleCount } from "./tree"
 import { useCommentOrder } from "./useCommentOrder"
@@ -198,23 +196,34 @@ export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api",
     )
   }
 
+  // Links into the thread: `#comment-<id>` opens, scrolls to and highlights one comment;
+  // `#thread-<id>` shows one branch on its own ("Continue this thread").
+  const hash = useHash()
+  const continueDepth = useIsMobile() ? CONTINUE_DEPTH.narrow : CONTINUE_DEPTH.wide
+  const [highlighted, setHighlighted] = useState<string | null>(null)
+
+  // Between the hooks above and the effects below, the list included: the compiler can't keep
+  // a value whose making spans a hook call, and `CommentItem` reopens a branch whenever `path`
+  // is a new set.
   const thread = load.state === "ready" ? load.thread : null
   const count = thread ? visibleCount(thread.comments) : 0
   const viewer = thread?.viewer ?? null
   const roots = thread ? sortRoots(buildTree(thread.comments), sort, seed, pinned) : []
-
-  // Links into the thread: `#comment-<id>` opens, scrolls to and highlights one comment;
-  // `#thread-<id>` shows one branch on its own ("Continue this thread").
-  const hash = useHash()
-  const target = parseTarget(hash)
-  const continueDepth = useIsMobile() ? CONTINUE_DEPTH.narrow : CONTINUE_DEPTH.wide
-  const index = indexTree(roots)
-  const rootId = viewRoot(index, target, continueDepth)
-  const shownRoots = rootId ? [index.get(rootId)!.node] : roots
-  const path = new Set(target?.kind === "comment" ? pathTo(index, target.id) : [])
-  const [highlighted, setHighlighted] = useState<string | null>(null)
+  const reply: ReplyContext | null = thread
+    ? {
+        canReply: Boolean(viewer && !thread.closed && !viewer.locked && !viewer.needsVerifiedEmail),
+        maxDepth: thread.maxDepth,
+        maxLength: thread.maxLength,
+        threadURL,
+        onPosted: posted,
+        itemId: slug,
+      }
+    : null
+  const { rootId, shownRoots, path, linked } = threadView(roots, parseTarget(hash), continueDepth)
+  const items =
+    reply &&
+    shownRoots.map((node) => <CommentItem key={node.comment.id} node={node} reply={reply} />)
   const nav: ThreadNav = { continueDepth, path, highlighted }
-  const linked = target && index.has(target.id) ? target : null
   // Keyed on the link's kind and id, so a new object for the same link doesn't scroll again.
   const linkedKind = linked?.kind
   const linkedId = linked?.id
@@ -237,17 +246,6 @@ export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api",
     const timer = setTimeout(() => setHighlighted(null), 2500)
     return () => clearTimeout(timer)
   }, [highlighted])
-
-  const reply: ReplyContext | null = thread
-    ? {
-        canReply: Boolean(viewer && !thread.closed && !viewer.locked && !viewer.needsVerifiedEmail),
-        maxDepth: thread.maxDepth,
-        maxLength: thread.maxLength,
-        threadURL,
-        onPosted: posted,
-        itemId: slug,
-      }
-    : null
 
   return (
     <section
@@ -383,11 +381,7 @@ export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api",
                     Back to all comments
                   </a>
                 ) : null}
-                <ol className="space-y-5">
-                  {shownRoots.map((node) => (
-                    <CommentItem key={node.comment.id} node={node} reply={reply} />
-                  ))}
-                </ol>
+                <ol className="space-y-5">{items}</ol>
               </TooltipProvider>
             </ThreadNavContext.Provider>
           )}

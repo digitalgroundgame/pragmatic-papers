@@ -118,6 +118,8 @@ export const Lightbox: Story = {
 export const InArticle: Story = {
   args: WithCaption.args,
   decorators: [inArticle],
+  // As RichText's converter renders it.
+  render: (args) => <LightboxMediaBlock containerClassName="-my-8" breakout {...args} />,
 }
 
 /** The image in the feeds: a plain figure with an absolute URL and its caption. */

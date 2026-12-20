@@ -42,7 +42,7 @@ Hover to the left of any paragraph or block and drag the handle (⋮⋮) up or d
 ## Which blocks where
 
 - **Articles** have the most: Banner, Code, Interactive Map, Media, Media Collage, Display Math, Squiggle Rule, Social Embed and Timeline, plus footnotes and inline math. See [Blocks in an article](/docs/content/blocks).
-- **Help docs** keep it simple: Banner, Code, Media and Media Collage.
+- **Help docs** keep it simpler: Banner, Code, Display Math, Media, Media Collage and Timeline, plus footnotes and inline math.
 
 ## Writing a help doc
 

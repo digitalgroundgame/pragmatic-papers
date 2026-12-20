@@ -75,7 +75,7 @@ export function showcaseItems(line: string): ShowcaseItem[] {
 
 /**
  * Reads the slugs from a PR description's `Showcase:` line, e.g.
- * `Showcase: rich-text-showcase, lorem-ipsum-timeline`. Once pushed, the line
+ * `Showcase: rich-text-showcase, how-we-weight-the-poll-average`. Once pushed, the line
  * links each article by title, and a link reads as the slug in its URL.
  * `Showcase: all` (meaning the whole catalog, written by hand) comes back as
  * `["all"]`.

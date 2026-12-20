@@ -198,7 +198,8 @@ export const createTableOfContentsArticle = async (
         filler(),
       ]),
     },
-    context,
+    // Keep the seeded snapshots: fetching them again fails offline and marks the embeds unavailable.
+    { ...context, skipSocialEmbedSnapshot: true },
   )
 
   return article.id

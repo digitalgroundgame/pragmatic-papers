@@ -53,7 +53,6 @@ export function experimentSwitches(config: Pick<Config, "globals">): Switch[] {
   )
 }
 
-/** Every plugin switch on System → Plugins. */
 export function pluginSwitches(config: Pick<Config, "custom">): Switch[] {
   return registeredPlugins(config).flatMap((plugin) =>
     plugin.switch

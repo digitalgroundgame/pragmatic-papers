@@ -4,8 +4,6 @@ import { DAY_MS } from "@/utilities/time"
 import { whipCountLayout, type CandidateCount } from "./layout"
 import { withOutgoing, type WhipCountData } from "./model"
 
-export type { CandidateCount } from "./layout"
-
 /**
  * The count as the page opens on it: outgoing members aren't counted until a reader asks, so a
  * preview doesn't count them either.

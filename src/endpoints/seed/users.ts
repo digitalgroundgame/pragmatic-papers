@@ -8,7 +8,6 @@ export interface SeededUsers {
   editor: User
   writers: User[]
   narrator: User
-  /** A reader's account: comments, achievements, no admin. */
   member: User
 }
 

@@ -20,6 +20,7 @@ Open **System → Settings**, which only admins see. The **Experiments** group h
 - **Newsreel**: a reel of other articles at the end of every article.
 - **Page transitions**: opening an article or volume fades the page in.
 - **Interactive pages**: the pages at `/interactives` ([Interactive pages](/docs/interactives/interactive-pages)).
+- **Staff dashboard**: the admin dashboard starts each staff member on their role's widgets, such as My articles for writers. A _Switch to classic view_ button above it puts the collection cards back.
 - **Article table of contents**: on unless someone turns it off ([Table of contents](/docs/content/table-of-contents)).
 
 When an experiment is off, readers can't reach the feature on that site at all: its pages return "not found", its links and buttons don't appear, and any background job it runs skips. Saving Settings takes effect without a redeploy, and readers normally see the change on their next page load. A feature that's a plugin has its switch on **System → Plugins** instead ([Plugins](/docs/system/plugins)).

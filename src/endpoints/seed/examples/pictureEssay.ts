@@ -37,7 +37,6 @@ export const createPictureEssayExample = async (
   topics: number[] = [],
   context?: Record<string, unknown>,
 ): Promise<number> => {
-  // Create media with captions
   const [itsBadMedia, blueCoatMedia, wideMedia, portraitMedia, longCaptionMedia] =
     await Promise.all([
       createMediaFromURL(
@@ -99,7 +98,6 @@ export const createPictureEssayExample = async (
       ),
     ])
 
-  // Build the article content programmatically
   const content = createRichText([
     // Short caption baseline
     createParagraph("Monday began with a sign nobody had proofread."),
@@ -151,7 +149,6 @@ export const createPictureEssayExample = async (
     ),
   ])
 
-  // Create the article
   const title = "A Week on the Campaign Trail, in Pictures"
   const article = await createArticle(
     payload,

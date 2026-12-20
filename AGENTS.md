@@ -82,6 +82,17 @@ every public page is purged too, when the deployment has
 see the old answer until the edge's copy expires (10 minutes, or up to a day
 served stale). When the feature graduates, delete the checkbox and the checks.
 
+### Admin UI
+
+Admin components (custom views, fields, widgets) look like Payload's own admin, not the public
+site: build them from `@payloadcms/ui` (Table, Pill, Button, Banner, Card…), imported by deep path
+(`@payloadcms/ui/elements/Table`) so tests don't load the whole barrel; hooks and providers
+(`usePreferences`, `useAuth`) come from `@payloadcms/ui` itself, since a deep path gets a second
+copy of the context that the admin never fills. Style what's left in a
+plain `.css` file beside the component using Payload's spacing (`--base`) and theme variables. No
+shadcn components or site design tokens in the admin, and no new `.scss`: Payload 4 drops SCSS and
+renames the `--theme-*` variables to `--color-*`, so keep custom CSS small.
+
 ### Edge cache (Cloudflare)
 
 Public pages are cached at Cloudflare's edge and, on production, by a Cloudflare Worker, so
@@ -230,6 +241,7 @@ touches the area from outside:
 - `src/blocks/` — block conventions, descriptors and feed converters
 - `src/plugins/` — how our plugins are shaped; `docs/` (help docs and notifications: read it
   before writing or editing a doc in `src/docs/`), `sso/`, `comments/`, `achievements/`
+- `src/dashboard/` — the admin dashboard: role layouts, widgets, the classic view switch
 - `src/integrations/` — connections to outside services
 - `src/interactives/` — the Interactive Map block, drilldown pages and whip counts
 - `src/hooks/` — the edge cache, the Worker's cache and deploy warm-up

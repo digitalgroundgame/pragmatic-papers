@@ -33,19 +33,16 @@ export const ARTICLE_TEMPLATE: Panel[] = [
   { blockType: "panel", source: "mostRead" },
 ]
 
-/** A topic with panels of its own instead of the Topics page's template. */
 export const TOPIC_OWN_ASIDE: Panel[] = [
   { blockType: "panel", source: "mostRead", title: "Most read in politics this week" },
   { blockType: "panel", source: "latestVolume" },
 ]
 
-/** /topics as an editor arranged it: the starter page with its template changed. */
 export const localTopicsPage: PageData = {
   ...starterTopicsPage,
   template: { aside: TOPIC_TEMPLATE },
 }
 
-/** /articles as an editor arranged it: the starter page with its template changed. */
 export const localArticlesPage: PageData = {
   ...starterArticlesPage,
   template: { aside: ARTICLE_TEMPLATE },

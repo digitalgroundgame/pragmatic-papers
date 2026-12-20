@@ -164,6 +164,7 @@ describe("seed", () => {
       experiments: {
         newsreel: true,
         pageTransitions: true,
+        staffDashboard: true,
         interactives: true,
         tableOfContents: true,
       },
@@ -197,6 +198,7 @@ describe("seed", () => {
       experiments: {
         newsreel: false,
         pageTransitions: true,
+        staffDashboard: true,
         interactives: false,
         tableOfContents: true,
       },

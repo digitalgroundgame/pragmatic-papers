@@ -1,6 +1,7 @@
 /**
  * The site's fonts for link preview cards: any `next/og` route passes `loadOgFonts()` as its
- * `fonts`, on Coolify and on the Worker alike, with no build or config change of its own.
+ * `fonts`. Coolify draws every card: list a new `next/og` route in `COOLIFY_ONLY`
+ * (scripts/build-worker.mjs) and `ORIGIN_PATTERNS` (src/cloudflare/origin.ts).
  */
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"

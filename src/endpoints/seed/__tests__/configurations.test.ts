@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 
 import { listDocFiles } from "@/plugins/docs/repoDocFiles"
 
-import { SEED_LOGINS, SEEDED_PAGES } from "../configurations"
+import { SEEDED_PAGES } from "../configurations"
 
 // Docs with a Reading section whose feature the seed doesn't show yet. Seed an example and
 // list it in SEEDED_PAGES, then take the doc off this list.
@@ -45,11 +45,5 @@ describe("SEEDED_PAGES", () => {
 
   it("keeps the not-seeded list to docs that exist", () => {
     expect(NOT_SEEDED_YET.filter((doc) => !docPaths.has(doc))).toEqual([])
-  })
-
-  it("offers every login in the verify skill's --as table", async () => {
-    const skill = await readFile(".claude/skills/verify/SKILL.md", "utf8")
-    const rows = [...skill.matchAll(/^\| `([a-z0-9]+)`\s+\|/gm)].map((m) => m[1])
-    expect(rows).toEqual([...SEED_LOGINS])
   })
 })

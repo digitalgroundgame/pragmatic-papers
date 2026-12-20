@@ -52,7 +52,13 @@ describe("revalidateMediaUsers", () => {
     expect(collectMediaReferences).toHaveBeenCalledWith(expect.anything(), 9)
     expect(revalidateForReaders).toHaveBeenCalledExactlyOnceWith(logger, "media 9", {
       // A doc renders per request, so it's only purged from the edge.
-      paths: ["/articles/the-case", "/about", "/articles/by-jane", "/volumes/vol-1"],
+      paths: [
+        "/articles/the-case",
+        "/about",
+        "/contributors",
+        "/articles/by-jane",
+        "/volumes/vol-1",
+      ],
       purgeOnly: ["/docs/guide"],
       tags: ["docs"],
       shared: true,
@@ -86,7 +92,7 @@ describe("revalidateMediaUsers", () => {
     expect(revalidateForReaders).toHaveBeenCalledWith(
       logger,
       "media 9",
-      expect.objectContaining({ paths: ["/articles/by-jane", "/volumes/vol-1"] }),
+      expect.objectContaining({ paths: ["/contributors", "/articles/by-jane", "/volumes/vol-1"] }),
     )
   })
 
@@ -106,7 +112,20 @@ describe("revalidateMediaUsers", () => {
     expect(revalidateForReaders).toHaveBeenCalledWith(
       logger,
       "media 9",
-      expect.objectContaining({ paths: ["/volumes/vol-2"] }),
+      expect.objectContaining({ paths: ["/contributors", "/volumes/vol-2"] }),
+    )
+  })
+
+  it("names the contributors index for a contributor with no articles or volumes", async () => {
+    collectMediaReferences.mockResolvedValue([ref("users", 7)])
+    find.mockResolvedValue({ docs: [] })
+
+    await save({ ...media, alt: "A portrait" })
+
+    expect(revalidateForReaders).toHaveBeenCalledWith(
+      logger,
+      "media 9",
+      expect.objectContaining({ paths: ["/contributors"], shared: true }),
     )
   })
 

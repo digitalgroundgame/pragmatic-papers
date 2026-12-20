@@ -76,8 +76,8 @@ export function revalidateForReaders(
 ): void {
   const named = paths.filter((path): path is string => !!path)
   // A save that changed a page readers see (an article, a volume, a contributor) can change
-  // what home lists. One that named none (a topic just created, media nothing shows) can't,
-  // and may run outside a request, where revalidatePath throws.
+  // what home lists. One that named none (media nothing shows) can't, and may run outside a
+  // request, where revalidatePath throws.
   const listings = shared && named.length
   if (listings && !named.includes(HOME)) named.push(HOME)
   const patterns = [...new Set([...routes, ...(listings ? LISTING_ROUTES : [])])]

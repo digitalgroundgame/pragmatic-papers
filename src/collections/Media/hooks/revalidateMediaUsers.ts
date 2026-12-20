@@ -33,8 +33,8 @@ async function find(
 
 /**
  * The pages a picture shows on, beyond the published documents that use it: an article's
- * hero is on its volume's page, and a contributor's profile picture is on their articles'
- * bylines, those articles' volumes and the volumes they created (whose byline they hold).
+ * hero is on its volume's page, and a contributor's profile picture is on the contributors
+ * index, their articles' bylines, those articles' volumes and the volumes they created (whose byline they hold).
  */
 async function pagesShowing(payload: Payload, references: MediaReference[]) {
   const paths = new Set<string>()
@@ -44,6 +44,8 @@ async function pagesShowing(payload: Payload, references: MediaReference[]) {
 
   for (const ref of references) {
     if (ref.collection === "users") {
+      // Their own page and the index, which a `shared` save refreshes once it names a path.
+      paths.add("/contributors")
       const bylined = await find(payload, "articles", {
         authors: { equals: ref.docId },
         _status: { equals: "published" },

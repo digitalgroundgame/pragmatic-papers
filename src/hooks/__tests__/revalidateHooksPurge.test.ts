@@ -184,7 +184,19 @@ describe("a section's page", () => {
         previousDoc: { ...draft("articles"), key: "articles" },
       }),
     )
-    expect(revalidatePath).toHaveBeenCalledWith("/articles/[slug]", "page")
+    expect(revalidatePath).toHaveBeenCalledWith("/(frontend)/articles/[slug]", "page")
     expect(purgeEdgeCache).toHaveBeenCalledWith(payload.logger, "page articles template")
+  })
+
+  it("revalidates every page of each topic when the Topics page is saved", async () => {
+    const { revalidatePath } = await import("next/cache")
+    await revalidatePage(
+      args({
+        doc: { ...published("topics"), key: "topics" },
+        previousDoc: { ...draft("topics"), key: "topics" },
+      }),
+    )
+    expect(revalidatePath).toHaveBeenCalledWith("/(frontend)/topics/[slug]", "page")
+    expect(revalidatePath).toHaveBeenCalledWith("/(frontend)/topics/[slug]/page/[page]", "page")
   })
 })

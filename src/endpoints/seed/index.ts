@@ -123,7 +123,7 @@ export const seed = async (
         validateWriters([writers[0]!, writers[1]!])
         if (!context.disableRevalidate) {
           revalidatePath("/contributors")
-          revalidatePath("/contributors/[slug]", "page")
+          revalidatePath("/(frontend)/contributors/[slug]", "page")
         }
       },
     },

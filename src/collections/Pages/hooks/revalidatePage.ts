@@ -43,8 +43,10 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = async (args) => {
   // A section's page holds its pages' template (each topic's aside, each article's end), so
   // every page under it changes too.
   if (key) {
-    req.payload.logger.info(`Revalidating ${sitePageChildren(key)} (page ${doc.slug} template)`)
-    revalidatePath(sitePageChildren(key), "page")
+    for (const route of sitePageChildren(key)) {
+      req.payload.logger.info(`Revalidating ${route} (page ${doc.slug} template)`)
+      revalidatePath(route, "page")
+    }
     purgeEdgeCache(req.payload.logger, `page ${doc.slug} template`)
   }
   return doc

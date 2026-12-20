@@ -8,6 +8,8 @@ export interface SeededUsers {
   editor: User
   writers: User[]
   narrator: User
+  /** A reader's account: comments, achievements, no admin. */
+  member: User
 }
 
 type UserData = RequiredDataFromCollection<User> &
@@ -302,11 +304,25 @@ export const createUsers = async (payload: Payload, media: Media[]): Promise<See
     context,
   )
 
+  const member = await createUser(
+    payload,
+    {
+      email: "member@example.com",
+      password: "password123",
+      name: "Morgan Reader",
+      slug: "morgan-reader",
+      roles: ["member"],
+    },
+    "member",
+    context,
+  )
+
   return {
     admin,
     chiefEditor,
     editor,
     writers,
     narrator,
+    member,
   }
 }

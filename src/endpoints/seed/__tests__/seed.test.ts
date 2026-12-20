@@ -75,6 +75,7 @@ function createRecordingPayload() {
       totalDocs: docsIn(collection).filter((doc) => matches(doc, where)).length,
     })),
     findVersions: vi.fn(async () => ({ docs: [] })),
+    jobs: { queue: vi.fn(async () => ({ id: nextId++ })) },
     kv: {
       get: vi.fn(async () => null),
       has: vi.fn(async () => false),
@@ -183,8 +184,8 @@ describe("seed", () => {
 
     await seed(payload, onProgress, { disableRevalidate: true })
 
-    expect(onProgress).toHaveBeenCalledWith("Clearing existing data...", 1, 15)
-    expect(onProgress).toHaveBeenLastCalledWith("Seeding article recommendations...", 15, 15)
+    expect(onProgress).toHaveBeenCalledWith("Clearing existing data...", 1, 17)
+    expect(onProgress).toHaveBeenLastCalledWith("Seeding article recommendations...", 17, 17)
   })
 
   it("names the step that failed", async () => {

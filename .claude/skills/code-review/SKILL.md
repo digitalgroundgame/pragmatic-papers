@@ -166,8 +166,7 @@ zero, one, or many:
   - **Secrets and permissions**: what a job can write, which secrets reach
     a fork's run, environment branch rules a deploy depends on.
   - **Checks**: renamed or removed jobs that a ruleset or the merge queue
-    still requires, and jobs `scripts/snapshot-commit-checks.ts` must
-    classify. `dev`'s merge queue squashes, so anything that needs a merge
+    still requires. `dev`'s merge queue squashes, so anything that needs a merge
     commit (back-merges) has to land outside it.
   - **Sparse checkouts**: a script the job runs, and every file it imports,
     must be listed.

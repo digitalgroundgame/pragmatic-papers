@@ -71,10 +71,9 @@ jobs:
           # paths the job provably can't reach; when in doubt, leave a path
           # out, since a missed skip costs minutes and a wrong one a broken dev.
           filters: |
-            # Lint and the type check read no Markdown.
+            # The format check reads every file, Markdown included.
             static:
               - "**"
-              - "!**/*.md"
             # tests/scripts/upstream-docs.test.ts reads the upstream-docs
             # skill's Markdown, so only that skill's docs still count.
             unit:

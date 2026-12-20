@@ -1,54 +1,13 @@
 // The build step of `pnpm check`: `next build` against a migrated throwaway database, the
 // one tests use (scripts/test-db.mjs: TEST_DATABASE_URI, or a Postgres container).
 
-import { execFileSync, execSync } from "node:child_process"
+import { execSync } from "node:child_process"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
 import { blue, green, red } from "./ansi.mjs"
+import { startLocalPostgresHere } from "./local-postgres.ts"
 import { startTestDatabase } from "./test-db.mjs"
-
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"])
-
-/** Runs a command and answers its output; throws when it fails or isn't installed. */
-export type Exec = (command: string, args: string[]) => string
-
-/**
- * Starts this machine's Postgres when TEST_DATABASE_URI names it and it's down, as a cloud
- * session's can be. Answers the clusters it started. Does nothing for a remote database, a
- * database that answers, or a machine without Debian's cluster tools.
- */
-export function startLocalPostgres(uri: string | undefined, exec: Exec): string[] {
-  if (!uri) return []
-  let url: URL
-  try {
-    url = new URL(uri)
-  } catch {
-    return []
-  }
-  if (!LOCAL_HOSTS.has(url.hostname)) return []
-  const port = url.port || "5432"
-  try {
-    exec("pg_isready", ["-h", url.hostname, "-p", port])
-    return []
-  } catch {
-    // Not answering, or no pg_isready: look for a cluster to start.
-  }
-  let clusters: string
-  try {
-    clusters = exec("pg_lsclusters", ["--no-header"])
-  } catch {
-    return []
-  }
-  const started: string[] = []
-  for (const line of clusters.split("\n")) {
-    const [version, name, clusterPort, status] = line.trim().split(/\s+/)
-    if (!version || !name || clusterPort !== port || status !== "down") continue
-    exec("pg_ctlcluster", [version, name, "start"])
-    started.push(`${version}/${name}`)
-  }
-  return started
-}
 
 /* v8 ignore start -- the real build, exercised by running `pnpm check` */
 async function main() {
@@ -56,11 +15,7 @@ async function main() {
   process.env.USE_LOCAL_STORAGE ||= "true"
   process.env.SERVER_URL ||= "http://localhost:8000"
 
-  const exec: Exec = (command, args) =>
-    execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
-  for (const cluster of startLocalPostgres(process.env.TEST_DATABASE_URI, exec)) {
-    console.warn(`${blue("●")} Started Postgres cluster ${cluster}.`)
-  }
+  startLocalPostgresHere()
 
   let database = null
   try {

@@ -92,7 +92,12 @@ const COMMANDS: Record<Step, (ran: Step[]) => Parameters<Run>[]> = {
     ["pnpm", ["exec", "next", "typegen"]],
     ["pnpm", ["check-types"]],
   ],
-  migrations: () => [["pnpm", ["migrate:index", "--check"]]],
+  // The index, then that the schema has no change without a migration (needs the test database).
+  migrations: () => [
+    ["pnpm", ["migrate:index", "--check"]],
+    ["node", ["scripts/local-postgres.ts"]],
+    ["node", ["scripts/check-pending-migrations.mjs"]],
+  ],
   // CI's script, without the coverage report, as the merge queue runs it.
   unit: () => [["pnpm", ["test:unit:coverage", "--coverage.enabled=false"]]],
   // next build type-checks too; once is enough when the types step ran.

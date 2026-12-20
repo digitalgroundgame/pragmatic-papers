@@ -1,8 +1,9 @@
+import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 
-import { startLocalPostgres } from "../../scripts/check-build.ts"
+import { startLocalPostgres } from "../../scripts/local-postgres.ts"
 import {
   type Deps,
   LEFT_TO_CI,
@@ -106,9 +107,44 @@ describe("runChecks()", () => {
       "pnpm exec next typegen",
       "pnpm check-types",
       "pnpm migrate:index --check",
+      "node scripts/local-postgres.ts",
+      "node scripts/check-pending-migrations.mjs",
       "pnpm test:unit:coverage --coverage.enabled=false",
       "node scripts/check-build.ts",
     ])
+  })
+
+  it("runs every script CI's Static checks job runs with node", () => {
+    const ci = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8")
+    const job = ci.slice(ci.indexOf("name: Static checks"), ci.indexOf("name: Unit tests"))
+    const scripts = [...job.matchAll(/run: (node scripts\/\S+)/g)].map((match) => match[1])
+    const { deps, commands } = fake()
+    runChecks({ steps: [...STEPS], install: true }, deps)
+    expect(scripts).toContain("node scripts/check-pending-migrations.mjs")
+    for (const script of scripts) expect(commands).toContain(script)
+  })
+
+  it("has CI check formatting on every PR, Markdown-only ones included", () => {
+    const ci = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8")
+    const filter = ci.slice(ci.indexOf("            static:"), ci.indexOf("            unit:"))
+    expect(filter).toContain('- "**"')
+    expect(filter).not.toMatch(/- "!/)
+  })
+
+  it("has lint-staged format every kind of file the format check reads", () => {
+    const globs = Object.entries(
+      JSON.parse(readFileSync(join(ROOT, ".lintstagedrc.json"), "utf8")) as Record<
+        string,
+        string[]
+      >,
+    )
+      .filter(([, commands]) => commands.some((command) => command.includes("prettier --write")))
+      .flatMap(([glob]) => /\{(.+)\}/.exec(glob)![1]!.split(","))
+    const checked = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" })
+      .split("\n")
+      .filter((file) => /\.(?:[cm]?[jt]sx?|jsonc?|s?css|mdx?|ya?ml)$/.test(file))
+      .map((file) => file.slice(file.lastIndexOf(".") + 1))
+    for (const extension of new Set(checked)) expect(globs, extension).toContain(extension)
   })
 
   it("names only scripts package.json has", () => {
@@ -127,7 +163,7 @@ describe("runChecks()", () => {
   it("keeps going after a failure", () => {
     const { deps, commands } = fake({ failing: ["lint:ci", "check-build"] })
     const results = runChecks({ steps: [...STEPS], install: true }, deps)
-    expect(commands).toHaveLength(7)
+    expect(commands).toHaveLength(9)
     expect(results.filter((result) => !result.ok).map((result) => result.step)).toEqual([
       "lint",
       "build",

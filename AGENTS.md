@@ -23,7 +23,7 @@ above it, Claude Code reads only `CLAUDE.md` files, so a folder's `AGENTS.md` lo
 
 ### Quality Checks
 
-- `pnpm check` — every check a PR must pass that fits on one machine: format, lint, types, the migrations index, unit and script tests, and a build against a throwaway database (`scripts/check.ts`). It installs dependencies when `node_modules` is missing or stale, keeps going after a failure, and ends with what failed. `--only lint,types` and `--skip build` pick steps. Integration tests, Storybook, E2E and Lighthouse are left to CI
+- `pnpm check` — every check a PR must pass that fits on one machine: format, lint, types, the migrations index and pending migrations, unit and script tests, and a build against a throwaway database (`scripts/check.ts`). It installs dependencies when `node_modules` is missing or stale, keeps going after a failure, and ends with what failed. `--only lint,types` and `--skip build` pick steps. Integration tests, Storybook, E2E and Lighthouse are left to CI
 - `pnpm lint` — ESLint across the project
 - `pnpm lint:ci` — lint with `--max-warnings 0` (used in CI)
 - `pnpm lint:fix` — auto-fix lint issues

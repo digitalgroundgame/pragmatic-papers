@@ -422,7 +422,7 @@ which means "resolve whatever upstream last published":
   renders its own map. One request for the whole feed, and it cannot be seen
   half-built. (Not `data-package.tar.gz`: that one is ~21 MB of
   `assets/photos/` and `assets/geo/`, which we do not use — we hotlink photos
-  and keep our own committed geometry.) `src/plugins/interactives/sources/tarball.ts`
+  and keep our own committed geometry.) `src/integrations/archive.ts`
   reads it: fifty lines over ustar, no dependency.
 - A release with no archive attached — anything cut before upstream published
   that asset — falls back to reading the files one by one at the tag, which is

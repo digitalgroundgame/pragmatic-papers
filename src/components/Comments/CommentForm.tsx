@@ -14,6 +14,28 @@ export interface Posted {
   held?: string
 }
 
+const NOT_POSTED = "Your comment didn't post. Try again."
+
+/** Posts a comment or reply; returns it, or the message to show. */
+async function postComment(
+  threadURL: string,
+  body: string,
+  parentId: number | string | undefined,
+): Promise<Posted | string> {
+  const response = await fetch(threadURL, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ body, ...(parentId !== undefined && { parentId }) }),
+  }).catch(() => null)
+  if (!response) return NOT_POSTED
+  const result = (await response.json().catch(() => null)) as
+    (Partial<Posted> & { message?: string }) | null
+  if (!result) return NOT_POSTED
+  if (!response.ok || !result.comment) return result.message ?? NOT_POSTED
+  return { comment: result.comment, held: result.held }
+}
+
 /** A box to write a comment, or a reply to one (`parentId`). */
 export const CommentForm: React.FC<{
   threadURL: string
@@ -36,26 +58,15 @@ export const CommentForm: React.FC<{
     event.preventDefault()
     setPosting(true)
     setError(null)
-    try {
-      const response = await fetch(threadURL, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body, ...(parentId !== undefined && { parentId }) }),
-      })
-      const result = (await response.json()) as Partial<Posted> & { message?: string }
-      if (!response.ok || !result.comment) {
-        setError(result.message ?? "Your comment didn't post. Try again.")
-        return
-      }
-      trackComment(itemId, { isReply: parentId !== undefined, held: Boolean(result.held) })
-      onPosted({ comment: result.comment, held: result.held })
+    const posted = await postComment(threadURL, body, parentId)
+    if (typeof posted === "string") {
+      setError(posted)
+    } else {
+      trackComment(itemId, { isReply: parentId !== undefined, held: Boolean(posted.held) })
+      onPosted(posted)
       setBody("")
-    } catch {
-      setError("Your comment didn't post. Try again.")
-    } finally {
-      setPosting(false)
     }
+    setPosting(false)
   }
 
   const errorId = `${id}-error`

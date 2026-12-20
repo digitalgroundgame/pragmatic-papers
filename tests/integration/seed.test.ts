@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Payload, Where } from "payload"
 import { seed } from "@/endpoints/seed"
 import { SEEDED_PAGES } from "@/endpoints/seed/configurations"
+import { WORKFLOW_SLUGS } from "@/endpoints/seed/workflow"
 import { getPayload } from "./helpers/testUsers"
 import { MINIMAL_PNG } from "./fixtures/media"
 
@@ -87,26 +88,80 @@ describe("seed outside Next.js", () => {
       volumes: "volumes",
       topics: "topics",
       interactives: "interactives",
+      contributors: "users",
     } as const
+    const undrafted = new Set(["topics", "users"])
     const missing: string[] = []
     for (const { path } of SEEDED_PAGES) {
       const [first = "home", second] = path.split("/").filter(Boolean)
-      // The admin and the app's own routes (/docs) aren't documents.
-      if (first === "admin" || first === "docs") continue
+      // The admin and the app's own routes (/docs, /account) aren't documents.
+      if (first === "admin" || first === "docs" || first === "account") continue
       const collection = second ? collections[first as keyof typeof collections] : "pages"
       if (!collection) {
         missing.push(path)
         continue
       }
       const slug = second ?? first
-      const where: Where =
-        collection === "topics"
-          ? { slug: { equals: slug } }
-          : { slug: { equals: slug }, _status: { equals: "published" } }
+      const where: Where = undrafted.has(collection)
+        ? { slug: { equals: slug } }
+        : { slug: { equals: slug }, _status: { equals: "published" } }
       const { totalDocs } = await payload.count({ collection, where })
       if (totalDocs === 0) missing.push(path)
     }
     expect(missing).toEqual([])
+  })
+
+  it("leaves an article in each state of publishing", async () => {
+    const find = async (slug: string, draft: boolean) =>
+      (
+        await payload.find({
+          collection: "articles",
+          where: { slug: { equals: slug } },
+          draft,
+          trash: true,
+          depth: 0,
+          overrideAccess: true,
+        })
+      ).docs[0]
+    const readersSee = async (slug: string) =>
+      (
+        await payload.count({
+          collection: "articles",
+          where: { slug: { equals: slug }, _status: { equals: "published" } },
+        })
+      ).totalDocs > 0
+
+    expect(await readersSee(WORKFLOW_SLUGS.draft)).toBe(false)
+    expect((await find(WORKFLOW_SLUGS.sharedDraft, true))?.authors).toHaveLength(2)
+    expect(await readersSee(WORKFLOW_SLUGS.editsPending)).toBe(true)
+    expect((await find(WORKFLOW_SLUGS.editsPending, true))?._status).toBe("draft")
+    expect(await readersSee(WORKFLOW_SLUGS.unpublished)).toBe(false)
+    expect((await find(WORKFLOW_SLUGS.trashed, false))?.deletedAt).toBeTruthy()
+
+    const scheduled = await find(WORKFLOW_SLUGS.scheduled, true)
+    const jobs = await payload.find({
+      collection: "payload-jobs",
+      where: { taskSlug: { equals: "schedulePublish" } },
+      overrideAccess: true,
+    })
+    expect(jobs.docs.map((job) => (job.input as { doc?: { value?: number } }).doc?.value)).toEqual([
+      scheduled?.id,
+    ])
+  })
+
+  it("starts a comment thread from the member account", async () => {
+    const comments = await payload.find({
+      collection: "comments",
+      sort: "createdAt",
+      depth: 1,
+      overrideAccess: true,
+    })
+    expect(comments.docs).toHaveLength(3)
+    expect(comments.docs.map((c) => (c.author as { email?: string } | null)?.email)).toEqual([
+      "member@example.com",
+      "writer1@example.com",
+      "member@example.com",
+    ])
   })
 
   it("re-seeds over its own data, ranked articles included", async () => {

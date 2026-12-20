@@ -1,11 +1,23 @@
 import type { Experiment } from "@/globals/SiteSettings/isExperimentEnabled"
 
-/** A seeded user to view a page as; each signs in as `<login>@example.com` with `password123`. */
-export type SeedLogin = "admin" | "chiefeditor" | "editor" | "writer1" | "narrator"
+/**
+ * A seeded user to view a page as, `<login>@example.com`. Staff sign in with `password123`;
+ * `member` has no password and gets a session from `/next/member-session`.
+ */
+export const SEED_LOGINS = [
+  "admin",
+  "chiefeditor",
+  "editor",
+  "writer1",
+  "writer2",
+  "narrator",
+  "member",
+] as const
+export type SeedLogin = (typeof SEED_LOGINS)[number]
 
 /** One page of the local seed worth opening to check the site. */
 export interface SeededPage {
-  /** Short id, unique, for naming the page in a check. */
+  /** Short id, unique, for naming the page in a check. A path can be listed once per `as`. */
   name: string
   /** Where it is on the site. */
   path: string
@@ -76,63 +88,47 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
     docs: ["getting-started/editor"],
   },
   {
-    name: "footnotes",
-    path: "/articles/demonstrating-footnotes-comprehensive-guide",
-    shows: "Footnotes, the Sources list and a four-author byline",
-    docs: ["content/footnotes"],
+    name: "long-form",
+    path: "/articles/how-a-judicial-nomination-reaches-the-floor",
+    shows:
+      "A long explainer: table of contents, footnotes and Sources, math, narration, a four-author byline, and a comment thread a member started with the writer's reply marked",
+    docs: [
+      "content/footnotes",
+      "content/math",
+      "content/narration",
+      "content/table-of-contents",
+      "community/comments",
+    ],
+    experiments: ["tableOfContents"],
   },
   {
-    name: "social-embeds",
-    path: "/articles/social-media-embed-test-all-variations",
-    shows: "Social Embed blocks from each platform",
+    name: "news-brief",
+    path: "/articles/committee-schedules-markup-after-week-of-delays",
+    shows: "A news brief published today: an update banner, social embeds and a timeline",
     docs: ["content/blocks"],
   },
   {
-    name: "legacy-social-embeds",
-    path: "/articles/legacy-social-media-embed-test-all-variations",
-    shows: "Social embeds stored the old way",
-    docs: ["content/blocks"],
+    name: "technical-note",
+    path: "/articles/how-we-weight-the-poll-average",
+    shows: "A methods note: a warning banner, inline math and code in two languages",
+    docs: ["content/blocks", "content/math"],
   },
   {
-    name: "media-collage",
-    path: "/articles/grids-carousels-captions-exploring-rich-media-layouts",
-    shows: "Media Collage grids and carousels, captions and the lightbox",
+    name: "imported-legacy",
+    path: "/articles/notes-from-the-first-volume-an-early-post",
+    shows: "An early post: old social embed blocks, a Substack link and a date years back",
+    docs: ["content/blocks", "getting-started/publishing"],
+  },
+  {
+    name: "picture-essay",
+    path: "/articles/a-week-on-the-campaign-trail-in-pictures",
+    shows: "A picture essay: media and collages, captions and the lightbox's edge cases",
     docs: ["content/media", "content/blocks"],
-  },
-  {
-    name: "math",
-    path: "/articles/equations-in-context-demonstrating-inline-and-display-math",
-    shows: "Inline and display math",
-    docs: ["content/math"],
-  },
-  {
-    name: "timeline",
-    path: "/articles/lorem-ipsum-timeline",
-    shows: "A Timeline block",
-    docs: ["content/blocks"],
-  },
-  {
-    name: "narration",
-    path: "/articles/narration-demo",
-    shows: "The narration player",
-    docs: ["content/narration"],
-  },
-  {
-    name: "banners",
-    path: "/articles/banners-editorial-notices-in-context",
-    shows: "Banner blocks in each style",
-    docs: ["content/blocks"],
-  },
-  {
-    name: "code",
-    path: "/articles/code-blocks-syntax-samples-for-authors",
-    shows: "Code blocks in several languages",
-    docs: ["content/blocks"],
   },
   {
     name: "table-of-contents",
     path: "/articles/finding-your-way-table-of-contents",
-    shows: "An article's table of contents",
+    shows: "A table of contents listing every kind of block it can",
     docs: ["content/table-of-contents"],
     experiments: ["tableOfContents"],
   },
@@ -162,7 +158,27 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
     docs: ["interactives/interactive-pages"],
     experiments: ["interactives"],
   },
+  {
+    name: "contributor",
+    path: "/contributors/teagan-wordsmith",
+    shows: "A writer's contributor page: bio, socials and articles",
+    docs: ["getting-started/profile"],
+  },
   { name: "docs", path: "/docs", shows: "The help docs home", docs: [] },
+  {
+    name: "member-account",
+    path: "/account",
+    shows: "A member's account page: their name, connections, sign out and delete",
+    docs: ["community/sign-in"],
+    as: "member",
+  },
+  {
+    name: "member-comments",
+    path: "/articles/how-a-judicial-nomination-reaches-the-floor",
+    shows: "The comment box signed in as a member, above the thread they started",
+    docs: ["community/comments"],
+    as: "member",
+  },
   {
     name: "admin-dashboard",
     path: "/admin",
@@ -173,8 +189,29 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
   {
     name: "admin-articles",
     path: "/admin/collections/articles",
-    shows: "A writer's article list",
+    shows: "A writer's article list: a draft, a shared draft, edits pending, scheduled, taken down",
     docs: ["getting-started/publishing"],
     as: "writer1",
+  },
+  {
+    name: "admin-articles-shared",
+    path: "/admin/collections/articles",
+    shows: "The draft a second writer is credited on, which they can edit",
+    docs: ["getting-started/publishing"],
+    as: "writer2",
+  },
+  {
+    name: "admin-articles-editor",
+    path: "/admin/collections/articles",
+    shows: "Every article in every state, with an editor's publish and unpublish",
+    docs: ["getting-started/publishing"],
+    as: "editor",
+  },
+  {
+    name: "admin-trash",
+    path: "/admin/collections/articles/trash",
+    shows: "An article in the trash, to restore or delete for good",
+    docs: ["content/trash"],
+    as: "editor",
   },
 ]

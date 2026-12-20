@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs"
+import path from "node:path"
+
 import type { Access, CollectionConfig, Config, Payload, PayloadRequest } from "payload"
 import { describe, expect, it, vi } from "vitest"
 
@@ -70,6 +73,23 @@ describe("interactivesPlugin", () => {
         collections: ["interactives", "interactive-snapshots"],
       }),
     ])
+  })
+})
+
+describe("its admin components", () => {
+  it("are in the admin's import map, by the paths the collections name", () => {
+    const importMap = readFileSync(
+      path.resolve(import.meta.dirname, "../../../app/(payload)/admin/importMap.js"),
+      "utf-8",
+    )
+    const paths = JSON.stringify(install().collections).match(
+      /@\/plugins\/interactives\/[^"]+#\w+/g,
+    )
+    expect(paths).toEqual([
+      "@/plugins/interactives/exports/client#SyncNowButton",
+      "@/plugins/interactives/exports/client#WhipCountDataField",
+    ])
+    for (const component of paths ?? []) expect(importMap).toContain(`"${component}":`)
   })
 })
 

@@ -1,8 +1,8 @@
 /**
- * Stands in for the packages in `WORKER_STUBS` (`../withCloudflare.ts`) in the Cloudflare
- * Worker build. The Worker renders the public site; the code paths that need these
- * (resizing uploads, the updateRecommendations job) run on Coolify, so calling one in
- * the Worker is a bug and throws.
+ * Stands in for the packages in `WORKER_STUBS` and, in server code, `WORKER_SERVER_STUBS`
+ * (`../withCloudflare.ts`) in the Cloudflare Worker build. The Worker renders the public
+ * site; the code paths that need these run on Coolify, so calling one in the Worker is a
+ * bug and throws. undici's `Agent` is the exception: it only constructs.
  */
 const unavailable = (name: string) => () => {
   throw new Error(`${name} isn't available in the Cloudflare Worker build`)

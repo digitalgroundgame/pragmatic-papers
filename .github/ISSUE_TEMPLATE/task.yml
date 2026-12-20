@@ -1,5 +1,5 @@
 name: Task
-description: A scoped piece of work, like a refactor, a dependency upgrade or docs.
+description: Describe a defined piece of work, such as a refactor, a dependency upgrade or documentation.
 type: Task
 body:
   - type: textarea
@@ -11,10 +11,10 @@ body:
   - type: textarea
     id: why
     attributes:
-      label: Why
-      description: What it fixes or unblocks.
+      label: Why it matters
+      description: Say what it fixes or unblocks.
   - type: textarea
     id: done
     attributes:
       label: Done when
-      description: How we'll know it's finished.
+      description: Say how we'll know it's finished.

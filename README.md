@@ -133,8 +133,8 @@ Migrations will be required for non-development database environments.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
+New contributors are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up, make a change and open a pull request, and the [Code of Conduct](CODE_OF_CONDUCT.md) applies to everyone who takes part. If you find a security problem, please report it privately as [SECURITY.md](SECURITY.md) describes. To report an accessibility barrier, see [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## License
 
-The code is licensed under the [GNU Affero General Public License v3.0](LICENSE). The Pragmatic Papers name, logos, brand images, articles and fonts are not; see [NOTICE.md](NOTICE.md).
+The code is licensed under the [GNU Affero General Public License v3.0](LICENSE). The Pragmatic Papers name, logos, brand images, articles and display font are not part of that license. [NOTICE.md](NOTICE.md) has the details.

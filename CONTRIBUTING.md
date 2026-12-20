@@ -1,68 +1,77 @@
 # Contributing
 
-Thanks for helping with The Pragmatic Papers. This page covers how to get set up and what a pull
-request needs. [AGENTS.md](AGENTS.md) is the detailed guide to the codebase, for people and coding
-agents alike; this page points into it rather than repeating it.
+Thanks for wanting to help with The Pragmatic Papers. Volunteers build this site, and changes of
+every size are welcome, from a typo fix to a new feature.
 
-By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Where to start
 
-- **Found a bug or have an idea?** [Open an issue](https://github.com/digitalgroundgame/pragmatic-papers/issues/new/choose)
-  with the Bug, Feature or Task form.
-- **Have a question?** Ask in [Discussions](https://github.com/digitalgroundgame/pragmatic-papers/discussions).
-- **Found a security problem?** Don't open an issue: follow [SECURITY.md](SECURITY.md).
-- **Want something to work on?** Issues labelled
+- **You found a bug or have an idea.**
+  [Open an issue](https://github.com/digitalgroundgame/pragmatic-papers/issues/new/choose) and pick
+  the form that fits.
+- **You have a question.** Ask in
+  [Discussions](https://github.com/digitalgroundgame/pragmatic-papers/discussions).
+- **You found a security problem.** Please don't open an issue. Report it privately, as
+  [SECURITY.md](SECURITY.md) describes.
+- **You want something to work on.** Issues labelled
   [`good first issue`](https://github.com/digitalgroundgame/pragmatic-papers/labels/good%20first%20issue)
   or [`help wanted`](https://github.com/digitalgroundgame/pragmatic-papers/labels/help%20wanted)
-  are open to anyone. Comment on one before starting, so two people don't build the same thing.
+  are open to anyone. Comment on one before you start, so two people don't build the same thing.
 
-## Setting up
+## Run the site locally
 
-You need Docker, Node.js 24.22.3 or newer, and pnpm. The [README](README.md#quick-start) has the
-steps; in short:
+You need Docker, Node.js 24.22.3 or newer, and pnpm.
 
 ```bash
 cp .env.example .env
 pnpm install && pnpm dev
 ```
 
-The site runs at http://localhost:8000 and the admin at http://localhost:8000/admin. Seed the
-database from the admin's dashboard or with `pnpm dev:db-seed` (see the README).
+The site runs at http://localhost:8000 and the admin at http://localhost:8000/admin. A new
+database is empty, so seed it with example content from the admin dashboard, or with
+`pnpm dev:db-seed` while `pnpm dev` is stopped. The
+[README](README.md#seeding-the-database) walks through both.
 
-The display font comes from a private package. You don't need it: without the `GH_FONT_READ`
+The display font comes from a private package, and you don't need it. Without a `GH_FONT_READ`
 token the site falls back to system fonts.
 
-## Making a change
+## Make a change
 
-1. **Branch from `dev`**, and open your pull request into `dev`. `main` is production, and changes
-   reach it through the weekly release.
-2. **Keep it to one change.** An unrelated fix you spot along the way gets its own pull request.
-3. **Add tests with the change.** Every code change ships with tests that cover what it touches: a
-   unit test for a utility, a Storybook story for a block or component, an integration test for a
-   hook or API route. The table in [AGENTS.md](AGENTS.md#test-coverage) says which fits.
-4. **Run `pnpm check`** before you push. It runs formatting, lint, types, migrations, unit tests and
-   a build, and lists what failed. If you touched a block or component, also run
-   `pnpm test:storybook`.
-5. **Changed the database schema?** Run `pnpm migrate:create "what_changed"` and commit the
-   migration.
+1. **Branch from `dev`** and open your pull request into `dev`. `main` is production, and changes
+   reach it through a weekly release.
+2. **Keep each pull request to one change.** If you spot an unrelated fix along the way, give it
+   its own pull request.
+3. **Ship tests with your code.** Every code change comes with tests for what it touches. The
+   table in [AGENTS.md](AGENTS.md#test-coverage) says which kind fits.
+4. **Create a migration if you changed the database schema.** Run
+   `pnpm migrate:create "what_changed"` and commit the result.
+5. **Run `pnpm check` before you push.** It runs the checks a pull request has to pass and lists
+   what failed. If you touched a block or component, run `pnpm test:storybook` too.
 
-## Pull requests
+[AGENTS.md](AGENTS.md) is the full guide to the codebase: its commands, its conventions and how
+the parts fit together.
 
-- **Title it as a [conventional commit](https://www.conventionalcommits.org/)**, like
-  `fix(footer): keep the social links on one row` or `feat: article reading time`. The merge queue
-  squashes your pull request under its title, and the release train reads those titles to pick
-  the next version (`feat` is a minor release, `!` a major one, anything else a patch). A check
-  fails titles that don't fit.
-- **Fill in the template**: why the change exists, screenshots for anything a reader sees, and how
-  you tested it.
-- **Review.** A maintainer and Claude both review pull requests into `dev`. A maintainer's approval
-  is what lets it merge, and pushing a new commit asks for a fresh one, so batch your fixes.
-- **Preview.** Pull requests from branches in this repository get their own preview site.
-  Pull requests from forks don't, so a maintainer may check yours out to try it.
+## Open a pull request
+
+**Write the title as a [conventional commit](https://www.conventionalcommits.org/)**, such as
+`fix(footer): keep the social links on one row` or `feat: article reading time`. Your pull request
+is squashed into one commit under that title, and each release takes its version number from
+those titles: `feat` makes a minor release, `!` a major one, and anything else a patch. A check
+fails a title that doesn't fit.
+
+**Fill in the template.** It asks why the change exists and how you tested it, and for
+screenshots of anything a reader sees.
+
+**Expect two reviews.** A maintainer and Claude both review pull requests into `dev`. The
+maintainer's approval is what lets yours merge. A new push needs a fresh approval, so batch your
+fixes into one push.
+
+**Previews depend on where your branch lives.** A pull request from a branch in this repository
+gets its own preview site. One from a fork doesn't.
 
 ## License
 
-The code is licensed under the [AGPL-3.0](LICENSE). By opening a pull request you agree that your
-contribution is licensed the same way. The site's name, branding and articles aren't part of
-that license; [NOTICE.md](NOTICE.md) has the details.
+The code is licensed under the [AGPL-3.0](LICENSE). By opening a pull request, you agree to
+license your contribution the same way. The site's name, branding and articles are not part of
+that license. [NOTICE.md](NOTICE.md) has the details.

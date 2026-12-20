@@ -1,16 +1,16 @@
 name: Bug report
-description: Something on the site or in the admin doesn't work the way it should.
+description: Something on the site or in the admin isn't working as it should.
 type: Bug
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting this. Found a security problem? Don't file it here: use the private [security report](https://github.com/digitalgroundgame/pragmatic-papers/security/advisories/new) instead.
+        Thanks for taking the time to report this. If you found a security problem, please don't file it here. Send a private [security report](https://github.com/digitalgroundgame/pragmatic-papers/security/advisories/new) instead.
   - type: input
     id: url
     attributes:
-      label: Where
-      description: The page's address, or where in the admin.
+      label: Where it happened
+      description: The address of the page, or the part of the admin you were in.
       placeholder: https://pragmaticpapers.com/articles/...
     validations:
       required: true
@@ -18,7 +18,7 @@ body:
     id: what-happened
     attributes:
       label: What happened
-      description: What you saw, and what you expected instead. Screenshots help.
+      description: Tell us what you saw and what you expected instead. Screenshots help.
     validations:
       required: true
   - type: textarea
@@ -35,7 +35,7 @@ body:
     id: browser
     attributes:
       label: Browser and device
-      description: Include any assistive technology you use, like a screen reader.
+      description: Include any assistive technology you use, such as a screen reader.
       placeholder: Safari on iPhone 15, iOS 19
   - type: dropdown
     id: role

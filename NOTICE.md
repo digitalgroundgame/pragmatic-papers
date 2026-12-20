@@ -1,29 +1,31 @@
 # Notice
 
+This page explains what you may do with this repository. The short version: the code is free
+software under the AGPL, and the publication's name, branding, articles and display font are not
+part of that.
+
 ## What the license covers
 
 The source code in this repository is licensed under the GNU Affero General Public License,
 version 3 only (`AGPL-3.0-only`). The full text is in [LICENSE](LICENSE).
 
-If you run a modified copy of this code as a website or other network service, the AGPL
-requires you to offer its users the source code of your copy. The site's footer links to
-this repository for that reason; keep an equivalent link in yours.
+You may use, change and share the code under that license. If you run a modified copy as a
+website, section 13 of the AGPL requires you to offer its users the source code of your copy.
+Our footer has a "Source code" link for that purpose; keep one in yours.
 
 ## What it doesn't cover
 
-These are not licensed under the AGPL, and all rights are reserved unless their own license
-says otherwise:
+These aren't licensed under the AGPL. All rights are reserved, except where their own license says otherwise.
 
-- **The Pragmatic Papers name, logos and brand images**, including the logo, icon and Open
-  Graph image files in `public/`. A fork must use its own name and branding.
-- **Articles and other site content.** They live in the site's database, not this repository,
+- **The Pragmatic Papers name, logos and brand images**, including the brand images in `public/`. A fork needs its own name and branding.
+- **Articles and other site content.** They live in the site's database, not in this repository,
   and belong to their writers and the publication.
-- **Fonts.** The private `@digitalgroundgame/fonts` package is licensed to us and can't be
-  redistributed. Other bundled fonts (Inter, Libertinus Serif) keep their own licenses, the SIL
-  Open Font License 1.1.
-- **Third-party packages** in `node_modules`, under their own licenses.
+- **The display font.** The private `@digitalgroundgame/fonts` package can't be redistributed.
+- **Bundled fonts.** Inter and Libertinus Serif keep their own license, the SIL Open Font
+  License 1.1.
+- **Third-party packages.** Each keeps its own license.
 
-## Earlier MIT-licensed code
+## Earlier versions under the MIT license
 
 This project started from Payload's website template, which is MIT licensed:
 
@@ -52,8 +54,9 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-Until version 2.13.0, `package.json` declared the whole project MIT, so contributions made
-before the switch to the AGPL were offered under the MIT license, and copies of those versions
-stay MIT. The same permission notice applies to them, with the copyright held by
-Digital Ground Game and the project's contributors. Contributions from then on are made under
-the AGPL (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+Up to and including version 2.13.0, `package.json` declared the project MIT. Contributions to
+those versions were offered under the MIT license, and copies of those versions stay MIT. The notice above
+applies to them, with the copyright held by Digital Ground Game and the project's contributors.
+
+Later contributions are made under the AGPL, as [CONTRIBUTING.md](CONTRIBUTING.md)
+explains.

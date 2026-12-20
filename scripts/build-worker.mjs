@@ -25,7 +25,11 @@ import path from "node:path"
 
 import { OG_FONTS } from "../src/app/(frontend)/ogFonts.ts"
 
-const COOLIFY_ONLY = ["src/app/(payload)", "src/app/(frontend)/next/whip-counts/[slug]/image"]
+const COOLIFY_ONLY = [
+  "src/app/(payload)",
+  "src/app/(frontend)/next/whip-counts/[slug]/image",
+  "src/app/(frontend)/next/interactives/[slug]/image",
+]
 
 // Inside the repo (gitignored), so each move is a rename on the same filesystem.
 const moves = COOLIFY_ONLY.map((folder) => ({

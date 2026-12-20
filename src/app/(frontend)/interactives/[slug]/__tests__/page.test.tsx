@@ -167,12 +167,27 @@ describe("InteractivePage", () => {
 })
 
 describe("generateMetadata", () => {
-  it("builds metadata from the interactive with its own canonical path", async () => {
-    await expect(generateMetadata(args("courts"))).resolves.toEqual({ title: "meta" })
+  it("builds metadata from the interactive with its own canonical path and its card", async () => {
+    const meta = await generateMetadata(args("courts"))
+    expect(meta.title).toBe("meta")
     expect(generateMeta).toHaveBeenCalledWith({
       doc: interactive,
       canonicalPath: "/interactives/courts",
     })
+    expect(meta.openGraph?.images).toEqual([
+      expect.objectContaining({
+        url: expect.stringContaining(
+          "/next/interactives/courts/image?v=2026-09-20T18%3A00%3A00.000Z",
+        ),
+        width: 1200,
+        height: 630,
+      }),
+    ])
+  })
+
+  it("keeps the page's own metadata with no data to draw", async () => {
+    load.loadInteractiveOverview.mockResolvedValue(null)
+    await expect(generateMetadata(args("courts"))).resolves.toEqual({ title: "meta" })
   })
 
   it("treats a missing slug as empty rather than throwing", async () => {

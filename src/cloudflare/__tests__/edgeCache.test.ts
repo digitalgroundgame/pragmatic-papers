@@ -220,6 +220,15 @@ describe("edgeCacheTags", () => {
     ["/articles/a", ["path:/articles/a"]],
     ["/articles/a/substack.xml", ["path:/articles/a/substack.xml", "within:/articles/a"]],
     ["/volumes/12", ["path:/volumes/12"]],
+    // A listing's later page goes whenever its first page does.
+    ["/topics/page/2", ["path:/topics/page/2", "within:/topics", "shared"]],
+    ["/volumes/page/2", ["path:/volumes/page/2", "within:/volumes", "shared"]],
+    [
+      "/topics/politics/page/3/",
+      ["path:/topics/politics/page/3", "within:/topics/politics", "shared"],
+    ],
+    // A volume numbered like a page is still a volume.
+    ["/volumes/page", ["path:/volumes/page"]],
     ["/docs", ["path:/docs", "within:/docs"]],
     ["/docs/whats-new", ["path:/docs/whats-new", "within:/docs"]],
     ["/interactives/a/regions/x", ["path:/interactives/a/regions/x", "within:/interactives/a"]],

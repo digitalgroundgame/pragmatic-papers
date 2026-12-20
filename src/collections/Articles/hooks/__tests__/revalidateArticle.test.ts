@@ -7,6 +7,7 @@ vi.mock("@/hooks/purgeEdgeCache", () => ({ purgeEdgeCache: vi.fn() }))
 
 const { revalidatePath, revalidateTag } = await import("next/cache")
 const { purgeEdgeCache } = await import("@/hooks/purgeEdgeCache")
+const { LISTING_ROUTES } = await import("@/hooks/revalidateForReaders")
 const { revalidateArticle, revalidateDelete } = await import("../revalidateArticle")
 
 const payload = {
@@ -33,17 +34,19 @@ describe("revalidateArticle", () => {
       req: req(),
     } as never)
 
-    expect(paths()).toEqual([
+    const named = [
       "/articles/new-piece",
       "/articles/feed.xml",
       "/articles/substack.xml",
       "/articles/new-piece/substack.xml",
       "/volumes/volume-1",
       "/",
-    ])
+    ]
+    // The listings it shows on are prerendered: every page of each is revalidated too.
+    expect(paths()).toEqual([...named, ...LISTING_ROUTES])
     expect(revalidateTag).toHaveBeenCalledWith("articles-sitemap", "max")
     expect(purgeEdgeCache).toHaveBeenCalledWith(payload.logger, "article new-piece", {
-      paths: paths(),
+      paths: named,
       shared: true,
       revalidated: { paths: paths(), tags: ["articles-sitemap"] },
     })

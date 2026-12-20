@@ -8,10 +8,10 @@ import { docPath } from "@/utilities/routes"
 import { collectMediaReferences, type MediaReference } from "../references/collectMediaReferences"
 
 /**
- * Collections whose pages Next caches (an hour, `revalidate = 3600`); the rest render per
- * request, except the home page (`HOME`), which is prerendered too.
+ * Collections whose pages Next caches (an hour, `revalidate = 3600`); the rest (interactives,
+ * docs) render per request.
  */
-const CACHED_PAGES = new Set(["articles", "volumes"])
+const CACHED_PAGES = new Set(["articles", "volumes", "pages", "topics"])
 const HOME = "/"
 
 async function find(
@@ -95,7 +95,7 @@ export const revalidateMediaUsers: CollectionAfterChangeHook<Media> = async ({
   const references = await collectMediaReferences(payload, doc.id)
   if (!references.length) return doc
   const { paths, purgeOnly, tags } = await pagesShowing(payload, references)
-  // Article heroes show on the listings too; `shared` covers them on the Worker.
+  // Article heroes show on the listings too; `shared` covers them.
   revalidateForReaders(payload.logger, `media ${doc.id}`, { paths, purgeOnly, tags, shared: true })
   return doc
 }

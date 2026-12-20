@@ -15,18 +15,25 @@ import {
   topicsPage,
 } from "@/collections/Pages/starterPages/topics"
 import { querySitePage } from "@/data/queries"
-import { generateMeta, paginatedPath } from "@/utilities/generateMeta"
+import { generateMeta } from "@/utilities/generateMeta"
+import { paginatedPath, parsePageParam } from "@/utilities/pagination"
+import { notFound, permanentRedirect } from "next/navigation"
 
 interface Args {
-  searchParams: Promise<{
-    p?: string
-  }>
+  /** `page` is the `[page]` segment, on a later page of the list (`page/[page]/page.tsx`). */
+  params: Promise<{ page?: string }>
 }
 
-export async function generateMetadata({ searchParams }: Args): Promise<Metadata> {
-  const { p } = await searchParams
+// Prerendered; saving a topic, or the Topics page, revalidates it. The hour is a backstop.
+export const revalidate = 3600
+
+export async function generateMetadata({ params }: Args): Promise<Metadata> {
+  const { page: pageParam } = await params
   const page = await querySitePage("topics")
-  return generateMeta({ doc: page ?? topicsPage, canonicalPath: paginatedPath("/topics", p) })
+  return generateMeta({
+    doc: page ?? topicsPage,
+    canonicalPath: paginatedPath("/topics", parsePageParam(pageParam) ?? 1),
+  })
 }
 
 /**
@@ -34,11 +41,12 @@ export async function generateMetadata({ searchParams }: Args): Promise<Metadata
  * aside are the Topics site page's, which editors own. Until that page is published, the
  * route shows what it did as code, so a deploy that creates the draft changes nothing.
  */
-export default async function TopicsPage({ searchParams }: Args): Promise<React.ReactNode> {
+export default async function TopicsPage({ params }: Args): Promise<React.ReactNode> {
   const { isEnabled: draft } = await draftMode()
-  const { p } = await searchParams
-  let pageNumber = Number(p) || 1
-  if (!Number.isInteger(pageNumber) || pageNumber < 1) pageNumber = 1
+  const { page: pageParam } = await params
+  const pageNumber = parsePageParam(pageParam)
+  if (!pageNumber) notFound()
+  if (pageParam !== undefined && pageNumber === 1) permanentRedirect("/topics")
 
   const page = await querySitePage("topics")
   const layout = page?.layout?.length ? page.layout : topicsPage.layout
@@ -57,7 +65,7 @@ export default async function TopicsPage({ searchParams }: Args): Promise<React.
         />
 
         <WithPanels panels={aside}>
-          <RenderBlocks blocks={layout} pageNumber={pageNumber} paginated />
+          <RenderBlocks blocks={layout} pageNumber={pageNumber} basePath="/topics" />
         </WithPanels>
       </PageShell>
     </>

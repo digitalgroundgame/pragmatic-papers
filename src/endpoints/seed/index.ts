@@ -130,7 +130,7 @@ export const seed = async (
     {
       name: "Creating topics...",
       fn: async () => {
-        const topics = await createTopics(payload)
+        const topics = await createTopics(payload, undefined, context)
         ctx.topics = topics.map((topic) => topic.id)
       },
     },

@@ -36,7 +36,6 @@ const SKIPPED: Record<string, string> = {
   "src/components/BeforeDashboard/SeedButton/index.tsx": "try/finally, for await",
   "src/components/Comments/CommentForm.tsx": "try/finally",
   "src/components/Comments/index.tsx": "throw inside try",
-  "src/components/Pagination/index.tsx": "an arrow function in a reordered expression",
   "src/globals/ArticleRecommendations/components/RunNowField.tsx": "try/finally",
   "src/interactives/engine/DrilldownSearch.tsx": "try/finally",
   "src/interactives/federal-courts/Charts.tsx": "`++` on a variable a callback captures",

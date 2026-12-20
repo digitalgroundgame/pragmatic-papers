@@ -5,6 +5,8 @@ import { draftsCollection, readersRow } from "@/utilities/__tests__/readersCopyH
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 const { revalidatePath, revalidateTag } = await import("next/cache")
+// A volume shows on the listings, which are prerendered: every page of each is revalidated.
+const { LISTING_ROUTES } = await import("@/hooks/revalidateForReaders")
 const { revalidateArticle, revalidateDelete } = await import("../revalidateVolumes")
 
 const payload = { logger: { info: vi.fn() }, findByID: readersRow() }
@@ -27,7 +29,7 @@ describe("revalidateVolumes", () => {
       req: req(),
     } as never)
 
-    expect(paths()).toEqual(["/volumes/1", "/volumes/feed.xml", "/"])
+    expect(paths()).toEqual(["/volumes/1", "/volumes/feed.xml", "/", ...LISTING_ROUTES])
     expect(revalidateTag).toHaveBeenCalledWith("volumes-sitemap", "max")
   })
 
@@ -39,13 +41,13 @@ describe("revalidateVolumes", () => {
       req: req(),
     } as never)
 
-    expect(paths()).toEqual(["/volumes/2", "/volumes/feed.xml", "/"])
+    expect(paths()).toEqual(["/volumes/2", "/volumes/feed.xml", "/", ...LISTING_ROUTES])
   })
 
   it("refreshes the volume and the feed when deleted", () => {
     revalidateDelete({ doc: doc("3", "published"), req: req() } as never)
 
-    expect(paths()).toEqual(["/volumes/3", "/volumes/feed.xml", "/"])
+    expect(paths()).toEqual(["/volumes/3", "/volumes/feed.xml", "/", ...LISTING_ROUTES])
   })
 
   it("does nothing when revalidation is disabled", async () => {

@@ -51,8 +51,9 @@ describe("revalidateMediaUsers", () => {
 
     expect(collectMediaReferences).toHaveBeenCalledWith(expect.anything(), 9)
     expect(revalidateForReaders).toHaveBeenCalledExactlyOnceWith(logger, "media 9", {
-      paths: ["/articles/the-case", "/articles/by-jane", "/volumes/vol-1"],
-      purgeOnly: ["/about", "/docs/guide"],
+      // A doc renders per request, so it's only purged from the edge.
+      paths: ["/articles/the-case", "/about", "/articles/by-jane", "/volumes/vol-1"],
+      purgeOnly: ["/docs/guide"],
       tags: ["docs"],
       shared: true,
     })

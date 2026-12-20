@@ -97,20 +97,20 @@ describe("experimentPaths", () => {
       experimentPaths("pageTransitions", [
         "src/components/PageTransition/index.tsx",
         "src/components/PageTransition/__tests__/a.test.ts",
-        "src/plugins/interactives/load.ts",
+        "src/interactives/load.ts",
       ]),
     ).toEqual(["src/components/PageTransition"])
     expect(
       experimentPaths("interactives", [
-        "src/plugins/interactives/engine/a.ts",
+        "src/interactives/engine/a.ts",
         "src/app/(frontend)/interactives/[slug]/page.tsx",
-        "src/plugins/interactives/collections/Interactives/index.ts",
+        "src/collections/Interactives/index.ts",
         "src/blocks/InteractiveMap/index.ts",
       ]),
     ).toEqual([
       "src/app/(frontend)/interactives",
-      "src/plugins/interactives/collections/Interactives",
-      "src/plugins/interactives",
+      "src/collections/Interactives",
+      "src/interactives",
     ])
   })
 })

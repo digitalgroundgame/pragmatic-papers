@@ -162,6 +162,32 @@ describe("the block registry", () => {
     }
   })
 
+  it("has an in-article story for every block an article can hold", () => {
+    const modules = import.meta.glob<Record<string, unknown>>("../*/index.ts", { eager: true })
+    const folderOf = new Map<string, string>()
+    for (const [file, exports] of Object.entries(modules)) {
+      const folder = file.split("/")[1]!
+      for (const value of Object.values(exports).flat()) {
+        const slug = (value as { slug?: unknown } | null)?.slug
+        if (typeof slug === "string") folderOf.set(slug, folder)
+      }
+    }
+    const stories = import.meta.glob<string>("../*/*.stories.tsx", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    })
+    const withInArticle = new Set(
+      Object.entries(stories)
+        .filter(([, source]) => source.includes("decorators: [inArticle]"))
+        .map(([file]) => file.split("/")[1]),
+    )
+    const missing = slugs(editor("articles", "content").blocks).filter(
+      (slug) => !withInArticle.has(folderOf.get(slug)),
+    )
+    expect(missing, "add an InArticle story using @/stories/inArticle for these").toEqual([])
+  })
+
   it("has a descriptor for every block an editor offers", () => {
     const offered = [...editors.values()].flatMap((e) => [...e.blocks, ...e.inline])
     const missing = slugs(offered).filter((slug) => !blockDescriptor(slug))

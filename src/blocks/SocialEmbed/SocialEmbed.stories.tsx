@@ -4,6 +4,7 @@ import { expect, within } from "storybook/test"
 import type { SocialEmbedSnapshot } from "@/payload-types"
 import { FeedHTML } from "@/stories/FeedHTML"
 import { socialEmbedBlock } from "@/stories/fixtures/blocks"
+import { inArticle } from "@/stories/inArticle"
 
 import { SocialEmbedBlock } from "./Component"
 import { socialEmbedToHTML } from "./converters"
@@ -89,6 +90,12 @@ export const UnsupportedPlatform: Story = {
       "https://myspace.com/example",
     )
   },
+}
+
+/** Inside an article's rich text, whose `prose` styles reach into the block. */
+export const InArticle: Story = {
+  args: TweetFallback.args,
+  decorators: [inArticle],
 }
 
 /** The embed in the feeds: a link to the post, since feeds can't run the platform's script. */

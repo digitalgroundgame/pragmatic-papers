@@ -26,17 +26,14 @@ import { cn } from "@/utilities/utils"
 import { Countdown, NextUpdate } from "./Countdown"
 import { LatestStatements } from "./LatestStatements"
 import { DownloadWhipCountButton } from "./WhipCountDownload"
+import { whipCountLayout } from "./layout"
 import { candidateColor, groupPaint, UNASSIGNED, type Paint } from "./paint"
 
 import {
   assignGroup,
-  barGroups,
   cleanDraft,
   groupsOf,
   hasOutgoing,
-  majorityOf,
-  publicGroups,
-  refusalForecast,
   refusalForecastLine,
   refusalForecastMethod,
   stanceLabel,
@@ -48,7 +45,6 @@ import {
   type Draft,
   type PublicGroup,
   type RefusalForecast,
-  type WhipCountCandidate,
   type WhipCountData,
   type WhipCountMember,
 } from "./model"
@@ -354,10 +350,6 @@ function Total({
   )
 }
 
-/** Under a total, as on the link preview: "backing, plus 5 leaning" or "publicly backing". */
-const backingDetail = (leans: number): string =>
-  leans > 0 ? `backing, plus ${leans} leaning` : "publicly backing"
-
 const eyebrow = "text-brand-text font-serif text-xs font-semibold tracking-widest uppercase"
 // Headings here are set in the body sans, not the site's display face.
 const heading = "font-sans leading-tight font-semibold tracking-tight"
@@ -378,8 +370,7 @@ export function WhipCount({
   // Outgoing members start uncounted; the reader ticks the box to count them.
   const [countOutgoing, setCountOutgoing] = useState(false)
   const data = withOutgoing(showBlocs ? published : withoutBlocs(published), countOutgoing)
-  const voters = votingMembers(data)
-  const groups = publicGroups(data)
+  const { voters, majority, groups, sides, ticks, committed } = whipCountLayout(data)
   // Only groups with someone left to assign: one whose members have all publicly backed a
   // candidate has nothing for a reader to move.
   const memberGroups = groupsOf(data).filter((group) =>
@@ -387,7 +378,6 @@ export function WhipCount({
   )
   // The groups column, when anyone is in a group to show.
   const grouped = voters.some((m) => m.bloc || m.tags?.length)
-  const majority = majorityOf(voters.length)
   const [first] = data.candidates
 
   // The reader's own picks, kept in their browser. Public backers they haven't touched come
@@ -450,18 +440,13 @@ export function WhipCount({
         unclaimed: !side,
       })),
   )
-  const publicVotes: Vote[] = barGroups(groups).flatMap((g) =>
-    g.members.map((member) => ({
-      member,
-      style: groupStyle(data, g),
-      standing: g.label,
-      unclaimed: g.stance === "undeclared",
-    })),
-  )
+  const publicVotes: Vote[] = ticks.map(({ member, group, paint, unclaimed }) => ({
+    member,
+    style: style(paint),
+    standing: group.label,
+    unclaimed,
+  }))
 
-  const count = (stance: "backs" | "leans", candidate: WhipCountCandidate): number =>
-    groups.find((g) => g.stance === stance && g.candidate?.id === candidate.id)?.members.length ?? 0
-  const committed = data.candidates.reduce((sum, c) => sum + count("backs", c), 0)
   const undeclared = [...(groups.find((g) => g.stance === "undeclared")?.members ?? [])].sort(
     (a, b) => (a.name.split(" ").at(-1) ?? "").localeCompare(b.name.split(" ").at(-1) ?? ""),
   )
@@ -493,14 +478,14 @@ export function WhipCount({
           </div>
         )}
 
-        {data.candidates.length === 2 ? (
+        {sides.length === 2 ? (
           // Head to head, as in the link preview: each total over its own end of the bar.
           <div
             data-whip-count-totals=""
             className="mt-8 grid grid-cols-[1fr_auto_1fr] items-start gap-3"
           >
-            {data.candidates.map((c, i) => (
-              <React.Fragment key={c.id}>
+            {sides.map((side, i) => (
+              <React.Fragment key={side.candidate.id}>
                 {i === 1 && (
                   <p className="text-muted-foreground mt-12 font-sans text-lg font-semibold sm:mt-16 md:text-2xl">
                     vs
@@ -508,24 +493,24 @@ export function WhipCount({
                 )}
                 <Total
                   align={i === 0 ? "start" : "end"}
-                  name={c.name}
-                  value={count("backs", c)}
-                  detail={backingDetail(count("leans", c))}
-                  color={candidateColor(data, c)}
-                  forecast={refusalForecast(data, c)}
+                  name={side.candidate.name}
+                  value={side.backs}
+                  detail={side.detail}
+                  color={side.color}
+                  forecast={side.forecast}
                 />
               </React.Fragment>
             ))}
           </div>
         ) : (
           <div className="mt-8 flex justify-center gap-10 sm:gap-20 md:gap-28">
-            {data.candidates.map((c) => (
+            {sides.map((side) => (
               <Total
-                key={c.id}
-                name={c.name}
-                value={count("backs", c)}
-                detail={backingDetail(count("leans", c))}
-                color={candidateColor(data, c)}
+                key={side.candidate.id}
+                name={side.candidate.name}
+                value={side.backs}
+                detail={side.detail}
+                color={side.color}
               />
             ))}
           </div>

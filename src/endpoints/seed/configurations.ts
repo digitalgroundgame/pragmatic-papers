@@ -174,7 +174,7 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
   },
   {
     name: "member-comments",
-    path: "/articles/demonstrating-footnotes-comprehensive-guide",
+    path: "/articles/how-a-judicial-nomination-reaches-the-floor",
     shows: "The comment box signed in as a member, above the thread they started",
     docs: ["community/comments"],
     as: "member",

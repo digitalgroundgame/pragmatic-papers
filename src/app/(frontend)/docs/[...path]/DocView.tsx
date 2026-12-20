@@ -1,9 +1,12 @@
+import { containsMath } from "@/blocks/Math/containsMath"
 import { EndRule } from "@/blocks/SquiggleRule/EndRule"
+import { collectFootnotes } from "@/collections/Articles/hooks/generateFootnotes"
 import { mediaVariant } from "@/utilities/mediaVariant"
 import { ArticleSidebar } from "@/components/ArticleSidebar"
 import { BetaBadge } from "@/components/BetaBadge"
 import type { Crumb } from "@/components/Breadcrumbs"
 import { DocPager, DocsLayout } from "@/components/DocsNav"
+import { FootnoteList, stampCitations } from "@/components/FootnoteList"
 import { JsonLd } from "@/components/JsonLd"
 import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
@@ -18,6 +21,7 @@ import {
 import { ShareButtons } from "@/components/ShareButtons"
 import { LinkButton } from "@/components/ui/link-button"
 import { Separator } from "@/components/ui/separator"
+import { MathJaxProvider } from "@/providers/MathJaxProvider"
 import { isPluginEnabled } from "@/globals/Plugins/isPluginEnabled"
 import { isExperimentEnabled } from "@/globals/SiteSettings/isExperimentEnabled"
 import { queryDocBySlug, queryPublishedDocs } from "@/plugins/docs/queries"
@@ -35,6 +39,7 @@ import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { getSiteURL } from "@/utilities/getURL"
 import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
 import { buildBreadcrumbJsonLd } from "@/utilities/structuredData"
+import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
 import { notFound, redirect } from "next/navigation"
@@ -144,6 +149,9 @@ export async function DocView({
   // Docs saved in the admin are stamped on save; stamping here too covers any synced before the
   // field existed, and is a no-op on content that already has its anchors.
   const content = stampTableOfContentsAnchors(doc.content)
+  // A doc's Sources list and math are worked out as it renders; an article stores both on save.
+  const footnotes = collectFootnotes(content as SerializedEditorState)
+  const citations = stampCitations(content)
   const showTableOfContents =
     doc.showTableOfContents !== false && (await isExperimentEnabled("tableOfContents"))
 
@@ -223,13 +231,20 @@ export async function DocView({
               </ArticleSidebar>
             )}
             <div className="max-w-2xl">
-              <RichText
-                data={content}
-                enableGutter={false}
-                // The separator above already sets the doc off from its header.
-                className="drop-cap [&>:first-child]:mt-0"
-              />
+              <MathJaxProvider enableMathRendering={containsMath(content)}>
+                <RichText
+                  data={content}
+                  enableGutter={false}
+                  // The separator above already sets the doc off from its header.
+                  className="drop-cap [&>:first-child]:mt-0"
+                />
+              </MathJaxProvider>
               <EndRule content={content} />
+              {footnotes?.length ? (
+                <div className="mt-8">
+                  <FootnoteList footnotes={footnotes} citations={citations} />
+                </div>
+              ) : null}
             </div>
           </div>
         </TableOfContentsProvider>

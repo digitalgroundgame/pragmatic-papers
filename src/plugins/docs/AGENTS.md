@@ -68,7 +68,22 @@ see every doc), `order`, its place among its siblings, and `writtenBy` when some
 is public at /docs, as the repo is. The body is Markdown the docs editor can
 hold (headings, lists, bold, italic, inline code, links), plus pictures on a
 line of their own, `![alt](<slug>-picture.webp)`, which become Media blocks.
-Link to other pages by URL. Other blocks can't be written in Markdown.
+Link to other pages by URL. A doc that describes a block shows it working, written as the
+block's tag (each block's `jsx` converter, in its `markdown.ts`, which Payload's Markdown
+import and export read; the tag is the block's slug):
+
+- `<banner style="warning">` Markdown `</banner>`, on lines of their own
+- a fenced code block, ` ```typescript `, ` ```javascript ` or ` ```css `
+- `<displayMathBlock description="…">` LaTeX `</displayMathBlock>`, on lines of their own
+- `<inlineMathBlock description="…">LaTeX</inlineMathBlock>` and
+  `<footnote note="…" url="https://…"/>` (`url` optional) inside a sentence; the doc's page
+  lists its footnotes under Sources
+- `<timeline title="…">`, then one `- YYYY-MM-DD **Title**: description` line per event,
+  then `</timeline>`
+
+Other blocks (Media Collage, Social Embed, maps) can't be written in Markdown; link to a page
+that shows them instead. A block you add a tag for joins `DOCS_BLOCKS` or `DOCS_INLINE_BLOCKS`
+in `collection.ts`.
 `src/plugins/docs/__tests__/repoDocs.test.ts` and `markdown.test.ts` check every
 doc.
 

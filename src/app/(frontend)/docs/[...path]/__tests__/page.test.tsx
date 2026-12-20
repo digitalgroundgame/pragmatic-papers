@@ -234,6 +234,44 @@ describe("DocPage", () => {
     ).toHaveAttribute("id", anchor)
   })
 
+  it("lists a doc's footnotes under Sources, each linking back to the text", async () => {
+    queries.queryDocBySlug.mockResolvedValue({
+      ...doc,
+      content: {
+        root: {
+          type: "root",
+          version: 1,
+          children: [
+            {
+              type: "paragraph",
+              version: 1,
+              children: [
+                { type: "text", text: "A claim", version: 1 },
+                {
+                  type: "inlineBlock",
+                  version: 1,
+                  fields: { blockType: "footnote", note: "Its source.", attributionEnabled: false },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    })
+    await renderPage()
+    expect(screen.getByRole("heading", { level: 2, name: "Sources" })).toBeInTheDocument()
+    expect(screen.getByText("Its source.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Back to footnote 1 in the text" })).toHaveAttribute(
+      "href",
+      "#footnote-ref-1",
+    )
+  })
+
+  it("shows no Sources on a doc without footnotes", async () => {
+    await renderPage()
+    expect(screen.queryByRole("heading", { name: "Sources" })).not.toBeInTheDocument()
+  })
+
   it("keeps the table of contents flush with the doc's text on narrow screens", async () => {
     await renderPage()
     // An article centers its open table of contents above the text; a doc sits beside the

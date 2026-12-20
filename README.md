@@ -137,4 +137,4 @@ New contributors are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to
 
 ## License
 
-The code is licensed under the [GNU Affero General Public License v3.0](LICENSE). The Pragmatic Papers name, logos, brand images, articles and display font are not part of that license. [NOTICE.md](NOTICE.md) has the details.
+The code is licensed under the [MIT license](LICENSE). The Pragmatic Papers name, logos, brand images, articles and private display font are not part of that license.

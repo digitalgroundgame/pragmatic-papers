@@ -73,6 +73,6 @@ gets its own preview site. One from a fork doesn't.
 
 ## License
 
-The code is licensed under the [AGPL-3.0](LICENSE). By opening a pull request, you agree to
-license your contribution the same way. The site's name, branding and articles are not part of
-that license. [NOTICE.md](NOTICE.md) has the details.
+The code is licensed under the [MIT license](LICENSE). By opening a pull request, you agree to
+license your contribution the same way. The Pragmatic Papers name, logos and brand images, the
+articles, and the private display font are not part of that license.

@@ -8,9 +8,6 @@ import { Copyright } from "./Copyright"
 import { LazyModeToggle } from "@/components/ModeToggleAnalytics.lazy"
 import { PrefetchLink } from "@/components/Link/PrefetchLink"
 
-/** The AGPL asks a site running this code to offer its users the source. */
-export const SOURCE_CODE_URL = "https://github.com/digitalgroundgame/pragmatic-papers"
-
 export async function Footer(): Promise<React.ReactElement> {
   const { id, navItems, socials, copyright, layout }: Footer = await getGlobal("footer", 2)
 
@@ -34,16 +31,7 @@ export async function Footer(): Promise<React.ReactElement> {
         </div>
       </div>
       <div className="flex flex-col-reverse items-start gap-1 md:flex-row md:items-center md:justify-between md:gap-2">
-        <div className="flex flex-row flex-wrap items-center gap-x-3 gap-y-1">
-          <Copyright copyright={copyright} />
-          <a
-            href={SOURCE_CODE_URL}
-            className="text-sm underline-offset-4 hover:underline"
-            rel="noopener noreferrer"
-          >
-            Source code
-          </a>
-        </div>
+        <Copyright copyright={copyright} />
         <Menu menu={navItems} label="Footer" />
       </div>
     </footer>

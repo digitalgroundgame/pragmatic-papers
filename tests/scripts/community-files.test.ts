@@ -56,7 +56,7 @@ describe("issue forms", () => {
 describe("license", () => {
   it("package.json names the license in LICENSE", () => {
     const pkg = JSON.parse(read("package.json")) as { license: string }
-    expect(pkg.license).toBe("AGPL-3.0-only")
-    expect(read("LICENSE")).toMatch(/^\s*GNU AFFERO GENERAL PUBLIC LICENSE\s+Version 3/)
+    expect(pkg.license).toBe("MIT")
+    expect(read("LICENSE")).toMatch(/^MIT License\n/)
   })
 })

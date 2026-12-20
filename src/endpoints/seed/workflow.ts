@@ -4,7 +4,6 @@ import type { Payload } from "payload"
 import { createArticle } from "./articles"
 import { createLoremIpsumContent, createRichTextFromString } from "./richtext"
 
-/** The articles that show each step of publishing, by the state they're left in. */
 export const WORKFLOW_SLUGS = {
   draft: "workflow-a-writers-first-draft",
   sharedDraft: "workflow-a-draft-two-writers-share",
@@ -17,9 +16,7 @@ export const WORKFLOW_SLUGS = {
 const WEEK = 7 * 24 * 60 * 60 * 1000
 
 interface WorkflowPeople {
-  /** The writer every state belongs to (`writer1@example.com`). */
   writer: User
-  /** A second writer, credited on the shared draft (`writer2@example.com`). */
   coWriter: User
 }
 
@@ -98,10 +95,6 @@ export async function createWorkflowArticles(
   })
 }
 
-/**
- * A short thread under a published article: a reader's comment, a reply from the article's
- * writer (marked as theirs) and the reader's answer.
- */
 export async function createCommentThread(
   payload: Payload,
   { articleId, reader, writer }: { articleId: number; reader: User; writer: User },

@@ -1,0 +1,22 @@
+/* Spacing in Payload's own units (--base); colors from its theme. */
+.my-articles__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base);
+  margin-bottom: calc(var(--base) * 0.5);
+}
+
+.my-articles__title {
+  margin: 0;
+}
+
+.my-articles__empty {
+  margin: 0;
+  color: var(--theme-elevation-650);
+}
+
+/* Payload's headings are --theme-elevation-400, 2.8:1 on its background; this muted grey meets AA. */
+.my-articles .table thead {
+  color: var(--theme-elevation-650);
+}

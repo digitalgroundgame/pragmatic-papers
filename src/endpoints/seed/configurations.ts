@@ -1,6 +1,10 @@
 import type { Experiment } from "@/globals/SiteSettings/isExperimentEnabled"
 
-/** A seeded user to view a page as; each signs in as `<login>@example.com` with `password123`. */
+/**
+ * A seeded staff user to view a page as; each signs in as `<login>@example.com` with
+ * `password123`. The member account isn't one: password sign-in is for staff, and members sign
+ * in through a provider.
+ */
 export const SEED_LOGINS = [
   "admin",
   "chiefeditor",
@@ -8,7 +12,6 @@ export const SEED_LOGINS = [
   "writer1",
   "writer2",
   "narrator",
-  "member",
 ] as const
 export type SeedLogin = (typeof SEED_LOGINS)[number]
 
@@ -107,8 +110,14 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
     name: "long-form",
     path: "/articles/how-a-judicial-nomination-reaches-the-floor",
     shows:
-      "A long explainer: table of contents, footnotes and Sources, math, narration and a four-author byline",
-    docs: ["content/footnotes", "content/math", "content/narration", "content/table-of-contents"],
+      "A long explainer: table of contents, footnotes and Sources, math, narration, a four-author byline, and a comment thread a member started with the writer's reply marked",
+    docs: [
+      "content/footnotes",
+      "content/math",
+      "content/narration",
+      "content/table-of-contents",
+      "community/comments",
+    ],
     experiments: ["tableOfContents"],
   },
   {
@@ -167,13 +176,6 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
     shows: "A drilldown interactive page",
     docs: ["interactives/interactive-pages"],
     experiments: ["interactives"],
-  },
-  {
-    name: "comments",
-    path: "/articles/how-a-judicial-nomination-reaches-the-floor",
-    shows: "A comment thread with the writer's reply marked, as the reader who started it",
-    docs: ["community/comments"],
-    as: "member",
   },
   {
     name: "contributor",

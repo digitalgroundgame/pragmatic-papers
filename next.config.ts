@@ -37,6 +37,8 @@ const NOT_EDGE_CACHED = [
   "recommended-articles\\.json$",
   // - a whip count's link preview: a day at the edge, its URL naming the count and the day.
   "next/whip-counts/[^/]+/image$",
+  // - a drilldown's link preview: a day at the edge, its URL naming the data's date.
+  "next/interactives/[^/]+/image$",
   // - the deploy's switchover check (`/next/purge-edge`): no-store, so the edge never keeps
   //   an answer naming the old container.
   "next/purge-edge$",

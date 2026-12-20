@@ -7,6 +7,7 @@ import { captionedImage } from "@/stories/fixtures/blocks"
 import { storyFeedContext } from "@/stories/fixtures/feedContext"
 import { landscapeImage, mediaFixture, portraitImage, squareImage } from "@/stories/fixtures/media"
 import { createParagraph, richText, SENTENCES } from "@/stories/fixtures/richText"
+import { inArticle } from "@/stories/inArticle"
 
 import { MediaBlock } from "./Component"
 import { mediaBlockToHTML } from "./converters"
@@ -111,6 +112,12 @@ export const Lightbox: Story = {
     const dialog = await openLightbox(canvasElement)
     await expect(within(dialog).getByRole("img")).toHaveAttribute("alt", captioned.alt)
   },
+}
+
+/** Inside an article's rich text, whose `prose` styles reach into the block. */
+export const InArticle: Story = {
+  args: WithCaption.args,
+  decorators: [inArticle],
 }
 
 /** The image in the feeds: a plain figure with an absolute URL and its caption. */

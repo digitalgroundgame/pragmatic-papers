@@ -125,7 +125,7 @@ When generating a seed from article JSON:
 4. **Replace hardcoded IDs** - Use function parameters for media/author IDs instead of JSON IDs
 5. **Build content programmatically** - Use utility functions, don't copy raw JSON structure
 6. **Create helper functions** - Extract repeated block patterns into reusable functions
-7. **Follow existing patterns** - Reference `features/footnotes.ts` or `features/media-collage.ts` as examples
+7. **Follow existing patterns** - Reference `features/footnotes.ts` or `examples/pictureEssay.ts` as examples
 
 ### Important: Media URLs
 
@@ -277,7 +277,7 @@ export const createExampleArticle = async (payload, writers, mediaDocs, topics) 
 - **Create helper functions** for repeated block patterns
 - **Handle inline blocks** (footnotes, etc.) as objects in paragraph children arrays
 - **Use TypeScript types** from `@/payload-types` for type safety
-- **Match existing patterns** - Look at `features/footnotes.ts` or `features/media-collage.ts` as examples
+- **Match existing patterns** - Look at `features/footnotes.ts` or `examples/pictureEssay.ts` as examples
 
 ## Registering New Seeds
 
@@ -298,6 +298,14 @@ await createMyFeatureArticle(
 
 ## Listing a Page in the Seed's Map
 
+## Example Articles
+
+`examples/` holds articles written the way a real one would be: a long-form piece with a table
+of contents, footnotes, math and narration; a news brief with embeds and a timeline; a technical
+note with code; an imported legacy post; a picture essay. Each composes the block builders in
+`features/`, so a new block goes into the example it would really appear in, not into an article
+of its own. A block's own demo is its help doc in `src/docs/`, which can show it live.
+
 `configurations.ts` lists every seeded page worth opening to check the site (`SEEDED_PAGES`):
 its path, what it shows, the help docs it illustrates, who to view it as and the experiments
 it needs. Add an entry when a seed makes a page someone would check. Two tests keep it honest:
@@ -307,7 +315,7 @@ doc with a `## Reading` section has no seeded page and isn't on its not-seeded-y
 
 ## Showcasing a Feature on a Preview or Staging
 
-`showcase.ts` is a catalog of the feature articles that can be pushed to a live
+`showcase.ts` is a catalog of the seeded articles that can be pushed to a live
 site. To make yours pushable, add it to `showcaseEntries` with the slug it
 creates (`__tests__/showcase.test.ts` checks the two match):
 

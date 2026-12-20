@@ -6,19 +6,16 @@ import { readerAchievements } from "@/plugins/readerAchievements"
 import { revalidatePath } from "next/cache"
 import type { Payload } from "payload"
 import { createArticle, getWriterOrThrow, validateWriters } from "./articles"
-import { createBannerBlocksArticle } from "./features/banners"
-import { createCodeBlocksArticle } from "./features/code-blocks"
+import { createImportedLegacyExample } from "./examples/importedLegacy"
+import { createLongFormExample } from "./examples/longForm"
+import { createNewsBriefExample } from "./examples/newsBrief"
+import { createPictureEssayExample } from "./examples/pictureEssay"
+import { createTechnicalNoteExample } from "./examples/technicalNote"
 import { createCollectionGridHomePage } from "./features/collection-grid"
-import { createFootnotesArticle } from "./features/footnotes"
 import { createMoCongressionalMapsArticle } from "./features/interactive-maps"
 import { createFederalCourtsInteractive } from "./features/interactives"
-import { createMathBlocksArticle } from "./features/math-blocks"
-import { createMediaCollageArticle } from "./features/media-collage"
-import { createNarrationDemoArticle } from "./features/narration-demo"
 import { createRichTextShowcaseArticle } from "./features/rich-text-showcase"
-import { createLegacySocialEmbedArticle, createSocialEmbedArticle } from "./features/social-embeds"
 import { createTableOfContentsArticle } from "./features/table-of-contents"
-import { createTimelineArticle } from "./features/timeline"
 import { createWhipCountArticle } from "./features/whip-count"
 import { createStockMedia } from "./media"
 import { createMenus } from "./menus"
@@ -244,7 +241,7 @@ export const seed = async (
       },
     },
     {
-      name: "Creating feature articles...",
+      name: "Creating example articles...",
       fn: async () => {
         ctx.featureArticles = []
         ctx.featureArticles.push(
@@ -256,91 +253,55 @@ export const seed = async (
             context,
           ),
         )
+        // Four authors against the byline's three slots, so the dev seed has somewhere to see
+        // the collapsed state: two names and a remainder, two faces and a "+2". The first four
+        // writers draw four different profile images, so the faces stay distinct.
         ctx.featureArticles.push(
-          // Four authors against the byline's three slots, so the dev seed has
-          // somewhere to see the collapsed state — two names and a remainder,
-          // two faces and a "+2" — without hand-editing an article first. The
-          // first four writers draw four different profile images (see
-          // generateWriterData: `media[index % 4]`), so the faces stay distinct.
-          await createFootnotesArticle(
+          await createLongFormExample(
             payload,
-            [ctx.writers[0]!, ctx.writers[1]!, ctx.writers[2]!, ctx.writers[3]!],
+            ctx.writers.slice(0, 4),
             ctx.media,
-            ctx.volume1Articles[0]!,
-            [ctx.topics[0]!, ctx.topics[3]!, ctx.topics[4]!],
+            {
+              topics: [ctx.topics[0]!, ctx.topics[3]!, ctx.topics[4]!],
+              narrator: ctx.narrator,
+              citedArticleId: ctx.volume1Articles[0]!,
+            },
             context,
           ),
         )
         ctx.featureArticles.push(
-          await createSocialEmbedArticle(
+          await createNewsBriefExample(
             payload,
-            ctx.writers[0]!,
+            [ctx.writers[0]!],
             ctx.media,
-            [ctx.topics[0]!, ctx.topics[1]!, ctx.topics[7]!],
+            [ctx.topics[0]!, ctx.topics[1]!],
             context,
           ),
         )
         ctx.featureArticles.push(
-          await createLegacySocialEmbedArticle(
-            payload,
-            ctx.writers[0]!,
-            ctx.media,
-            [ctx.topics[0]!, ctx.topics[1]!, ctx.topics[10]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createMediaCollageArticle(
-            payload,
-            ctx.writers[0]!,
-            ctx.media,
-            [ctx.topics[3]!, ctx.topics[7]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createMathBlocksArticle(
-            payload,
-            [ctx.writers[0]!, ctx.writers[1]!],
-            ctx.media,
-            [ctx.topics[2]!, ctx.topics[3]!, ctx.topics[5]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createTimelineArticle(
-            payload,
-            [ctx.writers[0]!, ctx.writers[1]!],
-            ctx.media,
-            [ctx.topics[3]!, ctx.topics[7]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createNarrationDemoArticle(
-            payload,
-            ctx.writers[0]!,
-            ctx.narrator,
-            ctx.media,
-            [ctx.topics[3]!, ctx.topics[7]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createBannerBlocksArticle(
-            payload,
-            [ctx.writers[0]!, ctx.writers[1]!],
-            ctx.media,
-            [ctx.topics[3]!, ctx.topics[7]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createCodeBlocksArticle(
+          await createTechnicalNoteExample(
             payload,
             [ctx.writers[0]!, ctx.writers[1]!],
             ctx.media,
             [ctx.topics[2]!, ctx.topics[7]!],
+            context,
+          ),
+        )
+        ctx.featureArticles.push(
+          await createImportedLegacyExample(
+            payload,
+            [ctx.writers[0]!],
+            ctx.media,
+            [ctx.topics[0]!, ctx.topics[10]!],
+            context,
+          ),
+        )
+        ctx.featureArticles.push(
+          await createPictureEssayExample(
+            payload,
+            ctx.writers[0]!,
+            ctx.media,
+            [ctx.topics[3]!, ctx.topics[7]!],
             context,
           ),
         )
@@ -378,7 +339,7 @@ export const seed = async (
     {
       name: "Starting a comment thread...",
       fn: async () => {
-        // On the footnotes article, whose first credited writer is writer1.
+        // On the long-form explainer, whose first credited writer is writer1.
         await createCommentThread(
           payload,
           { articleId: ctx.featureArticles[1]!, reader: ctx.member, writer: ctx.writers[0]! },
@@ -437,11 +398,11 @@ export const seed = async (
             },
             {
               volumeNumber: 3,
-              title: "Volume 3: Feature Demonstrations",
+              title: "Volume 3: Floor Time",
               description:
-                "A collection of articles demonstrating the platform's feature set, including footnotes, social embeds, media collages, and audio narration.",
+                "How the Senate spends its days: a long explainer, a news brief, a methods note, an early post and a picture essay.",
               editorsNoteContent:
-                "This volume showcases the full range of content features available to authors on Pragmatic Papers.",
+                "Every kind of piece we publish, in one volume: start with the explainer, and keep the methods note for last.",
               articleIds: ctx.featureArticles,
             },
             {

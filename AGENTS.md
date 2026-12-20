@@ -65,8 +65,9 @@ so each has its own switches; PR previews start with staging's. To add one:
 1. Add an `experimentField` to the `experiments` group, `defaultValue: false`, with
    `beta: { info }` if readers will see it (a flask beside its heading says so, `BetaBadge`),
    then run `pnpm payload generate:types` and `pnpm migrate:create`.
-2. Turn it on in the seed's "Enabling experiments..." step
-   (`src/endpoints/seed/index.ts`), so local dev shows it.
+2. Nothing to do in the seed: its "Setting switches..." step reads the group, so local dev
+   turns it on (`seedSwitches` in `src/endpoints/seed/presets.ts`), and the `stable`
+   preset turns it off if it has `beta`.
 3. Gate **every** entry point with
    `await isExperimentEnabled("<name>")` from
    `@/globals/SiteSettings/isExperimentEnabled`: routes call `notFound()`

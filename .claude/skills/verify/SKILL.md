@@ -65,8 +65,11 @@ Seeded content: `SEEDED_PAGES` in `src/endpoints/seed/configurations.ts` lists
 every seeded page worth opening, each with its path, what it shows, the help docs
 it illustrates, the login to view it as (`as`, a `SeedLogin`, the same names as
 `--as`) and the experiments it needs. Pick the entry whose `docs` or `shows`
-matches your change. The seed turns on every experiment in its "Enabling
-experiments..." step.
+matches your change. The seed turns on every experiment and plugin switch. To see
+the site with every beta switch off, seed with `SEED_PRESET=stable`; for a new
+site's state (starter pages as drafts, help docs, achievements, the accounts above,
+switches at their defaults), `SEED_PRESET=fresh`. `SEEDED_PAGES` describes the
+default `full` seed.
 
 For anything a screenshot can't show (typing, clicking, a form), write a short
 Playwright script beside your scratch files that imports `chromium` from

@@ -225,4 +225,22 @@ describe("seed outside Next.js", () => {
       users: await count("users"),
     }).toEqual(before)
   }, 300_000)
+
+  it("seeds only what a deploy seeds, plus the accounts, with the fresh preset", async () => {
+    await seed(payload, undefined, context, { preset: "fresh" })
+
+    expect(await count("articles")).toBe(0)
+    expect(await count("volumes")).toBe(0)
+    const users = await payload.find({ collection: "users", limit: 0, depth: 0 })
+    expect(users.docs.map((user) => user.email)).toEqual(
+      expect.arrayContaining(["admin@example.com", "writer1@example.com", "member@example.com"]),
+    )
+    const pages = await payload.find({ collection: "pages", draft: true, depth: 0, limit: 0 })
+    expect(pages.docs.map((page) => [page.slug, page._status]).sort()).toEqual([
+      ["articles", "draft"],
+      ["topics", "draft"],
+    ])
+    const plugins = await payload.findGlobal({ slug: "plugins" })
+    expect(Object.values(plugins.switches ?? {})).not.toContain(true)
+  }, 300_000)
 })

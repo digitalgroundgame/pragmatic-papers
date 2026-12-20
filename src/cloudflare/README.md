@@ -13,14 +13,17 @@ tracks turning `next/link` back on.
 Nothing here changes the Coolify build: everything Worker-specific is behind
 `OPENNEXT_BUILD=true`, which only `pnpm build:worker` sets.
 
-Today it runs as **staging's Worker**, `pragmatic-papers-staging` at
+**Production runs on it**: `pragmaticpapers.com` has been served by production's Worker,
+`pragmatic-papers-production` (`env.production` in `wrangler.jsonc`), behind its gateway
+since 2026-12-10. Coolify's production app answers at `origin.pragmaticpapers.com`, where
+the Worker sends `/admin`, `/api` and Coolify's own `/next/` routes.
+`production-worker.pragmaticpapers.com` still reaches the same gateway.
+**Staging's Worker**, `pragmatic-papers-staging`, runs at
 `staging-worker.pragmaticpapers.com` (behind its gateway) and on workers.dev, reading
 staging's database through Hyperdrive, while staging itself keeps running on Coolify.
-`.github/workflows/worker.yml` deploys it on every push to `dev`, and production's,
-`pragmatic-papers-production` (`env.production` in `wrangler.jsonc`), on every push to
-`main` once [its setup](#production) is done. Production's answers at
-`production-worker.pragmaticpapers.com` (behind its gateway) until `pragmaticpapers.com` is
-moved onto it.
+`.github/workflows/worker.yml` deploys staging's on every push to `dev` and production's on
+every push to `main`; a change to a Worker's variables or secrets reaches it on its next
+deploy, so run the workflow by hand on that branch to apply one sooner.
 `.github/workflows/worker-build.yml` builds it on PRs that change dependencies, the
 Next, OpenNext or wrangler config, or this folder, serves the build with `wrangler dev` and
 fails unless a few seeded pages answer 200. It deploys nothing. While a Worker's deploy
@@ -89,35 +92,33 @@ The same steps, for production's database and hostname:
 2. **Repo secrets** `PRODUCTION_PAYLOAD_SECRET` and `PRODUCTION_PREVIEW_SECRET`
    (production's `PAYLOAD_SECRET` and `PREVIEW_SECRET`) and
    **variables** `PRODUCTION_ORIGIN_URL` (production's Coolify URL),
-   `WORKER_PRODUCTION_URL` (the Worker's URL: `https://production-worker.pragmaticpapers.com`
-   until it takes over),
+   `WORKER_PRODUCTION_URL` (the Worker's URL: `https://pragmaticpapers.com`),
    and `PRODUCTION_SUPABASE_URL` and `PRODUCTION_S3_BUCKET` (production's `SUPABASE_URL` and
    `S3_BUCKET`, which media links are built from; the Worker never uploads, so it has no S3
    credentials). Optional: `PRODUCTION_GOOGLE_ANALYTICS_ID` and
    `PRODUCTION_TURNSTILE_SITE_KEY` (production's `GOOGLE_ANALYTICS_ID` and
    `TURNSTILE_SITE_KEY`); unset, pages render without analytics or the signup form's
-   challenge. Turnstile's widget only loads on the hostnames its Hostname management lists,
-   so add the Worker's hostname there too.
-3. **Coolify production**: `WORKER_URL`, as for staging.
-4. **Taking over the hostname**, once it has served from workers.dev for a while:
-   - give Coolify's production app a hostname of its own (e.g.
-     `origin.pragmaticpapers.com`) beside `pragmaticpapers.com`, and set
-     `PRODUCTION_ORIGIN_URL` to it. The Worker sends the admin panel, the API and Coolify's
-     own `/next/` routes there (`ORIGIN_ROUTES` in `origin.ts`), so `start.sh`'s
-     `/next/purge-edge` and the deploy records' `/next/version` still reach Coolify;
-   - add `pragmaticpapers.com` as a Custom Domain on the gateway,
-     `pragmatic-papers-production-gateway` (Settings, Domains & Routes, Add, Custom Domain),
-     as `production-worker.pragmaticpapers.com` is. A Custom Domain replaces the hostname's
-     DNS record, so note the record's target (Coolify's server) first. If Add Domain finds no
-     zone, add the Route `pragmaticpapers.com/*` instead (the `/*` matters, or only the home
-     page matches), which keeps the record (it must be proxied). Leave
-     `www.pragmaticpapers.com` off the Worker, with its record proxied: the zone's www-to-apex
-     redirect (`cloudflare/rulesets/`) answers it before any Worker or origin. Then
-     set `WORKER_PRODUCTION_URL` and Coolify's `WORKER_URL` to `https://pragmaticpapers.com`,
-     and check Turnstile's Hostname management lists it;
+   challenge. Turnstile's widget only loads on the hostnames its Hostname management lists;
+   a root domain there covers its subdomains.
+3. **Coolify production**: `WORKER_URL` (`https://pragmaticpapers.com`), as for staging.
+4. **The hostname**, as it stands since the Worker took it over:
+   - Coolify's production app has a hostname of its own, `origin.pragmaticpapers.com` (its
+     own proxied A record), beside `pragmaticpapers.com`, and `PRODUCTION_ORIGIN_URL` is set
+     to it. The Worker sends the admin panel, the API and Coolify's own `/next/` routes there
+     (`ORIGIN_ROUTES` in `origin.ts`), so `start.sh`'s `/next/purge-edge` and the deploy
+     records' `/next/version` still reach Coolify. People still use the admin at
+     `pragmaticpapers.com/admin`: Payload trusts only `SERVER_URL`'s host, so
+     `origin.pragmaticpapers.com/admin` signs nobody in;
+   - `pragmaticpapers.com` is on the gateway, `pragmatic-papers-production-gateway`, as the
+     Route `pragmaticpapers.com/*` (Settings, Domains & Routes; the `/*` matters, or only the
+     home page matches). A Custom Domain was refused because the hostname already had an A
+     record; the Route keeps that record, which must stay proxied. Never add a Route for
+     `*.pragmaticpapers.com/*`: it would catch `origin.` and loop.
+     `www.pragmaticpapers.com` stays off the Worker, with its record proxied: the zone's
+     www-to-apex redirect (`cloudflare/rulesets/`) answers it before any Worker or origin;
    - the zone's Cache Rules (`cloudflare/rulesets/`) no longer apply to the site's pages,
-     which Workers Cache holds instead (`edgeCache.ts`). Removing the Custom Domains and
-     restoring the DNS records to Coolify's (or removing the Routes) undoes it.
+     which Workers Cache holds instead (`edgeCache.ts`). Deleting the Route puts
+     `pragmaticpapers.com` back on Coolify.
 
 ## Each deploy
 
@@ -199,12 +200,12 @@ deployment.
   alike, and a navigation with a different `_rsc` value reads the same entry. `/` and
   the other dynamic pages render each time (90–280 ms warm); a cold isolate's first
   request pays Payload's init (~1.4 s locally).
-- **Today, through Cloudflare's zone cache**: a navigation that misses waits ~500 ms on
-  Coolify; a full page from Cloudflare's cache ~65 ms.
+- **Coolify behind Cloudflare's zone cache**, as production ran before the Worker: a
+  navigation that missed waited ~500 ms; a full page from Cloudflare's cache took ~65 ms.
 
-## Before it can serve production
+## Serving production
 
-In the repo now:
+In place:
 
 - **Error reporting**: both entrypoints run inside `@sentry/cloudflare`'s `withSentry`
   (`sentry.ts`), errors only, tagged `runtime: worker`. The server code's
@@ -213,7 +214,7 @@ In the repo now:
   Coolify.
 - **Production's Worker** and its deploy, and Coolify's `/next/` routes passed through.
 
-Still open:
+Known limits:
 
 - **Cold isolates.** On staging-worker (2026-10-16), pages whose `revalidate` time had
   passed waited 2.9–4.2 s, and 1 in 20 cache hits took 1.3–1.8 s instead of ~95 ms.
@@ -222,17 +223,14 @@ Still open:
   whole Payload config, with no single module above ~100 ms, so the lever there is fewer
   misses. A hit never runs Next, so a slow one is either a new isolate loading the 22 MB
   script or the upper cache tier; the gateway Worker takes the first away, and its
-  `Server-Timing` tells the two apart. Until its measurements are in, the hostnames stay on
-  the site's Worker.
+  `Server-Timing` tells the two apart. Every hostname now points at a gateway.
 - **Skew protection** (`skewProtection` in `open-next.config.ts`, experimental) would send a
   tab opened before a deploy to the version that built its page, which also avoids Next's
   "router state header could not be parsed" error on stale tabs. It reaches that version
   through its Version URL, and Cloudflare generates none for a Worker that implements a
   Durable Object, as this one does (`DOQueueHandler`, OpenNext's revalidation queue). It
   needs the queue in a Worker of its own, bound by `script_name`, or a queue that isn't a
-  Durable Object.
-- **The setup above** for production, then a stretch on workers.dev reading production's
-  data before the hostname moves.
+  Durable Object. Not planned: nothing on the site fails to survive a reload.
 - **Navigations from the edge cache.** The zone's Cache Rules don't apply to a Worker,
   so its edge cache is [Workers Cache](https://developers.cloudflare.com/workers/cache/)
   (`edgeCache.ts`), which holds full pages and images but not navigations: Next varies

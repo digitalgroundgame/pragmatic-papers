@@ -8,7 +8,7 @@ import { ViewSwitchButton } from "../ViewSwitchButton"
 const setPreference = vi.fn(async () => undefined)
 const refresh = vi.fn()
 
-vi.mock("@payloadcms/ui/providers/Preferences", () => ({
+vi.mock("@payloadcms/ui", () => ({
   usePreferences: () => ({ setPreference }),
 }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }))

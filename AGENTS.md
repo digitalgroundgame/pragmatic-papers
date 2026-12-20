@@ -85,7 +85,9 @@ served stale). When the feature graduates, delete the checkbox and the checks.
 
 Admin components (custom views, fields, widgets) look like Payload's own admin, not the public
 site: build them from `@payloadcms/ui` (Table, Pill, Button, Banner, Card…), imported by deep path
-(`@payloadcms/ui/elements/Table`) so tests don't load the whole barrel, and style what's left in a
+(`@payloadcms/ui/elements/Table`) so tests don't load the whole barrel; hooks and providers
+(`usePreferences`, `useAuth`) come from `@payloadcms/ui` itself, since a deep path gets a second
+copy of the context that the admin never fills. Style what's left in a
 plain `.css` file beside the component using Payload's spacing (`--base`) and theme variables. No
 shadcn components or site design tokens in the admin, and no new `.scss`: Payload 4 drops SCSS and
 renames the `--theme-*` variables to `--color-*`, so keep custom CSS small.

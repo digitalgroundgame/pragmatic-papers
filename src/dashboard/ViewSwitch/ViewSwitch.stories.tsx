@@ -3,7 +3,7 @@ import { expect, fn, userEvent, within } from "storybook/test"
 
 import { withPayloadAdminTheme } from "@/stories/payloadAdminTheme"
 
-import { ViewSwitchControl } from "./ViewSwitchButton"
+import { ViewSwitchControl } from "./ViewSwitchControl"
 
 const meta = {
   title: "Admin/Dashboard/View switch",

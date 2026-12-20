@@ -1,0 +1,49 @@
+name: Bug report
+description: Something on the site or in the admin doesn't work the way it should.
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Found a security problem? Don't file it here: use the private [security report](https://github.com/digitalgroundgame/pragmatic-papers/security/advisories/new) instead.
+  - type: input
+    id: url
+    attributes:
+      label: Where
+      description: The page's address, or where in the admin.
+      placeholder: https://pragmaticpapers.com/articles/...
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the page on a phone
+        2. Tap the menu
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: Include any assistive technology you use, like a screen reader.
+      placeholder: Safari on iPhone 15, iOS 19
+  - type: dropdown
+    id: role
+    attributes:
+      label: Signed in as
+      options:
+        - Not signed in
+        - Reader
+        - Writer or narrator
+        - Editor
+        - Admin

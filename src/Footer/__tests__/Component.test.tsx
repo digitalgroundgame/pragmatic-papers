@@ -12,7 +12,7 @@ vi.mock("@/data/globals", () => ({
   getGlobal: async (slug: string) => (slug === "footer" ? footer.current : {}),
 }))
 
-const { Footer } = await import("../Component")
+const { Footer, SOURCE_CODE_URL } = await import("../Component")
 
 /** Every element in the tree Footer returns, without rendering its children. */
 function elements(node: React.ReactNode): React.ReactElement<Record<string, unknown>>[] {
@@ -53,5 +53,12 @@ describe("Footer", () => {
     const tree = elements(await Footer())
     expect(tree.some((el) => el.type === ContentBlock)).toBe(false)
     expect(tree.some((el) => el.props.className === "border-t pt-6")).toBe(false)
+  })
+
+  it("links to the source code even without a copyright line", async () => {
+    footer.current.copyright = undefined
+    const links = elements(await Footer()).filter((el) => el.props.href === SOURCE_CODE_URL)
+    expect(links).toHaveLength(1)
+    expect(links[0]!.props.children).toBe("Source code")
   })
 })

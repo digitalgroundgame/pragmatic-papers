@@ -41,6 +41,10 @@ export const Default: Story = {
     await expect(canvas.getByRole("link", { name: /Digital Ground Game/ })).toHaveTextContent(
       String(new Date().getFullYear()),
     )
+    await expect(canvas.getByRole("link", { name: "Source code" })).toHaveAttribute(
+      "href",
+      "https://github.com/digitalgroundgame/pragmatic-papers",
+    )
   },
 }
 

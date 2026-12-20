@@ -130,3 +130,11 @@ Migrations will be required for non-development database environments.
 
 - [Payload Documentation](https://payloadcms.com/docs/getting-started/what-is-payload)
 - [Payload Migration Documentation](https://payloadcms.com/docs/database/migrations)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
+
+## License
+
+The code is licensed under the [GNU Affero General Public License v3.0](LICENSE). The Pragmatic Papers name, logos, brand images, articles and fonts are not; see [NOTICE.md](NOTICE.md).

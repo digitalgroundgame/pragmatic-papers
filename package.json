@@ -2,7 +2,7 @@
   "name": "pragmatic-papers",
   "version": "2.13.0",
   "description": "The Pragmatic Papers",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "postinstall": "tsx scripts/install-fonts.ts",

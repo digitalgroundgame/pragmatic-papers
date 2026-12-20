@@ -1,0 +1,20 @@
+name: Task
+description: A scoped piece of work, like a refactor, a dependency upgrade or docs.
+type: Task
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What needs doing
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What it fixes or unblocks.
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How we'll know it's finished.

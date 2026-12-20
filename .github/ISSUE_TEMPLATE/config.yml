@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/digitalgroundgame/pragmatic-papers/discussions
+    about: Questions about the code or how to contribute go in Discussions.
+  - name: Report a security problem
+    url: https://github.com/digitalgroundgame/pragmatic-papers/security/advisories/new
+    about: Report vulnerabilities privately, never in a public issue.

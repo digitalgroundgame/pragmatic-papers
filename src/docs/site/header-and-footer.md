@@ -29,6 +29,8 @@ Admins only. **Site → Footer** holds:
 - **Social Links**: up to 10 links to our accounts.
 - **Copyright**: the line at the bottom. The © and the current year are added for you, so write only the name.
 
+A **Source code** link to this repository always sits beside the copyright line. The code's license requires it, so it has no field.
+
 The ticker under the header has its own tab on **Header**: see [Ticker](/docs/site/ticker). The settings under **System** are in [Settings](/docs/system/settings).
 
 ## Staging and the live site

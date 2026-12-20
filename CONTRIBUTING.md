@@ -34,7 +34,7 @@ database is empty, so seed it with example content from the admin dashboard, or 
 [README](README.md#seeding-the-database) walks through both.
 
 The display font comes from a private package, and you don't need it. Without a `GH_FONT_READ`
-token the site falls back to system fonts.
+token, `pnpm install` puts Inter Bold in its place.
 
 ## Make a change
 

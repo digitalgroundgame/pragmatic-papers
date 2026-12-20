@@ -21,7 +21,7 @@ These aren't licensed under the AGPL. All rights are reserved, except where thei
 - **Articles and other site content.** They live in the site's database, not in this repository,
   and belong to their writers and the publication.
 - **The display font.** The private `@digitalgroundgame/fonts` package can't be redistributed.
-- **Bundled fonts.** Inter and Libertinus Serif keep their own license, the SIL Open Font
+- **Bundled fonts.** Geist, Inter and Libertinus Serif keep their own license, the SIL Open Font
   License 1.1.
 - **Third-party packages.** Each keeps its own license.
 
@@ -54,9 +54,10 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-Up to and including version 2.13.0, `package.json` declared the project MIT. Contributions to
-those versions were offered under the MIT license, and copies of those versions stay MIT. The notice above
-applies to them, with the copyright held by Digital Ground Game and the project's contributors.
+Until the commit that added [LICENSE](LICENSE), `package.json` declared the project MIT.
+Contributions made before then, including every release up to 2.13.0, were offered under the MIT
+license, and copies of them stay MIT. The notice above applies to them, with the copyright held by
+Digital Ground Game and the project's contributors.
 
 Later contributions are made under the AGPL, as [CONTRIBUTING.md](CONTRIBUTING.md)
 explains.

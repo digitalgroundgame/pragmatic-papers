@@ -304,6 +304,10 @@ note with code; an imported legacy post; a picture essay. Each composes the bloc
 `features/`, so a new block goes into the example it would really appear in, not into an article
 of its own. A block's own demo is its help doc in `src/docs/`, which can show it live.
 
+`layouts.ts` arranges pages the same way: the Topics and Articles pages' templates are changed
+from the code's defaults (retitled, reordered panels), Politics has panels of its own and
+Epistemology none, and `/support` is a landing page the header's Donate button links to.
+
 ## Listing a Page in the Seed's Map
 
 `configurations.ts` lists every seeded page worth opening to check the site (`SEEDED_PAGES`):

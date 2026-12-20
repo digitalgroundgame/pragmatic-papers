@@ -46,7 +46,7 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
   {
     name: "articles",
     path: "/articles",
-    shows: "Articles page with its Template of panels",
+    shows: 'Articles page; its Template\'s panels ("In the latest volume" first) end every article',
     docs: ["site/pages"],
   },
   {
@@ -58,7 +58,19 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
   {
     name: "topic",
     path: "/topics/philosophy",
-    shows: "One topic's articles",
+    shows: "One topic's articles beside the Topics page's Template (\"Who writes here\" first)",
+    docs: ["content/topics"],
+  },
+  {
+    name: "topic-own-aside",
+    path: "/topics/politics",
+    shows: "A topic with panels of its own instead of the Template",
+    docs: ["content/topics"],
+  },
+  {
+    name: "topic-no-aside",
+    path: "/topics/epistemology",
+    shows: "A topic that turned its panels off",
     docs: ["content/topics"],
   },
   {
@@ -78,6 +90,13 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
     path: "/about",
     shows: "Content and Contributors blocks",
     docs: ["site/pages"],
+  },
+  {
+    name: "support",
+    path: "/support",
+    shows:
+      "Landing page: high-impact hero, Call to Action, Newsletter Signup, Merch; header Donate links here",
+    docs: ["site/pages", "store/merch"],
   },
   { name: "contact", path: "/contact", shows: "A Form block", docs: ["site/pages"] },
   { name: "feeds", path: "/feeds", shows: "An editor-written page of links", docs: ["site/pages"] },

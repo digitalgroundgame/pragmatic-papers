@@ -2,6 +2,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Payload, Where } from "payload"
 import { seed } from "@/endpoints/seed"
 import { SEEDED_PAGES } from "@/endpoints/seed/configurations"
+import {
+  ARTICLE_TEMPLATE,
+  SUPPORT_SLUG,
+  TOPIC_OWN_ASIDE,
+  TOPIC_TEMPLATE,
+} from "@/endpoints/seed/layouts"
 import { WORKFLOW_SLUGS } from "@/endpoints/seed/workflow"
 import { getPayload } from "./helpers/testUsers"
 import { MINIMAL_PNG } from "./fixtures/media"
@@ -109,6 +115,44 @@ describe("seed outside Next.js", () => {
       if (totalDocs === 0) missing.push(path)
     }
     expect(missing).toEqual([])
+  })
+
+  it("arranges the section templates, topic asides and landing page as an editor would", async () => {
+    const page = async (slug: string) =>
+      (await payload.find({ collection: "pages", where: { slug: { equals: slug } }, depth: 0 }))
+        .docs[0]
+    const topic = async (slug: string) =>
+      (await payload.find({ collection: "topics", where: { slug: { equals: slug } }, depth: 0 }))
+        .docs[0]
+    const panels = (aside: { source: string; title?: string | null }[] | null | undefined) =>
+      aside?.map(({ source, title }) => ({ source, title: title ?? undefined }))
+    const expected = (aside: { source: string; title?: string | null }[]) =>
+      aside.map(({ source, title }) => ({ source, title: title ?? undefined }))
+
+    expect(panels((await page("articles"))?.template?.aside)).toEqual(expected(ARTICLE_TEMPLATE))
+    expect(panels((await page("topics"))?.template?.aside)).toEqual(expected(TOPIC_TEMPLATE))
+
+    const politics = await topic("politics")
+    expect(politics?.customAside).toBe(true)
+    expect(panels(politics?.aside)).toEqual(expected(TOPIC_OWN_ASIDE))
+    const epistemology = await topic("epistemology")
+    expect(epistemology?.customAside).toBe(true)
+    expect(epistemology?.aside ?? []).toEqual([])
+    expect((await topic("philosophy"))?.customAside).toBe(false)
+
+    const support = await page(SUPPORT_SLUG)
+    expect(support?.layout.map((block) => block.blockType)).toEqual([
+      "content",
+      "cta",
+      "newsletterSignup",
+      "content",
+      "merch",
+    ])
+    const header = await payload.findGlobal({ slug: "header", depth: 0 })
+    expect(header.actions?.[0]?.link?.reference).toEqual({
+      relationTo: "pages",
+      value: support?.id,
+    })
   })
 
   it("leaves an article in each state of publishing", async () => {

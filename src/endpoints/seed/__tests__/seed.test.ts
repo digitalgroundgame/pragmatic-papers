@@ -88,6 +88,8 @@ function createRecordingPayload() {
       get: vi.fn(async () => null),
       has: vi.fn(async () => false),
       set: vi.fn(async () => undefined),
+      keys: vi.fn(async () => []),
+      delete: vi.fn(async () => undefined),
     },
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   }
@@ -217,6 +219,7 @@ describe("seed", () => {
       "Clearing existing data...",
       "Creating users...",
       "Creating starter pages...",
+      "Emptying menus...",
       "Setting switches...",
       "Creating achievements...",
       "Loading help docs...",

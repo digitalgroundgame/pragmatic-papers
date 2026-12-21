@@ -227,6 +227,14 @@ describe("seed outside Next.js", () => {
   }, 300_000)
 
   it("seeds only what a deploy seeds, plus the accounts, with the fresh preset", async () => {
+    const leftover = { link: { type: "custom" as const, url: "/about", label: "About" } }
+    await payload.updateGlobal({ slug: "header", context, data: { navItems: [leftover] } })
+    await payload.updateGlobal({
+      slug: "footer",
+      context,
+      data: { navItems: [leftover], copyright: { type: "custom", url: "/", label: "Seeded" } },
+    })
+
     await seed(payload, undefined, context, { preset: "fresh" })
 
     expect(await count("articles")).toBe(0)
@@ -242,5 +250,20 @@ describe("seed outside Next.js", () => {
     ])
     const plugins = await payload.findGlobal({ slug: "plugins" })
     expect(Object.values(plugins.switches ?? {})).not.toContain(true)
+    const header = await payload.findGlobal({ slug: "header" })
+    expect([header.navItems, header.actions]).toEqual([[], []])
+    const footer = await payload.findGlobal({ slug: "footer" })
+    expect([footer.layout, footer.navItems, footer.socials]).toEqual([[], [], []])
+    expect(footer.copyright?.label ?? null).toBeNull()
+  }, 300_000)
+
+  it("brings the starter pages back when the fresh preset runs again", async () => {
+    await seed(payload, undefined, context, { preset: "fresh" })
+    expect(await payload.kv.has("seeded:pages:topics")).toBe(true)
+
+    await seed(payload, undefined, context, { preset: "fresh" })
+
+    const pages = await payload.find({ collection: "pages", draft: true, depth: 0, limit: 0 })
+    expect(pages.docs.map((page) => page.slug).sort()).toEqual(["articles", "topics"])
   }, 300_000)
 })

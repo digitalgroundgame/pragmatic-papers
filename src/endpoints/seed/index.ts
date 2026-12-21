@@ -1,5 +1,6 @@
 import { DELETE_MEDIA_IN_USE } from "@/collections/Media/hooks/protectPublishedMedia"
 import { createMissingStarterPages } from "@/collections/Pages/starterPages"
+import { forgetSeeded } from "@/utilities/seedOnce"
 import { seedRandomRankings } from "@/jobs/updateRecommendations/logic"
 import type { Media, User } from "@/payload-types"
 import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
@@ -112,6 +113,9 @@ export const seed = async (
           trash: true,
           where: {},
         })
+        // Without this, a deploy's once-per-site content (starter pages, achievements) would
+        // count as deleted by an editor and not come back.
+        await forgetSeeded(payload)
       },
     },
     {
@@ -480,6 +484,28 @@ export const seed = async (
       fn: async () => {
         // As a deploy does on a new site: drafts for an editor to publish.
         await createMissingStarterPages(payload)
+      },
+    },
+    {
+      name: "Emptying menus...",
+      presets: ["fresh"],
+      fn: async () => {
+        // A new site's menus are empty; a full seed's would link to the pages just deleted.
+        await payload.updateGlobal({
+          slug: "header",
+          context,
+          data: { navItems: [], actions: [], ticker: { enabled: false, hidden: [] } },
+        })
+        await payload.updateGlobal({
+          slug: "footer",
+          context,
+          data: {
+            layout: [],
+            navItems: [],
+            socials: [],
+            copyright: { type: null, label: null, url: null, reference: null },
+          },
+        })
       },
     },
     {

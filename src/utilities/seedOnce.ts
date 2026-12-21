@@ -16,6 +16,18 @@ export const wasSeeded = (payload: Payload, collection: string, slug: string): P
 export const markSeeded = (payload: Payload, collection: string, slug: string): Promise<void> =>
   payload.kv.set(seededKey(collection, slug), { at: new Date().toISOString() })
 
+/**
+ * Forgets every seeded document on this site, so the next `seedOnce` creates them again. Only
+ * for the local seed, which deletes all content first: on a deployed site it would bring back
+ * what editors deleted.
+ */
+export async function forgetSeeded(payload: Payload): Promise<void> {
+  const keys = await payload.kv.keys()
+  await Promise.all(
+    keys.filter((key) => key.startsWith("seeded:")).map((key) => payload.kv.delete(key)),
+  )
+}
+
 /** What `seedOnce` did: made the document, found the site already had it, or did nothing. */
 export type SeedOutcome = "created" | "existing" | "seededBefore"
 

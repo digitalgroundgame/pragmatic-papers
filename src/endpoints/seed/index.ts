@@ -1,4 +1,6 @@
 import { DELETE_MEDIA_IN_USE } from "@/collections/Media/hooks/protectPublishedMedia"
+import { createMissingStarterPages } from "@/collections/Pages/starterPages"
+import { forgetSeeded } from "@/utilities/seedOnce"
 import { seedRandomRankings } from "@/jobs/updateRecommendations/logic"
 import type { Media, User } from "@/payload-types"
 import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
@@ -20,6 +22,7 @@ import { createWhipCountArticle } from "./features/whip-count"
 import { createStockMedia } from "./media"
 import { createMenus } from "./menus"
 import { createPages } from "./pages"
+import { SEED_PRESETS, type SeedPreset, seedSwitches } from "./presets"
 import { createLoremIpsumContent, generateLoremIspumSentence } from "./richtext"
 import { createTopics } from "./topics"
 import { createUsers } from "./users"
@@ -45,6 +48,7 @@ export const seed = async (
   payload: Payload,
   onProgress?: (message: string, step: number, total: number) => void,
   context: Record<string, unknown> = {},
+  { preset = "full" }: { preset?: SeedPreset } = {},
 ): Promise<void> => {
   const ctx = {} as SeedContext
 
@@ -54,9 +58,11 @@ export const seed = async (
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
 
-  const steps: { name: string; fn: () => Promise<void> }[] = [
+  // A step runs in the presets it names; one that names none is example content (full, stable).
+  const steps: { name: string; presets?: readonly SeedPreset[]; fn: () => Promise<void> }[] = [
     {
       name: "Clearing existing data...",
+      presets: SEED_PRESETS,
       fn: async () => {
         await payload.delete({
           collection: "users",
@@ -107,6 +113,9 @@ export const seed = async (
           trash: true,
           where: {},
         })
+        // Without this, a deploy's once-per-site content (starter pages, achievements) would
+        // count as deleted by an editor and not come back.
+        await forgetSeeded(payload)
       },
     },
     {
@@ -117,10 +126,11 @@ export const seed = async (
     },
     {
       name: "Creating users...",
+      presets: SEED_PRESETS,
       fn: async () => {
         const { admin, chiefEditor, editor, writers, narrator, member } = await createUsers(
           payload,
-          ctx.media,
+          ctx.media ?? [],
         )
         ctx.admin = admin
         ctx.chiefEditor = chiefEditor
@@ -469,43 +479,49 @@ export const seed = async (
       },
     },
     {
-      name: "Enabling experiments...",
+      name: "Creating starter pages...",
+      presets: ["fresh"],
       fn: async () => {
-        // Local dev shows every beta feature; staging and production switch
-        // theirs on in the admin.
+        // As a deploy does on a new site: drafts for an editor to publish.
+        await createMissingStarterPages(payload)
+      },
+    },
+    {
+      name: "Emptying menus...",
+      presets: ["fresh"],
+      fn: async () => {
+        // A new site's menus are empty; a full seed's would link to the pages just deleted.
         await payload.updateGlobal({
-          slug: "site-settings",
+          slug: "header",
           context,
-          data: {
-            experiments: {
-              newsreel: true,
-              pageTransitions: true,
-              staffDashboard: true,
-              interactives: true,
-              tableOfContents: true,
-            },
-          },
+          data: { navItems: [], actions: [], ticker: { enabled: false, hidden: [] } },
         })
-        // And every beta plugin's switch on System → Plugins.
         await payload.updateGlobal({
-          slug: "plugins",
+          slug: "footer",
           context,
           data: {
-            switches: {
-              docs: true,
-              notifications: true,
-              tours: true,
-              sso: true,
-              comments: true,
-              achievements: true,
-              invites: true,
-            },
+            layout: [],
+            navItems: [],
+            socials: [],
+            copyright: { type: null, label: null, url: null, reference: null },
           },
         })
       },
     },
     {
+      name: "Setting switches...",
+      presets: SEED_PRESETS,
+      fn: async () => {
+        // Settings experiments and System → Plugins switches: all on (full), beta ones off
+        // (stable), or their defaults (fresh). Staging and production set theirs in the admin.
+        const { experiments, plugins } = seedSwitches(payload.config, preset)
+        await payload.updateGlobal({ slug: "site-settings", context, data: { experiments } })
+        await payload.updateGlobal({ slug: "plugins", context, data: { switches: plugins } })
+      },
+    },
+    {
       name: "Creating achievements...",
+      presets: SEED_PRESETS,
       fn: async () => {
         // The ones a deploy creates once per site: Verified (given by hand), Early member and
         // Email verified.
@@ -514,6 +530,7 @@ export const seed = async (
     },
     {
       name: "Loading help docs...",
+      presets: SEED_PRESETS,
       fn: async () => {
         // The Markdown in src/docs/, published and synced, as a deploy syncs it.
         await syncRepoDocs(payload, { localSeed: true })
@@ -527,9 +544,10 @@ export const seed = async (
     },
   ]
 
-  for (let i = 0; i < steps.length; i++) {
-    const { name, fn } = steps[i]!
-    onProgress?.(name, i + 1, steps.length)
+  const run = steps.filter(({ presets = ["full", "stable"] }) => presets.includes(preset))
+  for (let i = 0; i < run.length; i++) {
+    const { name, fn } = run[i]!
+    onProgress?.(name, i + 1, run.length)
     try {
       await fn()
     } catch (err) {

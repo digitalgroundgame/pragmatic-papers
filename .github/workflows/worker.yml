@@ -213,10 +213,7 @@ jobs:
         if: env.READY == 'true'
         env:
           SITE_PAYLOAD_SECRET: ${{ github.ref_name == 'main' && secrets.PRODUCTION_PAYLOAD_SECRET || secrets.STAGING_PAYLOAD_SECRET }}
-        run: |
-          curl --fail-with-body --silent --show-error --retry 5 --retry-all-errors \
-            --request POST --header "Authorization: Bearer $SITE_PAYLOAD_SECRET" \
-            "$SERVER_URL/next/revalidate-all"
+        run: node scripts/revalidate-worker.ts
 
       # Coolify requests the most-read pages through the Worker's URL (its WORKER_URL), so the
       # first readers find them in its now-empty cache. It answers at once and warms in the

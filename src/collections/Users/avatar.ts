@@ -4,6 +4,7 @@ import { mediaVariant, selectVariants } from "@/utilities/mediaVariant"
 import type { Media, User } from "@/payload-types"
 import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { relationshipId } from "@/utilities/relationships"
+import { reqForNestedWrite } from "@/utilities/reqForNestedWrite"
 import type { CollectionAfterChangeHook, CollectionBeforeChangeHook } from "payload"
 
 type ProfileMedia = Pick<Media, "url" | "updatedAt"> & Parameters<typeof mediaVariant>[0]
@@ -104,7 +105,7 @@ export const updateProfileImageURLs: CollectionAfterChangeHook<Media> = async ({
     depth: 0,
     overrideAccess: true,
     context: { disableRevalidate: true },
-    req,
+    req: reqForNestedWrite(req),
   })
   return doc
 }

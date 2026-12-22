@@ -11,6 +11,7 @@ import { Topics } from "@/collections/Topics"
 import { Users } from "@/collections/Users"
 import { Volumes } from "@/collections/Volumes"
 import { Webhooks } from "@/collections/Webhooks"
+import { dashboard } from "@/dashboard/config"
 import { defaultLexical } from "@/fields/defaultLexical"
 import { Footer } from "@/Footer/config"
 import { ArticleRecommendations } from "@/globals/ArticleRecommendations/config"
@@ -21,6 +22,8 @@ import { Plugins } from "@/globals/Plugins/config"
 import { pluginSwitches } from "@/globals/Plugins/pluginSwitches"
 import { SiteSettings } from "@/globals/SiteSettings/config"
 import { Header } from "@/Header/config"
+import { integrationStatus, siteEmail } from "@/integrations"
+import { cloudflareEmailAdapter } from "@/integrations/cloudflare"
 import { canRunJobs } from "@/jobs/access"
 import { syncInteractiveDataTask } from "@/jobs/syncInteractiveData"
 import { syncShopifyProductsTask } from "@/jobs/syncShopifyProducts"
@@ -57,13 +60,16 @@ export default buildConfig({
     }),
   },
   admin: {
-    // The header's account picture: profile image, linked account's picture, Gravatar, initials.
+    // The header's account picture: profile image, saved avatar, initials.
     avatar: { Component: "@/collections/Users/components/AdminAvatar#AdminAvatar" },
     components: {
       // The `BeforeLogin` component renders a message that you see while logging into your admin panel.
       // Feel free to delete this at any time. Simply remove the line below and the import `BeforeLogin` statement on line 15.
       beforeLogin: ["@/components/BeforeLogin"],
-      beforeDashboard: ["@/components/BeforeDashboard"],
+      beforeDashboard: [
+        "@/components/BeforeDashboard",
+        "@/dashboard/ViewSwitch#DashboardViewSwitch",
+      ],
       graphics: {
         Icon: "@/components/Logo/icons/PaperIcon#PaperIconAdmin",
         Logo: "@/components/Logo/icons/LogomarkIcon#LogomarkIcon",
@@ -73,6 +79,7 @@ export default buildConfig({
         "@/components/AdminBar/AdminBarHintProvider#AdminBarHintProvider",
       ],
     },
+    dashboard,
     meta: {
       title: "Dashboard",
       description: "The Pragmatic Papers Admin Dashboard",
@@ -184,6 +191,8 @@ export default buildConfig({
   // signed in there. With the list set, a request that names another origin is anonymous.
   // The admin has to be used on SERVER_URL's hostname.
   csrf: [getSiteURL()].filter(Boolean),
+  // Unset, Payload writes each email to the log instead (local dev, PR previews).
+  email: integrationStatus(siteEmail).configured ? cloudflareEmailAdapter(siteEmail) : undefined,
   globals: [
     Header,
     Footer,

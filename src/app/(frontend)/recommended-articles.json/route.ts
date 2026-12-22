@@ -19,7 +19,11 @@ export async function GET(_request: NextRequest): Promise<Response> {
   })
 
   const candidates: RecommendedArticleCandidate[] = (recommendations?.rankings ?? [])
-    .filter((r): r is typeof r & { article: Article } => typeof r.article === "object")
+    // Rankings are rewritten every half hour; an article unpublished since stays out.
+    .filter(
+      (r): r is typeof r & { article: Article } =>
+        typeof r.article === "object" && r.article?._status === "published",
+    )
     .map((r) => {
       const article = r.article
       const metaImage = article.meta?.image

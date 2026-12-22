@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 
 import { purgeEdgeCache } from "@/hooks/purgeEdgeCache"
 
-import { revalidateForReaders } from "@/hooks/revalidateForReaders"
+import { PAGE_LISTING_ROUTES, revalidateForReaders } from "@/hooks/revalidateForReaders"
 import type { Page } from "../../../payload-types"
 import { readersChange } from "@/utilities/readersCopy"
 import { sitePageChildren, sitePagePath } from "../sitePages"
@@ -22,6 +22,8 @@ const pagePath = ({ slug, key }: PageAddress): string =>
 const revalidatePagePath = (page: PageAddress, payload: Payload, why: string) => {
   revalidateForReaders(payload.logger, `page ${page.slug}${why}`, {
     paths: [pagePath(page)],
+    // The later pages of its lists.
+    routes: PAGE_LISTING_ROUTES,
     tags: ["pages-sitemap"],
     purgeOnly: ["/sitemap.xml"],
   })
@@ -41,8 +43,10 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = async (args) => {
   // A section's page holds its pages' template (each topic's aside, each article's end), so
   // every page under it changes too.
   if (key) {
-    req.payload.logger.info(`Revalidating ${sitePageChildren(key)} (page ${doc.slug} template)`)
-    revalidatePath(sitePageChildren(key), "page")
+    for (const route of sitePageChildren(key)) {
+      req.payload.logger.info(`Revalidating ${route} (page ${doc.slug} template)`)
+      revalidatePath(route, "page")
+    }
     purgeEdgeCache(req.payload.logger, `page ${doc.slug} template`)
   }
   return doc

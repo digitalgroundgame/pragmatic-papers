@@ -186,11 +186,13 @@ export interface Config {
     forms: Form;
     'form-submissions': FormSubmission;
     docs: Doc;
+    'notification-inbox': NotificationInbox;
     comments: Comment;
     'comment-violations': CommentViolation;
     achievements: Achievement;
     awards: Award;
     'articles-read': ArticlesRead;
+    invites: Invite;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -220,11 +222,13 @@ export interface Config {
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     docs: DocsSelect<false> | DocsSelect<true>;
+    'notification-inbox': NotificationInboxSelect<false> | NotificationInboxSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
     'comment-violations': CommentViolationsSelect<false> | CommentViolationsSelect<true>;
     achievements: AchievementsSelect<false> | AchievementsSelect<true>;
     awards: AwardsSelect<false> | AwardsSelect<true>;
     'articles-read': ArticlesReadSelect<false> | ArticlesReadSelect<true>;
+    invites: InvitesSelect<false> | InvitesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -259,6 +263,7 @@ export interface Config {
   };
   locale: null;
   widgets: {
+    'my-articles': MyArticlesWidget;
     collections: CollectionsWidget;
   };
   user: User;
@@ -377,6 +382,7 @@ export interface Article {
   commenting?: ('open' | 'locked' | 'off') | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -445,7 +451,6 @@ export interface Page {
     | TimelineBlock
     | VolumeView
     | FormBlock
-    | FeedsListBlock
     | TopicsListBlock
   )[];
   aside?: PanelBlock[] | null;
@@ -478,6 +483,7 @@ export interface Page {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -522,6 +528,7 @@ export interface Media {
   _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   url?: string | null;
   thumbnailURL?: string | null;
   filename?: string | null;
@@ -742,7 +749,14 @@ export interface CollectionGridBlock {
 export interface Volume {
   id: number;
   title: string;
-  volumeNumber: number;
+  /**
+   * Special editions (a volume whose slug isn't a number) have no number.
+   */
+  volumeNumber?: number | null;
+  /**
+   * The volume's cover art. It heads the volume's page, and is its share image when the SEO tab has none.
+   */
+  cover?: (number | null) | Media;
   description: string;
   editorsNote?: {
     root: {
@@ -772,6 +786,7 @@ export interface Volume {
     description?: string | null;
   };
   publishedAt?: string | null;
+  createdBy?: (number | null) | User;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -779,6 +794,7 @@ export interface Volume {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -1245,21 +1261,6 @@ export interface Form {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FeedsListBlock".
- */
-export interface FeedsListBlock {
-  /**
-   * Which links to show. They're kept up to date by the site itself: you only write the heading and introduction.
-   */
-  list: 'feeds' | 'sitemaps';
-  title?: string | null;
-  description?: string | null;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'feedsList';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TopicsListBlock".
  */
 export interface TopicsListBlock {
@@ -1302,6 +1303,7 @@ export interface Topic {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * Interactive pages drawn by a code-owned profile from a researcher's data feed. Editors own the words, the sources and when a data snapshot goes live; the feed owns the numbers.
@@ -1564,32 +1566,27 @@ export interface Redirect {
           value: number | Page;
         } | null)
       | ({
+          relationTo: 'articles';
+          value: number | Article;
+        } | null)
+      | ({
           relationTo: 'volumes';
           value: number | Volume;
         } | null)
       | ({
-          relationTo: 'articles';
-          value: number | Article;
+          relationTo: 'topics';
+          value: number | Topic;
+        } | null)
+      | ({
+          relationTo: 'interactives';
+          value: number | Interactive;
+        } | null)
+      | ({
+          relationTo: 'docs';
+          value: number | Doc;
         } | null);
     url?: string | null;
   };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "form-submissions".
- */
-export interface FormSubmission {
-  id: number;
-  form: number | Form;
-  submissionData?:
-    | {
-        field: string;
-        value: string;
-        id?: string | null;
-      }[]
-    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1654,9 +1651,9 @@ export interface Doc {
    * A guided tour of the feature, offered as Show me in the help bell and on the doc. One of: articles.
    */
   tour?: string | null;
-  /**
-   * Seeded from src/docs/ by an earlier deploy. The doc is yours: deploys never change it.
-   */
+  author?: (number | null) | User;
+  syncedFromRepo?: boolean | null;
+  writtenBy?: string | null;
   sourceHash?: string | null;
   breadcrumbs?:
     | {
@@ -1669,6 +1666,39 @@ export interface Doc {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions".
+ */
+export interface FormSubmission {
+  id: number;
+  form: number | Form;
+  submissionData?:
+    | {
+        field: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-inbox".
+ */
+export interface NotificationInbox {
+  id: number;
+  user?: (number | null) | User;
+  type: string;
+  key: string;
+  title: string;
+  summary?: string | null;
+  href: string;
+  date: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Hide a comment to take it off the page and count it against its author; replies to it stay. Publish a held or hidden one to restore it and reverse its violation. Deleting a comment deletes its replies too.
@@ -1713,6 +1743,39 @@ export interface ArticlesRead {
   user: number | User;
   article: number | Article;
   readAt: string;
+}
+/**
+ * Links that create an account with a role. Each works once, until it expires or is revoked. Copy the link and send it yourself.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invites".
+ */
+export interface Invite {
+  id: number;
+  /**
+   * A name or note, so you know who has the link.
+   */
+  invitee: string;
+  role: 'writer' | 'narrator' | 'editor' | 'chief-editor' | 'admin';
+  /**
+   * Only this address can accept. Leave empty for whoever has the link.
+   */
+  email?: string | null;
+  /**
+   * Copy this and send it. It works once.
+   */
+  link?: string | null;
+  token?: string | null;
+  expiresAt: string;
+  /**
+   * Stops the link working.
+   */
+  revoked?: boolean | null;
+  createdBy?: (number | null) | User;
+  acceptedBy?: (number | null) | User;
+  acceptedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1910,6 +1973,10 @@ export interface PayloadLockedDocument {
         value: number | Doc;
       } | null)
     | ({
+        relationTo: 'notification-inbox';
+        value: number | NotificationInbox;
+      } | null)
+    | ({
         relationTo: 'comments';
         value: number | Comment;
       } | null)
@@ -1928,6 +1995,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'articles-read';
         value: number | ArticlesRead;
+      } | null)
+    | ({
+        relationTo: 'invites';
+        value: number | Invite;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2003,6 +2074,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   commenting?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -2035,6 +2107,7 @@ export interface LinkFieldSelect<T extends boolean = true> {
 export interface VolumesSelect<T extends boolean = true> {
   title?: T;
   volumeNumber?: T;
+  cover?: T;
   description?: T;
   editorsNote?: T;
   articles?: T;
@@ -2046,10 +2119,12 @@ export interface VolumesSelect<T extends boolean = true> {
         description?: T;
       };
   publishedAt?: T;
+  createdBy?: T;
   generateSlug?: T;
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -2072,6 +2147,7 @@ export interface TopicsSelect<T extends boolean = true> {
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2088,6 +2164,7 @@ export interface MediaSelect<T extends boolean = true> {
   _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   url?: T;
   thumbnailURL?: T;
   filename?: T;
@@ -2199,7 +2276,6 @@ export interface PagesSelect<T extends boolean = true> {
         timeline?: T | TimelineBlockSelect<T>;
         volumeView?: T | VolumeViewSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
-        feedsList?: T | FeedsListBlockSelect<T>;
         topicsList?: T | TopicsListBlockSelect<T>;
       };
   aside?: T | {};
@@ -2221,6 +2297,7 @@ export interface PagesSelect<T extends boolean = true> {
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -2371,17 +2448,6 @@ export interface FormBlockSelect<T extends boolean = true> {
   form?: T;
   enableIntro?: T;
   introContent?: T;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FeedsListBlock_select".
- */
-export interface FeedsListBlockSelect<T extends boolean = true> {
-  list?: T;
-  title?: T;
-  description?: T;
   id?: T;
   blockName?: T;
 }
@@ -2784,6 +2850,9 @@ export interface DocsSelect<T extends boolean = true> {
   audience?: T;
   showTableOfContents?: T;
   tour?: T;
+  author?: T;
+  syncedFromRepo?: T;
+  writtenBy?: T;
   sourceHash?: T;
   breadcrumbs?:
     | T
@@ -2796,6 +2865,21 @@ export interface DocsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-inbox_select".
+ */
+export interface NotificationInboxSelect<T extends boolean = true> {
+  user?: T;
+  type?: T;
+  key?: T;
+  title?: T;
+  summary?: T;
+  href?: T;
+  date?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2863,6 +2947,24 @@ export interface ArticlesReadSelect<T extends boolean = true> {
   user?: T;
   article?: T;
   readAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invites_select".
+ */
+export interface InvitesSelect<T extends boolean = true> {
+  invitee?: T;
+  role?: T;
+  email?: T;
+  link?: T;
+  token?: T;
+  expiresAt?: T;
+  revoked?: T;
+  createdBy?: T;
+  acceptedBy?: T;
+  acceptedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2989,10 +3091,19 @@ export interface SiteSetting {
    * Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.
    */
   experiments?: {
-    /**
-     * The full-screen article feed at /feed and its header button.
-     */
     feed?: boolean | null;
+    /**
+     * A reel of other articles at the end of every article, above Recommended.
+     */
+    newsreel?: boolean | null;
+    /**
+     * Opening an article or volume fades the page in. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion. Off stills the animation; the browser still runs an instant view transition, which only a deploy removes.
+     */
+    pageTransitions?: boolean | null;
+    /**
+     * The admin dashboard starts each staff member on what their role works with, such as their own articles for writers. Someone who has rearranged their dashboard keeps their own layout.
+     */
+    staffDashboard?: boolean | null;
     /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
@@ -3138,6 +3249,10 @@ export interface Plugin {
      * Badges beside readers' names on comments, achievements and reading totals on their account page, and recording what signed-in readers read. First-members achievements are still awarded while it's off.
      */
     achievements?: boolean | null;
+    /**
+     * Invite links and the page they open. Links already sent stop working while it's off.
+     */
+    invites?: boolean | null;
   };
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -3262,6 +3377,9 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | T
     | {
         feed?: T;
+        newsreel?: T;
+        pageTransitions?: T;
+        staffDashboard?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;
@@ -3346,6 +3464,7 @@ export interface PluginsSelect<T extends boolean = true> {
         sso?: T;
         comments?: T;
         achievements?: T;
+        invites?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -3392,6 +3511,16 @@ export interface PayloadJobsStatsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "my-articles_widget".
+ */
+export interface MyArticlesWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

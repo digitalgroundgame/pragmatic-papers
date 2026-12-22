@@ -10,12 +10,12 @@ import {
 } from "@/utilities/lexical"
 
 // `@/components/Media` renders next/image, which needs the Next runtime. Swap it
-// for a plain <img> that exposes the variant, so the dialog's copy is identifiable.
+// for a plain <img> that exposes its `sizes`, so the dialog's copy is identifiable.
 vi.mock("@/components/Media", () => ({
   isMedia: (media: unknown): boolean => Boolean(media) && typeof media !== "number",
-  Media: ({ media, variant }: { media: Media; variant?: string }) => (
+  Media: ({ media, sizes }: { media: Media; sizes?: string }) => (
     // eslint-disable-next-line @next/next/no-img-element -- test stub, not real markup
-    <img alt={media.alt ?? ""} data-variant={variant} />
+    <img alt={media.alt ?? ""} data-sizes={sizes} />
   ),
 }))
 
@@ -94,8 +94,8 @@ describe("LightboxMediaBlock", () => {
 
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByRole("img", { name: image.alt! })).toHaveAttribute(
-      "data-variant",
-      "xlarge",
+      "data-sizes",
+      "100vw",
     )
   })
 })

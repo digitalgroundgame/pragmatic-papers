@@ -118,6 +118,19 @@ describe("pushToWebhooks", () => {
     expect(posted()).toEqual([])
   })
 
+  it("announces a special edition even after another one, though neither has a number", async () => {
+    const volume = await createVolume({ _status: "draft", slug: "information-warfare" })
+    const discord = await createWebhook({ pushed: [{ volumeNumber: null, timePushed: null }] })
+
+    await publish(volume)
+
+    expect(posted()).toHaveLength(1)
+    expect(await pushedTo(discord)).toEqual([
+      expect.objectContaining({ volumeNumber: null }),
+      expect.objectContaining({ volumeNumber: null, timePushed: expect.any(String) }),
+    ])
+  })
+
   it("doesn't announce a volume created already published", async () => {
     await createWebhook()
 

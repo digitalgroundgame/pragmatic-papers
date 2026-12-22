@@ -4,7 +4,6 @@ import { codeBlock } from "@/blocks/Code"
 import { collectionGridBlock } from "@/blocks/CollectionGrid"
 import { contentBlock } from "@/blocks/Content"
 import { contributorsBlock } from "@/blocks/Contributors"
-import { feedsListBlock } from "@/blocks/FeedsList"
 import { footnoteBlock } from "@/blocks/Footnote"
 import { formBlock } from "@/blocks/Form"
 import { interactiveMapBlock } from "@/blocks/InteractiveMap"
@@ -37,7 +36,6 @@ export const BLOCKS: readonly AnyBlockDescriptor[] = [
   contributorsBlock,
   ctaBlock,
   displayMathBlock,
-  feedsListBlock,
   footnoteBlock,
   formBlock,
   inlineMathBlock,
@@ -62,7 +60,7 @@ export function blockDescriptor(slug: string | undefined): AnyBlockDescriptor | 
   return slug === undefined ? undefined : BY_SLUG.get(slug)
 }
 
-/** One output from every block that declares it, keyed by slug: `blocksWith("readingFeed")`. */
+/** One output from every block that declares it, keyed by slug: `blocksWith("narrate")`. */
 export function blocksWith<K extends keyof BlockDescriptor>(
   output: K,
 ): Record<string, NonNullable<AnyBlockDescriptor[K]>> {

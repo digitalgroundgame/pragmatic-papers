@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { Article, Volume } from "@/payload-types"
 import { convertLexicalToHTML } from "@payloadcms/richtext-lexical/html"
 import { beforeAll, describe, expect, it } from "vitest"

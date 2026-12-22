@@ -1,4 +1,5 @@
 import type { Doc } from "@/payload-types"
+import { mediaVariant } from "@/utilities/mediaVariant"
 import type { NotificationItem } from "@/plugins/notifications"
 import { getMediaUrl } from "@/utilities/getMediaUrl"
 
@@ -11,6 +12,6 @@ export const docThumbnail = (
   heroImage: Doc["heroImage"] | null | undefined,
 ): NotificationItem["image"] => {
   if (!heroImage || typeof heroImage !== "object") return undefined
-  const url = getMediaUrl(heroImage.sizes?.thumbnail?.url || heroImage.url)
+  const url = getMediaUrl(mediaVariant(heroImage, "thumbnail")?.url || heroImage.url)
   return url ? { url, alt: heroImage.alt ?? "" } : undefined
 }

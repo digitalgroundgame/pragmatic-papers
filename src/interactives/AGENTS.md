@@ -25,8 +25,7 @@ feed's query looks that name up, so an unchanged map isn't drawn twice, a
 changed one gets a new picture, and the old one stays for posts Substack
 already imported. A map with no picture gets the RSS feeds' link back to the
 article. The block's download button (`download/`) draws the same picture in the
-reader's browser, with the sources and the logo in a footer and the font embedded, in the theme the
-page shows (`themePalette`), and saves it as a PNG for sharing. The text in the picture needs a font in the image
+reader's browser, with the sources and the logo in a footer and the font embedded, in the theme the page shows (`themePalette`, `src/interactives/picture/save.ts`), and saves it as a PNG for sharing. The text in the picture needs a font in the image
 (both Dockerfiles install fontconfig and the site's own fonts as TTFs from their packages, Geist and Libertinus Serif, since fontconfig can't read woff2; a download embeds the site's woff2). Like the page, the titles and sources are in Libertinus Serif, scaled 112% as `fonts.ts` scales it, and the legend in Geist.
 
 A **whip count** (`src/interactives/whip-count/`) is a third kind of interactive page, with no
@@ -46,13 +45,13 @@ outgoing, and a bloc when `WhipCount` is given `showBlocs`; the page leaves bloc
 kept in their browser only and hidden until they ask for it. Outgoing
 members aren't counted until the reader ticks the box to count them. With a `voteAt` time in the data the page counts down to the vote. With an `updates`
 schedule (times of day in a time zone) it names the next check for new statements, in the
-reader's own time. The bars draw one
-rectangle a voter, each opening a card with their source, and a button saves the public count
-as a PNG with the logo (`picture.ts`, on the map block's `saveSVGAsPNG`). Its title puts the two leading
+reader's own time. The page, the picture and the link preview draw from one layout (`whipCountLayout`, `layout.ts`: totals, ticks, the line to win), so they can't disagree. The bars draw one rectangle a voter, each opening a card with their source, and a button saves the public count
+as a PNG with the logo (`picture.ts`, saved by `saveSVGAsPNG` in `src/interactives/picture/save.ts`). Its title puts the two leading
 candidates' public backers ahead of the page's own (`whipCountTitle`, `seo.ts`), and its link
 preview is drawn per count at `/next/whip-counts/<slug>/image` (`WhipCountCard`, with
-`next/og`): the two head to head with any refusal forecast, one tick a voter, the countdown, the wordmark, and the time the count last changed (the snapshot's `syncedAt`) in the eyebrow. The brand orange stays on the frame, away from the candidates' colors. Its fonts are TTFs from their packages (`CARD_FONTS`, `cardFonts.ts`): Coolify reads the files, and the Worker, which has none, fetches the copies `pnpm build:worker` puts in its static assets.
-The card replaces any meta image an editor picks on the SEO tab. The page's metadata names it with a query that changes with the count and the countdown's days
+`next/og`): the two head to head with any refusal forecast, one tick a voter, the countdown, the wordmark, and the time the count last changed (the snapshot's `syncedAt`) in the eyebrow. The brand orange stays on the frame, away from the candidates' colors. Its fonts come from the site's list for link preview cards (`loadOgFonts`, `src/app/(frontend)/ogFonts.ts`), which any `next/og` route can call: Coolify reads the TTFs from their packages. Coolify draws the card: `pnpm build:worker` leaves its route out (`COOLIFY_ONLY` in `scripts/build-worker.mjs`) and the Worker sends it there (`ORIGIN_PATTERNS` in `src/cloudflare/origin.ts`), since `next/og`'s WebAssembly adds ~790 KiB gzipped to every Worker isolate. Add a new `next/og` route to both lists, and to `NOT_EDGE_CACHED` in `next.config.ts`, whose public-page `Cache-Control` would otherwise replace the route's own.
+A drilldown page's link preview is drawn the same way at `/next/interactives/<slug>/image` (`DrilldownCard`, in the same frame, `picture/CardFrame.tsx`): the overview map with each top-level region shaded by the profile's seat group holding most of its seats (`regionShades`, `overviewSVG` in `picture/overview.ts`; a tie stays grey), the legend, and the data's source. Its query is the snapshot's `generatedAt` (`drilldownImagePath`, `meta.ts`), and an editor's meta image on the SEO tab wins over it.
+The whip count card replaces any meta image an editor picks on the SEO tab. The page's metadata names it with a query that changes with the count and the countdown's days
 (`whipCountImagePath`), so the route keeps its own `Cache-Control` (a day at the edge). A job outside the
 site can keep a count current with `POST /next/whip-counts/<slug>` (`Authorization: Bearer
 <WHIP_COUNT_PUSH_TOKEN>`, closed while unset): the count is checked like a save and merged

@@ -9,6 +9,7 @@ import {
   TOPIC_NAME,
   TOPIC_SLUG,
   VOLUME_SLUG,
+  VOLUME_TITLE,
   WRITER_SOCIALS,
 } from "./seed-e2e.constants"
 
@@ -40,6 +41,7 @@ import path from "node:path"
 import { getPayload } from "payload"
 import sharp from "sharp"
 import type { Payload } from "payload"
+import { isMain } from "./is-main.ts"
 
 const ctx = { disableRevalidate: true }
 
@@ -311,7 +313,7 @@ export async function main(): Promise<void> {
       collection: "volumes",
       context: ctx,
       data: {
-        title: "E2E Test Volume",
+        title: VOLUME_TITLE,
         volumeNumber: 1,
         description: "A test volume for E2E testing.",
         articles: [articleId],
@@ -569,12 +571,8 @@ export async function main(): Promise<void> {
   }
 }
 
-if (!process.env.VITEST) {
-  try {
-    await main()
-    process.exit(0)
-  } catch (err) {
-    console.error(err)
-    process.exit(1)
-  }
+if (isMain(import.meta.url)) {
+  // A throw exits 1 with its stack; the exit is for the database pool Payload leaves open.
+  await main()
+  process.exit(0)
 }

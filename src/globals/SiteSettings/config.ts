@@ -33,6 +33,15 @@ function movedToPlugins(field: Omit<CheckboxField, "type">): CheckboxField {
   return { ...field, type: "checkbox", admin: { ...field.admin, hidden: true } }
 }
 
+/**
+ * An experiment whose feature is gone. Hidden and read by nothing, but kept one release so the
+ * previous deploy's container can still read its column (expand/contract). Delete it in
+ * the release after, with a migration dropping its column.
+ */
+function retired(field: Omit<CheckboxField, "type">): CheckboxField {
+  return { ...field, type: "checkbox", admin: { ...field.admin, hidden: true } }
+}
+
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
   label: "Settings",
@@ -53,12 +62,35 @@ export const SiteSettings: GlobalConfig = {
           "Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.",
       },
       fields: [
+        retired({ name: "feed", defaultValue: false }),
         experimentField({
-          name: "feed",
-          label: "Vertical article feed",
+          name: "newsreel",
+          label: "Newsreel",
           defaultValue: false,
-          beta: { info: "The feed is in beta: we're still trying it out, so it may change." },
-          admin: { description: "The full-screen article feed at /feed and its header button." },
+          beta: {
+            info: "Newsreel is in beta: we're still trying it out, so it may change.",
+          },
+          admin: {
+            description: "A reel of other articles at the end of every article, above Recommended.",
+          },
+        }),
+        experimentField({
+          name: "pageTransitions",
+          label: "Page transitions",
+          defaultValue: false,
+          admin: {
+            description:
+              "Opening an article or volume fades the page in. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion. Off stills the animation; the browser still runs an instant view transition, which only a deploy removes.",
+          },
+        }),
+        experimentField({
+          name: "staffDashboard",
+          label: "Staff dashboard",
+          defaultValue: false,
+          admin: {
+            description:
+              "The admin dashboard starts each staff member on what their role works with, such as their own articles for writers. Someone who has rearranged their dashboard keeps their own layout.",
+          },
         }),
         experimentField({
           name: "interactives",

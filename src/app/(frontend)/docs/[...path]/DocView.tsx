@@ -1,10 +1,14 @@
+import { containsMath } from "@/blocks/Math/containsMath"
 import { EndRule } from "@/blocks/SquiggleRule/EndRule"
+import { collectFootnotes } from "@/collections/Articles/hooks/generateFootnotes"
+import { mediaVariant } from "@/utilities/mediaVariant"
 import { ArticleSidebar } from "@/components/ArticleSidebar"
 import { BetaBadge } from "@/components/BetaBadge"
 import type { Crumb } from "@/components/Breadcrumbs"
 import { DocPager, DocsLayout } from "@/components/DocsNav"
+import { FootnoteList, stampCitations } from "@/components/FootnoteList"
 import { JsonLd } from "@/components/JsonLd"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { Media } from "@/components/Media"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
@@ -17,6 +21,7 @@ import {
 import { ShareButtons } from "@/components/ShareButtons"
 import { LinkButton } from "@/components/ui/link-button"
 import { Separator } from "@/components/ui/separator"
+import { MathJaxProvider } from "@/providers/MathJaxProvider"
 import { isPluginEnabled } from "@/globals/Plugins/isPluginEnabled"
 import { isExperimentEnabled } from "@/globals/SiteSettings/isExperimentEnabled"
 import { queryDocBySlug, queryPublishedDocs } from "@/plugins/docs/queries"
@@ -34,11 +39,13 @@ import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { getSiteURL } from "@/utilities/getURL"
 import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
 import { buildBreadcrumbJsonLd } from "@/utilities/structuredData"
+import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import React from "react"
 
+import { DocByline } from "./DocByline"
 import { DocDates } from "./DocDates"
 
 type PublishedDoc = Awaited<ReturnType<typeof queryPublishedDocs>>[number]
@@ -60,7 +67,9 @@ export async function docMetadata(slug: string): Promise<Metadata | null> {
   const title = `${doc.title} — Pragmatic Papers`
   const canonicalUrl = `${getSiteURL()}${pathOf(doc, docPaths(docsTree(docs)))}`
   const ogImage =
-    typeof doc.heroImage === "object" ? getMediaUrl(doc.heroImage?.sizes?.og?.url) : undefined
+    typeof doc.heroImage === "object"
+      ? getMediaUrl(mediaVariant(doc.heroImage, "og")?.url)
+      : undefined
   return {
     title,
     description: doc.summary,
@@ -91,7 +100,7 @@ function ChildDocs({ docs }: { docs: { doc: PublishedDoc; path: string }[] }): R
       <ul className="border-t font-sans">
         {docs.map(({ doc, path }) => (
           <li key={doc.id} className="border-b py-4">
-            <HoverPrefetchLink
+            <PrefetchLink
               href={path}
               className="group flex flex-col gap-1 no-underline underline-offset-4"
             >
@@ -99,7 +108,7 @@ function ChildDocs({ docs }: { docs: { doc: PublishedDoc; path: string }[] }): R
                 {docNavTitle(doc)}
               </span>
               <span className="text-muted-foreground font-serif leading-snug">{doc.summary}</span>
-            </HoverPrefetchLink>
+            </PrefetchLink>
           </li>
         ))}
       </ul>
@@ -121,7 +130,15 @@ export async function DocView({
   const [doc, docs] = await Promise.all([queryDocBySlug(slug), queryPublishedDocs()])
   const tree = docsTree(docs)
   const paths = docPaths(tree)
-  if (!doc) return fallback ?? <PayloadRedirects url={requestedPath ?? `${DOCS_PATH}/${slug}`} />
+  // A renamed doc's redirect is from `/docs/<old slug>`, wherever in the tree it was asked for.
+  if (!doc)
+    return (
+      fallback ?? (
+        <PayloadRedirects
+          url={[requestedPath, `${DOCS_PATH}/${slug}`].filter((path) => path !== undefined)}
+        />
+      )
+    )
 
   const url = pathOf(doc, paths)
   // The route finds a doc by its slug alone, so any other path to it (one from before an editor
@@ -132,6 +149,9 @@ export async function DocView({
   // Docs saved in the admin are stamped on save; stamping here too covers any synced before the
   // field existed, and is a no-op on content that already has its anchors.
   const content = stampTableOfContentsAnchors(doc.content)
+  // A doc's Sources list and math are worked out as it renders; an article stores both on save.
+  const footnotes = collectFootnotes(content as SerializedEditorState)
+  const citations = stampCitations(content)
   const showTableOfContents =
     doc.showTableOfContents !== false && (await isExperimentEnabled("tableOfContents"))
 
@@ -166,7 +186,6 @@ export async function DocView({
                 priority
                 sizes="(max-width: 1024px) 100vw, 900px"
                 media={doc.heroImage}
-                variant="large"
                 className="border shadow"
               />
             )}
@@ -178,6 +197,11 @@ export async function DocView({
             <p className="text-muted-foreground font-sans text-lg leading-snug text-pretty md:text-xl">
               {doc.summary}
             </p>
+            <DocByline
+              syncedFromRepo={doc.syncedFromRepo}
+              writtenBy={doc.writtenBy}
+              author={doc.author}
+            />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <DocDates publishedAt={doc.publishedAt} revisedAt={doc.revisedAt} />
               <div className="flex items-center gap-1">
@@ -207,13 +231,20 @@ export async function DocView({
               </ArticleSidebar>
             )}
             <div className="max-w-2xl">
-              <RichText
-                data={content}
-                enableGutter={false}
-                // The separator above already sets the doc off from its header.
-                className="drop-cap [&>:first-child]:mt-0"
-              />
+              <MathJaxProvider enableMathRendering={containsMath(content)}>
+                <RichText
+                  data={content}
+                  enableGutter={false}
+                  // The separator above already sets the doc off from its header.
+                  className="drop-cap [&>:first-child]:mt-0"
+                />
+              </MathJaxProvider>
               <EndRule content={content} />
+              {footnotes?.length ? (
+                <div className="mt-8">
+                  <FootnoteList footnotes={footnotes} citations={citations} />
+                </div>
+              ) : null}
             </div>
           </div>
         </TableOfContentsProvider>

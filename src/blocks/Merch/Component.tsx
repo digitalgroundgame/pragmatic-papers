@@ -100,7 +100,6 @@ const MerchCard: React.FC<MerchCardProps> = ({ product, layout }) => {
         {isMedia(product.image) ? (
           <Media
             media={product.image}
-            variant="square"
             sizes={imageSizesByLayout[layout]}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />

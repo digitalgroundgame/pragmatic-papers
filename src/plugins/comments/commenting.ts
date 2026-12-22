@@ -20,7 +20,8 @@ export const commentingOf = (doc: unknown): Commenting => {
 
 /**
  * The sidebar choice made per document: open, locked or off. Moderators make it, and whoever
- * `commentingEditors` lets.
+ * `commentingEditors` lets. It's hidden while the plugin is off (`CommentingField`), keeping
+ * its value.
  */
 export function commentingField(config: ResolvedCommentsConfig): Field {
   // Field access answers yes or no; a rule that answers a query counts as no.
@@ -40,6 +41,14 @@ export function commentingField(config: ResolvedCommentsConfig): Field {
     access: { create: chooses, update: chooses },
     admin: {
       position: "sidebar",
+      // Hidden while comments are switched off, where the choice would do nothing. A field's
+      // `condition` can't ask the switch (it's synchronous), so a server component does.
+      components: {
+        Field: {
+          path: "@/plugins/comments/exports/rsc#CommentingField",
+          serverProps: { enabled: config.enabled },
+        },
+      },
       description:
         "Locked keeps its comments readable but closes them to new comments and replies. Off hides them. Readers see the change once it's published.",
     },

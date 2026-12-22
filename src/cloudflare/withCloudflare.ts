@@ -22,16 +22,28 @@ export const WORKER_STUBS = [
   "@google-analytics/data",
 ]
 
+/**
+ * Packages only the server half of the Worker swaps: the browser still needs them, or the
+ * server never runs them.
+ */
+export const WORKER_SERVER_STUBS = [
+  // Payload's upload-from-URL (safeFetch). Uploads run on Coolify.
+  "undici",
+  // The animated logo, which renders only after hydration (AnimatedLogo.lazy.tsx).
+  "lottie-react",
+]
+
 const STUB = fileURLToPath(new URL("./stubs/unavailable.ts", import.meta.url))
 const SENTRY_STUB = fileURLToPath(new URL("./stubs/sentry.ts", import.meta.url))
 
 const isStubbed = (external: unknown): boolean =>
-  typeof external === "string" && WORKER_STUBS.includes(external)
+  typeof external === "string" &&
+  (WORKER_STUBS.includes(external) || WORKER_SERVER_STUBS.includes(external))
 
 export function withCloudflare(base: NextConfig): NextConfig {
   return {
     ...base,
-    // Links navigate client-side with next/link (HoverPrefetchLink).
+    // Links navigate client-side with next/link (PrefetchLink).
     env: { ...base.env, NEXT_PUBLIC_CLIENT_NAVIGATION: "true" },
     // In a Worker, pg connects through pg-cloudflare, which Next's trace (run under Node)
     // never reaches, so OpenNext wouldn't copy it into the Worker bundle.
@@ -56,6 +68,8 @@ export function withCloudflare(base: NextConfig): NextConfig {
         ...Object.fromEntries(WORKER_STUBS.map((name) => [`${name}$`, STUB])),
         // The server's Sentry SDK, which reports nothing without a DSN (stubs/sentry.ts).
         ...(options.isServer && { "@sentry/nextjs$": SENTRY_STUB }),
+        ...(options.isServer &&
+          Object.fromEntries(WORKER_SERVER_STUBS.map((name) => [`${name}$`, STUB]))),
       }
       // Next keeps sharp external whatever the aliases say, so swap our own module
       // that imports it (./sharp.ts) instead.

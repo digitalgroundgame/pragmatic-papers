@@ -329,4 +329,13 @@ describe("buildVolumeJsonLd", () => {
     expect(result.description).toBeUndefined()
     expect(result.datePublished).toBeUndefined()
   })
+
+  it("leaves out the number of a special edition, which has none", () => {
+    const result = buildVolumeJsonLd(
+      makeVolume({ title: "Information Warfare", volumeNumber: null }),
+      "/volumes/information-warfare",
+    )
+
+    expect(result.volumeNumber).toBeUndefined()
+  })
 })

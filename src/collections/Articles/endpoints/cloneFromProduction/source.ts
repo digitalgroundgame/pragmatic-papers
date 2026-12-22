@@ -1,6 +1,5 @@
 import type { CollectionSlug } from "payload"
-
-export const PRODUCTION_URL = "https://pragmaticpapers.com"
+import { PRODUCTION_URL } from "@/utilities/getURL"
 
 /** A populated document as production's REST API returns it. */
 export type SourceDoc = Record<string, unknown> & { id: number }

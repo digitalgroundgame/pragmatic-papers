@@ -67,13 +67,8 @@ describe("createMissingStarterPages", () => {
     expect(kv.set).toHaveBeenCalledWith("seeded:pages:b", expect.any(Object))
   })
 
-  it("ships /feeds, laid out with a Feed list for the feeds and one for the sitemaps", () => {
-    const feeds = STARTER_PAGES.find((p) => p.slug === "feeds")
-    expect(feeds?._status).toBeUndefined()
-    expect(feeds?.layout.map((block) => block.blockType === "feedsList" && block.list)).toEqual([
-      "feeds",
-      "sitemaps",
-    ])
+  it("doesn't ship /feeds: editors write their own", () => {
+    expect(STARTER_PAGES.map((p) => p.slug)).not.toContain("feeds")
   })
 
   it("ships /topics as the Topics site page: its key, a fixed slug, the list and the panels", () => {

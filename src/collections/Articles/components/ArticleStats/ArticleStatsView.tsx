@@ -6,17 +6,10 @@ import type { ArticleStats, GoogleAnalyticsStats } from "@/collections/Articles/
 import type { ViewCounts } from "@/collections/Articles/stats/views/count"
 import { CalendarClock, Info } from "lucide-react"
 
+import { AdminMuted, AdminTable } from "@/components/AdminTable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import type { PageRangeFigures } from "@/integrations/google/analytics"
 import { formatLongDate, formatTimeAgo } from "@/utilities/formatDate"
 
@@ -41,9 +34,6 @@ interface Row {
   /** A share to show after the number, such as the readers who finished. */
   share?: (range: RangeKey) => string | null
 }
-
-/** Cells flush with the card's own padding, so every section lines up. */
-const EDGE = "first:pl-0 last:pr-0"
 
 const finishedShare = (range: PageRangeFigures): string | null =>
   range.readers > 0 ? percent.format(range.readersWhoFinished / range.readers) : null
@@ -185,41 +175,36 @@ function ReadersCard({
         </CardHeader>
         <CardContent className="space-y-3">
           {rows.length > 0 && (
-            <Table aria-labelledby="article-stats-readers" className="tabular-nums">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className={EDGE}>
+            <AdminTable aria-labelledby="article-stats-readers" condensed>
+              <thead>
+                <tr>
+                  <th scope="col">
                     <span className="sr-only">Figure</span>
-                  </TableHead>
+                  </th>
                   {COLUMNS.map((column) => (
-                    <TableHead
-                      key={column.key}
-                      className={`text-muted-foreground text-right font-normal ${EDGE}`}
-                    >
+                    <th key={column.key} scope="col" className="admin-table__numeric">
                       {column.label}
-                    </TableHead>
+                    </th>
                   ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                </tr>
+              </thead>
+              <tbody>
                 {rows.map((row) => (
-                  <TableRow key={row.key}>
-                    <TableHead scope="row" className={`font-normal ${EDGE}`}>
-                      {row.label}
-                    </TableHead>
+                  <tr key={row.key}>
+                    <th scope="row">{row.label}</th>
                     {COLUMNS.map((column) => {
                       const share = row.share?.(column.key)
                       return (
-                        <TableCell key={column.key} className={`text-right ${EDGE}`}>
+                        <td key={column.key} className="admin-table__numeric">
                           {number.format(row.value(column.key))}
-                          {share && <span className="text-muted-foreground"> ({share})</span>}
-                        </TableCell>
+                          {share && <AdminMuted> ({share})</AdminMuted>}
+                        </td>
                       )
                     })}
-                  </TableRow>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
+              </tbody>
+            </AdminTable>
           )}
           {views ? (
             <Note>
@@ -280,28 +265,24 @@ function ReadersCard({
             <CardTitle id="article-stats-referrers">Where readers came from</CardTitle>
           </CardHeader>
           <CardContent>
-            <Table aria-labelledby="article-stats-referrers" className="tabular-nums">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className={`text-muted-foreground font-normal ${EDGE}`}>
-                    Source
-                  </TableHead>
-                  <TableHead className={`text-muted-foreground text-right font-normal ${EDGE}`}>
+            <AdminTable aria-labelledby="article-stats-referrers" condensed>
+              <thead>
+                <tr>
+                  <th scope="col">Source</th>
+                  <th scope="col" className="admin-table__numeric">
                     Views since publication
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
                 {analytics.figures.referrers.map((referrer) => (
-                  <TableRow key={referrer.source}>
-                    <TableCell className={EDGE}>{referrer.source}</TableCell>
-                    <TableCell className={`text-right ${EDGE}`}>
-                      {number.format(referrer.views)}
-                    </TableCell>
-                  </TableRow>
+                  <tr key={referrer.source}>
+                    <td>{referrer.source}</td>
+                    <td className="admin-table__numeric">{number.format(referrer.views)}</td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
+              </tbody>
+            </AdminTable>
           </CardContent>
         </Card>
       )}

@@ -14,7 +14,7 @@ const { draft, find, view } = vi.hoisted(() => ({
 vi.mock("next/headers", () => ({ draftMode: async () => draft }))
 vi.mock("@/data/payload", () => ({ getPayloadClient: async () => ({ find }) }))
 vi.mock("@/components/RichText", () => ({ default: () => <div data-testid="intro" /> }))
-vi.mock("@/blocks/InteractiveMap/Sources", () => ({
+vi.mock("@/interactives/Sources", () => ({
   Sources: () => <div data-testid="sources" />,
 }))
 // The count has tests of its own; here it is a marker that records what it was given.

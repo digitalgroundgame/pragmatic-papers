@@ -296,6 +296,15 @@ await createMyFeatureArticle(
 )
 ```
 
+## Listing a Page in the Seed's Map
+
+`configurations.ts` lists every seeded page worth opening to check the site (`SEEDED_PAGES`):
+its path, what it shows, the help docs it illustrates, who to view it as and the experiments
+it needs. Add an entry when a seed makes a page someone would check. Two tests keep it honest:
+`__tests__/configurations.test.ts` fails when an entry names a doc that doesn't exist, or when a
+doc with a `## Reading` section has no seeded page and isn't on its not-seeded-yet list, and
+`tests/integration/seed.test.ts` fails when a listed page isn't created and published.
+
 ## Showcasing a Feature on a Preview or Staging
 
 `showcase.ts` is a catalog of the feature articles that can be pushed to a live

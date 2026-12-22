@@ -4,8 +4,11 @@ import { isPublishedOrStaff } from "@/access/policies"
 import { type Role, STAFF_ROLES } from "@/access/roles"
 import { Banner } from "@/blocks/Banner/config"
 import { Code } from "@/blocks/Code/config"
+import { FootnoteBlock } from "@/blocks/Footnote/config"
+import { DisplayMathBlock, InlineMathBlock } from "@/blocks/Math/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { MediaCollageBlock } from "@/blocks/MediaCollageBlock/config"
+import { Timeline } from "@/blocks/Timeline/config"
 import { populateTableOfContentsAnchors, tableOfContentsField } from "@/components/TableOfContents"
 import { TableOfContentsLabelsFeature } from "@/components/TableOfContents/feature"
 import { slugField } from "payload"
@@ -23,9 +26,28 @@ import {
   OrderedListFeature,
   UnorderedListFeature,
 } from "@payloadcms/richtext-lexical"
-import type { CollectionConfig } from "payload"
+import type { Block, CollectionConfig } from "payload"
 
+import {
+  creditCreator,
+  dismissRepoChangesEndpoint,
+  editorUnlessSynced,
+  repoChangesEndpoint,
+  repoFieldsLocked,
+  takeOverEndpoint,
+} from "./ownership"
 import { revalidateDoc, revalidateDocDelete } from "./revalidateDoc"
+
+/** The blocks a doc can hold. Those with a `jsx` converter can be written in its Markdown. */
+export const DOCS_BLOCKS: Block[] = [
+  Banner,
+  Code,
+  DisplayMathBlock,
+  MediaBlock,
+  MediaCollageBlock,
+  Timeline,
+]
+export const DOCS_INLINE_BLOCKS: Block[] = [InlineMathBlock, FootnoteBlock]
 
 export const DOCS_SLUG = "docs"
 
@@ -42,9 +64,9 @@ const ROLE_LABELS: Record<Role, string> = {
  * Help articles at /docs, about how the site works. They nest (the nested docs plugin adds each
  * one's `parent` and `breadcrumbs`): an area like Writing has no parent, its sections sit under
  * it, and their docs under them, so a doc is read at `/docs/<area>/<section>/<slug>`. Editors
- * drag docs into order among their siblings, and move one by picking its parent. Each site's
- * editors write its docs here; deploys never add, change or delete one. The local seed loads
- * the Markdown in src/docs/ (`loadRepoDocs`).
+ * drag docs into order among their siblings, and move one by picking its parent. The docs in
+ * src/docs/, written by Claude, which each deploy syncs here credited to Claude's account
+ * (`syncRepoDocs`); an editor can take one over, and from then on it's theirs.
  */
 export const Docs: CollectionConfig<"docs"> = {
   slug: DOCS_SLUG,
@@ -53,9 +75,10 @@ export const Docs: CollectionConfig<"docs"> = {
   orderable: true,
   access: {
     create: editor,
-    delete: editor,
+    // Synced docs follow the repo, so they're read-only until an editor takes one over.
+    delete: editorUnlessSynced,
     read: isPublishedOrStaff,
-    update: editor,
+    update: editorUnlessSynced,
   },
   defaultPopulate: {
     title: true,
@@ -64,14 +87,35 @@ export const Docs: CollectionConfig<"docs"> = {
   admin: {
     group: "Help",
     useAsTitle: "title",
-    defaultColumns: ["title", "navTitle", "parent", "audience", "updatedAt", "_status"],
+    defaultColumns: ["title", "navTitle", "parent", "author", "updatedAt", "_status"],
     livePreview: {
       url: ({ data, req }) => generatePreviewPath({ slug: data?.slug, collection: DOCS_SLUG, req }),
     },
     preview: (data, { req }) =>
       generatePreviewPath({ slug: data?.slug as string, collection: DOCS_SLUG, req }),
   },
+  endpoints: [takeOverEndpoint, repoChangesEndpoint, dismissRepoChangesEndpoint],
   fields: [
+    {
+      // Above the rest, so an editor opening a synced doc sees why it's read-only.
+      name: "syncNote",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        condition: (data) => Boolean(data?.syncedFromRepo),
+        components: { Field: "@/plugins/docs/components/TakeOver#TakeOver" },
+      },
+    },
+    {
+      // On a doc a person writes, once the repo has changed its copy since they took it over.
+      name: "repoChanges",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        condition: (data) => Boolean(data?.id) && !data?.syncedFromRepo,
+        components: { Field: "@/plugins/docs/components/RepoChanges#RepoChanges" },
+      },
+    },
     {
       name: "title",
       type: "text",
@@ -106,7 +150,11 @@ export const Docs: CollectionConfig<"docs"> = {
         features: ({ rootFeatures }) => [
           ...rootFeatures,
           HeadingFeature({ enabledHeadingSizes: ["h2", "h3"] }),
-          BlocksFeature({ blocks: [Banner, Code, MediaBlock, MediaCollageBlock] }),
+          // A doc shows the blocks it describes, so the article's text blocks are here too.
+          BlocksFeature({
+            blocks: DOCS_BLOCKS,
+            inlineBlocks: DOCS_INLINE_BLOCKS,
+          }),
           FixedToolbarFeature(),
           InlineToolbarFeature(),
           HorizontalRuleFeature(),
@@ -177,22 +225,41 @@ export const Docs: CollectionConfig<"docs"> = {
         !value || Object.hasOwn(TOURS, value) || `No tour is called "${value}".`,
     },
     {
-      // The hash of the files in src/docs/ a deploy seeded the doc from, when deploys still
-      // seeded docs. Empty on docs written here.
-      name: "sourceHash",
+      // Who the doc is credited to: the docs account for the docs deploys sync from src/docs/,
+      // otherwise the editor who wrote it or took it over.
+      name: "author",
+      access: { update: repoFieldsLocked },
+      type: "relationship",
+      relationTo: "users",
+      admin: { position: "sidebar", readOnly: true },
+    },
+    {
+      // Whether deploys keep the doc in step with src/docs/. Set by the sync, cleared by Take
+      // over. Kept beside `author` so access and readers' pages needn't read users.
+      name: "syncedFromRepo",
+      access: { update: repoFieldsLocked },
+      type: "checkbox",
+      defaultValue: false,
+      index: true,
+      admin: { hidden: true },
+    },
+    {
+      // A synced doc's writer when it isn't Claude, from its file's `writtenBy`.
+      name: "writtenBy",
+      access: { update: repoFieldsLocked },
       type: "text",
-      label: "From the repo",
-      admin: {
-        position: "sidebar",
-        readOnly: true,
-        condition: (data) => Boolean(data?.sourceHash),
-        description:
-          "Seeded from src/docs/ by an earlier deploy. The doc is yours: deploys never change it.",
-      },
+      admin: { hidden: true },
+    },
+    {
+      // The hash of the files in src/docs/ the doc was last synced from.
+      name: "sourceHash",
+      access: { update: repoFieldsLocked },
+      type: "text",
+      admin: { hidden: true },
     },
   ],
   hooks: {
-    beforeChange: [rememberReadersCopy],
+    beforeChange: [rememberReadersCopy, creditCreator],
     afterChange: [revalidateDoc],
     afterDelete: [revalidateDocDelete],
   },

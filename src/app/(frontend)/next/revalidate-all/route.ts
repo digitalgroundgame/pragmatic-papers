@@ -1,8 +1,10 @@
 import { revalidatePath, revalidateTag } from "next/cache"
 
 import { createMissingStarterPages } from "@/collections/Pages/starterPages"
+import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
 import { readerAchievements } from "@/plugins/readerAchievements"
 import { getPayloadClient } from "@/data/payload"
+import { revalidateNextPath } from "@/hooks/revalidateForReaders"
 
 import { hasPayloadSecret } from "../bearer"
 
@@ -10,7 +12,8 @@ import { hasPayloadSecret } from "../bearer"
  * Run once each time a deploy goes live. Creates any starter page the site doesn't have yet as a draft for
  * an editor to publish (`createMissingStarterPages`), creates the achievements a site starts
  * with, once per site (`readerAchievements.seed`; Early member goes to the members who signed
- * up before it), then throws away every page and route Next.js
+ * up before it), brings the repo's help docs in step with src/docs/ (`syncRepoDocs`), then throws
+ * away every page and route Next.js
  * prerendered at build time, so each renders again from that database on its next request.
  *
  * An image built in CI is built against an empty database, so the
@@ -22,7 +25,7 @@ import { hasPayloadSecret } from "../bearer"
  * Worker's deploy workflow once it has deployed.
  *
  * The Worker also gets this request after every editor save (`cloudflareWorkerCache`), marked
- * `?save`: that skips the starter pages and achievements, which are for a deploy. A save that says
+ * `?save`: that skips the starter pages, achievements and docs, which are for a deploy. A save that says
  * what it revalidated (`?next`, with each `next-path` and `next-tag`) revalidates only those,
  * as the save did in Coolify's Next cache; any other throws away every page.
  *
@@ -43,7 +46,7 @@ export async function POST(request: Request): Promise<Response> {
     if (searchParams.has("next")) {
       const paths = searchParams.getAll("next-path").filter((path) => path.startsWith("/"))
       const tags = searchParams.getAll("next-tag")
-      for (const path of paths) revalidatePath(path)
+      for (const path of paths) revalidateNextPath(path)
       for (const tag of tags) revalidateTag(tag, "max")
       return Response.json({ revalidated: true, paths, tags })
     }
@@ -62,11 +65,16 @@ export async function POST(request: Request): Promise<Response> {
     payload.logger.error({ err }, "Creating the starter achievements failed")
     return null
   })
+  const docs = await syncRepoDocs(payload).catch((err: unknown) => {
+    payload.logger.error({ err }, "Syncing the help docs failed")
+    return null
+  })
   revalidatePath("/", "layout")
 
   return Response.json({
     revalidated: true,
     pages: { created: pages },
     achievements: { created: achievements },
+    docs,
   })
 }

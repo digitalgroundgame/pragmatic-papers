@@ -40,6 +40,7 @@ import { ArticleStats as ArticleStats_69534125f0e71f5767ae2d1bf6803aca } from '@
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { TableOfContentsCheckbox as TableOfContentsCheckbox_679ff03e93c2593eb9331b15a9a3e34d } from '@/components/TableOfContents/admin'
 import { SubstackImportUrl as SubstackImportUrl_1c3253008a5f10553f86efb4b10e0c79 } from '@/collections/Articles/components/SubstackImportUrl'
+import { CommentingField as CommentingField_cd230980d2561ccb2b3d3d0510afd51b } from '@/plugins/comments/exports/rsc'
 import { CloneFromProduction as CloneFromProduction_0daa172d9e9e4412dde3157655d5106a } from '@/collections/Articles/components/CloneFromProduction'
 import { ScheduleNewsletterButton as ScheduleNewsletterButton_a66b86b65dab65173a5cdf3751fad59f } from '@/collections/Volumes/components/ScheduleNewsletterButton'
 import { AsideSource as AsideSource_0b8f365c0aedaae472adbc6f12f3a88b } from '@/collections/Topics/components/AsideSource'
@@ -62,6 +63,8 @@ import { SyncNowButton as SyncNowButton_6b13e2821b4c35428e02347e7578e840 } from 
 import { LinkedAccounts as LinkedAccounts_b486c29a74421942d033e2dcba49c5a8 } from '@/plugins/sso/exports/client'
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
+import { TakeOver as TakeOver_7ed0d5726cdbb0da56fd0448ad906824 } from '@/plugins/docs/components/TakeOver'
+import { RepoChanges as RepoChanges_5034ed81f3d0a73bf4cacaa7c34c5f7a } from '@/plugins/docs/components/RepoChanges'
 import { InlineCodeFeatureClient as InlineCodeFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ExperimentSwitchField as ExperimentSwitchField_bfc53fcaa9b90365c2431ea18727763a } from '@/globals/SiteSettings/components/ExperimentSwitchField'
 import { TickerPostsField as TickerPostsField_d65ef9a49dad00363969240f35d9582b } from '@/Header/Ticker/TickerPostsField'
@@ -76,12 +79,15 @@ import { PaperIconAdmin as PaperIconAdmin_de5f3b464da8d97ce80441fdb9ee9751 } fro
 import { LogomarkIcon as LogomarkIcon_715cf00332be8c15b8f2b121ec0215b0 } from '@/components/Logo/icons/LogomarkIcon'
 import { NotificationsBell as NotificationsBell_f3c70f24075a4653f65298cbdfcfc38f } from '@/plugins/notifications/NotificationsBell'
 import { default as default_1a7510af427896d367a49dbf838d2de6 } from '@/components/BeforeDashboard'
+import { DashboardViewSwitch as DashboardViewSwitch_10708ad1732d90bf8bc5360433d725a3 } from '@/dashboard/ViewSwitch'
 import { default as default_8a7ab0eb7ab5c511aba12e68480bfe5e } from '@/components/BeforeLogin'
 import { SignIn as SignIn_34dad4c6fc433e004d883df4dbe637c4 } from '@/plugins/sso/exports/rsc'
 import { MathJaxProviderRoot as MathJaxProviderRoot_5e6ec76a4009b641df710b8874095c4b } from '@/providers/MathJaxProvider'
 import { AdminBarHintProvider as AdminBarHintProvider_0a143f595a642b35392c6258a68b49d3 } from '@/components/AdminBar/AdminBarHintProvider'
 import { TourGate as TourGate_0c37a05e6e36249360109969f95aaf61 } from '@/plugins/tours/TourGate'
 import { AdminSentryProvider as AdminSentryProvider_667ceb8bba780e4bbe5e9cc4600c3631 } from '@/providers/AdminSentryProvider'
+import { InviteView as InviteView_6c8b31f5f245cb7f3a1ccb7b19ce9b32 } from '@/plugins/invites/exports/rsc'
+import { MyArticlesWidget as MyArticlesWidget_6ce10b89665dc058166ab77a494429b5 } from '@/dashboard/widgets/MyArticles'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -129,6 +135,7 @@ export const importMap = {
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "@/components/TableOfContents/admin#TableOfContentsCheckbox": TableOfContentsCheckbox_679ff03e93c2593eb9331b15a9a3e34d,
   "@/collections/Articles/components/SubstackImportUrl#SubstackImportUrl": SubstackImportUrl_1c3253008a5f10553f86efb4b10e0c79,
+  "@/plugins/comments/exports/rsc#CommentingField": CommentingField_cd230980d2561ccb2b3d3d0510afd51b,
   "@/collections/Articles/components/CloneFromProduction#CloneFromProduction": CloneFromProduction_0daa172d9e9e4412dde3157655d5106a,
   "@/collections/Volumes/components/ScheduleNewsletterButton#ScheduleNewsletterButton": ScheduleNewsletterButton_a66b86b65dab65173a5cdf3751fad59f,
   "@/collections/Topics/components/AsideSource#AsideSource": AsideSource_0b8f365c0aedaae472adbc6f12f3a88b,
@@ -151,6 +158,8 @@ export const importMap = {
   "@/plugins/sso/exports/client#LinkedAccounts": LinkedAccounts_b486c29a74421942d033e2dcba49c5a8,
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
+  "@/plugins/docs/components/TakeOver#TakeOver": TakeOver_7ed0d5726cdbb0da56fd0448ad906824,
+  "@/plugins/docs/components/RepoChanges#RepoChanges": RepoChanges_5034ed81f3d0a73bf4cacaa7c34c5f7a,
   "@payloadcms/richtext-lexical/client#InlineCodeFeatureClient": InlineCodeFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@/globals/SiteSettings/components/ExperimentSwitchField#ExperimentSwitchField": ExperimentSwitchField_bfc53fcaa9b90365c2431ea18727763a,
   "@/Header/Ticker/TickerPostsField#TickerPostsField": TickerPostsField_d65ef9a49dad00363969240f35d9582b,
@@ -165,12 +174,15 @@ export const importMap = {
   "@/components/Logo/icons/LogomarkIcon#LogomarkIcon": LogomarkIcon_715cf00332be8c15b8f2b121ec0215b0,
   "@/plugins/notifications/NotificationsBell#NotificationsBell": NotificationsBell_f3c70f24075a4653f65298cbdfcfc38f,
   "@/components/BeforeDashboard#default": default_1a7510af427896d367a49dbf838d2de6,
+  "@/dashboard/ViewSwitch#DashboardViewSwitch": DashboardViewSwitch_10708ad1732d90bf8bc5360433d725a3,
   "@/components/BeforeLogin#default": default_8a7ab0eb7ab5c511aba12e68480bfe5e,
   "@/plugins/sso/exports/rsc#SignIn": SignIn_34dad4c6fc433e004d883df4dbe637c4,
   "@/providers/MathJaxProvider#MathJaxProviderRoot": MathJaxProviderRoot_5e6ec76a4009b641df710b8874095c4b,
   "@/components/AdminBar/AdminBarHintProvider#AdminBarHintProvider": AdminBarHintProvider_0a143f595a642b35392c6258a68b49d3,
   "@/plugins/tours/TourGate#TourGate": TourGate_0c37a05e6e36249360109969f95aaf61,
   "@/providers/AdminSentryProvider#AdminSentryProvider": AdminSentryProvider_667ceb8bba780e4bbe5e9cc4600c3631,
+  "@/plugins/invites/exports/rsc#InviteView": InviteView_6c8b31f5f245cb7f3a1ccb7b19ce9b32,
+  "@/dashboard/widgets/MyArticles#MyArticlesWidget": MyArticlesWidget_6ce10b89665dc058166ab77a494429b5,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

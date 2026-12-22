@@ -14,6 +14,7 @@ import {
   Text,
 } from "react-email"
 import * as React from "react"
+import { mediaVariant } from "@/utilities/mediaVariant"
 
 import type { Article, Topic, User, Volume } from "@/payload-types"
 import { formatTimeAgo } from "@/utilities/formatDate"
@@ -21,6 +22,8 @@ import { formatAuthors } from "@/utilities/formatList"
 import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { isResolved } from "@/utilities/relationships"
 import { cn } from "@/utilities/utils"
+
+import { volumeShortLabel } from "@/collections/Volumes/volumeTitle"
 
 export interface VolumeArticleEmailProps {
   article: Article
@@ -35,7 +38,7 @@ function articleExcerpt(
   volume: Pick<Volume, "title" | "volumeNumber" | "slug">,
 ): string {
   if (article.meta?.description) return article.meta.description
-  return `A new piece from Volume ${volume.volumeNumber ?? ""}.`
+  return `A new piece from ${volumeShortLabel(volume)}.`
 }
 
 /**
@@ -68,8 +71,8 @@ function getDimensions(article: Article):
   | undefined {
   if (!isResolved(article.heroImage)) return undefined
   return {
-    width: article.heroImage.sizes?.small?.width ?? undefined,
-    height: article.heroImage.sizes?.small?.height ?? undefined,
+    width: mediaVariant(article.heroImage, "small")?.width ?? undefined,
+    height: mediaVariant(article.heroImage, "small")?.height ?? undefined,
   }
 }
 
@@ -85,7 +88,7 @@ function getAvatars(article: Article, siteUrl: string): string[] {
     .map((a) => {
       const image = a?.profileImage
       if (!isResolved(image)) return null
-      const raw = getMediaUrl(image.sizes?.square?.url)
+      const raw = getMediaUrl(mediaVariant(image, "square")?.url)
       if (!raw) return null
       if (raw.startsWith("http://") || raw.startsWith("https://")) return raw
       return `${siteUrl}${raw.startsWith("/") ? "" : "/"}${raw}`
@@ -124,7 +127,7 @@ export function VolumeArticleEmail({
               height="28"
             />
             <Text className="my-1 text-base tracking-wider text-neutral-600 uppercase">
-              Volume {volume.volumeNumber} · Day {dayIndex} of {totalDays}
+              {volumeShortLabel(volume)} · Day {dayIndex} of {totalDays}
             </Text>
             {heroUrl && (
               <Section>
@@ -193,7 +196,7 @@ export function VolumeArticleEmail({
               You&apos;re receiving this because you subscribed to The Pragmatic Papers. Catch up on
               the full{" "}
               <Link href={volumeUrl} style={{ color: "#ff401a" }}>
-                Volume {volume.volumeNumber}
+                {volumeShortLabel(volume)}
               </Link>{" "}
               any time, or{" "}
               <Link href="{{ UnsubscribeURL }}" style={{ color: "#ff401a" }}>

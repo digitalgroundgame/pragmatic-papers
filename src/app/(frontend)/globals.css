@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 /* Plugins' own color tokens */
 @import "../../plugins/sso/components/providerColors.css";
+
+/* `table` is the class of Payload's table wrapper (AdminTable); the site never uses the utility. */
+@source not inline("table");
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
@@ -381,38 +384,6 @@
 }
 
 /*
-  Marquee for the feed byline (and any future overflowing label). The
-  component sets the `--feed-marquee-shift` (px) and
-  `--feed-marquee-duration` (s) inline based on a runtime overflow
-  measurement; the keyframe alternates so the text slides left, pauses,
-  and slides back.
-*/
-@keyframes feed-marquee {
-  0%,
-  10% {
-    transform: translateX(0);
-  }
-  45%,
-  55% {
-    transform: translateX(calc(var(--feed-marquee-shift, 0px) * -1));
-  }
-  90%,
-  100% {
-    transform: translateX(0);
-  }
-}
-
-.feed-marquee {
-  animation: feed-marquee var(--feed-marquee-duration, 10s) ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .feed-marquee {
-    animation: none;
-  }
-}
-
-/*
   The home page ticker (src/components/Ticker). The track holds the posts twice
   and slides left by one copy's width per pass, so the loop has no seam. It
   pauses while hovered or focused, or while its pause switch is on, and doesn't
@@ -542,5 +513,77 @@
   .ticker-track,
   .ticker-posts {
     animation: none;
+  }
+}
+
+/*
+  The source a reader jumps to, between a footnote's [n] in the text and its entry under
+  Sources (src/components/FootnoteList), lights up in the brand tint and fades out, so the
+  eye finds where it landed. `motion-safe:` keeps it off for reduced motion.
+*/
+@theme {
+  --animate-source-flash: source-flash 2s ease-out;
+
+  @keyframes source-flash {
+    from {
+      background-color: color-mix(in oklch, var(--brand) 20%, transparent);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
+}
+
+/*
+  Page transitions (`PageEnter`, the pageTransitions experiment): opening an article or volume
+  crossfades the old page out and fades the new one in.
+*/
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-new(.page-enter) {
+  animation: 250ms ease-out both page-fade-in;
+}
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+
+/*
+ * The sticky header (`PINNED_HEADER_CLASS`) stays put above the fading page. The old snapshot stays
+ * under the new one: Android Chrome can paint a frame or two before the new one is drawn.
+ */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* Stilled while the experiment is off (`pageTransitionsAttributes`) and for reduced motion. */
+:root:not([data-page-transitions])::view-transition-group(*),
+:root:not([data-page-transitions])::view-transition-old(*),
+:root:not([data-page-transitions])::view-transition-new(*),
+:root:not([data-page-transitions])::view-transition-image-pair(*) {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-image-pair(*) {
+    animation: none !important;
   }
 }

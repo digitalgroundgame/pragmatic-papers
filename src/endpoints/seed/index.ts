@@ -1,7 +1,7 @@
 import { DELETE_MEDIA_IN_USE } from "@/collections/Media/hooks/protectPublishedMedia"
 import { seedRandomRankings } from "@/jobs/updateRecommendations/logic"
 import type { Media, User } from "@/payload-types"
-import { loadRepoDocs } from "@/plugins/docs/loadRepoDocs"
+import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
 import { readerAchievements } from "@/plugins/readerAchievements"
 import { revalidatePath } from "next/cache"
 import type { Payload } from "payload"
@@ -79,11 +79,12 @@ export const seed = async (
           context,
           data: { rankings: [] },
         })
-        await payload.delete({ collection: "articles", context, where: {} })
-        await payload.delete({ collection: "volumes", context, where: {} })
-        await payload.delete({ collection: "topics", context, where: {} })
+        // `trash: true` takes what's in the trash too, which a delete otherwise leaves.
+        await payload.delete({ collection: "articles", context, trash: true, where: {} })
+        await payload.delete({ collection: "volumes", context, trash: true, where: {} })
+        await payload.delete({ collection: "topics", context, trash: true, where: {} })
         await payload.delete({ collection: "map-assets", context, where: {} })
-        await payload.delete({ collection: "pages", context, where: {} })
+        await payload.delete({ collection: "pages", context, trash: true, where: {} })
         await payload.delete({ collection: "forms", context, where: {} })
         await payload.delete({ collection: "form-submissions", context, where: {} })
         // Snapshots point at their interactive, so they go first.
@@ -96,6 +97,7 @@ export const seed = async (
         await payload.delete({
           collection: "media",
           context: { ...context, [DELETE_MEDIA_IN_USE]: true },
+          trash: true,
           where: {},
         })
       },
@@ -121,14 +123,14 @@ export const seed = async (
         validateWriters([writers[0]!, writers[1]!])
         if (!context.disableRevalidate) {
           revalidatePath("/contributors")
-          revalidatePath("/contributors/[slug]", "page")
+          revalidatePath("/(frontend)/contributors/[slug]", "page")
         }
       },
     },
     {
       name: "Creating topics...",
       fn: async () => {
-        const topics = await createTopics(payload)
+        const topics = await createTopics(payload, undefined, context)
         ctx.topics = topics.map((topic) => topic.id)
       },
     },
@@ -481,7 +483,9 @@ export const seed = async (
           context,
           data: {
             experiments: {
-              feed: true,
+              newsreel: true,
+              pageTransitions: true,
+              staffDashboard: true,
               interactives: true,
               tableOfContents: true,
             },
@@ -499,6 +503,7 @@ export const seed = async (
               sso: true,
               comments: true,
               achievements: true,
+              invites: true,
             },
           },
         })
@@ -515,9 +520,8 @@ export const seed = async (
     {
       name: "Loading help docs...",
       fn: async () => {
-        // The Markdown in src/docs/, published, so local dev has docs. Deployed sites' docs
-        // are written by their editors.
-        await loadRepoDocs(payload)
+        // The Markdown in src/docs/, published and synced, as a deploy syncs it.
+        await syncRepoDocs(payload, { localSeed: true })
       },
     },
     {

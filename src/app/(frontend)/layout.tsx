@@ -7,6 +7,8 @@ import { sentryHtmlAttributes } from "@/sentryConfig"
 import { getSiteURL } from "@/utilities/getURL"
 import { DEFAULT_DESCRIPTION, mergeOpenGraph } from "@/utilities/mergeOpenGraph"
 import { GoogleAnalytics } from "@/components/GoogleAnalytics.lazy"
+import { InstantHistoryScroll } from "@/components/InstantHistoryScroll"
+import { pageTransitionsAttributes } from "@/components/PageTransition/attributes"
 import { ReadingBeacon } from "@/components/ReadingBeacon"
 import { ThemeProvider } from "@wrksz/themes/next"
 import type { Metadata } from "next"
@@ -27,6 +29,7 @@ export default async function RootLayout({
       suppressHydrationWarning
       data-scroll-behavior="smooth"
       {...sentryHtmlAttributes()}
+      {...await pageTransitionsAttributes()}
     >
       <head>
         <AdminBarHint />
@@ -52,6 +55,7 @@ export default async function RootLayout({
           </BetaFeaturesProvider>
         </ThemeProvider>
         <ReadingBeacon />
+        <InstantHistoryScroll />
       </body>
       {process.env.GOOGLE_ANALYTICS_ID ? (
         <GoogleAnalytics gaId={process.env.GOOGLE_ANALYTICS_ID} />
@@ -69,9 +73,7 @@ export const metadata: Metadata = {
   },
   alternates: {
     types: {
-      "application/rss+xml": FEEDS.flatMap((feed) =>
-        "headTitle" in feed ? [{ url: feed.path, title: feed.headTitle }] : [],
-      ),
+      "application/rss+xml": FEEDS.map((feed) => ({ url: feed.path, title: feed.title })),
     },
   },
 }

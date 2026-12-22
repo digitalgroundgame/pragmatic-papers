@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { find, experiment } = vi.hoisted(() => ({ find: vi.fn(), experiment: { on: true } }))

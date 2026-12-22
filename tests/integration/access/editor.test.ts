@@ -1,8 +1,10 @@
-import { describe, expect, it, beforeAll } from "vitest"
+import { describe, expect, it, beforeAll, vi } from "vitest"
 import type { Payload } from "payload"
 import { getPayload, createUser } from "../helpers/testUsers"
 import type { Article } from "@/payload-types"
 import { ARTICLE_CONTENT } from "../fixtures/content"
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 describe("editor access", () => {
   let payload: Payload
@@ -74,7 +76,7 @@ describe("editor access", () => {
     expect(updated.name).toBe("Updated by Admin")
   })
 
-  it("allows editor to delete a topic", async () => {
+  it("allows editor to move a topic to the trash", async () => {
     const editor = await createUser("editor")
 
     const topic = await payload.create({
@@ -84,14 +86,16 @@ describe("editor access", () => {
       data: { name: "Topic Editor Delete - editor" },
     })
 
-    const deleted = await payload.delete({
+    const deleted = await payload.update({
       collection: "topics",
       id: topic.id,
       overrideAccess: false,
       user: editor,
+      data: { deletedAt: new Date().toISOString() },
     })
 
     expect(deleted.id).toBe(topic.id)
+    expect(deleted.deletedAt).toBeTruthy()
   })
 
   it("denies writer from updating a topic", async () => {

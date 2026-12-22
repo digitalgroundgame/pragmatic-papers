@@ -1,4 +1,5 @@
 import type { Payload, RequestContext } from "payload"
+import { mediaVariant } from "@/utilities/mediaVariant"
 
 /**
  * Seeded merch products.
@@ -67,7 +68,7 @@ export async function seedMerchProducts(
   for (const [index, product] of products.entries()) {
     const media = await payload.findByID({ collection: "media", id: product.imageId })
 
-    const square = media.sizes?.square
+    const square = mediaVariant(media, "square")
     const url = square?.url || media.url
     const width = square?.width || media.width
     const height = square?.height || media.height

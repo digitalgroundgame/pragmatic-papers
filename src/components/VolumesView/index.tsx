@@ -2,8 +2,7 @@ import React from "react"
 
 import { type Volume } from "@/payload-types"
 import { Entry } from "./entry"
-// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
-export type Props = {
+export interface Props {
   volumes: Volume[]
 }
 

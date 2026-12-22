@@ -82,6 +82,17 @@ import * as migration_20261122_235342_untick_generate_slug from "./20261122_2353
 import * as migration_20261129_040231_topic_asides from "./20261129_040231_topic_asides"
 import * as migration_20261129_040631_site_pages from "./20261129_040631_site_pages"
 import * as migration_20261201_214919_topic_custom_aside from "./20261201_214919_topic_custom_aside"
+import * as migration_20261215_194003_invites from "./20261215_194003_invites"
+import * as migration_20261215_204110_newsreel_experiment from "./20261215_204110_newsreel_experiment"
+import * as migration_20261215_235623_notification_inbox from "./20261215_235623_notification_inbox"
+import * as migration_20261216_234425_volume_cover_and_creator from "./20261216_234425_volume_cover_and_creator"
+import * as migration_20261217_072604_add_trash from "./20261217_072604_add_trash"
+import * as migration_20261217_080659_page_transitions_experiment from "./20261217_080659_page_transitions_experiment"
+import * as migration_20261217_204116_remove_feeds_list_block from "./20261217_204116_remove_feeds_list_block"
+import * as migration_20261217_232639_redirect_any_routed_collection from "./20261217_232639_redirect_any_routed_collection"
+import * as migration_20261218_010248_docs_repo_author from "./20261218_010248_docs_repo_author"
+import * as migration_20261219_205104_article_views_unique_index from "./20261219_205104_article_views_unique_index"
+import * as migration_20261220_060749_staff_dashboard_experiment from "./20261220_060749_staff_dashboard_experiment"
 
 export const migrations = [
   {
@@ -503,5 +514,60 @@ export const migrations = [
     up: migration_20261201_214919_topic_custom_aside.up,
     down: migration_20261201_214919_topic_custom_aside.down,
     name: "20261201_214919_topic_custom_aside",
+  },
+  {
+    up: migration_20261215_194003_invites.up,
+    down: migration_20261215_194003_invites.down,
+    name: "20261215_194003_invites",
+  },
+  {
+    up: migration_20261215_204110_newsreel_experiment.up,
+    down: migration_20261215_204110_newsreel_experiment.down,
+    name: "20261215_204110_newsreel_experiment",
+  },
+  {
+    up: migration_20261215_235623_notification_inbox.up,
+    down: migration_20261215_235623_notification_inbox.down,
+    name: "20261215_235623_notification_inbox",
+  },
+  {
+    up: migration_20261216_234425_volume_cover_and_creator.up,
+    down: migration_20261216_234425_volume_cover_and_creator.down,
+    name: "20261216_234425_volume_cover_and_creator",
+  },
+  {
+    up: migration_20261217_072604_add_trash.up,
+    down: migration_20261217_072604_add_trash.down,
+    name: "20261217_072604_add_trash",
+  },
+  {
+    up: migration_20261217_080659_page_transitions_experiment.up,
+    down: migration_20261217_080659_page_transitions_experiment.down,
+    name: "20261217_080659_page_transitions_experiment",
+  },
+  {
+    up: migration_20261217_204116_remove_feeds_list_block.up,
+    down: migration_20261217_204116_remove_feeds_list_block.down,
+    name: "20261217_204116_remove_feeds_list_block",
+  },
+  {
+    up: migration_20261217_232639_redirect_any_routed_collection.up,
+    down: migration_20261217_232639_redirect_any_routed_collection.down,
+    name: "20261217_232639_redirect_any_routed_collection",
+  },
+  {
+    up: migration_20261218_010248_docs_repo_author.up,
+    down: migration_20261218_010248_docs_repo_author.down,
+    name: "20261218_010248_docs_repo_author",
+  },
+  {
+    up: migration_20261219_205104_article_views_unique_index.up,
+    down: migration_20261219_205104_article_views_unique_index.down,
+    name: "20261219_205104_article_views_unique_index",
+  },
+  {
+    up: migration_20261220_060749_staff_dashboard_experiment.up,
+    down: migration_20261220_060749_staff_dashboard_experiment.down,
+    name: "20261220_060749_staff_dashboard_experiment",
   },
 ]

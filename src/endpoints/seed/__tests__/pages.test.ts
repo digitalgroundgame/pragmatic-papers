@@ -59,17 +59,19 @@ describe("seedLocalPage", () => {
 })
 
 describe("createPages", () => {
-  it("lays out /feeds with a Feed list for the RSS feeds and one for the sitemaps", async () => {
+  it("publishes /feeds, which the footer links to, as a Content block linking each feed", async () => {
     mockFind.mockResolvedValue({ docs: [] })
     mockCreate.mockImplementation(async ({ data }) => ({ id: 1, ...data }))
 
     const { feedsPage } = await createPages(mockPayload, undefined, undefined, context)
 
     expect(feedsPage.slug).toBe("feeds")
-    expect(feedsPage.layout.map((block) => block.blockType === "feedsList" && block.list)).toEqual([
-      "feeds",
-      "sitemaps",
-    ])
+    expect(feedsPage._status).toBe("published")
+    expect(feedsPage.layout.map((block) => block.blockType)).toEqual(["content"])
+    const text = JSON.stringify(feedsPage.layout)
+    expect(text).toContain('"url":"/articles/feed.xml"')
+    expect(text).toContain('"url":"/volumes/feed.xml"')
+    expect(text).toContain('"url":"/sitemap_index.xml"')
   })
 
   it("seeds the Articles page with the panels articles end with on a site without one", async () => {

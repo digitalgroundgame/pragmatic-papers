@@ -121,7 +121,7 @@ describe("seed", () => {
     await seed(payload)
 
     expect(revalidatePath).toHaveBeenCalledWith("/contributors")
-    expect(revalidatePath).toHaveBeenCalledWith("/contributors/[slug]", "page")
+    expect(revalidatePath).toHaveBeenCalledWith("/(frontend)/contributors/[slug]", "page")
   })
 
   it("empties the recommendation rankings before deleting articles", async () => {
@@ -153,7 +153,9 @@ describe("seed", () => {
     )
     expect(siteSettings?.data).toEqual({
       experiments: {
-        feed: true,
+        newsreel: true,
+        pageTransitions: true,
+        staffDashboard: true,
         interactives: true,
         tableOfContents: true,
       },
@@ -171,6 +173,7 @@ describe("seed", () => {
         sso: true,
         comments: true,
         achievements: true,
+        invites: true,
       },
     })
   })

@@ -22,7 +22,7 @@ function makePayload(articles: unknown[]) {
       id: 5,
       title: "Vol Title",
       volumeNumber: 7,
-      slug: "vol-7",
+      slug: "7",
       articles,
     }),
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },

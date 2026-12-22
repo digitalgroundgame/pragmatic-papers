@@ -1,16 +1,16 @@
 import React from "react"
 
-import { resolveInlineSvgMap } from "@/blocks/InteractiveMap/adapters/inlineSvg"
-import type { ResolvedMap } from "@/blocks/InteractiveMap/types"
+import { resolveInlineSvgMap } from "@/charts/choropleth/inlineSvg"
+import type { ResolvedMap } from "@/charts/choropleth/types"
 import type { InteractiveMapBlock as InteractiveMapBlockProps, MapAsset } from "@/payload-types"
 import { cn } from "@/utilities/utils"
 import { isResolved } from "@/utilities/relationships"
 
-import { getDivergingRedBlueLegend } from "./colorScale"
-import { InteractiveMapClient } from "./InteractiveMapClient.lazy"
-import { Legend } from "./Legend"
-import { DownloadMapButton } from "./download/MapDownload"
-import { Sources } from "@/interactives/Sources"
+import { getDivergingRedBlueLegend } from "@/charts/choropleth/colorScale"
+import { InteractiveMapClient } from "@/charts/choropleth/InteractiveMapClient.lazy"
+import { Legend } from "@/charts/choropleth/Legend"
+import { DownloadMapButton } from "@/charts/choropleth/download/MapDownload"
+import { Sources } from "@/charts/Sources"
 
 type Props = InteractiveMapBlockProps & {
   className?: string

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { parseInlineSvg } from "@/blocks/InteractiveMap/parseInlineSvg"
+import { parseInlineSvg } from "@/charts/choropleth/parseInlineSvg"
 
 describe("parseInlineSvg", () => {
   it("extracts viewBox, transform, and path data", () => {

@@ -11,8 +11,8 @@ import {
   wheelZoomFactor,
   wholeCamera,
   zoomCameraAbout,
-} from "@/interactives/engine/camera"
-import type { ViewBox } from "@/interactives/engine/types"
+} from "@/charts/drilldown/camera"
+import type { ViewBox } from "@/charts/drilldown/types"
 
 const BOX: ViewBox = [0, 0, 100, 50]
 

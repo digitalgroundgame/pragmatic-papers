@@ -26,7 +26,6 @@ import {
   type WhipCountCandidate,
 } from "../model"
 import { candidateColor, groupPaint } from "../paint"
-import { describeWhipCount } from "../snapshot"
 
 const raw = (): Record<string, unknown> =>
   JSON.parse(JSON.stringify(whipCountData)) as Record<string, unknown>
@@ -201,9 +200,6 @@ describe("the public count", () => {
       color: "var(--muted-foreground)",
       opacity: 0.25,
     })
-    expect(describeWhipCount(data)).toBe(
-      `${data.members.length} voters · ${data.members.length - 3} on the record · as of ${data.asOf}`,
-    )
   })
 
   it("draws those who declined in the middle of the bar, with the undeclared around them", () => {

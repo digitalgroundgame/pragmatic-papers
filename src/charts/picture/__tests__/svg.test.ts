@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { logoBox, round, serif, textWidth, viewBoxSize, wrap } from "@/interactives/picture/svg"
+import { logoBox, round, serif, textWidth, viewBoxSize, wrap } from "@/charts/picture/svg"
 
 describe("round and serif", () => {
   it("keeps two decimals, and scales a serif size as the page does", () => {

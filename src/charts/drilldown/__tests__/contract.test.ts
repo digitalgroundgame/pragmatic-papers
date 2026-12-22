@@ -6,8 +6,8 @@ import {
   isReservedFact,
   notesFromFacts,
   validateDrilldownPayload,
-} from "@/interactives/engine/contract"
-import { DRILLDOWN_SCHEMA } from "@/interactives/engine/types"
+} from "@/charts/drilldown/contract"
+import { DRILLDOWN_SCHEMA } from "@/charts/drilldown/types"
 
 describe("fact key helpers", () => {
   it("strips the data- prefix and lower-cases", () => {

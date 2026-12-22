@@ -7,8 +7,8 @@ import {
   type OpenContext,
   openRegion,
   placeOf,
-} from "@/interactives/engine/navigation"
-import type { RegionIndex, RegionInfo } from "@/interactives/engine/types"
+} from "@/charts/drilldown/navigation"
+import type { RegionIndex, RegionInfo } from "@/charts/drilldown/types"
 
 const region = (id: string, parentId: string | null = null): RegionInfo =>
   ({ id, label: id, parentId }) as RegionInfo

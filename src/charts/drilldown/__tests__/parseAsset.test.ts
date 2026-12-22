@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { parseDrilldownAssetString } from "@/interactives/engine/parseAsset"
-import { sanitizeMapSvg } from "@/interactives/picture/sanitize"
+import { parseDrilldownAssetString } from "@/charts/drilldown/parseAsset"
+import { sanitizeMapSvg } from "@/charts/picture/sanitize"
 
 const FIXTURE = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -20 100 200">

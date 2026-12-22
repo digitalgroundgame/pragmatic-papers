@@ -12,7 +12,7 @@ import {
   ringCounts,
   ringSlotAngles,
   timelineStageHeight,
-} from "@/interactives/engine/seatLayout"
+} from "@/charts/drilldown/seatLayout"
 
 describe("ringCounts / planRings", () => {
   it("distributes seats proportionally to radius and reconciles rounding", () => {

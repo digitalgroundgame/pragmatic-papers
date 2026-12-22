@@ -1,7 +1,7 @@
 import React from "react"
 
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
-import type { Data } from "@/interactives/Info"
+import type { Data } from "@/charts/Info"
 
 /**
  * The map's keyboard and pointer shortcuts, described in one place so the footer and the

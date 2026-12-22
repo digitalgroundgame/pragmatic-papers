@@ -3,7 +3,7 @@ import React from "react"
 
 import { DrilldownCard } from "@/interactives/DrilldownCard"
 import { loadInteractiveOverview, queryInteractiveBySlug } from "@/interactives/load"
-import { CARD_SIZE } from "@/interactives/picture/CardFrame"
+import { CARD_SIZE } from "@/charts/picture/CardFrame"
 import { loadOgFonts } from "@/app/(frontend)/ogFonts"
 import { OG_IMAGE_CACHE_CONTROL } from "@/utilities/cacheControl"
 

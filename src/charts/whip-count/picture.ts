@@ -1,11 +1,11 @@
 import { escapeHTML } from "@/utilities/feedHTML"
 import { formatLongDate } from "@/utilities/formatDate"
-import { logoBox, type PicturePalette, round, SERIF, textWidth } from "@/interactives/picture/svg"
+import { logoBox, type PicturePalette, round, SERIF, textWidth } from "@/charts/picture/svg"
 
 import { barGeometry, whipCountLayout } from "./layout"
 import { refusalForecastLine, type WhipCountData } from "./model"
 import { groupPaint, type Paint } from "./paint"
-import { countdownLine } from "./seo"
+import { countdownLine } from "./countdownLine"
 
 /**
  * The light theme's values (globals.css `:root`) as hex, since the rasterizers can't read

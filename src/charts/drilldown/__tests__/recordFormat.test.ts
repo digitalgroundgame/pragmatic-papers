@@ -11,8 +11,8 @@ import {
   passesCondition,
   safeHref,
   surname,
-} from "@/interactives/engine/recordFormat"
-import type { RecordDisplay } from "@/interactives/engine/types"
+} from "@/charts/drilldown/recordFormat"
+import type { RecordDisplay } from "@/charts/drilldown/types"
 
 const display: RecordDisplay = {
   title: "full_name",

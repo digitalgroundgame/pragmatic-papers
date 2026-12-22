@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import type { DrilldownAsset, SeatBlockConfig } from "@/interactives/engine/types"
+import type { DrilldownAsset, SeatBlockConfig } from "@/charts/drilldown/types"
 
 import { overviewSVG, pictureColor, regionShades } from "../overview"
 

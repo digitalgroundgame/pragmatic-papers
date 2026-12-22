@@ -4,7 +4,7 @@ import { DownloadIcon } from "lucide-react"
 import React, { createContext, useContext, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import type { MapDrawing } from "../converters"
+import type { MapDrawing } from "../draw"
 
 type Drawing = Omit<MapDrawing, "footer" | "fontFaces"> & { sources?: readonly string[] }
 

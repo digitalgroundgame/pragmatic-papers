@@ -3,7 +3,7 @@
 import { cva } from "class-variance-authority"
 import React, { useEffect, useId, useState } from "react"
 
-import type { ResolvedMap, ResolvedRegion } from "@/blocks/InteractiveMap/types"
+import type { ResolvedMap, ResolvedRegion } from "@/charts/choropleth/types"
 import type { InteractiveMapBlock } from "@/payload-types"
 import { MapDownloadProvider } from "./download/MapDownload"
 import { Region } from "./Region"

@@ -16,7 +16,7 @@ const { drawWhipCountSVG, map } = vi.hoisted(() => ({
   },
 }))
 vi.mock("../picture", () => ({ drawWhipCountSVG }))
-vi.mock("@/interactives/picture/save", () => map)
+vi.mock("@/charts/picture/save", () => map)
 
 import { DownloadWhipCountButton } from "../WhipCountDownload"
 

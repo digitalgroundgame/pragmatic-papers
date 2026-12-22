@@ -3,10 +3,10 @@ import {
   formatValue,
   inferValueFormat,
   resolveColor,
-} from "@/blocks/InteractiveMap/colorScale"
-import { parseInlineSvg } from "@/blocks/InteractiveMap/parseInlineSvg"
-import { sanitizeMapSvg } from "@/interactives/picture/sanitize"
-import type { RegionDatum, ResolvedMap, ResolvedRegion } from "@/blocks/InteractiveMap/types"
+} from "@/charts/choropleth/colorScale"
+import { parseInlineSvg } from "@/charts/choropleth/parseInlineSvg"
+import { sanitizeMapSvg } from "@/charts/picture/sanitize"
+import type { RegionDatum, ResolvedMap, ResolvedRegion } from "@/charts/choropleth/types"
 
 const DEFAULT_VIEWBOX = "0 0 100 100"
 

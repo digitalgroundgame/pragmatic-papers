@@ -16,7 +16,7 @@ async function saveWhipCount(
   try {
     const [{ drawWhipCountSVG }, save] = await Promise.all([
       import("./picture"),
-      import("@/interactives/picture/save"),
+      import("@/charts/picture/save"),
     ])
     const logo =
       button?.closest("[data-whip-count]")?.querySelector("[data-whip-count-logo] svg") ?? null

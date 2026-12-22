@@ -20,7 +20,7 @@ import {
   serializePath,
   subpathBounds,
   zoomViewBox,
-} from "@/interactives/engine/morph"
+} from "@/charts/drilldown/morph"
 
 describe("parsePathAbs", () => {
   it("parses absolute M/L subpaths, tolerating Z and exponents", () => {

@@ -1,13 +1,13 @@
 import { draftMode } from "next/headers"
 import React from "react"
 
-import { Sources } from "@/interactives/Sources"
+import { Sources } from "@/charts/Sources"
 import RichText from "@/components/RichText"
 import { Separator } from "@/components/ui/separator"
 import type { Interactive } from "@/payload-types"
 
 import { loadWhipCount } from "./load"
-import { WhipCount } from "./WhipCount"
+import { WhipCount } from "@/charts/whip-count/WhipCount"
 
 /**
  * The body of a whip count interactive's page, under its breadcrumbs: the editor's title,

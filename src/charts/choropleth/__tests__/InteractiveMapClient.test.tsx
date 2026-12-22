@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { InteractiveMapClient } from "@/blocks/InteractiveMap/InteractiveMapClient"
-import type { ResolvedMap } from "@/blocks/InteractiveMap/types"
+import { InteractiveMapClient } from "@/charts/choropleth/InteractiveMapClient"
+import type { ResolvedMap } from "@/charts/choropleth/types"
 
 const baseMap = (overrides: Partial<ResolvedMap> = {}): ResolvedMap => ({
   title: "Map",

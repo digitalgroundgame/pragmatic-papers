@@ -1,12 +1,12 @@
 import { renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type { MapStage } from "@/interactives/engine/stage"
-import type { DrilldownAsset } from "@/interactives/engine/types"
-import { useMapStage } from "@/interactives/engine/useMapStage"
+import type { MapStage } from "@/charts/drilldown/stage"
+import type { DrilldownAsset } from "@/charts/drilldown/types"
+import { useMapStage } from "@/charts/drilldown/useMapStage"
 
 const stageCtor = vi.hoisted(() => vi.fn())
-vi.mock("@/interactives/engine/stage", () => ({
+vi.mock("@/charts/drilldown/stage", () => ({
   MapStage: class {
     constructor(opts: unknown) {
       return stageCtor(opts)

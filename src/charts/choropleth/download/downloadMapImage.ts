@@ -4,9 +4,9 @@ import {
   pictureFileName,
   saveSVGAsPNG,
   themePalette,
-} from "@/interactives/picture/save"
+} from "@/charts/picture/save"
 
-import { drawInteractiveMapSVG, type MapDrawing } from "../converters"
+import { drawInteractiveMapSVG, type MapDrawing } from "../draw"
 
 type Download = Omit<MapDrawing, "footer" | "fontFaces" | "palette"> & {
   sources?: readonly string[]

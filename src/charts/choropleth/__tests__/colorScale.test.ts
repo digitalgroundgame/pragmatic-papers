@@ -10,7 +10,7 @@ import {
   resolveColor,
   STATIC_NEUTRAL,
   staticColor,
-} from "@/blocks/InteractiveMap/colorScale"
+} from "@/charts/choropleth/colorScale"
 
 describe("colorScale", () => {
   describe("staticColor — a color for a rendering with no stylesheet", () => {

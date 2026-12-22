@@ -30,7 +30,7 @@ vi.mock("@/components/LivePreviewListener", () => ({
 vi.mock("@/components/RichText", () => ({
   default: () => <div data-testid="intro" />,
 }))
-vi.mock("@/interactives/Sources", () => ({
+vi.mock("@/charts/Sources", () => ({
   Sources: () => <div data-testid="sources" />,
 }))
 vi.mock("@/interactives/InteractiveDrilldown", () => ({

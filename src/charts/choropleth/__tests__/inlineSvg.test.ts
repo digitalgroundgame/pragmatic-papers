@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { resolveInlineSvgMap } from "@/blocks/InteractiveMap/adapters/inlineSvg"
+import { resolveInlineSvgMap } from "@/charts/choropleth/inlineSvg"
 
 const svg = (path: string) => `<svg viewBox="0 0 10 10"><g><path d="M0 0" ${path}/></g></svg>`
 

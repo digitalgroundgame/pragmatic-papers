@@ -1,5 +1,6 @@
 import type { CollectionAfterChangeHook, PayloadRequest, TypeWithID } from "payload"
 import { relationshipId } from "@/utilities/relationships"
+import { reqForNestedWrite } from "@/utilities/reqForNestedWrite"
 
 type UserRef = number | { id: number } | null | undefined
 
@@ -18,7 +19,7 @@ async function markPublic(refs: UserRef[], req: PayloadRequest): Promise<void> {
     data: { publicProfile: true },
     depth: 0,
     overrideAccess: true,
-    req,
+    req: reqForNestedWrite(req),
   })
 }
 

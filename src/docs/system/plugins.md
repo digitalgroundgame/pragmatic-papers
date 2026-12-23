@@ -3,6 +3,8 @@ title: Switch plugins on and off
 navTitle: Plugins
 summary: System → Plugins lists the plugins the admin is built from, ours and Payload's, with a switch for each one that can be turned off.
 publishedAt: 2026-12-27
+heroImage: plugins-hero.webp
+heroAlt: The Plugins page listing Guided tours and SSO, each with a Beta badge and its switch on
 audience: [admin]
 ---
 

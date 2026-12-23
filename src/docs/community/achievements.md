@@ -4,6 +4,8 @@ navTitle: Achievements
 summary: Editors define readers' achievements, each with an optional badge on comments. Moderators give and revoke them from a user's record.
 publishedAt: 2026-10-18
 revisedAt: 2026-12-27
+heroImage: achievements-hero.webp
+heroAlt: A reader's comment with badges beside their name
 audience: [editor]
 ---
 

@@ -4,6 +4,8 @@ navTitle: Settings
 summary: Settings switches beta features on per site, Integrations picks the accounts the ticker shows, and a few read-only pages report on the site. All under System.
 publishedAt: 2026-10-18
 revisedAt: 2026-12-27
+heroImage: settings-hero.webp
+heroAlt: "Experiments in Settings: Newsreel, Page transitions and Staff dashboard, each with its switch on"
 audience: [admin]
 ---
 

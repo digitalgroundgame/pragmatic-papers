@@ -98,7 +98,11 @@ export const hashRepoDoc = (source: string, files: Buffer[]): string => {
   return hash.digest("hex")
 }
 
-const context = { disableRevalidate: true }
+/**
+ * A new object for each write: Payload uses the one it's given as `req.context`, and the
+ * storage plugin leaves a flag on it that skips the upload of every later file.
+ */
+const writeContext = () => ({ disableRevalidate: true })
 
 /** The Media id for a doc's file, uploading it the first time this content is seen. */
 async function uploadOnce(
@@ -124,7 +128,7 @@ async function uploadOnce(
   const extension = path.extname(file).slice(1).toLowerCase()
   const media = await payload.create({
     collection: "media",
-    context,
+    context: writeContext(),
     overrideAccess: true,
     data: { alt: ref.alt ?? "", ...(ref.caption ? { caption: ref.caption as never } : {}) },
     file: {
@@ -265,7 +269,7 @@ export async function syncRepoDocs(
         collection: DOCS_SLUG,
         id: found!.id,
         data,
-        context,
+        context: writeContext(),
         overrideAccess: true,
       })
       result.updated.push(slug)
@@ -273,7 +277,7 @@ export async function syncRepoDocs(
       const { id } = await payload.create({
         collection: DOCS_SLUG,
         data,
-        context,
+        context: writeContext(),
         overrideAccess: true,
       })
       ids.set(slug, id)
@@ -299,7 +303,7 @@ export async function syncRepoDocs(
       collection: DOCS_SLUG,
       id: doc.id,
       data: { _status: "draft" },
-      context,
+      context: writeContext(),
       overrideAccess: true,
     })
     result.unpublished.push(doc.slug)

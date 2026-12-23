@@ -93,5 +93,7 @@ describe("signUpProviders", () => {
     }
 
     expect(signUpProviders().map(({ id }) => id)).toEqual(["destiny", "google", "discord"])
+    // The account page offers the same, in the same order.
+    expect(ssoOptions.signInProviders?.()).toEqual(signUpProviders())
   })
 })

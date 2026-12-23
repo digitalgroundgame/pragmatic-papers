@@ -9,7 +9,6 @@ const { switches } = vi.hoisted(() => ({ switches: { sso: true } }))
 vi.mock("@/globals/Plugins/isPluginEnabled", () => ({
   isPluginEnabled: async (name: keyof typeof switches) => switches[name],
 }))
-vi.mock("@/plugins/signIn", () => ({ signUpProviders: () => [] }))
 vi.mock("@/components/Account", () => ({ Account: () => null }))
 vi.mock("next/navigation", () => ({
   notFound: () => {

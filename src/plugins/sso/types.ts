@@ -17,6 +17,12 @@ export interface LinkedProvider {
   linked: boolean
 }
 
+/** A provider someone signed out can sign in with. */
+export interface SignInProvider {
+  id: SsoProviderId
+  label: string
+}
+
 /** An OAuth application's credentials, from the provider's developer console. */
 export interface SsoProviderCredentials {
   clientId: string
@@ -40,6 +46,11 @@ export interface SsoPluginConfig {
    * Read once, when the first request needs it.
    */
   providers: () => Partial<Record<SsoProviderId, SsoProviderCredentials | null>>
+  /**
+   * The ways in that the account page offers someone signed out, in order. Default: every
+   * configured provider.
+   */
+  signInProviders?: () => SignInProvider[]
   /** The site's public origin, which the providers redirect back to. */
   baseURL: () => string
   /** Signs cookies and encrypts stored provider tokens. */
@@ -121,7 +132,9 @@ export interface SsoSignUpConfig {
   afterCreate?: (args: { payload: Payload; userId: string }) => Promise<void>
 }
 
-export type ResolvedSsoConfig = Required<Omit<SsoPluginConfig, "disabled" | "enabled" | "signUp">> &
-  Pick<SsoPluginConfig, "signUp"> & {
+export type ResolvedSsoConfig = Required<
+  Omit<SsoPluginConfig, "disabled" | "enabled" | "signUp" | "signInProviders">
+> &
+  Pick<SsoPluginConfig, "signUp" | "signInProviders"> & {
     enabled: (args: { payload: Payload }) => Promise<boolean>
   }

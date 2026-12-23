@@ -3,7 +3,7 @@ import { expect, spyOn, userEvent, within } from "storybook/test"
 
 import type { HeldAchievement } from "@/plugins/achievements"
 import type { MyReading } from "@/plugins/achievements"
-import type { AccountSummary } from "@/plugins/sso/endpoints/account"
+import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
 import type { LinkedProvider } from "@/plugins/sso/types"
 import { isolatedDocs } from "@/stories/isolatedDocs"
 
@@ -13,6 +13,14 @@ const member: AccountSummary = {
   name: "Ada Reader",
   email: "ada@example.com",
   managedInAdmin: false,
+}
+
+const signedOut: SignedOutAccount = {
+  message: "Sign in first.",
+  providers: [
+    { id: "google", label: "Google" },
+    { id: "discord", label: "Discord" },
+  ],
 }
 
 const links: LinkedProvider[] = [
@@ -55,7 +63,7 @@ function serve(account: AccountSummary | null) {
         return Response.json({ ...member, name })
       }
       if (url.endsWith("/account")) {
-        return account ? Response.json(account) : Response.json({}, { status: 401 })
+        return account ? Response.json(account) : Response.json(signedOut, { status: 401 })
       }
       return Response.json({})
     })
@@ -67,12 +75,6 @@ const meta = {
   title: "Components/Account",
   component: Account,
   parameters: isolatedDocs("480px"),
-  args: {
-    providers: [
-      { id: "google", label: "Google" },
-      { id: "discord", label: "Discord" },
-    ],
-  },
   decorators: [
     (Story) => (
       <div className="mx-auto max-w-xl p-4">

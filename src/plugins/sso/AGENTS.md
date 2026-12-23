@@ -31,7 +31,9 @@ plugin and the account page read too.
   be disconnected. Destiny.gg's PKCE challenge isn't RFC 7636's, so it's a Better Auth plugin
   (`destiny.ts`) rather than a built-in provider.
 - `/api/account` (`endpoints/account.ts`) is the account page's: read it, rename (members),
-  and delete the account (members only; staff are deleted by an admin).
+  and delete the account (members only; staff are deleted by an admin). Its 401 lists the
+  sign-in buttons to show: the Cloudflare Worker renders the page but has no provider
+  credentials, so the page itself can't tell which providers are configured.
 - Better Auth's endpoints are Payload endpoints under `/api/auth/*`. The ones that would
   write to the users table (`DISABLED_PATHS`) answer 404.
 - The session cookie is `pp-session`, with no `payload-token` in its name, so members get

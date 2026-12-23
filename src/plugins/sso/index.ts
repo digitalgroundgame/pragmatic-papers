@@ -21,8 +21,9 @@ export {
 export { ssoAfterSchemaInit } from "./schema"
 export { getSignedInUser, type SignedInUser } from "./session"
 export { startMemberSession, type MemberSessionResult } from "./memberSession"
-export { MAX_NAME_LENGTH, type AccountSummary } from "./endpoints/account"
+export { MAX_NAME_LENGTH, type AccountSummary, type SignedOutAccount } from "./endpoints/account"
 export type {
+  SignInProvider,
   SsoPluginConfig,
   SsoProviderCredentials,
   SsoProviderId,

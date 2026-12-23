@@ -7,7 +7,7 @@ import type { User } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
 import type { Payload } from "payload"
 
-import { SSO_PROVIDER_LABELS, type SsoPluginConfig, type SsoProviderId } from "./sso"
+import { SSO_PROVIDER_LABELS, type SignInProvider, type SsoPluginConfig } from "./sso"
 
 /**
  * A plugin's switch on System → Plugins, read from the database on each request rather than
@@ -26,6 +26,22 @@ export const commentsOn = async (payload: Payload): Promise<boolean> => {
 }
 
 /**
+ * The providers someone can make an account with: those with credentials. Destiny.gg shares
+ * no address, so its sign-ups get a placeholder until they link Google or Discord.
+ */
+export function signUpProviders(): SignInProvider[] {
+  const credentials = {
+    google: googleSignIn.credentials(),
+    discord: discordSignIn.credentials(),
+    destiny: destinySignIn.credentials(),
+  }
+  // Destiny.gg first: most of our readers come from its community.
+  return (["destiny", "google", "discord"] as const)
+    .filter((id) => credentials[id])
+    .map((id) => ({ id, label: SSO_PROVIDER_LABELS[id] }))
+}
+
+/**
  * The sign-in plugin's options. The comments plugin and the account page read who is signed
  * in with them too (`getSignedInUser`), so they live here rather than inline in `plugins`.
  */
@@ -37,6 +53,7 @@ export const ssoOptions: SsoPluginConfig = {
     discord: discordSignIn.credentials(),
     destiny: destinySignIn.credentials(),
   }),
+  signInProviders: signUpProviders,
   baseURL: getSiteURL,
   secret: () => process.env.PAYLOAD_SECRET || "",
   // Only staff become Payload's logged-in user. Members are signed in to the site (comments,
@@ -88,20 +105,4 @@ export const ssoOptions: SsoPluginConfig = {
   }),
   // A provider sign-in lasts a month.
   sessionSeconds: 60 * 60 * 24 * 30,
-}
-
-/**
- * The providers someone can make an account with: those with credentials. Destiny.gg shares
- * no address, so its sign-ups get a placeholder until they link Google or Discord.
- */
-export function signUpProviders(): Array<{ id: SsoProviderId; label: string }> {
-  const credentials = {
-    google: googleSignIn.credentials(),
-    discord: discordSignIn.credentials(),
-    destiny: destinySignIn.credentials(),
-  }
-  // Destiny.gg first: most of our readers come from its community.
-  return (["destiny", "google", "discord"] as const)
-    .filter((id) => credentials[id])
-    .map((id) => ({ id, label: SSO_PROVIDER_LABELS[id] }))
 }

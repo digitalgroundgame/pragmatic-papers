@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises"
 import path from "path"
 import { fileURLToPath } from "url"
 
@@ -28,14 +29,17 @@ export const populateCreatedBy: CollectionBeforeChangeHook<MapAsset> = ({
   return data
 }
 
-export const captureSvgContent: CollectionBeforeValidateHook<MapAsset> = ({ data, req }) => {
+/**
+ * Keeps the uploaded SVG's text on the document. With S3 on, the browser uploads straight to
+ * the bucket and Payload hands over a temp file with an empty `data`, so the text is read
+ * from there.
+ */
+export const captureSvgContent: CollectionBeforeValidateHook<MapAsset> = async ({ data, req }) => {
   const file = req.file
-  if (file && file.mimetype === "image/svg+xml") {
-    const text =
-      file.data && typeof file.data === "object" && "toString" in file.data
-        ? file.data.toString("utf8")
-        : ""
-    if (data) data.svgContent = text
+  if (data && file?.mimetype === "image/svg+xml") {
+    const bytes =
+      file.data?.length || !file.tempFilePath ? file.data : await readFile(file.tempFilePath)
+    data.svgContent = bytes?.toString("utf8") ?? ""
   }
   return data
 }

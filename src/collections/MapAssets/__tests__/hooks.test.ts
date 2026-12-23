@@ -1,3 +1,7 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
 import { describe, expect, it } from "vitest"
 
 import { captureSvgContent, populateCreatedBy } from "@/collections/MapAssets"
@@ -7,7 +11,7 @@ import { captureSvgContent, populateCreatedBy } from "@/collections/MapAssets"
 // shape is what matters.
 const callCapture = (args: {
   data?: Record<string, unknown>
-  file?: { mimetype: string; data: Buffer | string | undefined }
+  file?: { mimetype: string; data: Buffer | string | undefined; tempFilePath?: string }
 }) =>
   captureSvgContent({
     data: (args.data ?? {}) as never,
@@ -31,32 +35,49 @@ const callPopulate = (args: {
   } as never)
 
 describe("captureSvgContent", () => {
-  it("populates svgContent with the file's utf-8 text for SVG uploads", () => {
+  it("populates svgContent with the file's utf-8 text for SVG uploads", async () => {
     const svg = `<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>`
     const data: Record<string, unknown> = {}
-    callCapture({ data, file: { mimetype: "image/svg+xml", data: Buffer.from(svg, "utf8") } })
+    await callCapture({ data, file: { mimetype: "image/svg+xml", data: Buffer.from(svg, "utf8") } })
     expect(data.svgContent).toBe(svg)
   })
 
-  it("does not touch svgContent when the upload is not an SVG", () => {
+  it("does not touch svgContent when the upload is not an SVG", async () => {
     const data: Record<string, unknown> = { svgContent: "preexisting" }
-    callCapture({
+    await callCapture({
       data,
       file: { mimetype: "application/json", data: Buffer.from("{}", "utf8") },
     })
     expect(data.svgContent).toBe("preexisting")
   })
 
-  it("does nothing when there is no file on the request (e.g. metadata-only update)", () => {
+  it("does nothing when there is no file on the request (e.g. metadata-only update)", async () => {
     const data: Record<string, unknown> = {}
-    callCapture({ data, file: undefined })
+    await callCapture({ data, file: undefined })
     expect(data.svgContent).toBeUndefined()
   })
 
-  it("handles a file whose data buffer is missing", () => {
+  it("handles a file whose data buffer is missing", async () => {
     const data: Record<string, unknown> = {}
-    callCapture({ data, file: { mimetype: "image/svg+xml", data: undefined } })
+    await callCapture({ data, file: { mimetype: "image/svg+xml", data: undefined } })
     expect(data.svgContent).toBe("")
+  })
+
+  it("reads the temp file of a browser upload to the bucket, whose data is empty", async () => {
+    const svg = `<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>`
+    const dir = await mkdtemp(join(tmpdir(), "map-asset-"))
+    try {
+      const tempFilePath = join(dir, "upload")
+      await writeFile(tempFilePath, svg)
+      const data: Record<string, unknown> = {}
+      await callCapture({
+        data,
+        file: { mimetype: "image/svg+xml", data: Buffer.alloc(0), tempFilePath },
+      })
+      expect(data.svgContent).toBe(svg)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })
 

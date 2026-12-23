@@ -23,15 +23,15 @@ import { createPortal } from "react-dom"
 
 import type { FootnoteBlock } from "@/payload-types"
 
-import { truncate } from "@/utilities/truncate"
-
+import { $takeShortcut } from "@/blocks/Footnote/shortcutText"
 import { $trimSpaceBefore, registerFootnoteSpaceTrim } from "@/blocks/Footnote/trimSpace"
+import { registerUndoDefaults } from "@/blocks/Footnote/undoDefaults"
+import { truncate } from "@/utilities/truncate"
 
 type CreateInlineBlockFields = Parameters<typeof $createInlineBlockNode>[0]
 const createFootnoteNode = (fields: Partial<FootnoteBlock> & { blockType: "footnote" }) =>
   $createInlineBlockNode(fields as unknown as CreateInlineBlockFields)
 
-const SHORTCUT_REGEX = /\[\^([^\]]+)\]/
 // `[^` opens the menu anywhere, even straight after a word, so no space is needed before it.
 const TRIGGER_REGEX = /\[\^([^\]]*)$/
 const PREVIEW_LIMIT = 60
@@ -116,16 +116,9 @@ const FootnoteShortcutPlugin: React.FC = () => {
   useEffect(() => {
     return editor.registerNodeTransform(TextNode, (textNode) => {
       if (!$isTextNode(textNode) || !textNode.isSimpleText()) return
-      const text = textNode.getTextContent()
-      const match = SHORTCUT_REGEX.exec(text)
-      if (!match) return
-      const noteText = match[1]?.trim()
-      if (!noteText) return
-      const matchStart = match.index
-      const matchEnd = matchStart + match[0].length
-      const splits = textNode.splitText(matchStart, matchEnd)
-      const matchNode = splits[matchStart > 0 ? 1 : 0]
-      if (!matchNode) return
+      const shortcut = $takeShortcut(textNode)
+      if (!shortcut) return
+      const { note: noteText, node: matchNode } = shortcut
 
       const existing = collectFootnoteSources().find((s) => s.note === noteText) ?? null
       const footnote = createFootnoteNode(
@@ -144,6 +137,8 @@ const FootnoteShortcutPlugin: React.FC = () => {
       $trimSpaceBefore(footnote)
     })
   }, [editor])
+
+  useEffect(() => registerUndoDefaults(editor), [editor])
 
   useEffect(() => registerFootnoteSpaceTrim(editor), [editor])
 

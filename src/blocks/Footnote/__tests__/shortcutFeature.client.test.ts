@@ -6,7 +6,9 @@ vi.mock("@payloadcms/richtext-lexical/client", async () => {
   const { createCommand } = await import("@payloadcms/richtext-lexical/lexical")
   return {
     $createInlineBlockNode: vi.fn(),
+    $isAutoLinkNode: () => false,
     $isInlineBlockNode: () => false,
+    InlineBlockNode: class {},
     createClientFeature: (feature: unknown) => feature,
     INSERT_INLINE_BLOCK_COMMAND: createCommand("INSERT_INLINE_BLOCK_COMMAND"),
   }

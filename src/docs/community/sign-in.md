@@ -15,7 +15,7 @@ At /account, a member can change the name they comment under, connect another wa
 
 ## Writing
 
-Staff sign in to the admin with their email and password, and can add Google or Discord too: open your account (your avatar in the top right), go to the **Connections** tab and link them. After that, **Sign in with Google** or **Sign in with Discord** on the admin's login page signs you straight in. Email and password keep working, in case a provider is down.
+Staff sign in to the admin with their email and password (the [Join page](/join) links to that form too), and can add Google or Discord too: open your account (your avatar in the top right), go to the **Connections** tab and link them. After that, **Sign in with Google** or **Sign in with Discord** on the admin's login page signs you straight in. Email and password keep working, in case a provider is down.
 
 ## Admin
 

@@ -44,6 +44,16 @@ describe("JoinSignIn", () => {
     )
   })
 
+  it("also links to the admin's sign-in form", async () => {
+    fetchMock.mockResolvedValue(signedOut(discord))
+
+    render(<JoinSignIn />)
+    expect(await screen.findByRole("link", { name: "Sign in with email" })).toHaveAttribute(
+      "href",
+      "/admin/login",
+    )
+  })
+
   it("links someone signed in to their account", async () => {
     fetchMock.mockResolvedValue(Response.json({ name: "Ada" }))
 
@@ -53,6 +63,7 @@ describe("JoinSignIn", () => {
       "href",
       "/account",
     )
+    expect(screen.queryByRole("link", { name: "Sign in with email" })).not.toBeInTheDocument()
   })
 
   it.each([
@@ -64,5 +75,6 @@ describe("JoinSignIn", () => {
 
     render(<JoinSignIn />)
     expect(await screen.findByText(/isn't available right now/)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Sign in with email" })).toBeInTheDocument()
   })
 })

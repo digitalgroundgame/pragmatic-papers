@@ -26,7 +26,10 @@ describe("JoinPage", () => {
     await renderPage()
     expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument()
-    expect(screen.getByRole("heading", { level: 2, name: "Join the Discord" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { level: 2, name: /Defending democracy/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole("img", { name: "Digital Ground Game" })).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Join our Discord" })).toBeInTheDocument()
   })
 
@@ -40,7 +43,9 @@ describe("JoinPage", () => {
     switches[name] = false
     await renderPage()
     expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument()
-    expect(screen.getByRole("heading", { level: 1, name: "Join the Discord" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { level: 1, name: /Defending democracy/ }),
+    ).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Join our Discord" })).toBeInTheDocument()
   })
 })

@@ -8,12 +8,12 @@ import { Copyright } from "@/Footer/Copyright"
 import type { Footer } from "@/payload-types"
 import { cn } from "@/utilities/utils"
 
-import { DiscordSplash } from "./DiscordSplash"
+import { DigitalGroundGamePanel } from "./DigitalGroundGamePanel"
 import { JoinSignIn } from "./JoinSignIn"
 
 /**
  * The Join screen, filling a page with no site header or footer: signing in, while readers can
- * make an account, beside a Discord panel that runs to the screen's edges. The logo and the
+ * make an account, beside a Digital Ground Game panel that runs to the screen's edges. The logo and the
  * copyright sit above and below the sign-in. Below `lg` the panel goes under them.
  */
 export const Join: React.FC<{ accounts: boolean; copyright?: Footer["copyright"] }> = ({
@@ -47,6 +47,6 @@ export const Join: React.FC<{ accounts: boolean; copyright?: Footer["copyright"]
         <LazyModeToggle location="footer" />
       </div>
     </div>
-    <DiscordSplash heading={accounts ? "h2" : "h1"} />
+    <DigitalGroundGamePanel heading={accounts ? "h2" : "h1"} />
   </div>
 )

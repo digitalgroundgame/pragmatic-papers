@@ -179,7 +179,7 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     h1: "36 / 48px",
     bottomGap: 0,
     deviations: [
-      "On purpose: a sign-in screen in two halves (sign-in, and a Discord panel to the edges) with no site header, footer or breadcrumbs.",
+      "On purpose: a sign-in screen in two halves (sign-in, and a Digital Ground Game panel to the edges) with no site header, footer or breadcrumbs.",
     ],
   },
   {

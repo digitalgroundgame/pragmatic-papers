@@ -46,7 +46,14 @@ export const ProviderSignInButton: React.FC<ProviderSignInButtonProps> = ({
   className,
 }) => {
   const logo = isBrand(provider) ? (
-    <span className="inline-flex size-5 shrink-0 [&_svg]:size-full">
+    <span
+      className={cn(
+        // `!` outranks the Button's own icon size, which would leave the logo small and off center.
+        "inline-flex size-5 shrink-0 [&_svg]:size-full!",
+        // Out of the flow, so the text is centered in the whole button.
+        !iconOnly && "absolute left-4",
+      )}
+    >
       <ProviderLogo provider={provider} />
     </span>
   ) : null
@@ -61,7 +68,7 @@ export const ProviderSignInButton: React.FC<ProviderSignInButtonProps> = ({
       title={iconOnly && logo ? `Sign in with ${label}` : undefined}
       className={cn(
         "font-medium",
-        iconOnly && logo ? "size-10" : "h-10 justify-start gap-3 px-4",
+        iconOnly && logo ? "size-10" : "relative h-10 px-11",
         isBrand(provider) && BRANDS[provider],
         className,
       )}

@@ -9,6 +9,7 @@ import { ProviderSignInButton } from "@/components/ProviderSignInButton"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import type { CommentThread, SignInProvider } from "@/plugins/comments"
+import { SIGN_IN_FAILED, signInErrorMessage } from "@/components/ProviderSignInButton/signInErrors"
 import { goToRedirect } from "@/plugins/sso/components/goToRedirect"
 import { useInView } from "@/hooks/useInView"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -30,17 +31,6 @@ import {
 } from "./threadNav"
 import { buildTree, sortRoots, visibleCount } from "./tree"
 import { useCommentOrder } from "./useCommentOrder"
-
-/** What Better Auth puts in `?error=` when a sign-in comes back without a session. */
-const SIGN_IN_ERRORS: Record<string, string> = {
-  email_not_found: "That provider didn't share an email address, so we can't sign you in with it.",
-  signup_disabled: "New accounts can't be made right now.",
-  unable_to_create_user:
-    "We couldn't make an account with that sign-in. The provider needs to have verified your email address.",
-  account_not_linked:
-    "That address already signed in with another provider, which this one couldn't confirm. Use the one you signed in with before.",
-}
-const SIGN_IN_FAILED = "Sign-in didn't complete. Try again."
 
 /** Marks the page a provider sends a signed-in reader back to, for the `login` event. */
 const SIGNED_IN_PARAM = "signed_in"
@@ -146,7 +136,7 @@ export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api",
         const code = search.get("error")
         if (code && !returnedError.current) {
           returnedError.current = true
-          setSignInError(SIGN_IN_ERRORS[code] ?? SIGN_IN_FAILED)
+          setSignInError(signInErrorMessage(code))
         }
       })
       .catch(() => {

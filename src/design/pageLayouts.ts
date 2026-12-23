@@ -169,6 +169,18 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     ],
   },
   {
+    route: "/join",
+    name: "Join",
+    source: "src/app/(frontend)/join/page.tsx",
+    wrapper: "<PageShell",
+    column: "container",
+    desktop: { left: 16, width: 1248 },
+    breadcrumbs: "column",
+    h1: "36 / 48px",
+    bottomGap: 64,
+    deviations: [],
+  },
+  {
     route: "/account",
     name: "Account",
     source: "src/app/(frontend)/account/page.tsx",

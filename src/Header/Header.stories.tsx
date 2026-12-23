@@ -162,15 +162,6 @@ export const Docs: Story = {
   },
 }
 
-export const Thin: Story = {
-  parameters: { nextjs: { navigation: { pathname: "/join" } } },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(await canvas.findByRole("link", { name: "Link to Home" })).toBeInTheDocument()
-    await expect(canvas.queryByRole("navigation")).not.toBeInTheDocument()
-  },
-}
-
 export const DocsMobile: Story = {
   ...Docs,
   globals: { viewport: { value: "mobile1", isRotated: false } },

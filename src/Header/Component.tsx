@@ -10,7 +10,6 @@ import { HeaderActions } from "@/Header/HeaderActions/Component"
 import { LazyMobileMenu } from "@/Header/MobileMenu/Component.lazy"
 import { MinimalHeader } from "@/Header/MinimalHeader"
 import { LazySettingsSheet } from "@/Header/SettingsSheet/Component.lazy"
-import { ThinHeader } from "@/Header/ThinHeader"
 import { HeaderTemplateSwitch } from "@/Header/templates"
 import type { Footer, Header } from "@/payload-types"
 import { getGlobal } from "@/data/globals"
@@ -74,8 +73,6 @@ export async function DefaultHeader(): Promise<React.JSX.Element> {
  */
 export function Header(): React.JSX.Element {
   return (
-    <HeaderTemplateSwitch
-      templates={{ default: <DefaultHeader />, minimal: <MinimalHeader />, thin: <ThinHeader /> }}
-    />
+    <HeaderTemplateSwitch templates={{ default: <DefaultHeader />, minimal: <MinimalHeader /> }} />
   )
 }

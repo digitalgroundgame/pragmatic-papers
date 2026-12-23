@@ -13,7 +13,7 @@ export const DiscordSplash: React.FC<{
 }> = ({ heading: Heading }) => (
   <section
     aria-labelledby="join-discord"
-    className="relative grid min-h-80 place-items-center overflow-hidden rounded-sm bg-(--sso-discord-bg) px-6 py-12 text-center text-(--sso-discord-text)"
+    className="relative grid min-h-80 place-items-center overflow-hidden bg-(--sso-discord-bg) px-6 py-12 text-center text-(--sso-discord-text)"
   >
     {/* Faded out behind the text, whose contrast on the blurple has none to spare. */}
     <PaperIconPattern

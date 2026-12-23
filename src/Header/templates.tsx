@@ -6,10 +6,10 @@ import type React from "react"
 /**
  * The headers a page can wear: `default` is the site's (main nav, mega menu, ticker, actions,
  * centered logo); `minimal` is a left-aligned logo with a few links and the theme toggle, for
- * pages that bring their own navigation; `thin` is only the logo, over a one-line footer, for a
- * page with one thing to do (signing in); `none` is no header and no footer.
+ * pages that bring their own navigation; `none` is no header and no footer, for a page that
+ * fills the screen and carries its own way home.
  */
-export type HeaderTemplate = "default" | "minimal" | "thin" | "none"
+export type HeaderTemplate = "default" | "minimal" | "none"
 
 /**
  * The routes that wear a header other than the default, by path: a route matches its own path
@@ -18,7 +18,7 @@ export type HeaderTemplate = "default" | "minimal" | "thin" | "none"
 export const HEADER_TEMPLATES: readonly { path: string; template: HeaderTemplate }[] = [
   // The docs have their own sidebar, so the site's nav would only compete with it.
   { path: "/docs", template: "minimal" },
-  { path: "/join", template: "thin" },
+  { path: "/join", template: "none" },
 ]
 
 /** The header the page at `pathname` wears. */
@@ -44,13 +44,7 @@ export function HeaderTemplateSwitch({
   return template === "none" ? null : templates[template]
 }
 
-/** Shows the footer that goes with the current route's header, as `HeaderTemplateSwitch` does. */
-export function FooterTemplateSwitch({
-  templates,
-}: {
-  templates: Record<"default" | "thin", React.ReactNode>
-}): React.ReactNode {
-  const template = headerTemplateFor(usePathname())
-  if (template === "none") return null
-  return template === "thin" ? templates.thin : templates.default
+/** Shows the site's footer, except on a route whose header is `none`. */
+export function FooterTemplateSwitch({ children }: { children: React.ReactNode }): React.ReactNode {
+  return headerTemplateFor(usePathname()) === "none" ? null : children
 }

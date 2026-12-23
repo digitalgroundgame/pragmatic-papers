@@ -1,16 +1,10 @@
 import { render, screen } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 let pathname: string | null = "/"
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }))
 
-import {
-  FooterTemplateSwitch,
-  HEADER_TEMPLATES,
-  type HeaderTemplate,
-  HeaderTemplateSwitch,
-  headerTemplateFor,
-} from "../templates"
+import { FooterTemplateSwitch, HeaderTemplateSwitch, headerTemplateFor } from "../templates"
 
 describe("headerTemplateFor", () => {
   it("gives the docs the minimal header, and their pages under /docs too", () => {
@@ -19,8 +13,8 @@ describe("headerTemplateFor", () => {
     expect(headerTemplateFor("/docs/getting-started")).toBe("minimal")
   })
 
-  it("gives the Join page the thin header", () => {
-    expect(headerTemplateFor("/join")).toBe("thin")
+  it("gives the Join page no header", () => {
+    expect(headerTemplateFor("/join")).toBe("none")
   })
 
   it("gives every other route the default header", () => {
@@ -33,33 +27,15 @@ describe("headerTemplateFor", () => {
 })
 
 describe("FooterTemplateSwitch", () => {
-  const templates = { default: <footer>Full</footer>, thin: <footer>Thin</footer> }
-
-  it.each([
-    ["/", "Full"],
-    ["/docs", "Full"],
-    ["/join", "Thin"],
-  ])("gives %s the %s footer", (path, text) => {
+  it.each(["/", "/docs"])("shows the footer on %s", (path) => {
     pathname = path
-    render(<FooterTemplateSwitch templates={templates} />)
-    expect(screen.getByRole("contentinfo")).toHaveTextContent(text)
+    render(<FooterTemplateSwitch>Footer</FooterTemplateSwitch>)
+    expect(screen.getByText("Footer")).toBeInTheDocument()
   })
-})
 
-describe("a route with the none template", () => {
-  // No route wears it yet, so the test adds one.
-  const routes = HEADER_TEMPLATES as { path: string; template: HeaderTemplate }[]
-  beforeEach(() => void routes.push({ path: "/bare", template: "none" }))
-  afterEach(() => void routes.pop())
-
-  it("has neither a header nor a footer", () => {
-    pathname = "/bare"
-    const { container } = render(
-      <>
-        <HeaderTemplateSwitch templates={{ default: "H", minimal: "H", thin: "H" }} />
-        <FooterTemplateSwitch templates={{ default: "F", thin: "F" }} />
-      </>,
-    )
+  it("shows none on the Join page", () => {
+    pathname = "/join"
+    const { container } = render(<FooterTemplateSwitch>Footer</FooterTemplateSwitch>)
     expect(container).toBeEmptyDOMElement()
   })
 })
@@ -68,7 +44,6 @@ describe("HeaderTemplateSwitch", () => {
   const templates = {
     default: <header>Default header</header>,
     minimal: <header>Minimal header</header>,
-    thin: <header>Thin header</header>,
   }
 
   it("renders only the current route's template, and swaps it on navigation", () => {
@@ -84,6 +59,6 @@ describe("HeaderTemplateSwitch", () => {
 
     pathname = "/join"
     rerender(<HeaderTemplateSwitch templates={templates} />)
-    expect(screen.getByRole("banner")).toHaveTextContent("Thin header")
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument()
   })
 })

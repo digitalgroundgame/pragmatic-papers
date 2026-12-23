@@ -2,7 +2,6 @@ import { AdminBar, AdminBarHint } from "@/components/AdminBar"
 import { BetaFeaturesProvider } from "@/components/BetaBadge"
 import { getBetaFeatures } from "@/data/betaFeatures"
 import { Footer } from "@/Footer/Component"
-import { ThinFooter } from "@/Footer/ThinFooter"
 import { Header } from "@/Header/Component"
 import { FooterTemplateSwitch } from "@/Header/templates"
 import { sentryHtmlAttributes } from "@/sentryConfig"
@@ -54,7 +53,9 @@ export default async function RootLayout({
             <main role="main" className="flex-1 has-[>[data-fill-main]]:grid">
               {children}
             </main>
-            <FooterTemplateSwitch templates={{ default: <Footer />, thin: <ThinFooter /> }} />
+            <FooterTemplateSwitch>
+              <Footer />
+            </FooterTemplateSwitch>
           </BetaFeaturesProvider>
         </ThemeProvider>
         <ReadingBeacon />

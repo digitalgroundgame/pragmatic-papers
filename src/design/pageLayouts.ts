@@ -174,12 +174,12 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     source: "src/app/(frontend)/join/page.tsx",
     wrapper: "<Join",
     column: "container",
-    desktop: { left: 16, width: 1248 },
+    desktop: { left: 0, width: 1280 },
     breadcrumbs: "none",
     h1: "36 / 48px",
     bottomGap: 0,
     deviations: [
-      "On purpose: a sign-in screen in two halves (login, and a Discord panel) between the thin header and footer, with no breadcrumbs.",
+      "On purpose: a sign-in screen in two halves (sign-in, and a Discord panel to the edges) with no site header, footer or breadcrumbs.",
     ],
   },
   {

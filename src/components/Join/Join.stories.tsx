@@ -28,7 +28,14 @@ const meta = {
   title: "Components/Join",
   component: Join,
   parameters: { ...isolatedDocs("640px"), layout: "fullscreen" },
-  args: { accounts: true },
+  args: {
+    accounts: true,
+    copyright: {
+      type: "custom",
+      url: "https://digitalgroundgame.org",
+      label: "Digital Ground Game",
+    },
+  },
 } satisfies Meta<typeof Join>
 
 export default meta

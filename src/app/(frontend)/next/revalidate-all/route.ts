@@ -33,6 +33,10 @@ import { hasPayloadSecret } from "../bearer"
  * `DEPLOY_SEED=false`, so its deploy only throws pages away: one seeder per database, or the
  * two deploys could each create the same starter content at once.
  *
+ * The Worker's answer names the build that gave it: just after a deploy the version before can
+ * still answer, and it only throws its own build's pages away, so the workflow asks again
+ * until the build it deployed answers (`scripts/revalidate-worker.ts`).
+ *
  * Authenticated with `Authorization: Bearer <PAYLOAD_SECRET>`, which the
  * container already holds.
  */
@@ -56,7 +60,9 @@ export async function POST(request: Request): Promise<Response> {
 
   if (process.env.DEPLOY_SEED === "false") {
     revalidatePath("/", "layout")
-    return Response.json({ revalidated: true, seeded: false })
+    // OpenNext sets OPEN_NEXT_BUILD_ID, and keys the Worker's pages and tags by it.
+    const build = process.env.OPEN_NEXT_BUILD_ID ?? null
+    return Response.json({ revalidated: true, seeded: false, build })
   }
 
   const payload = await getPayloadClient()

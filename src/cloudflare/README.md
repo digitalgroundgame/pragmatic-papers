@@ -143,7 +143,9 @@ Coolify app (`PRODUCTION_ORIGIN_URL`) and database.
    `PREVIEW_SECRET` (repo secret `PRODUCTION_PREVIEW_SECRET` or `STAGING_PREVIEW_SECRET`,
    equal to the Coolify app's) every preview there is refused.
 4. `POST /next/revalidate-all` throws away the build's pages (it built from an empty
-   database), so each renders from staging's data on its next request.
+   database), so each renders from staging's data on its next request. The version before can
+   still answer for a few seconds after a deploy, and would throw away its own build's pages
+   instead, so `scripts/revalidate-worker.ts` repeats it until the new build answers.
 5. `POST /next/warm-worker` on staging requests the most-read pages through the Worker's
    URL, so the first readers find them cached. Staging, not the Worker, warms it: it can
    look up the newest volume, and it does the same after every save that clears the

@@ -15,7 +15,13 @@ const saved = {
 
 const field = (
   role: string,
-  { on = true, id = 5 as number | undefined, docs = [saved], authors = [7] } = {},
+  {
+    on = true,
+    id = 5 as number | undefined,
+    docs = [saved],
+    authors = [7],
+    deletedAt = null as string | null,
+  } = {},
 ) => {
   const payload = {
     findGlobal: vi.fn(async () => ({ experiments: { articleFlags: on } })),
@@ -23,7 +29,11 @@ const field = (
     findByID: vi.fn(async () => ({ title: "Big news", authors, createdBy: 8 })),
   }
   const req = { payload, user: { id: 1, roles: [role] } }
-  return ArticleFlagField({ id, req } as unknown as UIFieldServerProps) as Promise<ReactElement<{
+  return ArticleFlagField({
+    id,
+    data: { deletedAt },
+    req,
+  } as unknown as UIFieldServerProps) as Promise<ReactElement<{
     articleId: number
     canManage: boolean
     initialFlag: object | null
@@ -55,6 +65,8 @@ describe("ArticleFlagField", () => {
     ["its writer when nothing is open", "writer", { authors: [1], docs: [] }],
     ["its author who left the staff", "member", { authors: [1] }],
     ["an editor with the experiment off", "editor", { on: false }],
+    ["its writer on a trashed article", "writer", { authors: [1], deletedAt: "2026-12-27" }],
+    ["an editor on a trashed article", "editor", { deletedAt: "2026-12-27" }],
     ["an article not saved yet", "editor", { id: undefined }],
   ])("shows nothing for %s", async (_name, role, options) => {
     // `undefined` falls back to the default id, so an unsaved article is asked for by hand.

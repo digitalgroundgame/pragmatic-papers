@@ -8,8 +8,13 @@ import { ARTICLE_FLAGS_SLUG } from "../reasons"
 import { ArticleFlagPanel } from "./ArticleFlagPanel"
 
 /** In an article's sidebar: its open flag, for its writers too, or an editor's form to flag it. */
-export async function ArticleFlagField({ id, req }: UIFieldServerProps): Promise<React.ReactNode> {
-  if (id === undefined || !(await canReadArticleFlags({ req }))) return null
+export async function ArticleFlagField({
+  id,
+  data,
+  req,
+}: UIFieldServerProps): Promise<React.ReactNode> {
+  // Trashing closes the flag, and `articlePeople` can't find a trashed article.
+  if (id === undefined || data?.deletedAt || !(await canReadArticleFlags({ req }))) return null
   const canManage = await canManageArticleFlags({ req })
   if (!canManage) {
     const { people } = await articlePeople(id, req)

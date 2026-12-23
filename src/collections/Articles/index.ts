@@ -280,6 +280,8 @@ export const Articles: CollectionConfig = {
     {
       name: "publishedAt",
       type: "date",
+      // A copy is dated when it's published.
+      disableDuplicate: true,
       access: {
         update: editorFieldLevel,
       },
@@ -334,6 +336,8 @@ export const Articles: CollectionConfig = {
     {
       name: "syndicateToSubstack",
       type: "checkbox",
+      // A copy has no post on Substack, and an editor chooses whether it gets one.
+      disableDuplicate: true,
       label: "Syndicate to Substack",
       defaultValue: false,
       access: {
@@ -350,6 +354,7 @@ export const Articles: CollectionConfig = {
     {
       name: "substackUrl",
       type: "text",
+      disableDuplicate: true,
       label: "Substack post URL",
       access: {
         create: editorFieldLevel,

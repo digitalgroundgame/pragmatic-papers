@@ -238,6 +238,28 @@ describe("syncRepoDocs", () => {
     expect(revalidateDocs).toHaveBeenCalledOnce()
   })
 
+  it("uploads every file, though the storage plugin leaves a skip flag on the context", async () => {
+    const payload = fakePayload()
+    const uploaded: string[] = []
+    const create = payload.create.getMockImplementation()!
+    payload.create.mockImplementation(async (args) => {
+      const { context, file } = args as {
+        context?: { skipCloudStorage?: boolean }
+        file?: { name: string }
+      }
+      if (context && file && !context.skipCloudStorage) {
+        uploaded.push(file.name)
+        context.skipCloudStorage = true
+      }
+      return create(args)
+    })
+    await syncRepoDocs(payload, { dir })
+    expect(uploaded).toEqual([
+      mediaFilename("experiments-hero.png", hero),
+      mediaFilename("experiments-drawer.png", image),
+    ])
+  })
+
   it("makes the docs account the first time, with no way to sign in", async () => {
     const payload = fakePayload({ account: false })
     await syncRepoDocs(payload, { dir })

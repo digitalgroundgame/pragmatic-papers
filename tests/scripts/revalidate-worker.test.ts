@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, it, vi } from "vitest"
+import { parse } from "yaml"
 
 import { ATTEMPTS, main, readConfig, WAIT_MS } from "../../scripts/revalidate-worker"
 
@@ -17,6 +18,8 @@ function deps(...answers: (() => Response)[]) {
 }
 
 const answeredBy = (build?: string) => () => Response.json({ revalidated: true, build })
+
+const workflow = readFileSync(resolve(__dirname, "../../.github/workflows/worker.yml"), "utf8")
 
 describe("revalidate-worker", () => {
   it("asks once when the deployed build answers", async () => {
@@ -69,7 +72,6 @@ describe("revalidate-worker", () => {
   })
 
   it("runs in worker.yml between the deploy and the warm-up", () => {
-    const workflow = readFileSync(resolve(__dirname, "../../.github/workflows/worker.yml"), "utf8")
     const order = [
       "opennextjs-cloudflare deploy",
       "run: node scripts/revalidate-worker.ts",
@@ -78,5 +80,27 @@ describe("revalidate-worker", () => {
 
     expect(order).not.toContain(-1)
     expect(order).toEqual([...order].sort((a, b) => a - b))
+  })
+
+  it("times out before the deploy job does, so a hung deploy is reported", () => {
+    const { deploy } = (
+      parse(workflow) as {
+        jobs: {
+          deploy: {
+            "timeout-minutes": number
+            steps: { run?: string; "timeout-minutes"?: number }[]
+          }
+        }
+      }
+    ).jobs
+    const step = deploy.steps.find(({ run }) => run === "node scripts/revalidate-worker.ts")
+    const limits = deploy.steps.map((each) => each["timeout-minutes"] ?? 0)
+    // The steps without a limit, mostly the build, take about 4 minutes together.
+    const buildMinutes = 15
+
+    expect(step).toHaveProperty("timeout-minutes")
+    expect(limits.reduce((sum, minutes) => sum + minutes, buildMinutes)).toBeLessThan(
+      deploy["timeout-minutes"],
+    )
   })
 })

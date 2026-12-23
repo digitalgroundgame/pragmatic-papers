@@ -4,6 +4,7 @@ import { expect, waitFor, within } from "storybook/test"
 import { FeedHTML } from "@/stories/FeedHTML"
 import { timelineBlock } from "@/stories/fixtures/blocks"
 import { storyFeedContext } from "@/stories/fixtures/feedContext"
+import { inArticle } from "@/stories/inArticle"
 
 import { TimelineBlock } from "./Component"
 import { timelineToHTML } from "./converters"
@@ -80,13 +81,7 @@ export const Desktop: Story = {
  * add margins and an indent to the list and its items, pushing the rail off centre.
  */
 export const InArticle: Story = {
-  decorators: [
-    (Story) => (
-      <div className="prose prose-lg md:prose-xl max-w-none">
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [inArticle],
   play: async ({ canvasElement }) => {
     const list = within(canvasElement).getByRole("list")
     const items = within(list).getAllByRole("listitem")

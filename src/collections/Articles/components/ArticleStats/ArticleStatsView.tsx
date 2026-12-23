@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useCallback, useEffect, useState } from "react"
+import React, { useEffect, useState } from "react"
 
 import type { ArticleStats, GoogleAnalyticsStats } from "@/collections/Articles/stats/endpoint"
 import type { ViewCounts } from "@/collections/Articles/stats/views/count"
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { PageRangeFigures } from "@/integrations/google/analytics"
 import { formatLongDate, formatTimeAgo } from "@/utilities/formatDate"
+import { attempt } from "@/utilities/result"
 
 /** Fetches the article's stats; `refresh` asks GA again rather than reading the cache. */
 export type LoadArticleStats = (refresh: boolean) => Promise<ArticleStats>
@@ -303,20 +304,14 @@ export function ArticleStatsView({ load }: { load: LoadArticleStats }): React.Re
   const [failed, setFailed] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
-  const fetchStats = useCallback(
-    async (refresh: boolean) => {
-      setFailed(false)
-      if (refresh) setRefreshing(true)
-      try {
-        setStats(await load(refresh))
-      } catch {
-        setFailed(true)
-      } finally {
-        setRefreshing(false)
-      }
-    },
-    [load],
-  )
+  async function fetchStats(refresh: boolean) {
+    setFailed(false)
+    if (refresh) setRefreshing(true)
+    const result = await attempt(() => load(refresh))
+    if (result.success) setStats(result.value)
+    else setFailed(true)
+    setRefreshing(false)
+  }
 
   useEffect(() => {
     let current = true

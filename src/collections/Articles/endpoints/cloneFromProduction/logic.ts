@@ -200,8 +200,9 @@ class Cloner {
   }
 
   /**
-   * Local IDs for users, keeping only those the relationship's role filter
-   * accepts. Users cloned in this run are given the first allowed role instead.
+   * Local IDs for users, keeping only those the relationship's filter accepts: an allowed
+   * role or, for authors, a public profile. Users cloned in this run are given the first
+   * allowed role instead.
    */
   private async resolveUsers(refs: unknown, depth: number, allowed: Role[]): Promise<number[]> {
     const ids: number[] = []
@@ -210,7 +211,8 @@ class Cloner {
       if (!id) continue
       const user = await this.payload.findByID({ collection: "users", id, depth: 0 })
       const roles = (user.roles ?? []) as Role[]
-      if (roles.some((role) => allowed.includes(role))) {
+      const credited = allowed === AUTHOR_ROLES && user.publicProfile
+      if (credited || roles.some((role) => allowed.includes(role))) {
         ids.push(id)
       } else if (this.clonedUsers.has(id)) {
         await this.payload.update({

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { stampAnchors } from "@/components/TableOfContents/traverse"
+
 import { readerContentChanged, setContentUpdatedAt } from "../setContentUpdatedAt"
 
 const content = (text: string) => ({
@@ -33,17 +35,31 @@ describe("readerContentChanged", () => {
     ).toBe(false)
   })
 
-  it("ignores the anchor a save adds to a heading, but not the heading's text", () => {
-    const heading = (text: string, anchor?: string) =>
+  it("ignores the anchors a save stamps, but not an edit to what they're on", () => {
+    const article = (heading: string, date = "2026-01-01") =>
       ({
-        root: { children: [{ type: "heading", tag: "h2", children: [{ text }], anchor }] },
+        root: {
+          children: [
+            { type: "heading", tag: "h2", children: [{ type: "text", text: heading }] },
+            { type: "table", children: [] },
+            { type: "block", fields: { blockType: "timeline", events: [{ date }] } },
+          ],
+        },
       }) as never
+    const stamp = (unstamped: never) =>
+      stampAnchors(unstamped, undefined, { timeline: () => ({ label: "Timeline" }) }) as never
+    const stamped = stamp(article("Why"))
+    expect(JSON.stringify(stamped).match(/"anchor"/g)).toHaveLength(3)
 
+    expect(readerContentChanged({ content: article("Why") }, { content: stamped })).toBe(false)
     expect(
-      readerContentChanged({ content: heading("Why") }, { content: heading("Why", "why") }),
-    ).toBe(false)
+      readerContentChanged({ content: article("Why") }, { content: stamp(article("How")) }),
+    ).toBe(true)
     expect(
-      readerContentChanged({ content: heading("Why") }, { content: heading("How", "how") }),
+      readerContentChanged(
+        { content: article("Why") },
+        { content: stamp(article("Why", "2026-02-02")) },
+      ),
     ).toBe(true)
   })
 

@@ -18,8 +18,8 @@ type ReaderFields = Partial<Pick<Article, (typeof READER_FIELDS)[number]>>
  * A value with relationships reduced to their ids, objects' keys sorted and empty values
  * dropped, so the copy an editor submits and the one Postgres hands back compare equal:
  * `jsonb` reorders the rich text's keys, and the admin sends `heroImage: null` where the
- * row has none. A heading's anchor is dropped too: a save writes one into every heading that
- * lacks it, so the first save of an older article would otherwise count as an edit.
+ * row has none. Anchors are dropped too: a save stamps one on every heading, table and listed
+ * block that lacks it, so the first save of an older article would otherwise count as an edit.
  */
 function normalize(value: unknown): unknown {
   if (value == null) return undefined
@@ -29,7 +29,7 @@ function normalize(value: unknown): unknown {
   if ("id" in value && ("createdAt" in value || "updatedAt" in value)) return value.id
   return Object.fromEntries(
     Object.keys(value)
-      .filter((key) => !(key === "anchor" && value.type === "heading"))
+      .filter((key) => key !== "anchor")
       .sort()
       .map((key) => [key, normalize(value[key])])
       .filter(([, v]) => v !== undefined),

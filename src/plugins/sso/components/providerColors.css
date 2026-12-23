@@ -1,6 +1,7 @@
 /*
  * Each sign-in provider's colors, as its branding guidelines give them (Google's sign-in
- * button, Discord's blurple, Destiny.gg's near-black and blue), converted exactly to oklch.
+ * button, Discord's blurple, Destiny.gg's near-black and blue, Digital Ground Game's black and
+ * white), converted exactly to oklch.
  * The admin's login page (`SignInButtons.css`) and the site's `ProviderSignInButton` both read
  * these; the site's globals.css imports this file. Dark values apply under the admin's
  * `[data-theme="dark"]` and the site's `.dark`.
@@ -21,6 +22,10 @@
   --sso-destiny-hover: oklch(0.269 0 0); /* #262626 */
   --sso-destiny-hover-border: oklch(0.723 0.12 241.8); /* #59aeea */
   --sso-destiny-text: oklch(1 0 0);
+
+  --sso-digitalgroundgame-bg: oklch(0 0 0); /* #000000 */
+  --sso-digitalgroundgame-hover: oklch(0.269 0 0); /* #262626 */
+  --sso-digitalgroundgame-text: oklch(1 0 0); /* #ffffff */
 }
 
 [data-theme="dark"],
@@ -31,4 +36,9 @@
   --sso-google-hover: oklch(0.24 0.002 286.3); /* #1f1f20 */
 
   --sso-destiny-border: oklch(0.348 0 0); /* #3a3a3a */
+
+  /* White in dark mode, so the wordmark stays black on white */
+  --sso-digitalgroundgame-bg: oklch(1 0 0); /* #ffffff */
+  --sso-digitalgroundgame-hover: oklch(0.925 0 0); /* #e6e6e6 */
+  --sso-digitalgroundgame-text: oklch(0 0 0); /* #000000 */
 }

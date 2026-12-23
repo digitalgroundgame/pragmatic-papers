@@ -97,6 +97,17 @@
   background: var(--sso-destiny-hover);
 }
 
+/* Digital Ground Game: black and white, like its wordmark, inverted in the dark theme. */
+.sso-sign-in__button--digitalgroundgame {
+  border-color: var(--sso-digitalgroundgame-bg);
+  background: var(--sso-digitalgroundgame-bg);
+  color: var(--sso-digitalgroundgame-text);
+}
+
+.sso-sign-in__button--digitalgroundgame:hover:not(:disabled) {
+  background: var(--sso-digitalgroundgame-hover);
+}
+
 .sso-sign-in__divider {
   display: flex;
   align-items: center;

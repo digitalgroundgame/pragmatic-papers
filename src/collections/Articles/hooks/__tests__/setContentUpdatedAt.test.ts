@@ -33,6 +33,20 @@ describe("readerContentChanged", () => {
     ).toBe(false)
   })
 
+  it("ignores the anchor a save adds to a heading, but not the heading's text", () => {
+    const heading = (text: string, anchor?: string) =>
+      ({
+        root: { children: [{ type: "heading", tag: "h2", children: [{ text }], anchor }] },
+      }) as never
+
+    expect(
+      readerContentChanged({ content: heading("Why") }, { content: heading("Why", "why") }),
+    ).toBe(false)
+    expect(
+      readerContentChanged({ content: heading("Why") }, { content: heading("How", "how") }),
+    ).toBe(true)
+  })
+
   it("treats a missing value as empty", () => {
     expect(readerContentChanged({ heroImage: null }, {})).toBe(false)
   })
@@ -79,11 +93,15 @@ function run({
   siblingData = {},
   originalDoc = row(),
   operation = "update",
+  user = null,
+  context = {},
 }: {
   stored?: Record<string, unknown> | Error
   siblingData?: Record<string, unknown>
   originalDoc?: Record<string, unknown> | undefined
   operation?: "create" | "update"
+  user?: { roles: string[]; collection: "users" } | null
+  context?: Record<string, unknown>
 } = {}) {
   const findByID = vi.fn(() =>
     stored instanceof Error ? Promise.reject(stored) : Promise.resolve(stored),
@@ -91,7 +109,7 @@ function run({
   const result = setContentUpdatedAt({
     operation,
     originalDoc,
-    req: { payload: { findByID } },
+    req: { payload: { findByID }, user, context },
     siblingData,
   } as never)
   return { result, findByID }
@@ -176,7 +194,77 @@ describe("setContentUpdatedAt", () => {
     expect(await result).toBe(NOW)
   })
 
-  it("ignores a date the save sends", async () => {
+  describe("a date set by hand", () => {
+    const admin = { roles: ["admin"], collection: "users" as const }
+    const CORRECTED = "2026-02-02T00:00:00.000Z"
+
+    it("wins over the save's own changes when an admin sends it", async () => {
+      const { result } = run({
+        user: admin,
+        siblingData: { ...row(), title: "New headline", contentUpdatedAt: CORRECTED },
+      })
+
+      expect(await result).toBe(CORRECTED)
+    })
+
+    it("goes back to the publish date when an admin clears it", async () => {
+      const { result } = run({
+        user: admin,
+        siblingData: { ...row(), contentUpdatedAt: null, publishedAt: "2025-03-16T08:00:00.000Z" },
+      })
+
+      expect(await result).toBe("2025-03-16T08:00:00.000Z")
+    })
+
+    it("is ignored from an editor", async () => {
+      const { result } = run({
+        user: { roles: ["editor"], collection: "users" },
+        siblingData: { ...row(), contentUpdatedAt: CORRECTED },
+      })
+
+      expect(await result).toBe(KEPT)
+    })
+
+    it("waits in a draft and applies when anyone publishes it", async () => {
+      const drafted = row({ _status: "draft", contentUpdatedAt: CORRECTED })
+      const { result } = run({
+        user: { roles: ["editor"], collection: "users" },
+        originalDoc: drafted,
+        siblingData: { ...drafted, _status: "published" },
+      })
+
+      expect(await result).toBe(CORRECTED)
+    })
+
+    it("isn't assumed when an admin publishes a change without touching the date", async () => {
+      const { result } = run({
+        user: admin,
+        siblingData: { ...row(), title: "New headline" },
+      })
+      expect(await result).toBe(NOW)
+
+      // A draft from before the field existed has no date, which isn't the same as clearing it.
+      const old = row({ _status: "draft", contentUpdatedAt: null, title: "New headline" })
+      const fromOldDraft = run({
+        user: admin,
+        originalDoc: old,
+        siblingData: { ...old, _status: "published" },
+      })
+      expect(await fromOldDraft.result).toBe(NOW)
+    })
+
+    it("isn't assumed when an admin restores an old version", async () => {
+      const { result } = run({
+        user: admin,
+        context: { isRestoringVersion: true },
+        siblingData: { ...row(), title: "Old headline", contentUpdatedAt: "2025-05-05" },
+      })
+
+      expect(await result).toBe(NOW)
+    })
+  })
+
+  it("ignores a date a save with no user sends", async () => {
     const { result } = run({ siblingData: { ...row(), contentUpdatedAt: "2020-01-01" } })
 
     expect(await result).toBe(KEPT)

@@ -1,3 +1,4 @@
+import { adminFieldLevel } from "@/access/fields"
 import type { Article } from "@/payload-types"
 import { isRecord } from "@/utilities/isRecord"
 import type { FieldHook } from "payload"
@@ -17,7 +18,8 @@ type ReaderFields = Partial<Pick<Article, (typeof READER_FIELDS)[number]>>
  * A value with relationships reduced to their ids, objects' keys sorted and empty values
  * dropped, so the copy an editor submits and the one Postgres hands back compare equal:
  * `jsonb` reorders the rich text's keys, and the admin sends `heroImage: null` where the
- * row has none.
+ * row has none. A heading's anchor is dropped too: a save writes one into every heading that
+ * lacks it, so the first save of an older article would otherwise count as an edit.
  */
 function normalize(value: unknown): unknown {
   if (value == null) return undefined
@@ -27,6 +29,7 @@ function normalize(value: unknown): unknown {
   if ("id" in value && ("createdAt" in value || "updatedAt" in value)) return value.id
   return Object.fromEntries(
     Object.keys(value)
+      .filter((key) => !(key === "anchor" && value.type === "heading"))
       .sort()
       .map((key) => [key, normalize(value[key])])
       .filter(([, v]) => v !== undefined),
@@ -46,6 +49,31 @@ const selectReaderFields = Object.fromEntries(READER_FIELDS.map((field) => [fiel
 
 type ReadersRow = ReaderFields & Pick<Article, "contentUpdatedAt" | "_status">
 
+const sameTime = (a: string | null | undefined, b: string | null | undefined): boolean =>
+  a && b ? Date.parse(a) === Date.parse(b) : !a && !b
+
+/**
+ * The date an admin set by hand, or undefined when nobody did. Clearing it means "never
+ * updated", which is the publish date. A draft holds that date rather than nothing, so an
+ * empty value in the latest version is only ever one nobody has set.
+ */
+function setByHand(
+  { originalDoc, req, siblingData }: Parameters<FieldHook<Article>>[0],
+  row: ReadersRow,
+): string | undefined {
+  if (req.context?.isRestoringVersion) return undefined
+  const sent: string | null | undefined = siblingData.contentUpdatedAt
+  const latest = originalDoc?.contentUpdatedAt
+
+  if (sent !== undefined && !sameTime(sent, latest)) {
+    if (!adminFieldLevel({ req } as Parameters<typeof adminFieldLevel>[0])) return undefined
+    return sent ?? siblingData.publishedAt ?? originalDoc?.publishedAt ?? undefined
+  }
+  // Set in a draft that's still to be published, by whoever publishes it.
+  const pending = originalDoc?._status === "draft" && !sameTime(latest, row.contentUpdatedAt)
+  return pending && latest ? latest : undefined
+}
+
 /**
  * `contentUpdatedAt`: when readers last saw the article change. Payload stamps `updatedAt`
  * on every save, so it moves when an editor ticks a sidebar box and publishes. This moves
@@ -55,14 +83,13 @@ type ReadersRow = ReaderFields & Pick<Article, "contentUpdatedAt" | "_status">
  * It compares with the article's own row (`draft: false`), not `originalDoc`: Payload hands
  * hooks the latest version, which is an autosaved draft once an editor has typed, and that
  * draft already holds the edit being published.
+ *
+ * A date an admin sets by hand wins over all of that for the save that publishes it.
  */
-export const setContentUpdatedAt: FieldHook<Article, Article["contentUpdatedAt"]> = async ({
-  context,
-  operation,
-  originalDoc,
-  req,
-  siblingData,
-}) => {
+export const setContentUpdatedAt: FieldHook<Article, Article["contentUpdatedAt"]> = async (
+  args,
+) => {
+  const { context, operation, originalDoc, req, siblingData } = args
   const id = originalDoc?.id
   const row: ReadersRow | null =
     operation === "update" && id != null
@@ -79,6 +106,9 @@ export const setContentUpdatedAt: FieldHook<Article, Article["contentUpdatedAt"]
           .catch(() => null)) as ReadersRow | null)
       : null
   const kept = row?.contentUpdatedAt ?? null
+
+  const byHand = row && kept ? setByHand(args, row) : undefined
+  if (byHand) return byHand
 
   const status = siblingData._status ?? originalDoc?._status
   if (status !== "published") return kept

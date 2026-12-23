@@ -82,7 +82,8 @@ zero, one, or many:
   restates what the code or the test's name already says, as `worth-noting`
   with a suggestion that deletes it. Don't suggest a present-tense rewording
   of history: if a reason the code is this way today is left, suggest only
-  that reason. Keep why-comments, JSDoc on exported APIs and directives.
+  that reason. Keep why-comments, directives, and JSDoc on exported APIs that
+  says more than the name and type (AGENTS.md, "What a comment is for").
 - **HTTP headers / `next.config.ts` `headers()`** — caching directives,
   security headers (CSP, HSTS, X-Frame-Options, etc.), redirects. Every
   matching rule applies and a later one overrides an earlier one, and a

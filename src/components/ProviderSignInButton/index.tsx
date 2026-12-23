@@ -36,7 +36,10 @@ export interface ProviderSignInButtonProps {
   className?: string
 }
 
-/** "Sign in with Google", in the provider's own colors and with its logo. */
+/**
+ * "Continue with Google", in the provider's own colors and with its logo. Not "Sign in with",
+ * since a reader's first time also makes their account.
+ */
 export const ProviderSignInButton: React.FC<ProviderSignInButtonProps> = ({
   provider,
   label,
@@ -65,7 +68,7 @@ export const ProviderSignInButton: React.FC<ProviderSignInButtonProps> = ({
       disabled={disabled}
       onClick={onClick}
       data-provider={provider}
-      title={iconOnly && logo ? `Sign in with ${label}` : undefined}
+      title={iconOnly && logo ? `Continue with ${label}` : undefined}
       className={cn(
         "font-medium",
         iconOnly && logo ? "size-10" : "relative h-10 px-11",
@@ -75,9 +78,9 @@ export const ProviderSignInButton: React.FC<ProviderSignInButtonProps> = ({
     >
       {logo}
       {iconOnly && logo ? (
-        <span className="sr-only">Sign in with {label}</span>
+        <span className="sr-only">Continue with {label}</span>
       ) : (
-        <>Sign in with {label}</>
+        <>Continue with {label}</>
       )}
     </Button>
   )

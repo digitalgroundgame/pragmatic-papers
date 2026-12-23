@@ -43,7 +43,7 @@ describe("Account", () => {
     })
 
     render(<Account />)
-    fireEvent.click(await screen.findByRole("button", { name: "Sign in with Discord" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Continue with Discord" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in didn't complete")
     expect(JSON.parse(String(fetchMock.mock.calls[1]![1]?.body))).toMatchObject({
@@ -141,7 +141,7 @@ describe("Account", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }))
 
     expect(await screen.findByText(/not signed in/)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Sign in with Discord" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Continue with Discord" })).toBeEnabled()
   })
 
   it("disconnects a sign-in, refusing the last", async () => {

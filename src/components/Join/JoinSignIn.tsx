@@ -40,7 +40,7 @@ const EmailSignIn: React.FC = () => (
         href="/admin/login"
       >
         <Mail aria-hidden="true" className="absolute left-4 size-5" />
-        Sign in with email
+        Continue with email
       </LinkButton>
       <p className="text-muted-foreground text-center text-xs">For staff accounts</p>
     </div>

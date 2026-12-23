@@ -15,7 +15,7 @@ type Story = StoryObj<typeof meta>
 export const Google: Story = {
   play: async ({ args, canvasElement }) => {
     await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "Sign in with Google" }),
+      within(canvasElement).getByRole("button", { name: "Continue with Google" }),
     )
     await expect(args.onClick).toHaveBeenCalledOnce()
   },
@@ -65,9 +65,9 @@ export const IconOnly: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole("button", { name: "Sign in with Destiny.gg" })).toHaveAttribute(
+    await expect(canvas.getByRole("button", { name: "Continue with Destiny.gg" })).toHaveAttribute(
       "title",
-      "Sign in with Destiny.gg",
+      "Continue with Destiny.gg",
     )
   },
 }

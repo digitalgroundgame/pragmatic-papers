@@ -142,6 +142,6 @@ export const SignedOut: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText(/not signed in/)).toBeInTheDocument()
-    await expect(canvas.getByRole("button", { name: "Sign in with Discord" })).toBeEnabled()
+    await expect(canvas.getByRole("button", { name: "Continue with Discord" })).toBeEnabled()
   },
 }

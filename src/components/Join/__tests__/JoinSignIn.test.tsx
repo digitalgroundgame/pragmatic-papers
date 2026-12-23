@@ -23,7 +23,7 @@ describe("JoinSignIn", () => {
     fetchMock.mockResolvedValueOnce(Response.json({}, { status: 500 }))
 
     render(<JoinSignIn />)
-    fireEvent.click(await screen.findByRole("button", { name: "Sign in with Discord" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Continue with Discord" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in didn't complete")
     expect(JSON.parse(String(fetchMock.mock.calls[1]![1]?.body))).toEqual({
@@ -48,7 +48,7 @@ describe("JoinSignIn", () => {
     fetchMock.mockResolvedValue(signedOut(discord))
 
     render(<JoinSignIn />)
-    expect(await screen.findByRole("link", { name: "Sign in with email" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Continue with email" })).toHaveAttribute(
       "href",
       "/admin/login",
     )
@@ -63,7 +63,7 @@ describe("JoinSignIn", () => {
       "href",
       "/account",
     )
-    expect(screen.queryByRole("link", { name: "Sign in with email" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Continue with email" })).not.toBeInTheDocument()
   })
 
   it.each([
@@ -75,6 +75,6 @@ describe("JoinSignIn", () => {
 
     render(<JoinSignIn />)
     expect(await screen.findByText(/isn't available right now/)).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Sign in with email" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Continue with email" })).toBeInTheDocument()
   })
 })

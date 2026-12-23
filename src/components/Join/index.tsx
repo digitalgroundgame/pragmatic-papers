@@ -36,7 +36,7 @@ export const Join: React.FC<{ accounts: boolean; copyright?: Footer["copyright"]
               <BetaBadge feature="sso" />
             </h1>
             <p className="text-muted-foreground text-sm">
-              Sign in to comment on articles. Your first sign-in makes your account.
+              Comment on articles with your own account. New here? Your first sign-in creates it.
             </p>
           </div>
           <JoinSignIn />

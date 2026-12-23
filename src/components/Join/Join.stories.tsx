@@ -46,7 +46,7 @@ export const SignedOut: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole("button", { name: "Sign in with Destiny.gg" }),
+      await canvas.findByRole("button", { name: "Continue with Destiny.gg" }),
     ).toBeEnabled()
     await expect(canvas.getByRole("link", { name: "Join our Discord" })).toHaveAttribute(
       "href",
@@ -63,7 +63,7 @@ export const SignedIn: Story = {
       "href",
       "/account",
     )
-    await expect(canvas.queryByRole("button", { name: /Sign in/ })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole("button", { name: /Continue with/ })).not.toBeInTheDocument()
   },
 }
 
@@ -72,6 +72,6 @@ export const DiscordOnly: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole("link", { name: "Join our Discord" })).toBeInTheDocument()
-    await expect(canvas.queryByRole("button", { name: /Sign in/ })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole("button", { name: /Continue with/ })).not.toBeInTheDocument()
   },
 }

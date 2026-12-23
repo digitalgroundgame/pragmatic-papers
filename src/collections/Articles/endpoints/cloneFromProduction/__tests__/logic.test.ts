@@ -172,6 +172,30 @@ describe("cloneArticleFromProduction", () => {
     expect(narration).toMatchObject({ narrator: user("reader").id })
   })
 
+  it("credits a local member with a public profile as an author, but not as a narrator", async () => {
+    const source = article({
+      id: 1,
+      slug: "a",
+      authors: [author(10, "former-writer")],
+      narration: {
+        id: 30,
+        url: "https://cdn.example.com/a.mp3",
+        narrator: author(10, "former-writer"),
+      },
+    })
+    vi.stubGlobal("fetch", fakeProduction({ articles: [source] }))
+    const payload = fakePayload({
+      users: [{ id: 1, slug: "former-writer", roles: ["member"], publicProfile: true }],
+    })
+
+    await cloneArticleFromProduction(payload as never, "a")
+
+    expect(payload.db.articles![0]!.authors).toEqual([1])
+    expect(payload.db.users![0]!.roles).toEqual(["member"])
+    const narration = payload.db.media!.find((m) => m.url === "https://cdn.example.com/a.mp3")
+    expect(narration!.narrator).toBeFalsy()
+  })
+
   it("gives blocks fresh IDs, keeping footnote references pointed at each other", async () => {
     const footnote = (id: string, extra: object = {}) => ({
       type: "inlineBlock",

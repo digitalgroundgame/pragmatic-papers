@@ -319,7 +319,11 @@ export const Articles: CollectionConfig = {
       },
       hasMany: true,
       relationTo: "users",
-      filterOptions: { roles: { in: AUTHOR_ROLES } },
+      // Someone already credited stays valid after losing their role, or no article of theirs
+      // could be saved again.
+      filterOptions: {
+        or: [{ roles: { in: AUTHOR_ROLES } }, { publicProfile: { equals: true } }],
+      },
     },
     {
       name: "topics",

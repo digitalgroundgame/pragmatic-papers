@@ -60,9 +60,14 @@ describe("POST /next/revalidate-all", () => {
 
   it("only throws pages away where another deploy seeds the database", async () => {
     vi.stubEnv("DEPLOY_SEED", "false")
+    vi.stubEnv("OPEN_NEXT_BUILD_ID", "build-1")
     const response = await POST(request("Bearer s3cret"))
 
-    await expect(response.json()).resolves.toEqual({ revalidated: true, seeded: false })
+    await expect(response.json()).resolves.toEqual({
+      revalidated: true,
+      seeded: false,
+      build: "build-1",
+    })
     expect(createMissingStarterPages).not.toHaveBeenCalled()
     expect(seedAchievements).not.toHaveBeenCalled()
     expect(syncRepoDocs).not.toHaveBeenCalled()

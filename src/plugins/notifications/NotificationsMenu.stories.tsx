@@ -145,6 +145,23 @@ export const Long: Story = {
   },
 }
 
+/** Moving through the panel with the keyboard: each link shows where focus is. */
+export const KeyboardFocus: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Notifications, 1 unread" }))
+    const panel = await screen.findByRole("dialog", { name: "What's new" })
+    await waitFor(() => expect(panel).toBeVisible())
+
+    for (const name of [/Find a photo on Unsplash/, "See all"]) {
+      const link = screen.getByRole("link", { name })
+      for (let i = 0; i < 10 && document.activeElement !== link; i++) await userEvent.tab()
+      await expect(link).toHaveFocus()
+      await expect(getComputedStyle(link).outlineStyle).toBe("solid")
+    }
+  },
+}
+
 /** Few enough to fit: the panel is only as tall as they are. */
 export const Short: Story = {
   args: { items: [items[0]!], unread: [] },

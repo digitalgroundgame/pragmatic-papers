@@ -1,6 +1,7 @@
 /*
  * Tailwind for the admin's shadcn components (the article Stats tab, the note atop a topic's
- * Aside tab, and the take-over note on Claude's help docs), which render inside Payload's admin.
+ * Aside tab, the take-over note on Claude's help docs, and the invite page), which render inside
+ * Payload's admin.
  * New admin UI uses Payload's own components, so this goes once those do too. Payload 3
  * ships no Tailwind, so this brings in only the theme and the utilities these files use.
  * No preflight: it would restyle the rest of the admin. Payload's own styles sit in the
@@ -10,7 +11,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 
-@source "../../components/ui/{alert,button,card}.tsx";
+@source "../../components/ui/{alert,button,card,field,label}.tsx";
 @source "../../collections/Articles/components/ArticleStats/*.tsx";
 @source "../../collections/Topics/components/*.tsx";
 @source "../../plugins/docs/components/*.tsx";

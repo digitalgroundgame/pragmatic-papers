@@ -100,6 +100,10 @@
   border-top: 1px solid var(--theme-elevation-150);
 }
 
+.notifications-menu__footer a {
+  padding: 2px 8px;
+}
+
 .notifications-menu__body {
   min-height: 0;
   overflow-y: auto;
@@ -146,8 +150,13 @@
 
 a.notifications-menu__item:hover,
 a.notifications-menu__item:focus-visible {
-  outline: none;
-  background: var(--theme-elevation-50);
+  background: var(--theme-elevation-100);
+}
+
+/* Payload's admin drops the outline from every focused link. Inset, or the list would clip it. */
+.notifications-menu a:not(.btn):focus-visible {
+  outline: 2px solid var(--theme-text);
+  outline-offset: -2px;
 }
 
 .notifications-menu__thumbnail {

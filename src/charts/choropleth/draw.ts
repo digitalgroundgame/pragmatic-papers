@@ -114,7 +114,7 @@ export interface MapDrawing {
 
 const FOOTER = { size: serif(11), line: 16, logo: 10, family: SERIF }
 
-/** Resolved maps drawn as one standalone SVG (the block's `interactiveMapToSVG` resolves them). */
+/** Resolved maps drawn as one standalone SVG (`choroplethPicture` resolves them). */
 export const drawInteractiveMapSVG = (fields: MapDrawing): string => {
   const { scaleType, maps } = fields
   const palette = fields.palette ?? LIGHT

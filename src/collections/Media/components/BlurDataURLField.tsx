@@ -5,6 +5,15 @@ import React, { useEffect, useRef, useState } from "react"
 
 import { RefreshCcwIcon } from "lucide-react"
 import type { RegenerateBlurResponse } from "../types"
+import { attempt } from "@/utilities/result"
+
+/** Asks the server for a new placeholder; null when it answers with an error. */
+async function regenerateBlur(id: number | string): Promise<string | null> {
+  const response = await fetch(`/api/media/${id}/regenerate-blur`, { method: "POST" })
+  if (!response.ok) return null
+  const { blurDataURL } = (await response.json()) as RegenerateBlurResponse
+  return blurDataURL
+}
 
 export const BlurDataURLField: React.FC<TextFieldClientProps> = ({ field, path }) => {
   const { label } = field
@@ -27,15 +36,10 @@ export const BlurDataURLField: React.FC<TextFieldClientProps> = ({ field, path }
 
     debounceTimer.current = setTimeout(async () => {
       setIsLoading(true)
-      try {
-        const response = await fetch(`/api/media/${id}/regenerate-blur`, { method: "POST" })
-        if (response.ok) {
-          const { blurDataURL } = (await response.json()) as RegenerateBlurResponse
-          setValue(blurDataURL)
-        }
-      } finally {
-        setIsLoading(false)
-      }
+      const result = await attempt(() => regenerateBlur(id))
+      if (result.success && result.value) setValue(result.value)
+      else if (!result.success) console.error("Could not regenerate the blur", result.error)
+      setIsLoading(false)
     }, 500)
   }
 

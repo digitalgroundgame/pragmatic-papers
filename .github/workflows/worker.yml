@@ -22,8 +22,13 @@
 #   - variable SHOWCASE_STAGING_URL      staging's Coolify URL, which the Worker proxies to
 #   - variable WORKER_STAGING_URL        the Worker's own URL, e.g.
 #                                        https://staging-worker.pragmaticpapers.com
+#   - secret   STAGING_PREVIEW_SECRET    staging's PREVIEW_SECRET (optional: unset, live
+#                                        preview served by the Worker answers 403)
 # Production:
 #   - secret   PRODUCTION_PAYLOAD_SECRET production's PAYLOAD_SECRET, as for staging
+#   - secret   PRODUCTION_PREVIEW_SECRET production's PREVIEW_SECRET, as for staging. Once
+#                                        the Worker has pragmaticpapers.com, the admin's live
+#                                        preview (/next/preview) is answered by it
 #   - variable PRODUCTION_ORIGIN_URL     production's Coolify URL, on a hostname of its own
 #                                        once the Worker has pragmaticpapers.com
 #   - variable WORKER_PRODUCTION_URL     the Worker's own URL: its workers.dev address until
@@ -57,9 +62,9 @@ jobs:
     # Only dev and main have a Worker.
     if: github.ref_name == 'dev' || github.ref_name == 'main'
     runs-on: ubuntu-latest
-    # Longer than the migration wait's own limit plus the build before it: a step that
-    # times out fails the job, which the report job below turns into an issue, while a job
-    # that times out is cancelled, which it ignores.
+    # Longer than the limits of the two steps that wait, plus the build: a step that times
+    # out fails the job, which the report job below turns into an issue, while a job that
+    # times out is cancelled, which it ignores.
     timeout-minutes: 75
     # Lists each deploy under the repo's Deployments as Staging Worker or Production Worker,
     # linked to the Worker, beside Coolify's (deployments.yml).
@@ -173,6 +178,7 @@ jobs:
         if: env.READY == 'true'
         env:
           SITE_PAYLOAD_SECRET: ${{ github.ref_name == 'main' && secrets.PRODUCTION_PAYLOAD_SECRET || secrets.STAGING_PAYLOAD_SECRET }}
+          SITE_PREVIEW_SECRET: ${{ github.ref_name == 'main' && secrets.PRODUCTION_PREVIEW_SECRET || github.ref_name != 'main' && secrets.STAGING_PREVIEW_SECRET || '' }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
           PRODUCTION_S3_BUCKET: ${{ vars.PRODUCTION_S3_BUCKET }}
@@ -180,8 +186,13 @@ jobs:
           PRODUCTION_TURNSTILE_SITE_KEY: ${{ vars.PRODUCTION_TURNSTILE_SITE_KEY }}
         run: |
           secrets="$RUNNER_TEMP/worker-secrets.json"
-          jq -n --arg secret "$SITE_PAYLOAD_SECRET" --arg dsn "$SENTRY_DSN" \
-            '{PAYLOAD_SECRET: $secret} + (if $dsn == "" then {} else {SENTRY_DSN: $dsn} end)' > "$secrets"
+          jq -n --arg secret "$SITE_PAYLOAD_SECRET" --arg dsn "$SENTRY_DSN" --arg preview "$SITE_PREVIEW_SECRET" \
+            '{PAYLOAD_SECRET: $secret}
+              + (if $dsn == "" then {} else {SENTRY_DSN: $dsn} end)
+              + (if $preview == "" then {} else {PREVIEW_SECRET: $preview} end)' > "$secrets"
+          if [ -z "$SITE_PREVIEW_SECRET" ]; then
+            echo "::warning::No ${TARGET^^}_PREVIEW_SECRET: live preview through this Worker answers 403"
+          fi
           vars=(--var "SERVER_URL:$SERVER_URL" --var "ORIGIN_URL:$ORIGIN_URL" --var "SENTRY_RELEASE:$GITHUB_SHA")
           if [ "$TARGET" = production ]; then
             vars+=(--var "SUPABASE_URL:$PRODUCTION_SUPABASE_URL" --var "S3_BUCKET:$PRODUCTION_S3_BUCKET")
@@ -198,14 +209,13 @@ jobs:
             --secrets-file "$secrets" "${vars[@]}"
           rm "$secrets"
 
+      # The script gives up by itself in 2 to 3 minutes unless its requests hang.
       - name: Re-render what the build prerendered
         if: env.READY == 'true'
+        timeout-minutes: 10
         env:
           SITE_PAYLOAD_SECRET: ${{ github.ref_name == 'main' && secrets.PRODUCTION_PAYLOAD_SECRET || secrets.STAGING_PAYLOAD_SECRET }}
-        run: |
-          curl --fail-with-body --silent --show-error --retry 5 --retry-all-errors \
-            --request POST --header "Authorization: Bearer $SITE_PAYLOAD_SECRET" \
-            "$SERVER_URL/next/revalidate-all"
+        run: node scripts/revalidate-worker.ts
 
       # Coolify requests the most-read pages through the Worker's URL (its WORKER_URL), so the
       # first readers find them in its now-empty cache. It answers at once and warms in the
@@ -262,17 +272,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: scripts/worker-deploy-issue.ts
+          sparse-checkout: |
+            scripts/worker-deploy-issue.ts
           sparse-checkout-cone-mode: false
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24.x"
-
+      # github-script brings an authenticated Octokit and runs on Node 24, which imports
+      # the script's TypeScript as it is, so the job installs nothing.
       - name: Open, update or close the issue
+        uses: actions/github-script@v9
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TARGET: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
           RESULT: ${{ needs.deploy.result }}
-        run: node scripts/worker-deploy-issue.ts
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/worker-deploy-issue.ts`)
+            await run({ github, env: process.env, log: core.info })

@@ -1,4 +1,4 @@
-// @vitest-environment node
+// @vitest-environment ./tests/setup/node-environment.ts
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 

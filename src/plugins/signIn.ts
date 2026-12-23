@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto"
 
 import { isStaff } from "@/access/roles"
+import { renderAccountEmail } from "@/emails/AccountEmail"
 import { destinySignIn, discordSignIn, googleSignIn } from "@/integrations"
 import type { User } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
@@ -59,7 +60,7 @@ export const ssoOptions: SsoPluginConfig = {
       })
     },
   },
-  // The Users collection's slug field (`src/fields/slug`), set by Payload on create.
+  // The Users collection's slug field (Payload's `slugField`), set by Payload on create.
   requiredUserColumns: ["slug"],
   // A linked account's picture is saved only for someone with no profile image.
   hasPicture: async ({ payload, userId }) => {
@@ -72,6 +73,19 @@ export const ssoOptions: SsoPluginConfig = {
     })
     return user.profileImage != null
   },
+  // Matches the password-reset email (`collections/Users/emails`).
+  verificationEmail: async (url) => ({
+    subject: "Confirm your email address for The Pragmatic Papers",
+    ...(await renderAccountEmail({
+      preview: "Confirm this address. The link works for an hour.",
+      heading: "Confirm your email address",
+      intro:
+        "To confirm this is your email address for your account on The Pragmatic Papers, use this button within the hour.",
+      action: { label: "Confirm my address", url },
+      outro: "If you didn't ask for this, you can ignore this email.",
+      siteUrl: getSiteURL(),
+    })),
+  }),
   // A provider sign-in lasts a month.
   sessionSeconds: 60 * 60 * 24 * 30,
 }

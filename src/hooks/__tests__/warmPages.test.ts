@@ -1,13 +1,14 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { MAX_WARM_PAGES, WARM_PATHS, warmPages } from "../warmPages"
+import { MAX_WARM_PAGES, NEWEST_ARTICLES, WARM_PATHS, warmPages } from "../warmPages"
 
 const SITE = "https://example.com"
 
-function fakePayload(volume: unknown) {
+function fakePayload(volume: unknown, articles: { slug?: string | null }[] = []) {
   return {
-    find: vi.fn(async () => ({ docs: volume ? [volume] : [] })),
+    find: vi.fn(async ({ collection }: { collection: string }) => ({
+      docs: collection === "volumes" ? (volume ? [volume] : []) : articles,
+    })),
     logger: { info: vi.fn(), warn: vi.fn() },
   }
 }
@@ -45,6 +46,47 @@ describe("warmPages", () => {
     )
     expect(payload.logger.info).toHaveBeenCalledWith(
       `Warmed ${WARM_PATHS.length + 2} pages after the deploy`,
+    )
+  })
+
+  it("then the newest published articles, once each", async () => {
+    const payload = fakePayload(
+      { slug: "12", articles: [{ slug: "first", _status: "published" }] },
+      [{ slug: "newest" }, { slug: "first" }, { slug: null }],
+    )
+
+    await warmPages(payload as never, { fetchImpl: ok })
+
+    expect(requested(ok)).toEqual([
+      ...WARM_PATHS.map((path) => `${SITE}${path}`),
+      `${SITE}/volumes/12`,
+      `${SITE}/articles/first`,
+      `${SITE}/articles/newest`,
+    ])
+    expect(payload.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: "articles",
+        where: { _status: { equals: "published" } },
+        sort: "-publishedAt",
+        limit: NEWEST_ARTICLES,
+        overrideAccess: false,
+        select: { slug: true },
+      }),
+    )
+  })
+
+  it("still warms the newest volume when the articles lookup fails", async () => {
+    const payload = fakePayload({ slug: "12", articles: [] })
+    payload.find.mockImplementation(async ({ collection }: { collection: string }) => {
+      if (collection === "articles") throw new Error("db down")
+      return { docs: [{ slug: "12", articles: [] }] }
+    })
+
+    await warmPages(payload as never, { fetchImpl: ok })
+
+    expect(requested(ok)).toContain(`${SITE}/volumes/12`)
+    expect(payload.logger.warn).toHaveBeenCalledWith(
+      "Couldn't look up the newest articles to warm: db down",
     )
   })
 

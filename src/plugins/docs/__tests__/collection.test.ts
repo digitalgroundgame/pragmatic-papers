@@ -1,5 +1,5 @@
 import { nestedDocsPlugin } from "@payloadcms/plugin-nested-docs"
-import type { Access, Config, Field, PayloadRequest, TextField } from "payload"
+import type { Access, Config, Field, PayloadRequest, TextField, UIField } from "payload"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { Docs } from "../collection"
@@ -16,20 +16,37 @@ describe("Docs access: update", () => {
     expect(update({ req: req(["writer"]) })).toBe(false)
   })
 
-  it("lets editors change any doc, including ones seeded from the repo", () => {
-    vi.stubEnv("NODE_ENV", "production")
-    expect(update({ req: req(["editor"]) })).toBe(true)
+  it("lets editors change the docs people write, not synced ones", () => {
+    expect(update({ req: req(["editor"]) })).toEqual({
+      or: [{ syncedFromRepo: { equals: false } }, { syncedFromRepo: { exists: false } }],
+    })
+  })
+
+  it("applies the same rule to deleting", () => {
+    expect(Docs.access!.delete).toBe(update)
   })
 })
 
-describe("Docs fields: sourceHash", () => {
-  const field = Docs.fields.find((f) => "name" in f && f.name === "sourceHash") as TextField
+describe("Docs fields: take-over note", () => {
+  const field = Docs.fields.find((f) => "name" in f && f.name === "syncNote") as UIField
   const condition = field.admin!.condition!
 
-  it("shows only on a doc that came from the repo", () => {
+  it("shows only on a synced doc", () => {
     const args = {} as Parameters<typeof condition>[2]
-    expect(condition({ sourceHash: "abc" }, {}, args)).toBe(true)
-    expect(condition({}, {}, args)).toBe(false)
+    expect(condition({ syncedFromRepo: true }, {}, args)).toBe(true)
+    expect(condition({ syncedFromRepo: false }, {}, args)).toBe(false)
+  })
+})
+
+describe("Docs fields: repo updates", () => {
+  const field = Docs.fields.find((f) => "name" in f && f.name === "repoChanges") as UIField
+  const condition = field.admin!.condition!
+
+  it("shows only on a saved doc a person writes", () => {
+    const args = {} as Parameters<typeof condition>[2]
+    expect(condition({ id: 3, syncedFromRepo: false }, {}, args)).toBe(true)
+    expect(condition({ id: 3, syncedFromRepo: true }, {}, args)).toBe(false)
+    expect(condition({ syncedFromRepo: false }, {}, args)).toBe(false)
   })
 })
 
@@ -55,6 +72,16 @@ describe("Docs fields: tour", () => {
 })
 
 describe("Docs admin: preview", () => {
+  it.each(["author", "syncedFromRepo", "writtenBy", "sourceHash"])(
+    "locks %s against updates",
+    (name) => {
+      const field = Docs.fields.find((f) => "name" in f && f.name === name) as {
+        access?: { update?: () => boolean }
+      }
+      expect(field.access?.update?.()).toBe(false)
+    },
+  )
+
   it("previews a doc at /docs/<slug>", () => {
     const previewReq = { headers: new Headers() } as unknown as PayloadRequest
     const preview = Docs.admin!.preview!(
@@ -94,6 +121,8 @@ describe("Docs admin: layout", () => {
 
   it("orders the sidebar from the hero down to the tour", () => {
     expect(sidebar(installed.fields)).toEqual([
+      "syncNote",
+      "repoChanges",
       "heroImage",
       "publishedAt",
       "revisedAt",
@@ -102,7 +131,7 @@ describe("Docs admin: layout", () => {
       "audience",
       "showTableOfContents",
       "tour",
-      "sourceHash",
+      "author",
     ])
   })
 
@@ -114,12 +143,12 @@ describe("Docs admin: layout", () => {
     expect(parents[0]).toHaveProperty("filterOptions")
   })
 
-  it("lists docs by title, sidebar title, parent, audience, update and status", () => {
+  it("lists docs by title, sidebar title, parent, author, update and status", () => {
     expect(Docs.admin!.defaultColumns).toEqual([
       "title",
       "navTitle",
       "parent",
-      "audience",
+      "author",
       "updatedAt",
       "_status",
     ])

@@ -13,19 +13,9 @@ import {
 // for a plain <img> that exposes the props MediaBlockImage passes down.
 vi.mock("@/components/Media", () => ({
   isMedia: (media: unknown): boolean => Boolean(media) && typeof media !== "number",
-  Media: ({
-    media,
-    className,
-    sizes,
-    variant,
-  }: {
-    media: Media
-    className?: string
-    sizes?: string
-    variant?: string
-  }) => (
+  Media: ({ media, className, sizes }: { media: Media; className?: string; sizes?: string }) => (
     // eslint-disable-next-line @next/next/no-img-element -- test stub, not real markup
-    <img alt={media.alt ?? ""} className={className} data-sizes={sizes} data-variant={variant} />
+    <img alt={media.alt ?? ""} className={className} data-sizes={sizes} />
   ),
 }))
 
@@ -95,11 +85,10 @@ describe("MediaBlock", () => {
   })
 
   it("passes image styling through to the media", () => {
-    render(<MediaBlock media={image} imgClassName="rounded" sizes="50vw" variant="large" />)
+    render(<MediaBlock media={image} imgClassName="rounded" sizes="50vw" />)
     const img = screen.getByRole("img")
     expect(img).toHaveClass("border", "rounded")
     expect(img).toHaveAttribute("data-sizes", "50vw")
-    expect(img).toHaveAttribute("data-variant", "large")
   })
 })
 
@@ -114,10 +103,9 @@ describe("MediaBlockFrame", () => {
 })
 
 describe("MediaBlockImage", () => {
-  it("defaults to the medium variant and article-width sizes", () => {
+  it("defaults to article-width sizes", () => {
     render(<MediaBlockImage media={image} />)
     const img = screen.getByRole("img")
-    expect(img).toHaveAttribute("data-variant", "medium")
     expect(img).toHaveAttribute("data-sizes", "(max-width: 768px) 100vw, 800px")
   })
 
@@ -136,6 +124,12 @@ describe("MediaBlockCaption", () => {
   it("renders the caption's rich text inside a figcaption", () => {
     const { container } = render(<MediaBlockCaption caption={caption} />)
     expect(container.firstElementChild?.tagName).toBe("FIGCAPTION")
+    expect(screen.getByRole("link", { name: "County Archive" })).toBeInTheDocument()
+  })
+
+  it("renders a div when asked, for a caption outside the image's figure", () => {
+    const { container } = render(<MediaBlockCaption as="div" caption={caption} />)
+    expect(container.firstElementChild?.tagName).toBe("DIV")
     expect(screen.getByRole("link", { name: "County Archive" })).toBeInTheDocument()
   })
 

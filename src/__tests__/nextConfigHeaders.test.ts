@@ -25,8 +25,9 @@ describe("next.config.ts Cache-Control", () => {
     expect(await cacheControlFor("/_next/image")).toBeUndefined()
   })
 
-  // Both have their own no-store rule, which the public-page rule used to override for
-  // requests without Payload's cookies, since it comes after them and the last match wins.
+  // Both have their own no-store rule. The public-page rule comes after them and the last
+  // match wins, so it leaves them out (NOT_EDGE_CACHED), or it would override them for
+  // requests without Payload's cookies.
   it("never lets a shared cache keep the admin panel or the API", async () => {
     for (const path of [
       "/admin",
@@ -66,10 +67,12 @@ describe("next.config.ts Cache-Control", () => {
       "/articles/some-article/substack.xml",
       "/recommended-articles.json",
       "/next/whip-counts/senate-leader/image",
+      "/next/interactives/federal-courts/image",
       "/api/ticker",
       "/next/purge-edge",
       "/next/version",
       "/next/migrations",
+      "/next/plugin-switches",
     ]) {
       expect(await cacheControlFor(path)).toBeUndefined()
     }

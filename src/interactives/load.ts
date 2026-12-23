@@ -146,30 +146,33 @@ async function composeChildFor(
   return composeChildData({ presentation: profile.presentation, geometry, data }, regionId)
 }
 
-/** The overview view of an interactive, or null when it has no snapshot to show. */
-export async function loadInteractiveOverview(
-  interactive: Interactive,
-): Promise<ComposedOverview | null> {
-  const profile = getProfile(interactive.profile)
-  if (!profile) return null
-  const { isEnabled: draft } = await draftMode()
-  if (draft) return composeOverviewFor(interactive, profile, true)
-  return unstable_cache(
-    () => composeOverviewFor(interactive, profile, false),
-    [
-      "interactive-overview",
-      String(interactive.id),
-      interactive.slug,
-      await fingerprintOf(profile),
-    ],
-    // The tag is what invalidates this on a publish; the TTL is what still invalidates it if
-    // that tag write is ever missed — the scheduled sync's own revalidateTag call runs outside
-    // a request scope and can throw (see syncInteractiveData/index.ts). An hour matches the
-    // s-maxage this same data is served with over HTTP, so the two layers agree on how stale
-    // "worst case" means.
-    { tags: [interactiveTag(interactive.id)], revalidate: 3600 },
-  )()
-}
+/**
+ * The overview view of an interactive, or null when it has no snapshot to show. Once per
+ * request: the page and its metadata both read it.
+ */
+export const loadInteractiveOverview = cache(
+  async (interactive: Interactive): Promise<ComposedOverview | null> => {
+    const profile = getProfile(interactive.profile)
+    if (!profile) return null
+    const { isEnabled: draft } = await draftMode()
+    if (draft) return composeOverviewFor(interactive, profile, true)
+    return unstable_cache(
+      () => composeOverviewFor(interactive, profile, false),
+      [
+        "interactive-overview",
+        String(interactive.id),
+        interactive.slug,
+        await fingerprintOf(profile),
+      ],
+      // The tag is what invalidates this on a publish; the TTL is what still invalidates it if
+      // that tag write is ever missed — the scheduled sync's own revalidateTag call runs outside
+      // a request scope and can throw (see syncInteractiveData/index.ts). An hour matches the
+      // s-maxage this same data is served with over HTTP, so the two layers agree on how stale
+      // "worst case" means.
+      { tags: [interactiveTag(interactive.id)], revalidate: 3600 },
+    )()
+  },
+)
 
 /** One region's shapes. Code, not data: no snapshot read, and cacheable forever by its hash. */
 export async function loadInteractiveGeometry(

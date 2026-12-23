@@ -30,7 +30,7 @@ The tree says the same thing: `src/blocks/InteractiveMap/` is the choropleth
 block and nothing else, and the drilldown engine that draws an interactive page
 lives with the pages it serves, in `src/interactives/engine/`. Nothing in the
 block imports the engine. They share exactly two modules — the SVG sanitizer
-(`sanitize.ts`) and the `Sources` strip — plus the `--map-*` colour palette,
+(`sanitize.ts`) and the `Sources` strip — plus the `--chart-*` colour palette,
 which is a site theme token in `globals.css`.
 
 ## Choropleth mode
@@ -422,7 +422,7 @@ which means "resolve whatever upstream last published":
   renders its own map. One request for the whole feed, and it cannot be seen
   half-built. (Not `data-package.tar.gz`: that one is ~21 MB of
   `assets/photos/` and `assets/geo/`, which we do not use — we hotlink photos
-  and keep our own committed geometry.) `src/interactives/sources/tarball.ts`
+  and keep our own committed geometry.) `src/integrations/archive.ts`
   reads it: fifty lines over ustar, no dependency.
 - A release with no archive attached — anything cut before upstream published
   that asset — falls back to reading the files one by one at the tag, which is
@@ -444,7 +444,7 @@ The repository, its token and the three ways it hands over files belong to an
 `githubRepo()`. The feed adapter owns the _shape_ of what court-tracker
 publishes and nothing about how it is reached, and the sync asks the
 integration whether it is configured rather than knowing any variable's name
-(see the Integrations section in AGENTS.md).
+(see `src/integrations/AGENTS.md`).
 
 Private upstream: set `COURT_TRACKER_GITHUB_TOKEN` (fine-grained, contents:
 read); `COURT_TRACKER_REPO` overrides the default repository. Without the
@@ -659,13 +659,13 @@ shows the full overview, strip, facts and any records carried in the overview.
 ## Reference
 
 - Block config and fields — `src/blocks/InteractiveMap/config.ts`
-- Sanitizer allowlist — `src/blocks/InteractiveMap/sanitize.ts`
+- Sanitizer allowlist — `src/interactives/picture/sanitize.ts`
 - Parser (id / value / transform extraction) — `src/blocks/InteractiveMap/parseInlineSvg.ts`
 - Color scale, breakpoints, bias, formatting — `src/blocks/InteractiveMap/colorScale.ts`
 - Maps collection (`map-assets`) — `src/collections/MapAssets/index.ts`
 - Drilldown engine contract — `src/interactives/engine/types.ts`, `contract.ts`
 - Drilldown rendering, regions, morph, seat layout, search — `src/interactives/engine/`
-- Drilldown stylesheet — `src/interactives/engine/styles.css`; the `--map-*` palette both
+- Drilldown stylesheet — `src/interactives/engine/styles.css`; the `--chart-*` palette both
   maps read is in `src/app/(frontend)/globals.css`
 - Ownership split and composition — `src/interactives/types.ts`, `compose.ts`
 - SVG → geometry snapshot — `src/interactives/geometry.ts`, `scripts/snapshot-federal-courts.ts`

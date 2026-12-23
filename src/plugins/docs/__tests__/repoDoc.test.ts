@@ -69,4 +69,18 @@ describe("media filenames", () => {
       "unsplash-photos-hero.webp",
     )
   })
+
+  it("reads a slug as text, not as a pattern", () => {
+    expect(repoFilename("a.c", "docs-abc-0123abcd-hero.webp")).toBe(
+      "a.c-docs-abc-0123abcd-hero.webp",
+    )
+    expect(repoFilename("a.c", "docs-a.c-0123abcd-hero.webp")).toBe("a.c-hero.webp")
+    expect(repoFilename("(", "docs-0123abcd-hero.webp")).toBe("(-hero.webp")
+  })
+
+  it("keeps a name whose hash isn't one", () => {
+    expect(repoFilename("guide", "docs-guide-notahash-hero.webp")).toBe(
+      "guide-docs-guide-notahash-hero.webp",
+    )
+  })
 })

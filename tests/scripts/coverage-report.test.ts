@@ -1,3 +1,4 @@
+import { Octokit } from "@octokit/rest"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -14,6 +15,7 @@ import {
   htmlTable,
   indexCoverageByFile,
   main,
+  run,
   parseAddedLines,
   renderFileCoverage,
   renderPatchByFile,
@@ -541,8 +543,12 @@ describe("computePatchCoverage", () => {
 
 // ─── GitHub API helpers ────────────────────────────────────────────────────────
 
-function mockRes(body: unknown, ok = true, status = 200) {
-  return { ok, status, json: async () => body, text: async () => JSON.stringify(body) }
+/** GitHub's answer: JSON, with a Link header to the next page when `next` is given. */
+function mockRes(body: unknown, status = 200, next?: number) {
+  const headers: Record<string, string> = { "content-type": "application/json" }
+  if (next)
+    headers.link = `<https://api.github.com/repos/owner/repo/pulls/1/files?per_page=100&page=${next}>; rel="next"`
+  return new Response(JSON.stringify(body), { status, headers })
 }
 
 describe("fetchChangedFiles", () => {
@@ -555,7 +561,7 @@ describe("fetchChangedFiles", () => {
     const files = [
       { status: "modified", patch: "@@ -1,1 +1,2 @@\n+new line", filename: "src/a.ts" },
     ]
-    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files) as Response)
+    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files))
     const result = await fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: "tok" })
     expect(result["src/a.ts"]).toBeDefined()
     expect(result["src/a.ts"]!.has(1)).toBe(true)
@@ -563,23 +569,23 @@ describe("fetchChangedFiles", () => {
 
   it("skips removed files", async () => {
     const files = [{ status: "removed", patch: "@@ -1,1 +0,0 @@\n-gone", filename: "src/gone.ts" }]
-    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files) as Response)
+    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files))
     const result = await fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: undefined })
     expect(Object.keys(result)).toHaveLength(0)
   })
 
   it("skips files without a patch (e.g. binary files)", async () => {
     const files = [{ status: "modified", filename: "image.png" }]
-    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files) as Response)
+    vi.mocked(fetch).mockResolvedValueOnce(mockRes(files))
     const result = await fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: undefined })
     expect(Object.keys(result)).toHaveLength(0)
   })
 
   it("omits the Authorization header when no token is provided", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(mockRes([]) as Response)
+    vi.mocked(fetch).mockResolvedValueOnce(mockRes([]))
     await fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: undefined })
     const headers = vi.mocked(fetch).mock.calls[0]![1]!.headers as Record<string, string>
-    expect(headers["Authorization"]).toBeUndefined()
+    expect(headers.authorization).toBeUndefined()
   })
 
   it("paginates through multiple pages", async () => {
@@ -590,17 +596,17 @@ describe("fetchChangedFiles", () => {
     }))
     const page2 = [{ status: "modified", patch: "@@ -1,1 +1,1 @@\n+x", filename: "src/last.ts" }]
     vi.mocked(fetch)
-      .mockResolvedValueOnce(mockRes(page1) as Response)
-      .mockResolvedValueOnce(mockRes(page2) as Response)
+      .mockResolvedValueOnce(mockRes(page1, 200, 2))
+      .mockResolvedValueOnce(mockRes(page2))
     const result = await fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: "tok" })
     expect(Object.keys(result)).toHaveLength(101)
   })
 
   it("throws on a non-ok response", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(mockRes("Not Found", false, 404) as Response)
+    vi.mocked(fetch).mockResolvedValueOnce(mockRes({ message: "Not Found" }, 404))
     await expect(
       fetchChangedFiles({ repo: "owner/repo", prNumber: 1, token: "tok" }),
-    ).rejects.toThrow("GitHub API 404")
+    ).rejects.toMatchObject({ status: 404 })
   })
 })
 
@@ -634,5 +640,81 @@ describe("main", () => {
     process.env.GITHUB_EVENT_PATH = eventPath
     process.env.COVERAGE_FINAL_PATH = join(tmpDir, "nonexistent.json")
     await expect(main()).resolves.toBeUndefined()
+  })
+})
+
+describe("run", () => {
+  let tmpDir: string
+  const saved = { ...process.env }
+
+  beforeEach(() => {
+    tmpDir = mkdtempSync(join(tmpdir(), "coverage-run-test-"))
+    vi.stubGlobal("fetch", vi.fn())
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    vi.spyOn(console, "warn").mockImplementation(() => undefined)
+  })
+  afterEach(() => {
+    rmSync(tmpDir, { recursive: true })
+    process.env = { ...saved }
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it("posts the report through the Octokit it is handed, with no GITHUB_TOKEN", async () => {
+    const file = join(tmpDir, "src/a.ts")
+    writeFileSync(
+      join(tmpDir, "coverage-final.json"),
+      JSON.stringify({
+        [file]: {
+          path: file,
+          statementMap: { "0": { start: { line: 1, column: 0 }, end: { line: 1, column: 5 } } },
+          s: { "0": 1 },
+          fnMap: {},
+          f: {},
+          branchMap: {},
+          b: {},
+        },
+      }),
+    )
+    writeFileSync(join(tmpDir, "event.json"), JSON.stringify({ pull_request: { number: 42 } }))
+    delete process.env.GITHUB_TOKEN
+    delete process.env.GITHUB_STEP_SUMMARY
+    delete process.env.BASE_COVERAGE_SUMMARY_PATH
+    Object.assign(process.env, {
+      GITHUB_EVENT_PATH: join(tmpDir, "event.json"),
+      COVERAGE_FINAL_PATH: join(tmpDir, "coverage-final.json"),
+      COVERAGE_SUMMARY_PATH: join(tmpDir, "none.json"),
+      GITHUB_WORKSPACE: tmpDir,
+      GITHUB_REPOSITORY: "owner/repo",
+    })
+
+    const comments: { id: number; body: string; user: { type: string } }[] = []
+    let description = ""
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = String(input)
+      const method = init?.method ?? "GET"
+      if (url.includes("/pulls/42/files"))
+        return mockRes([{ status: "added", patch: "@@ -0,0 +1,1 @@\n+x", filename: "src/a.ts" }])
+      if (url.includes("/issues/42/comments") && method === "POST") {
+        comments.push({ id: 1, body: JSON.parse(init!.body as string).body, user: { type: "Bot" } })
+        return mockRes({ id: 1 }, 201)
+      }
+      if (url.includes("/issues/42/comments")) return mockRes(comments)
+      if (method === "PATCH") description = JSON.parse(init!.body as string).body
+      return mockRes({ body: description })
+    })
+
+    let settled = false
+    const result = run({ github: new Octokit({ auth: "handed-over" }) }).finally(() => {
+      settled = true
+    })
+    while (!settled) await vi.advanceTimersByTimeAsync(10_000)
+
+    expect(await result).toBe(0)
+    expect(comments[0]!.body).toContain("Coverage Report")
+    expect(comments[0]!.body).toContain("src/a.ts")
+    for (const [, init] of vi.mocked(fetch).mock.calls)
+      expect(init?.headers).toMatchObject({ authorization: "token handed-over" })
   })
 })

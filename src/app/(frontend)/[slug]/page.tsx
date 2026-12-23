@@ -4,53 +4,59 @@ import { PayloadRedirects } from "@/components/PayloadRedirects"
 import { queryPageBySlug } from "@/data/queries"
 import { draftMode } from "next/headers"
 
+import { hasPaginatedBlock } from "@/blocks/paginatedBlocks"
 import { RenderBlocks } from "@/blocks/RenderBlocks"
 import { JsonLd } from "@/components/JsonLd"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { RenderHero } from "@/heros/RenderHero"
-import { generateMeta, paginatedPath } from "@/utilities/generateMeta"
+import { generateMeta } from "@/utilities/generateMeta"
+import { paginatedPath, parsePageParam } from "@/utilities/pagination"
+import { notFound, permanentRedirect } from "next/navigation"
 import { buildBreadcrumbJsonLd } from "@/utilities/structuredData"
 import { Breadcrumbs, type Crumb } from "@/components/Breadcrumbs"
 
-// Paginated with `?p=`, which only a request carries, so this is rendered per request. That's
-// also why there's no generateStaticParams: a prerendered slug would never be served. The home
-// page is `../page.tsx`, prerendered, and `/home` redirects there (next.config.ts).
-export const dynamic = "force-dynamic"
+// Rendered on a slug's first request and kept: saving the page revalidates it, and so does a
+// save to anything its lists show. The hour is a backstop. `page/[page]/page.tsx` serves a
+// list's later pages with this same component. The home page is `../page.tsx`, and `/home`
+// redirects there (next.config.ts).
+export const revalidate = 3600
 
-export async function generateMetadata({
-  params: paramsPromise,
-  searchParams,
-}: Args): Promise<Metadata> {
-  const { slug } = await paramsPromise
-  const { p } = await searchParams
+export function generateStaticParams(): { slug: string }[] {
+  return []
+}
+
+export async function generateMetadata({ params }: Args): Promise<Metadata> {
+  const { slug, page: pageParam } = await params
   const page = await queryPageBySlug(slug)
 
-  // Only a page with a volume list is paginated; anywhere else `?p=` changes nothing.
-  const paginated = page?.layout?.some((block) => block.blockType === "volumeView")
-  const canonicalPath = paginated ? paginatedPath(`/${slug}`, p) : `/${slug}`
+  const canonicalPath = hasPaginatedBlock(page?.layout)
+    ? paginatedPath(`/${slug}`, parsePageParam(pageParam) ?? 1)
+    : `/${slug}`
   return generateMeta({ doc: page, canonicalPath })
 }
 
 interface Args {
   params: Promise<{
     slug: string
-  }>
-  searchParams: Promise<{
-    p?: string
+    /** The `[page]` segment, on a later page of the page's list. */
+    page?: string
   }>
 }
 
-export default async function Page({ params, searchParams }: Args): Promise<React.ReactNode> {
+export default async function Page({ params }: Args): Promise<React.ReactNode> {
   const { isEnabled: draft } = await draftMode()
-  const { slug } = await params
-  const { p: pageString } = await searchParams
-  const pageNumber = pageString ? Math.max(Number(pageString) || 1, 1) : undefined
-  const url = `/${slug}${pageNumber ? `?p=${pageNumber}` : ""}`
+  const { slug, page: pageParam } = await params
+  const pageNumber = parsePageParam(pageParam)
+  if (!pageNumber) notFound()
+  const url = `/${slug}`
+  if (pageParam !== undefined && pageNumber === 1) permanentRedirect(url)
   const page = await queryPageBySlug(slug)
 
   if (!page) {
     return <PayloadRedirects url={url} />
   }
+  // Only a page with a list has later pages.
+  if (pageNumber > 1 && !hasPaginatedBlock(page.layout)) permanentRedirect(url)
 
   const { hero, layout } = page
 
@@ -66,9 +72,9 @@ export default async function Page({ params, searchParams }: Args): Promise<Reac
 
         {draft && <LivePreviewListener />}
 
-        <RenderHero {...hero} />
+        <RenderHero {...hero} title={page.title} />
 
-        <RenderBlocks blocks={layout} pageNumber={pageNumber} />
+        <RenderBlocks blocks={layout} pageNumber={pageNumber} basePath={url} />
       </article>
     </>
   )

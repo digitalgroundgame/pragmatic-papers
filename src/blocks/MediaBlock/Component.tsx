@@ -8,8 +8,7 @@ import React from "react"
 
 import { Media } from "@/components/Media"
 import { isMedia } from "@/components/Media"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
-import { type ImageVariant } from "@/components/Media/CMSImage"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { internalDocToHref } from "@/utilities/routes"
 import { cn } from "@/utilities/utils"
 import { type DefaultNodeTypes } from "@payloadcms/richtext-lexical"
@@ -23,7 +22,6 @@ export type StyledMediaBlockProps = Omit<MediaBlockProps, "blockType"> & {
   enableGutter?: boolean
   sizes?: string | undefined
   disableInnerContainer?: boolean
-  variant?: ImageVariant
 }
 
 const converters: JSXConvertersFunction<DefaultNodeTypes> = ({ defaultConverters }) => ({
@@ -38,14 +36,9 @@ const converters: JSXConvertersFunction<DefaultNodeTypes> = ({ defaultConverters
         ? internalDocToHref({ linkNode: node })
         : (node.fields.url ?? "")
     return (
-      <HoverPrefetchLink
-        className="underline underline-offset-2"
-        href={href}
-        rel={rel}
-        target={target}
-      >
+      <PrefetchLink className="underline underline-offset-2" href={href} rel={rel} target={target}>
         {children}
-      </HoverPrefetchLink>
+      </PrefetchLink>
     )
   },
   autolink: ({ node, nodesToJSX }) => {
@@ -94,10 +87,7 @@ export const MediaBlockFrame: React.FC<MediaBlockFrameProps> = ({
   )
 }
 
-type MediaBlockImageProps = Pick<
-  StyledMediaBlockProps,
-  "imgClassName" | "imgStyle" | "sizes" | "variant"
-> & {
+type MediaBlockImageProps = Pick<StyledMediaBlockProps, "imgClassName" | "imgStyle" | "sizes"> & {
   media: MediaType
 }
 
@@ -106,14 +96,12 @@ export const MediaBlockImage: React.FC<MediaBlockImageProps> = ({
   imgStyle,
   media,
   sizes,
-  variant = "medium",
 }) => (
   <Media
     className={cn("mx-auto border", imgClassName)}
     style={imgStyle}
     media={media}
     sizes={sizes || "(max-width: 768px) 100vw, 800px"}
-    variant={variant}
   />
 )
 
@@ -121,10 +109,13 @@ type MediaBlockCaptionProps = Pick<
   StyledMediaBlockProps,
   "captionClassName" | "disableInnerContainer"
 > & {
+  /** `figcaption` belongs inside the image's `figure`; use `div` for a caption shown elsewhere. */
+  as?: "figcaption" | "div"
   caption: MediaType["caption"]
 }
 
 export const MediaBlockCaption: React.FC<MediaBlockCaptionProps> = ({
+  as: Slot = "figcaption",
   caption,
   captionClassName,
   disableInnerContainer,
@@ -132,7 +123,7 @@ export const MediaBlockCaption: React.FC<MediaBlockCaptionProps> = ({
   if (!caption) return null
 
   return (
-    <figcaption
+    <Slot
       className={cn(
         "my-1.5 text-start font-serif leading-tight",
         {
@@ -142,7 +133,7 @@ export const MediaBlockCaption: React.FC<MediaBlockCaptionProps> = ({
       )}
     >
       <RichText converters={converters} data={caption} disableContainer />
-    </figcaption>
+    </Slot>
   )
 }
 
@@ -156,7 +147,6 @@ export const MediaBlock: React.FC<StyledMediaBlockProps> = ({
   imgStyle,
   media,
   sizes,
-  variant,
 }) => {
   if (!isMedia(media)) return null
 
@@ -174,7 +164,6 @@ export const MediaBlock: React.FC<StyledMediaBlockProps> = ({
         imgClassName={imgClassName}
         imgStyle={imgStyle}
         sizes={sizes}
-        variant={variant}
       />
       <MediaBlockCaption
         caption={caption}

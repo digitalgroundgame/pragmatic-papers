@@ -20,8 +20,6 @@ const video = (url: string | null): VideoMediaType => ({
 })
 
 describe("VideoMedia", () => {
-  // Production used to build the src from NEXT_PUBLIC_SUPABASE_URL and S3_BUCKET,
-  // neither of which a client component sees, giving undefined/storage/.../undefined/clip.mp4.
   it.each(["development", "production"])("plays the file's own url in %s", (env) => {
     vi.stubEnv("NODE_ENV", env)
     const { container } = render(<VideoMedia media={video("/media/clip.mp4")} />)

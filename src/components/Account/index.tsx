@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { goToRedirect } from "@/plugins/sso/components/goToRedirect"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
 import { Achievements } from "./Achievements"
@@ -38,24 +39,17 @@ const SignIn: React.FC<{ providers: AccountProps["providers"]; apiPath: string }
   const [error, setError] = useState<string | null>(null)
   const signIn = async (provider: string) => {
     setError(null)
-    try {
-      const response = await fetch(`${apiPath}/auth/sign-in/social`, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider,
-          requestSignUp: true,
-          callbackURL: "/account",
-          errorCallbackURL: "/account",
-        }),
-      })
-      const { url } = (await response.json()) as { url?: string }
-      if (!response.ok || !url) throw new Error("no redirect")
-      window.location.assign(url)
-    } catch {
-      setError(SIGN_IN_FAILED)
-    }
+    const redirected = await goToRedirect(`${apiPath}/auth/sign-in/social`, {
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        provider,
+        requestSignUp: true,
+        callbackURL: "/account",
+        errorCallbackURL: "/account",
+      }),
+    })
+    if (!redirected) setError(SIGN_IN_FAILED)
   }
   return (
     <section className="space-y-3">
@@ -79,6 +73,24 @@ const SignIn: React.FC<{ providers: AccountProps["providers"]; apiPath: string }
   )
 }
 
+const NAME_NOT_SAVED = "Your name didn't save. Try again."
+
+/** Renames the member; returns their saved account, or the message to show. */
+async function saveName(url: string, name: string): Promise<AccountSummary | string> {
+  const response = await fetch(url, {
+    method: "PATCH",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  }).catch(() => null)
+  if (!response) return NAME_NOT_SAVED
+  const result = (await response.json().catch(() => null)) as
+    (Partial<AccountSummary> & { message?: string }) | null
+  if (!result) return NAME_NOT_SAVED
+  if (!response.ok) return result.message ?? NAME_NOT_SAVED
+  return result as AccountSummary
+}
+
 const NameForm: React.FC<{
   name: string
   url: string
@@ -92,26 +104,15 @@ const NameForm: React.FC<{
     event.preventDefault()
     setSaving(true)
     setMessage(null)
-    try {
-      const response = await fetch(url, {
-        method: "PATCH",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
-      })
-      const result = (await response.json()) as Partial<AccountSummary> & { message?: string }
-      if (!response.ok) {
-        setMessage({ error: true, text: result.message ?? "Your name didn't save. Try again." })
-        return
-      }
-      onSaved(result as AccountSummary)
-      setName(result.name ?? name)
+    const outcome = await saveName(url, name)
+    if (typeof outcome === "string") {
+      setMessage({ error: true, text: outcome })
+    } else {
+      onSaved(outcome)
+      setName(outcome.name ?? name)
       setMessage({ error: false, text: "Saved." })
-    } catch {
-      setMessage({ error: true, text: "Your name didn't save. Try again." })
-    } finally {
-      setSaving(false)
     }
+    setSaving(false)
   }
 
   return (
@@ -155,11 +156,12 @@ const DeleteAccount: React.FC<{ url: string }> = ({ url }) => {
   const remove = async () => {
     setDeleting(true)
     setError(null)
-    try {
-      const response = await fetch(url, { method: "DELETE", credentials: "same-origin" })
-      if (!response.ok) throw new Error(String(response.status))
+    const response = await fetch(url, { method: "DELETE", credentials: "same-origin" }).catch(
+      () => null,
+    )
+    if (response?.ok) {
       router.push("/")
-    } catch {
+    } else {
       setError("Your account wasn't deleted. Try again.")
       setDeleting(false)
     }

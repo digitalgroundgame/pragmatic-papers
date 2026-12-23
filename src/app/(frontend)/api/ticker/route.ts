@@ -1,6 +1,7 @@
 import { getTickerFeed } from "@/components/Ticker/getTickerFeed"
 import type { TickerFeed } from "@/components/Ticker/items"
 import { getGlobal } from "@/data/globals"
+import { TICKER_CACHE_CONTROL } from "@/utilities/cacheControl"
 
 /**
  * What the ticker shows right now, for `TickerLoader` to fetch once a page has loaded. The
@@ -17,7 +18,7 @@ export async function GET(): Promise<Response> {
   const feed: TickerFeed =
     ticker?.enabled === true ? await getTickerFeed() : { broadcast: null, posts: [] }
   return Response.json(feed, {
-    headers: { "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=600" },
+    headers: { "Cache-Control": TICKER_CACHE_CONTROL },
   })
 }
 

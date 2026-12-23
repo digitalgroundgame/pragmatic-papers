@@ -1,4 +1,5 @@
 import { getPayloadClient } from "@/data/payload"
+import { selectVariants } from "@/utilities/mediaVariant"
 import { draftMode } from "next/headers"
 import { unstable_cache } from "next/cache"
 import { cache } from "react"
@@ -30,6 +31,8 @@ const findPublishedDocs = async () => {
       audience: true,
       heroImage: true,
       tour: true,
+      syncedFromRepo: true,
+      writtenBy: true,
     },
     // Enough of the hero image for a thumbnail. With S3, the storage plugin builds each URL
     // from `_objectKey` (an admin upload's folder), so a select without it loses the folder.
@@ -40,7 +43,7 @@ const findPublishedDocs = async () => {
         mimeType: true,
         url: true,
         _objectKey: true,
-        sizes: { thumbnail: true },
+        ...selectVariants("thumbnail"),
       },
     },
   })

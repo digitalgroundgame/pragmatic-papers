@@ -25,6 +25,24 @@ describe("drawWhipCountSVG", () => {
     expect(svg).toContain(">1 Won’t back Hale<")
   })
 
+  it("sets three or more candidates side by side, centred, without a forecast", () => {
+    const three = drawWhipCountSVG({
+      title: "Three way",
+      data: {
+        ...whipCountData,
+        candidates: [
+          ...whipCountData.candidates,
+          { id: "third", name: "Third Person", short: "Third" },
+        ],
+      },
+    })
+    expect(three).toMatch(/text-anchor="middle">Third Person</)
+    expect(three).toMatch(/font-size="136"[^>]*text-anchor="middle">0</)
+    expect(three).toContain(">backing, plus 1 leaning<")
+    expect(three).not.toContain(">vs<")
+    expect(three).not.toContain("hold to it")
+  })
+
   it("leaves out the list of votes and any reader's own count", () => {
     const candidates = new Set(whipCountData.candidates.map((c) => c.name))
     for (const member of whipCountData.members) {
@@ -38,7 +56,7 @@ describe("drawWhipCountSVG", () => {
     // background.
     expect(svg.match(/<rect /g)).toHaveLength(9 + 6 + 2 + 1 + 1)
     expect(svg).not.toContain("var(")
-    expect(svg).toContain('fill="#155dfc"')
+    expect(svg).toContain('fill="#126ace"')
     // Ruling a candidate out is amber, not a tint of the other candidate's color.
     expect(svg).toContain('fill="#d78e00"')
     expect(svg).not.toContain('fill="#e2330f" fill-opacity')

@@ -1,4 +1,5 @@
 import type { Article, Media, MenuField, Topic, User, Volume } from "@/payload-types"
+import { mediaVariant } from "@/utilities/mediaVariant"
 import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { isResolved } from "@/utilities/relationships"
 import { getSiteURL } from "@/utilities/getURL"
@@ -16,7 +17,7 @@ import type {
 } from "schema-dts"
 
 const SERVER_URL = getSiteURL()
-const SITE_NAME = "The Pragmatic Papers"
+export const SITE_NAME = "The Pragmatic Papers"
 const SITE_DESCRIPTION =
   "Pragmatic, community-driven articles focusing on news, politics, economics, and more."
 
@@ -31,7 +32,7 @@ export type JsonLdData = Thing
 // storage, Payload's media URLs are paths like /api/media/file/x.jpg.
 function getImageUrl(media: Media | number | null | undefined): string | undefined {
   if (!isResolved(media)) return undefined
-  const url = getMediaUrl(media.sizes?.og?.url || media.url)
+  const url = getMediaUrl(mediaVariant(media, "og")?.url || media.url)
   return url ? new URL(url, SERVER_URL).href : undefined
 }
 
@@ -185,7 +186,7 @@ export function buildVolumeJsonLd(volume: Volume, path: string): PublicationVolu
     "@id": `${fullUrl}#volume`,
     name: volume.title,
     description: volume.description || undefined,
-    volumeNumber: volume.volumeNumber,
+    volumeNumber: volume.volumeNumber ?? undefined,
     datePublished: volume.publishedAt ?? undefined,
     url: fullUrl,
     isPartOf: { "@type": "Periodical", "@id": PERIODICAL_ID } satisfies PeriodicalLeaf,

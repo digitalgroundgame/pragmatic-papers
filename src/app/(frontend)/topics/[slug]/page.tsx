@@ -1,30 +1,40 @@
-import { AuthorArticleCard } from "@/components/Articles/AuthorArticleCard"
+import { Tile, TileList } from "@/components/Tile"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { Pagination } from "@/components/Pagination"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
-import type { Volume } from "@/payload-types"
-import { generateMeta, paginatedPath } from "@/utilities/generateMeta"
-import { queryTopicBySlug, queryVolumesForArticles } from "@/data/queries"
+import type { Topic, User } from "@/payload-types"
+import { generateMeta } from "@/utilities/generateMeta"
+import { paginatedPath, parsePageParam } from "@/utilities/pagination"
+import { querySitePage, queryTopicBySlug } from "@/data/queries"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import React, { cache } from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
-import { relationshipId } from "@/utilities/relationships"
+import { PageHeader, PageShell } from "@/components/PageShell"
+import { WithPanels } from "@/blocks/Panel/Component"
+import { DEFAULT_ASIDES, inheritedAside } from "@/blocks/Panel/aside"
+import { TOPICS_TITLE } from "@/collections/Pages/starterPages/topics"
+import { isResolved } from "@/utilities/relationships"
+import { Byline } from "@/components/Authors/Byline"
+import { toBylineAuthor } from "@/components/Authors/BylineAuthor"
 import { getPayloadClient } from "@/data/payload"
 
 interface Args {
   params: Promise<{
     slug: string
-  }>
-  searchParams: Promise<{
-    p?: string
+    /** The `[page]` segment, on a later page of the topic's articles. */
+    page?: string
   }>
 }
 
-// Paginated with `?p=`, which only a request carries, so this is rendered per request. That's
-// also why there's no generateStaticParams: a prerendered slug would never be served.
-export const dynamic = "force-dynamic"
+// Rendered on a topic's first request and kept: saving the topic, or an article, revalidates
+// it. The hour is a backstop. `page/[page]/page.tsx` serves later pages with this component.
+export const revalidate = 3600
+
+export function generateStaticParams(): { slug: string }[] {
+  return []
+}
 
 const ARTICLES_PER_PAGE = 5
 const queryArticlesByTopic = cache(async (topicId: number, page: number = 1) => {
@@ -47,25 +57,24 @@ const queryArticlesByTopic = cache(async (topicId: number, page: number = 1) => 
   })
 })
 
-export async function generateMetadata({ params, searchParams }: Args): Promise<Metadata> {
-  const { slug = "" } = await params
-  const { p } = await searchParams
+export async function generateMetadata({ params }: Args): Promise<Metadata> {
+  const { slug = "", page } = await params
   const topic = await queryTopicBySlug(slug)
 
-  return generateMeta({ doc: topic, canonicalPath: paginatedPath(`/topics/${slug}`, p) })
+  return generateMeta({
+    doc: topic,
+    canonicalPath: paginatedPath(`/topics/${slug}`, parsePageParam(page) ?? 1),
+  })
 }
 
-export default async function TopicPage({
-  params: params,
-  searchParams,
-}: Args): Promise<React.ReactNode> {
+export default async function TopicPage({ params }: Args): Promise<React.ReactNode> {
   const { isEnabled: draft } = await draftMode()
-  const { slug = "" } = await params
-  const { p } = await searchParams
-  let page = Number(p) || 1
-  if (!Number.isInteger(page) || page < 1) page = 1
+  const { slug = "", page: pageParam } = await params
+  const page = parsePageParam(pageParam)
+  if (!page) notFound()
 
   const url = `/topics/${slug}`
+  if (pageParam !== undefined && page === 1) permanentRedirect(url)
   const topic = await queryTopicBySlug(slug)
 
   if (!topic) return <PayloadRedirects url={url} />
@@ -78,59 +87,67 @@ export default async function TopicPage({
   } = await queryArticlesByTopic(topic.id, page)
   // A page past the last one would be an empty listing that names itself as canonical.
   if (page > 1 && page > totalPages) notFound()
-  const articleIds = articles.map((article) => article.id).filter(Boolean)
-  const volumes = await queryVolumesForArticles(articleIds)
-
-  const volumeByArticleId = new Map<number, Volume>()
-
-  for (const volume of volumes) {
-    const volumeArticles = volume.articles || []
-    for (const articleRef of volumeArticles) {
-      const articleId = relationshipId(articleRef)
-
-      if (articleId != null && !volumeByArticleId.has(articleId)) {
-        volumeByArticleId.set(articleId, volume)
-      }
-    }
-  }
-
+  const topicsPage = await querySitePage("topics")
+  const aside = inheritedAside(
+    topic.customAside ? (topic.aside ?? []) : null,
+    topicsPage?.template,
+    DEFAULT_ASIDES.topic,
+  )
   return (
     <>
       <Breadcrumbs
+        shell
         items={[
-          { name: "Topics", path: "/topics" },
+          { name: topicsPage?.title ?? TOPICS_TITLE, path: "/topics" },
           { name: topic.name, path: url },
         ]}
       />
-      <article className="mx-auto max-w-3xl space-y-6 px-4">
+      <PageShell>
         <PayloadRedirects disableNotFound url={url} />
 
         {draft && <LivePreviewListener />}
 
-        <header className="space-y-3">
-          <h1>{topic.name}</h1>
-          {topic.description && (
-            <p className="text-muted-foreground text-sm">{topic.description}</p>
-          )}
-        </header>
+        <PageHeader title={topic.name} description={topic.description} />
 
-        <section aria-label="Articles for this topic">
-          <h2 className="mb-3">Articles</h2>
-          {totalDocs === 0 ? (
-            <p className="text-muted-foreground text-sm">No articles found for this topic yet.</p>
-          ) : (
-            <>
-              <div className="flex flex-col gap-4">
-                {articles.map((article) => {
-                  const volume = volumeByArticleId.get(article.id)
-                  return <AuthorArticleCard key={article.id} article={article} volume={volume} />
-                })}
-              </div>
-              <Pagination page={currentPage} totalPages={totalPages} />
-            </>
-          )}
-        </section>
-      </article>
+        <WithPanels panels={aside} context={{ topicId: topic.id }}>
+          <section aria-label="Articles for this topic">
+            <h2 className="sr-only">Articles</h2>
+            {totalDocs === 0 ? (
+              <p className="text-muted-foreground text-sm">No articles found for this topic yet.</p>
+            ) : (
+              <>
+                <TileList>
+                  {articles.map((article) => {
+                    return (
+                      <Tile
+                        key={article.id}
+                        href={`/articles/${article.slug}`}
+                        title={article.title}
+                        summary={article.meta?.description}
+                        image={article.meta?.image}
+                        // The article's other topics; this one is the page.
+                        badges={(article.topics ?? [])
+                          .filter(isResolved<Topic>)
+                          .filter((t) => t.id !== topic.id && t.slug)
+                          .map((t) => ({ label: t.name, href: `/topics/${t.slug}` }))}
+                        byline={
+                          <Byline
+                            size="sm"
+                            authors={(article.authors ?? [])
+                              .filter(isResolved<User>)
+                              .map(toBylineAuthor)}
+                          />
+                        }
+                      />
+                    )
+                  })}
+                </TileList>
+                <Pagination basePath={url} page={currentPage} totalPages={totalPages} />
+              </>
+            )}
+          </section>
+        </WithPanels>
+      </PageShell>
     </>
   )
 }

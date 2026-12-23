@@ -1,0 +1,20 @@
+name: Task
+description: Describe a defined piece of work, such as a refactor, a dependency upgrade or documentation.
+type: Task
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What needs doing
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: Say what it fixes or unblocks.
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Say how we'll know it's finished.

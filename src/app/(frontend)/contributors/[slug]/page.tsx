@@ -1,4 +1,5 @@
 import { AuthorArticleCard } from "@/components/Articles/AuthorArticleCard"
+import { mediaVariant } from "@/utilities/mediaVariant"
 import { AuthorLinks } from "@/components/Authors/AuthorLinks"
 import { JsonLd } from "@/components/JsonLd"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
@@ -14,7 +15,7 @@ import { getInitials } from "@/utilities/getInitials"
 import { isResolved } from "@/utilities/relationships"
 import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { getPayloadClient } from "@/data/payload"
-import { paginatedPath } from "@/utilities/generateMeta"
+import { paginatedPath, parsePageParam } from "@/utilities/pagination"
 import { getSiteURL } from "@/utilities/getURL"
 import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
 import { queryUserBySlug, queryVolumesForArticles } from "@/data/queries"
@@ -27,16 +28,20 @@ import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { relationshipId } from "@/utilities/relationships"
 import { ARTICLES_PER_PAGE, queryArticlesByAuthor } from "./queryArticlesByAuthor"
 
-// Paginated with `?p=`, which only a request carries, so this is rendered per request. That's
-// also why there's no generateStaticParams: a prerendered slug would never be served.
-export const dynamic = "force-dynamic"
+// Rendered on a contributor's first request and kept: saving the contributor, or an article,
+// revalidates it. The hour is a backstop. `page/[page]/page.tsx` serves later pages with this
+// component.
+export const revalidate = 3600
+
+export function generateStaticParams(): { slug: string }[] {
+  return []
+}
 
 interface Args {
   params: Promise<{
     slug: string
-  }>
-  searchParams: Promise<{
-    p?: string
+    /** The `[page]` segment, on a later page of the contributor's articles. */
+    page?: string
   }>
 }
 
@@ -56,9 +61,8 @@ const queryUserSlugById = cache(async (slug: string): Promise<string | null> => 
   return docs[0]?.slug || null
 })
 
-export async function generateMetadata({ params, searchParams }: Args): Promise<Metadata> {
-  const { slug } = await params
-  const { p } = await searchParams
+export async function generateMetadata({ params }: Args): Promise<Metadata> {
+  const { slug, page } = await params
   const user = await queryUserBySlug(slug)
 
   const name = user?.name || "Contributor"
@@ -70,11 +74,11 @@ export async function generateMetadata({ params, searchParams }: Args): Promise<
   const profileImage = user?.profileImage
   const ogImage =
     profileImage && typeof profileImage !== "number"
-      ? getMediaUrl(profileImage.sizes?.og?.url || profileImage.url)
+      ? getMediaUrl(mediaVariant(profileImage, "og")?.url || profileImage.url)
       : undefined
 
   const serverUrl = getSiteURL()
-  const canonicalUrl = `${serverUrl}${paginatedPath(`/contributors/${slug}`, p)}`
+  const canonicalUrl = `${serverUrl}${paginatedPath(`/contributors/${slug}`, parsePageParam(page) ?? 1)}`
 
   return {
     title,
@@ -98,15 +102,15 @@ export async function generateMetadata({ params, searchParams }: Args): Promise<
   }
 }
 
-export default async function AuthorPage({ params, searchParams }: Args): Promise<React.ReactNode> {
+export default async function AuthorPage({ params }: Args): Promise<React.ReactNode> {
   const { isEnabled: draft } = await draftMode()
-  const { slug = "" } = await params
-  const { p } = await searchParams
-  let page = Number(p) || 1
-  if (!Number.isInteger(page) || page < 1) page = 1
+  const { slug = "", page: pageParam } = await params
+  const page = parsePageParam(pageParam)
+  if (!page) notFound()
 
   const user = await queryUserBySlug(slug)
   const url = `/contributors/${slug}`
+  if (pageParam !== undefined && page === 1) permanentRedirect(url)
   if (!user) {
     const currentSlug = await queryUserSlugById(slug)
     if (currentSlug) permanentRedirect(`/contributors/${currentSlug}`)
@@ -140,7 +144,7 @@ export default async function AuthorPage({ params, searchParams }: Args): Promis
 
   const profile = user.profileImage
   const profileImageUrl = isResolved(profile)
-    ? (profile.sizes?.square?.url ?? undefined)
+    ? (mediaVariant(profile, "square")?.url ?? undefined)
     : undefined
   const initials = getInitials(user.name || "Contributor")
   const trail = [
@@ -163,7 +167,7 @@ export default async function AuthorPage({ params, searchParams }: Args): Promis
             <Avatar size="2xl" className="aspect-square border">
               <AvatarImage
                 src={profileImageUrl}
-                render={<Media media={profile} variant="square" sizes="128px" preload />}
+                render={<Media media={profile} sizes="128px" preload />}
               />
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
@@ -202,7 +206,7 @@ export default async function AuthorPage({ params, searchParams }: Args): Promis
                   return <AuthorArticleCard key={article.id} article={article} volume={volume} />
                 })}
               </div>
-              <Pagination page={currentPage} totalPages={totalPages} />
+              <Pagination basePath={url} page={currentPage} totalPages={totalPages} />
             </>
           )}
         </section>

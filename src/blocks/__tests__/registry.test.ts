@@ -1,4 +1,3 @@
-// @vitest-environment node
 import configPromise from "@payload-config"
 import type { SanitizedConfig } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
@@ -28,6 +27,8 @@ interface ResolvedField {
   fields?: ResolvedField[]
   flattenedFields?: ResolvedField[]
   blocks?: ResolvedBlock[]
+  /** Blocks defined once in the config's `blocks` and referenced here by slug. */
+  blockReferences?: (ResolvedBlock | string)[]
   tabs?: { fields?: ResolvedField[] }[]
   editor?: {
     editorConfig?: {
@@ -44,9 +45,18 @@ interface ResolvedField {
 const fieldsOf = (item: { fields?: ResolvedField[]; flattenedFields?: ResolvedField[] }) =>
   item.flattenedFields ?? item.fields ?? []
 
+/** The config's shared blocks (`blocks`), which a field's `blockReferences` name by slug. */
+let sharedBlocks = new Map<string, ResolvedBlock>()
+
 /** The blocks a rich text or `blocks` field offers directly, not those nested in them. */
 function blocksIn(field: ResolvedField): { blocks: ResolvedBlock[]; inline: ResolvedBlock[] } {
-  if (field.type === "blocks") return { blocks: field.blocks ?? [], inline: [] }
+  if (field.type === "blocks") {
+    const referenced = (field.blockReferences ?? []).flatMap((ref) => {
+      const block = typeof ref === "string" ? sharedBlocks.get(ref) : ref
+      return block ? [block] : []
+    })
+    return { blocks: [...(field.blocks ?? []), ...referenced], inline: [] }
+  }
   if (field.type !== "richText") return { blocks: [], inline: [] }
   const props =
     field.editor?.editorConfig?.resolvedFeatureMap?.get("blocks")?.sanitizedServerFeatureProps
@@ -114,7 +124,14 @@ const RICH_TEXT_EDITORS = [
   ["volumes", "editorsNote"],
   ["docs", "content"],
   ["pages", "layout"],
+  // Asides: Panel blocks, shared through `blockReferences`.
+  ["topics", "aside"],
+  ["pages", "aside"],
+  ["pages", "template"],
 ] as const
+
+/** Editors that hold only Panel blocks, which `RenderPanels` draws. */
+const ASIDES = new Set(["topics.aside", "pages.aside", "pages.template"])
 
 const slugs = (blocks: ResolvedBlock[]) => [...new Set(blocks.map(({ slug }) => slug))].sort()
 
@@ -124,6 +141,9 @@ const editor = (collection: string, path: string) => editors.get(`${collection}.
 
 beforeAll(async () => {
   config = await configPromise
+  sharedBlocks = new Map(
+    ((config.blocks ?? []) as unknown as ResolvedBlock[]).map((block) => [block.slug, block]),
+  )
   for (const [collection, path] of RICH_TEXT_EDITORS) {
     editors.set(`${collection}.${path}`, editorAt(config, collection, path))
   }
@@ -135,6 +155,37 @@ describe("the block registry", () => {
     expect(editor("articles", "content").blocks.length).toBeGreaterThan(5)
     expect(editor("articles", "content").inline.length).toBeGreaterThan(0)
     expect(editor("pages", "layout").blocks.length).toBeGreaterThan(5)
+    // Shared blocks are found through `blockReferences`.
+    for (const name of ASIDES) {
+      const [collection, path] = name.split(".") as [string, string]
+      expect(slugs(editor(collection, path).blocks), name).toEqual(["panel"])
+    }
+  })
+
+  it("has an in-article story for every block an article can hold", () => {
+    const modules = import.meta.glob<Record<string, unknown>>("../*/index.ts", { eager: true })
+    const folderOf = new Map<string, string>()
+    for (const [file, exports] of Object.entries(modules)) {
+      const folder = file.split("/")[1]!
+      for (const value of Object.values(exports).flat()) {
+        const slug = (value as { slug?: unknown } | null)?.slug
+        if (typeof slug === "string") folderOf.set(slug, folder)
+      }
+    }
+    const stories = import.meta.glob<string>("../*/*.stories.tsx", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    })
+    const withInArticle = new Set(
+      Object.entries(stories)
+        .filter(([, source]) => source.includes("decorators: [inArticle]"))
+        .map(([file]) => file.split("/")[1]),
+    )
+    const missing = slugs(editor("articles", "content").blocks).filter(
+      (slug) => !withInArticle.has(folderOf.get(slug)),
+    )
+    expect(missing, "add an InArticle story using @/stories/inArticle for these").toEqual([])
   })
 
   it("has a descriptor for every block an editor offers", () => {
@@ -172,16 +223,6 @@ describe("the block registry", () => {
     },
   )
 
-  it("gives reading-feed behavior only to blocks an article can hold", () => {
-    // The reading feed (/feed) shows articles' content and nothing else.
-    const { blocks, inline } = editor("articles", "content")
-    const inArticles = new Set(slugs([...blocks, ...inline]))
-    const unreachable = BLOCKS.filter(
-      ({ slug, readingFeed }) => readingFeed && !inArticles.has(slug),
-    ).map(({ slug }) => slug)
-    expect(unreachable, "the reading feed never shows these blocks").toEqual([])
-  })
-
   it("declares where every block that holds media keeps it", () => {
     const blocks = [...editors.values()].flatMap((e) => [...e.blocks, ...e.inline])
     const holding = slugs(blocks.filter((block) => holdsMedia(fieldsOf(block))))
@@ -201,8 +242,8 @@ describe("the renderers", () => {
 
   it("RichText renders every block a rich-text editor offers", () => {
     const missing = [...editors.values()].flatMap((e) =>
-      e.name === "pages.layout"
-        ? [] // a layout's own blocks go through RenderBlocks; its rich text is below
+      e.name === "pages.layout" || ASIDES.has(e.name)
+        ? [] // a layout's own blocks go through RenderBlocks, an aside's RenderPanels; rich text below
         : [
             ...slugs(e.blocks).filter((slug) => !richText.blocks[slug]),
             ...slugs(e.inline).filter((slug) => !richText.inlineBlocks[slug]),

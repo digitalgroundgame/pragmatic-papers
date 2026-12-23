@@ -84,6 +84,50 @@ async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<Clo
   }
 }
 
+/** Clones one article, reporting what it has brought over so far, and returns how it ended. */
+async function cloneArticle(
+  api: string,
+  slug: string,
+  title: string,
+  onProgress: (created: CreatedCounts) => void,
+): Promise<Outcome> {
+  let outcome: Outcome = {
+    slug,
+    title,
+    status: "error",
+    message: "The connection closed before the clone finished",
+  }
+  try {
+    const res = await fetch(`${api}/articles/clone-from-production`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug }),
+    })
+    if (!res.ok || !res.body) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string }
+      throw new Error(body.error ?? `Failed (${res.status})`)
+    }
+    for await (const event of readEvents(res.body)) {
+      if (event.type === "progress") {
+        onProgress(event.created)
+      } else if (event.type === "done") {
+        outcome = { slug, title: event.title, status: "done", id: event.id, clonedAs: event.slug }
+      } else if (event.type === "error") {
+        outcome = { slug, title, status: "error", message: event.message }
+      }
+    }
+  } catch (err) {
+    outcome = {
+      slug,
+      title,
+      status: "error",
+      message: err instanceof Error ? err.message : String(err),
+    }
+  }
+  return outcome
+}
+
 /** Seconds since mount, so a long clone visibly keeps working. */
 const Elapsed: React.FC = () => {
   const [seconds, setSeconds] = useState(0)
@@ -145,46 +189,9 @@ const ClonePanel: React.FC = () => {
         setOutcomes((prev) => prev.map((o) => (o.slug === slug ? next : o)))
       update({ slug, title, status: "cloning", created: {} })
 
-      let outcome: Outcome = {
-        slug,
-        title,
-        status: "error",
-        message: "The connection closed before the clone finished",
-      }
-      try {
-        const res = await fetch(`${api}/articles/clone-from-production`, {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ slug }),
-        })
-        if (!res.ok || !res.body) {
-          const body = (await res.json().catch(() => ({}))) as { error?: string }
-          throw new Error(body.error ?? `Failed (${res.status})`)
-        }
-        for await (const event of readEvents(res.body)) {
-          if (event.type === "progress") {
-            update({ slug, title, status: "cloning", created: event.created })
-          } else if (event.type === "done") {
-            outcome = {
-              slug,
-              title: event.title,
-              status: "done",
-              id: event.id,
-              clonedAs: event.slug,
-            }
-          } else if (event.type === "error") {
-            outcome = { slug, title, status: "error", message: event.message }
-          }
-        }
-      } catch (err) {
-        outcome = {
-          slug,
-          title,
-          status: "error",
-          message: err instanceof Error ? err.message : String(err),
-        }
-      }
+      const outcome = await cloneArticle(api, slug, title, (created) =>
+        update({ slug, title, status: "cloning", created }),
+      )
       update(outcome)
     }
     router.refresh()

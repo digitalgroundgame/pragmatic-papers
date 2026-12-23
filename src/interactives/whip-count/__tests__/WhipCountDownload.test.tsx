@@ -11,12 +11,12 @@ const { drawWhipCountSVG, map } = vi.hoisted(() => ({
     logoMarkup: vi.fn(() => "<svg logo/>"),
     fontFaces: vi.fn(async () => "@font-face{}"),
     saveSVGAsPNG: vi.fn(async () => undefined),
-    mapFileName: (title: string) =>
-      title ? `${title.toLowerCase().replace(/\W+/g, "-")}.png` : "map.png",
+    pictureFileName: (title: string, fallback: string) =>
+      `${title ? title.toLowerCase().replace(/\W+/g, "-") : fallback}.png`,
   },
 }))
 vi.mock("../picture", () => ({ drawWhipCountSVG }))
-vi.mock("@/blocks/InteractiveMap/download/downloadMapImage", () => map)
+vi.mock("@/interactives/picture/save", () => map)
 
 import { DownloadWhipCountButton } from "../WhipCountDownload"
 

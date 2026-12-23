@@ -1,12 +1,20 @@
 import type { CheckboxField, GlobalConfig } from "payload"
+import type { BetaNote } from "@/utilities/registerPlugin"
 import { isAdmin } from "@/access/roles"
 import { revalidateSiteSettings } from "./hooks/revalidateSiteSettings"
 
-/** An experiment's checkbox, shown as an on/off switch in the admin. */
-function experimentField(field: Omit<CheckboxField, "type">): CheckboxField {
+/**
+ * An experiment's checkbox, shown as an on/off switch in the admin. `beta` marks what it adds
+ * for readers with a flask (`BetaBadge`), as a beta plugin's manifest does.
+ */
+function experimentField({
+  beta,
+  ...field
+}: Omit<CheckboxField, "type"> & { beta?: BetaNote }): CheckboxField {
   return {
     ...field,
     type: "checkbox",
+    ...(beta && { custom: { ...field.custom, beta } }),
     admin: {
       ...field.admin,
       components: {
@@ -22,6 +30,15 @@ function experimentField(field: Omit<CheckboxField, "type">): CheckboxField {
  * fields and this helper when #1307 closes.
  */
 function movedToPlugins(field: Omit<CheckboxField, "type">): CheckboxField {
+  return { ...field, type: "checkbox", admin: { ...field.admin, hidden: true } }
+}
+
+/**
+ * An experiment whose feature is gone. Hidden and read by nothing, but kept one release so the
+ * previous deploy's container can still read its column (expand/contract). Delete it in
+ * the release after, with a migration dropping its column.
+ */
+function retired(field: Omit<CheckboxField, "type">): CheckboxField {
   return { ...field, type: "checkbox", admin: { ...field.admin, hidden: true } }
 }
 
@@ -45,16 +62,43 @@ export const SiteSettings: GlobalConfig = {
           "Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.",
       },
       fields: [
+        retired({ name: "feed", defaultValue: false }),
         experimentField({
-          name: "feed",
-          label: "Vertical article feed",
+          name: "newsreel",
+          label: "Newsreel",
           defaultValue: false,
-          admin: { description: "The full-screen article feed at /feed and its header button." },
+          beta: {
+            info: "Newsreel is in beta: we're still trying it out, so it may change.",
+          },
+          admin: {
+            description: "A reel of other articles at the end of every article, above Recommended.",
+          },
+        }),
+        experimentField({
+          name: "pageTransitions",
+          label: "Page transitions",
+          defaultValue: false,
+          admin: {
+            description:
+              "Opening an article or volume fades the page in. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion. Off stills the animation; the browser still runs an instant view transition, which only a deploy removes.",
+          },
+        }),
+        experimentField({
+          name: "staffDashboard",
+          label: "Staff dashboard",
+          defaultValue: false,
+          admin: {
+            description:
+              "The admin dashboard starts each staff member on what their role works with, such as their own articles for writers. Someone who has rearranged their dashboard keeps their own layout.",
+          },
         }),
         experimentField({
           name: "interactives",
           label: "Interactive pages",
           defaultValue: false,
+          beta: {
+            info: "Interactive pages are in beta: we're still trying them out, so they may change.",
+          },
           admin: {
             description:
               "Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.",

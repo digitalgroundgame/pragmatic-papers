@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { FieldHook, GroupField } from "payload"
 import { describe, expect, it } from "vitest"
 

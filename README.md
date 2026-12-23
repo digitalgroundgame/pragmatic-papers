@@ -8,7 +8,7 @@ Read about our current initiatives on the wiki: [Pragmatic Papers Developement W
 
 ```Bash
 docker
-Node.js version 24.15.0+
+Node.js version 24.22.3+
 pnpm
 ```
 
@@ -107,6 +107,7 @@ Here are the most important scripts available in the root `package.json`:
 - `pnpm storybook`: Browse every block and component in Storybook at http://localhost:6006.
 - `pnpm test:storybook`: Run every story as a test, with an accessibility check (needs `pnpm exec playwright install chromium`).
 - `pnpm showcase <pr-number | staging> <slug...>`: Push feature articles from the showcase catalog to a PR preview or staging.
+- `pnpm check`: Run everything a pull request must pass that fits on one machine (format, lint, types, migrations, unit tests, build) and list what failed. `pnpm check --only lint,types` reruns part of it.
 - `pnpm lint`: Lint files with `eslint`.
 - `pnpm format`: Format files with `prettier`.
 - `pnpm check-types`: Runs typescript compiler in no emit mode to check for type errors.
@@ -129,3 +130,11 @@ Migrations will be required for non-development database environments.
 
 - [Payload Documentation](https://payloadcms.com/docs/getting-started/what-is-payload)
 - [Payload Migration Documentation](https://payloadcms.com/docs/database/migrations)
+
+## Contributing
+
+New contributors are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up, make a change and open a pull request, and the [Code of Conduct](CODE_OF_CONDUCT.md) applies to everyone who takes part. If you find a security problem, please report it privately as [SECURITY.md](SECURITY.md) describes. To report an accessibility barrier, see [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
+## License
+
+The code is licensed under the [MIT license](LICENSE). The Pragmatic Papers name, logos, brand images, articles and private display font are not part of that license.

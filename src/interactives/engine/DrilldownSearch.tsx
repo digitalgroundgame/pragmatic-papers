@@ -1,7 +1,7 @@
 "use client"
 
-import { Loader2, Search, X } from "lucide-react"
-import React, { useCallback, useEffect, useId, useRef, useState } from "react"
+import { Search, X } from "lucide-react"
+import React, { useEffect, useId, useRef, useState } from "react"
 
 import {
   InputGroup,
@@ -9,6 +9,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
+import { Spinner } from "@/components/ui/spinner"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { cn } from "@/utilities/utils"
 
@@ -29,6 +30,20 @@ interface DrilldownSearchProps {
 type IndexState = "idle" | "loading" | "ready" | "error"
 
 const MAX_RESULTS = 8
+
+/** The drilldown's search index, or null (logged) when it can't be loaded. */
+async function fetchSearchIndex(url: string): Promise<SearchEntry[] | null> {
+  try {
+    const res = await fetch(url, { headers: { Accept: "application/json" } })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const body: unknown = await res.json()
+    if (!isSearchIndex(body)) throw new Error("unrecognised search index")
+    return body.entries
+  } catch (err) {
+    console.error("[interactive-map] failed to load the search index:", err)
+    return null
+  }
+}
 
 /**
  * Finds a record anywhere in the drilldown by name and takes the reader to it, without their
@@ -57,28 +72,19 @@ export function DrilldownSearch({
   const [active, setActive] = useState(0)
   const [open, setOpen] = useState(false)
 
-  const loadIndex = useCallback(async (): Promise<void> => {
+  const loadIndex = async (): Promise<void> => {
     if (entriesRef.current) return
     if (pending.current) return pending.current
     const run = (async () => {
       setState("loading")
-      try {
-        const res = await fetch(url, { headers: { Accept: "application/json" } })
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        const body: unknown = await res.json()
-        if (!isSearchIndex(body)) throw new Error("unrecognised search index")
-        entriesRef.current = body.entries
-        setState("ready")
-      } catch (err) {
-        console.error("[interactive-map] failed to load the search index:", err)
-        setState("error")
-      } finally {
-        pending.current = null
-      }
+      const entries = await fetchSearchIndex(url)
+      if (entries) entriesRef.current = entries
+      setState(entries ? "ready" : "error")
+      pending.current = null
     })()
     pending.current = run
     return run
-  }, [url])
+  }
 
   // Re-rank whenever the query changes or the index finishes loading behind it.
   useEffect(() => {
@@ -135,11 +141,7 @@ export function DrilldownSearch({
     <div data-drilldown-search="" className={cn("relative", className)}>
       <InputGroup>
         <InputGroupAddon>
-          {state === "loading" ? (
-            <Loader2 aria-hidden="true" className="animate-spin" />
-          ) : (
-            <Search aria-hidden="true" />
-          )}
+          {state === "loading" ? <Spinner aria-hidden="true" /> : <Search aria-hidden="true" />}
         </InputGroupAddon>
         <InputGroupInput
           ref={inputRef}
@@ -191,7 +193,7 @@ export function DrilldownSearch({
       {showList && (
         <div
           className={cn(
-            "border-border bg-card absolute z-20 mt-1 w-full overflow-hidden rounded-md border shadow-lg",
+            "border-border bg-card absolute z-20 mt-1 w-full overflow-hidden rounded-sm border shadow-lg",
           )}
         >
           {state === "loading" && results.length === 0 && (

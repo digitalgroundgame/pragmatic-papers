@@ -45,8 +45,8 @@ describe("routeFromManifestPath", () => {
       routeFromManifestPath("(frontend)/articles/[slug]/page_client-reference-manifest.js"),
     ).toBe("/articles/[slug]")
     expect(
-      routeFromManifestPath("feed/[collection]/[slug]/page_client-reference-manifest.js"),
-    ).toBe("/feed/[collection]/[slug]")
+      routeFromManifestPath("(frontend)/docs/[...path]/page_client-reference-manifest.js"),
+    ).toBe("/docs/[...path]")
   })
 
   it("skips Payload's admin and Next's own error pages", () => {
@@ -346,7 +346,7 @@ describe("main", () => {
 
     expect(await main([])).toBe(0)
     expect(postPrReportSection).toHaveBeenCalledWith(
-      { repo: "owner/repo", prNumber: 7, token: "t0ken" },
+      { github: expect.anything(), repo: "owner/repo", prNumber: 7 },
       "bundle-size",
       expect.stringContaining("<details><summary><strong>Bundle size</strong>: no measurement"),
     )

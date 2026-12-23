@@ -2,9 +2,11 @@ import type { Block } from "payload"
 
 import { blockImages } from "@/blocks/blockImages"
 import { link } from "@/fields/link"
+import { timelineJSX } from "./markdown"
 
 export const Timeline: Block = {
   slug: "timeline",
+  jsx: timelineJSX,
   admin: { images: blockImages("timeline") },
   dbName: "timeline",
   interfaceName: "TimelineBlock",

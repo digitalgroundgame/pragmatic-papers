@@ -125,7 +125,7 @@ When generating a seed from article JSON:
 4. **Replace hardcoded IDs** - Use function parameters for media/author IDs instead of JSON IDs
 5. **Build content programmatically** - Use utility functions, don't copy raw JSON structure
 6. **Create helper functions** - Extract repeated block patterns into reusable functions
-7. **Follow existing patterns** - Reference `features/footnotes.ts` or `features/media-collage.ts` as examples
+7. **Follow existing patterns** - Reference `features/footnotes.ts` or `examples/pictureEssay.ts` as examples
 
 ### Important: Media URLs
 
@@ -209,7 +209,7 @@ export const createMyFeatureArticle = async (
 
 ### Always pass `context` through
 
-`seed()` takes a `context` and hands it to every helper. `pnpm dev:db-seed` runs the seed outside Next.js with `{ disableRevalidate: true }`, and there `revalidatePath` / `revalidateTag` throw, so any write that reaches a revalidating hook without that context crashes the CLI seed. That covers articles, volumes, pages, users, merch, and the header and footer globals. Accept `context` as the last parameter and pass it to `createArticle`, `createOrUpdatePage`, and any `payload.create` / `update` / `delete` / `updateGlobal` on those collections. `tests/integration/seed.test.ts` runs the real seed without Next.js and fails if one slips through.
+`seed()` takes a `context` and hands it to every helper. `pnpm dev:db-seed` runs the seed outside Next.js with `{ disableRevalidate: true }`, and there `revalidatePath` / `revalidateTag` throw, so any write that reaches a revalidating hook without that context crashes the CLI seed. That covers articles, volumes, pages, users, merch, and the header and footer globals. Accept `context` as the last parameter and pass it to `createArticle`, `seedLocalPage`, and any `payload.create` / `update` / `delete` / `updateGlobal` on those collections. `tests/integration/seed.test.ts` runs the real seed without Next.js and fails if one slips through.
 
 ## Example: Converting JSON to Seed
 
@@ -277,7 +277,7 @@ export const createExampleArticle = async (payload, writers, mediaDocs, topics) 
 - **Create helper functions** for repeated block patterns
 - **Handle inline blocks** (footnotes, etc.) as objects in paragraph children arrays
 - **Use TypeScript types** from `@/payload-types` for type safety
-- **Match existing patterns** - Look at `features/footnotes.ts` or `features/media-collage.ts` as examples
+- **Match existing patterns** - Look at `features/footnotes.ts` or `examples/pictureEssay.ts` as examples
 
 ## Registering New Seeds
 
@@ -296,9 +296,34 @@ await createMyFeatureArticle(
 )
 ```
 
+## Example Articles
+
+`examples/` holds articles written the way a real one would be: a long-form piece with a table
+of contents, footnotes, math and narration; a news brief with embeds and a timeline; a technical
+note with code; an imported legacy post; a picture essay. Each composes the block builders in
+`features/`, so a new block goes into the example it would really appear in, not into an article
+of its own. A block's own demo is its help doc in `src/docs/`, which can show it live.
+
+`layouts.ts` arranges pages the same way: the Topics and Articles pages' templates are changed
+from the code's defaults (retitled, reordered panels), Politics has panels of its own and
+Epistemology none, and `/support` is a landing page the header's Donate button links to.
+
+`presets.ts` names what a seed makes: `full`, `stable` (beta switches off) or `fresh` (a new
+site's state plus the accounts). A step in `index.ts` runs in the presets it lists, and example
+content in `full` and `stable` when it lists none.
+
+## Listing a Page in the Seed's Map
+
+`configurations.ts` lists every seeded page worth opening to check the site (`SEEDED_PAGES`):
+its path, what it shows, the help docs it illustrates, who to view it as and the experiments
+it needs. Add an entry when a seed makes a page someone would check. Two tests keep it honest:
+`__tests__/configurations.test.ts` fails when an entry names a doc that doesn't exist, or when a
+doc with a `## Reading` section has no seeded page and isn't on its not-seeded-yet list, and
+`tests/integration/seed.test.ts` fails when a listed page isn't created and published.
+
 ## Showcasing a Feature on a Preview or Staging
 
-`showcase.ts` is a catalog of the feature articles that can be pushed to a live
+`showcase.ts` is a catalog of the seeded articles that can be pushed to a live
 site. To make yours pushable, add it to `showcaseEntries` with the slug it
 creates (`__tests__/showcase.test.ts` checks the two match):
 
@@ -418,33 +443,15 @@ See: `articles.ts` → `createArticle`, `users.ts` → `createUser`
 
 Versioned collections (Pages, Volumes) have `drafts.autosave: true`. When a document is deleted, Payload tries to clean up its versions. If that version cleanup fails internally (a known Drizzle bug), the page/volume row IS deleted but version records linger. On the next seed run, creating the same slug succeeds at the DB level but Payload's unique validation rejects it.
 
-Use a create-or-update pattern: try `payload.create`, and if the error mentions "slug", find the existing document by slug and `payload.update` it instead.
+Use a create-or-update pattern: find the document by slug first, and `payload.update` it if it's there, else `payload.create` it.
+
+Pages go through `seedLocalPage`, which calls `seedPage` (`src/collections/Pages/starterPages/`) with `existing: "replace"`: the same function a deploy uses for its starter pages (with `existing: "keep"`, as drafts), so every page made outside the admin is made one way. Give it the page's definition without `_status`; it publishes the page and dates it.
 
 ```typescript
-async function createOrUpdatePage(payload: Payload, data: PageData): Promise<Page> {
-  try {
-    return await payload.create({ collection: "pages", data })
-  } catch (err) {
-    const isSlugConflict = err instanceof Error && err.message.toLowerCase().includes("slug")
-    if (!isSlugConflict) throw err
-
-    const existing = await payload.find({
-      collection: "pages",
-      where: { slug: { equals: data.slug } },
-      limit: 1,
-    })
-    const existingPage = existing.docs[0]
-    if (!existingPage) throw err
-
-    payload.logger.warn(
-      `Page slug "${data.slug}" already exists (id: ${existingPage.id}), updating instead of creating.`,
-    )
-    return await payload.update({ collection: "pages", id: existingPage.id, data })
-  }
-}
+const page = await seedLocalPage(payload, { title: "About", slug: "about", layout }, context)
 ```
 
-See: `pages.ts` → `createOrUpdatePage`, `volumes.ts` → `createOrUpdateVolume`
+See: `pages.ts` → `seedLocalPage`, `volumes.ts` → `createOrUpdateVolume`
 
 Volumes combine both patterns — retry loop for Drizzle errors, slug-conflict upsert handled inline, and a minimal-fields strip on the final attempt. Stripping is safe here because `editorsNote` (richText) and `articles` (relationship) are optional, unlike articles where `content` and `authors` are core:
 

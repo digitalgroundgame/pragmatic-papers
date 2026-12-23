@@ -1,34 +1,15 @@
 import React from "react"
 
-import { LogomarkIcon } from "@/components/Logo/icons/LogomarkIcon"
+import { CARD_COLORS, CardFrame } from "@/interactives/picture/CardFrame"
 
-import {
-  barGroups,
-  majorityOf,
-  publicGroups,
-  refusalForecastLine,
-  votingMembers,
-  type WhipCountData,
-} from "./model"
-import { candidateColor, groupPaint } from "./paint"
+import { whipCountLayout, type Side } from "./layout"
+import { refusalForecastLine, type WhipCountData } from "./model"
 import { lightColor } from "./picture"
-import { asOpened, countdownLine, headToHead, updatedLine, type CandidateCount } from "./seo"
+import { asOpened, countdownLine, updatedLine } from "./seo"
 
-/** The size link previews are drawn at: Open Graph's 1.91:1. */
-export const CARD_SIZE = { width: 1200, height: 630 }
-
-const BRAND = "#ff401a"
-// Brand-colored text on white: the brand's own orange is too light for it (the site's
-// --brand-text). The brand stays in the frame (the top bar, the logo, the eyebrow) and out of
-// the count, where it would sit beside the second candidate's red.
-const BRAND_TEXT = "#e0330f"
-const INK = "#171717"
-const QUIET = "#525252"
+const { ink: INK, quiet: QUIET } = CARD_COLORS
 // The forecast, lighter than the count it stands beside.
 const FORECAST = "#737373"
-const PAD = 56
-/** The wordmark is 100×12, so this height draws it 300 wide. */
-const LOGO_HEIGHT = 36
 
 interface Props {
   title: string
@@ -38,20 +19,20 @@ interface Props {
   updatedAt?: string
 }
 
-function Side({
-  count,
-  color,
+function SideCount({
+  side,
   align,
 }: {
-  count: CandidateCount
-  color: string
+  side: Side
   align: "flex-start" | "flex-end"
 }): React.ReactElement {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: align, flex: 1 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <div style={{ width: 22, height: 22, borderRadius: 4, background: color }} />
-        <div style={{ fontSize: 40, fontWeight: 700, color: INK }}>{count.candidate.name}</div>
+        <div
+          style={{ width: 22, height: 22, borderRadius: 4, background: lightColor(side.color) }}
+        />
+        <div style={{ fontSize: 40, fontWeight: 700, color: INK }}>{side.candidate.name}</div>
       </div>
       <div
         style={{
@@ -66,19 +47,17 @@ function Side({
           color: INK,
         }}
       >
-        <div style={{ display: "flex" }}>{count.backs}</div>
-        {count.forecast && (
+        <div style={{ display: "flex" }}>{side.backs}</div>
+        {side.forecast && (
           <div style={{ display: "flex", fontSize: 64, color: FORECAST, margin: "0 16px" }}>
-            {count.forecast.total}
+            {side.forecast.total}
           </div>
         )}
       </div>
-      <div style={{ display: "flex", fontSize: 24, color: QUIET, marginTop: 6 }}>
-        {count.leans > 0 ? `backing, plus ${count.leans} leaning` : "publicly backing"}
-      </div>
-      {count.forecast && (
+      <div style={{ display: "flex", fontSize: 24, color: QUIET, marginTop: 6 }}>{side.detail}</div>
+      {side.forecast && (
         <div style={{ display: "flex", fontSize: 20, color: FORECAST, marginTop: 4 }}>
-          {refusalForecastLine(count.forecast)}
+          {refusalForecastLine(side.forecast)}
         </div>
       )}
     </div>
@@ -91,72 +70,15 @@ function Side({
  * site's logo. Drawn with `next/og`, so it is plain flexbox and inline styles.
  */
 export function WhipCountCard({ title, data, now, updatedAt }: Props): React.ReactElement {
-  const shown = asOpened(data)
-  const voters = votingMembers(shown)
-  const groups = publicGroups(shown)
-  const majority = majorityOf(voters.length)
-  const [first, second] = headToHead(data)
+  const { sides, ticks, majorityAt, winLine } = whipCountLayout(asOpened(data))
+  const [first, second] = sides
   const countdown = countdownLine(data, now)
-  const ticks = barGroups(groups).flatMap((group) =>
-    group.members.map((member) => ({ key: member.name, paint: groupPaint(shown, group) })),
-  )
 
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        background: "#ffffff",
-        fontFamily: "Geist",
-        borderTop: `14px solid ${BRAND}`,
-        padding: `${PAD - 14}px ${PAD}px 0`,
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <LogomarkIcon
-          fill={INK}
-          brandFill={BRAND}
-          width={(LOGO_HEIGHT * 100) / 12}
-          height={LOGO_HEIGHT}
-        />
-        <div
-          style={{
-            display: "flex",
-            // The site's eyebrow: Libertinus Serif, scaled 112% as the site scales it, in bold
-            // (it has no semibold).
-            fontFamily: "Libertinus Serif",
-            fontSize: 22,
-            fontWeight: 700,
-            letterSpacing: 2,
-            color: BRAND_TEXT,
-          }}
-        >
-          {updatedLine(data, updatedAt)}
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          fontSize: 38,
-          fontWeight: 600,
-          color: INK,
-          marginTop: 26,
-          lineHeight: 1.15,
-        }}
-      >
-        {title}
-      </div>
-
+    <CardFrame eyebrow={updatedLine(data, updatedAt)} title={title}>
       {first && (
         <div style={{ display: "flex", alignItems: "flex-start", marginTop: 26 }}>
-          <Side
-            count={first}
-            color={lightColor(candidateColor(data, first.candidate))}
-            align="flex-start"
-          />
+          <SideCount side={first} align="flex-start" />
           <div
             style={{
               display: "flex",
@@ -169,13 +91,7 @@ export function WhipCountCard({ title, data, now, updatedAt }: Props): React.Rea
           >
             vs
           </div>
-          {second && (
-            <Side
-              count={second}
-              color={lightColor(candidateColor(data, second.candidate))}
-              align="flex-end"
-            />
-          )}
+          {second && <SideCount side={second} align="flex-end" />}
         </div>
       )}
 
@@ -183,7 +99,7 @@ export function WhipCountCard({ title, data, now, updatedAt }: Props): React.Rea
         <div style={{ display: "flex", position: "relative", gap: 4, height: 44 }}>
           {ticks.map((tick) => (
             <div
-              key={tick.key}
+              key={tick.member.name}
               style={{
                 flex: 1,
                 height: 44,
@@ -196,7 +112,7 @@ export function WhipCountCard({ title, data, now, updatedAt }: Props): React.Rea
           <div
             style={{
               position: "absolute",
-              left: `${(majority / Math.max(voters.length, 1)) * 100}%`,
+              left: `${majorityAt * 100}%`,
               top: -10,
               width: 4,
               height: 64,
@@ -218,7 +134,7 @@ export function WhipCountCard({ title, data, now, updatedAt }: Props): React.Rea
           color: QUIET,
         }}
       >
-        <div style={{ display: "flex" }}>{`${majority} of ${voters.length} votes to win`}</div>
+        <div style={{ display: "flex" }}>{winLine}</div>
         {countdown && (
           <div
             style={{
@@ -235,6 +151,6 @@ export function WhipCountCard({ title, data, now, updatedAt }: Props): React.Rea
           </div>
         )}
       </div>
-    </div>
+    </CardFrame>
   )
 }

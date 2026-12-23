@@ -1,4 +1,4 @@
-// @vitest-environment node
+// @vitest-environment ./tests/setup/node-environment.ts
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { find, queryUserBySlug, permanentRedirect } = vi.hoisted(() => ({
@@ -19,8 +19,8 @@ vi.mock("next/navigation", () => ({ notFound: vi.fn(), permanentRedirect }))
 
 import AuthorPage from "../page"
 
-const render = (slug: string) =>
-  AuthorPage({ params: Promise.resolve({ slug }), searchParams: Promise.resolve({}) })
+const render = (slug: string, page?: string) =>
+  AuthorPage({ params: Promise.resolve({ slug, page }) })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -50,5 +50,10 @@ describe("/contributors/<id>", () => {
     await render("undefined")
     expect(find).not.toHaveBeenCalled()
     expect(permanentRedirect).not.toHaveBeenCalled()
+  })
+
+  it("sends /page/1 to the contributor's page, which is their first page", async () => {
+    queryUserBySlug.mockResolvedValue({ id: 8, slug: "jane-doe", name: "Jane Doe" })
+    await expect(render("jane-doe", "1")).rejects.toThrow("NEXT_REDIRECT /contributors/jane-doe")
   })
 })

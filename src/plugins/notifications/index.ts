@@ -1,5 +1,7 @@
 import { registerPlugin } from "@/utilities/registerPlugin"
 
+import { inboxCollection } from "./inbox/collection"
+
 import type { NotificationsOptions } from "./types"
 
 export type {
@@ -12,7 +14,8 @@ export type {
 /**
  * A bell beside the account avatar in the admin header: what's new for the logged-in user,
  * from each source, with an unread count and per-type muting kept in their Payload
- * preferences (no schema of its own). The docs plugin is the first source.
+ * preferences. The docs plugin is the first source. Notices for one user (an article of
+ * theirs published) are kept in its inbox collection (`./inbox`).
  */
 export const notificationsPlugin = registerPlugin<NotificationsOptions>({
   slug: "notifications",
@@ -21,6 +24,7 @@ export const notificationsPlugin = registerPlugin<NotificationsOptions>({
     source: "src/plugins/notifications",
     description:
       "The bell beside the avatar in the admin header: help docs and other news for each staff member.",
+    beta: {},
     switch: {
       label: "Notifications bell",
       description: "The bell beside the avatar in the admin header.",
@@ -31,6 +35,8 @@ export const notificationsPlugin = registerPlugin<NotificationsOptions>({
     ...config,
     // `custom` stays on the server, so the sources' functions never reach the client config.
     custom: { ...config.custom, notifications: options },
+    // Added even when the plugin is disabled, so turning it off doesn't change the schema.
+    collections: [...(config.collections ?? []), inboxCollection],
     admin: {
       ...config.admin,
       components: {

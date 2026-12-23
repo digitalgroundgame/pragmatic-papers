@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { createOrUpdatePage, createPages } from "../pages"
+
+import { ARTICLE_TEMPLATE, SUPPORT_SLUG, TOPIC_TEMPLATE } from "../layouts"
+import { createPages, seedLocalPage } from "../pages"
 
 vi.mock("../forms", () => ({ createContactForm: async () => ({ id: 9 }) }))
 
@@ -14,63 +16,89 @@ const mockPayload = {
   logger: { warn: vi.fn() },
 } as never
 
-const pageData = { title: "About", slug: "about", _status: "published" } as never
+const pageData = { title: "About", slug: "about" } as never
 const context = { disableRevalidate: true }
 
 beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe("createOrUpdatePage", () => {
-  it("creates the page with the caller's context", async () => {
+describe("seedLocalPage", () => {
+  it("creates the page published, with the caller's context", async () => {
+    mockFind.mockResolvedValueOnce({ docs: [] })
     mockCreate.mockResolvedValueOnce({ id: 1 })
 
-    await expect(createOrUpdatePage(mockPayload, pageData, context)).resolves.toEqual({ id: 1 })
-    expect(mockCreate).toHaveBeenCalledWith({ collection: "pages", context, data: pageData })
+    await expect(seedLocalPage(mockPayload, pageData, context)).resolves.toEqual({ id: 1 })
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: "pages",
+        context,
+        data: expect.objectContaining({ slug: "about", _status: "published" }),
+      }),
+    )
   })
 
-  it("updates the existing page on a slug conflict, keeping the context", async () => {
-    mockCreate.mockRejectedValueOnce(new Error("Value must be unique: slug"))
+  it("replaces a page already at the slug, keeping the context", async () => {
     mockFind.mockResolvedValueOnce({ docs: [{ id: 4 }] })
     mockUpdate.mockResolvedValueOnce({ id: 4 })
 
-    await expect(createOrUpdatePage(mockPayload, pageData, context)).resolves.toEqual({ id: 4 })
-    expect(mockUpdate).toHaveBeenCalledWith({
-      collection: "pages",
-      id: 4,
-      context,
-      data: pageData,
-    })
+    await expect(seedLocalPage(mockPayload, pageData, context)).resolves.toEqual({ id: 4 })
+    expect(mockUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: "pages", id: 4, context }),
+    )
+    expect(mockCreate).not.toHaveBeenCalled()
   })
 
-  it("rethrows errors that aren't slug conflicts", async () => {
+  it("passes on a failure", async () => {
     const failure = new Error("connection refused")
+    mockFind.mockResolvedValueOnce({ docs: [] })
     mockCreate.mockRejectedValueOnce(failure)
 
-    await expect(createOrUpdatePage(mockPayload, pageData, context)).rejects.toBe(failure)
-    expect(mockFind).not.toHaveBeenCalled()
-  })
-
-  it("rethrows a slug conflict when no existing page turns up", async () => {
-    const conflict = new Error("Value must be unique: slug")
-    mockCreate.mockRejectedValueOnce(conflict)
-    mockFind.mockResolvedValueOnce({ docs: [] })
-
-    await expect(createOrUpdatePage(mockPayload, pageData, context)).rejects.toBe(conflict)
-    expect(mockUpdate).not.toHaveBeenCalled()
+    await expect(seedLocalPage(mockPayload, pageData, context)).rejects.toBe(failure)
   })
 })
 
 describe("createPages", () => {
-  it("lays out /feeds with a Feed list for the RSS feeds and one for the sitemaps", async () => {
+  it("publishes /feeds, which the footer links to, as a Content block linking each feed", async () => {
+    mockFind.mockResolvedValue({ docs: [] })
     mockCreate.mockImplementation(async ({ data }) => ({ id: 1, ...data }))
 
     const { feedsPage } = await createPages(mockPayload, undefined, undefined, context)
 
     expect(feedsPage.slug).toBe("feeds")
-    expect(feedsPage.layout.map((block) => block.blockType === "feedsList" && block.list)).toEqual([
-      "feeds",
-      "sitemaps",
-    ])
+    expect(feedsPage._status).toBe("published")
+    expect(feedsPage.layout.map((block) => block.blockType)).toEqual(["content"])
+    const text = JSON.stringify(feedsPage.layout)
+    expect(text).toContain('"url":"/articles/feed.xml"')
+    expect(text).toContain('"url":"/volumes/feed.xml"')
+    expect(text).toContain('"url":"/sitemap_index.xml"')
+  })
+
+  it("seeds the section pages with templates an editor changed", async () => {
+    mockFind.mockResolvedValue({ docs: [] })
+    mockCreate.mockImplementation(async ({ data }) => ({ id: 1, ...data }))
+
+    const { articlesPage, topicsPage } = await createPages(
+      mockPayload,
+      undefined,
+      undefined,
+      context,
+    )
+
+    expect(articlesPage.key).toBe("articles")
+    expect(articlesPage.template?.aside).toEqual(ARTICLE_TEMPLATE)
+    expect(topicsPage.key).toBe("topics")
+    expect(topicsPage.template?.aside).toEqual(TOPIC_TEMPLATE)
+  })
+
+  it("publishes the support landing page, with the whole store when there's no media", async () => {
+    mockFind.mockResolvedValue({ docs: [] })
+    mockCreate.mockImplementation(async ({ data }) => ({ id: 1, ...data }))
+
+    const { supportPage } = await createPages(mockPayload, undefined, undefined, context)
+
+    expect(supportPage.slug).toBe(SUPPORT_SLUG)
+    expect(supportPage._status).toBe("published")
+    expect(supportPage.layout.at(-1)).toMatchObject({ blockType: "merch", source: "all" })
   })
 })

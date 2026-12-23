@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process"
 import { resolve } from "node:path"
+import { Octokit } from "@octokit/rest"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -16,13 +17,19 @@ import {
 const SHA = "a".repeat(40)
 const ENV = {
   GITHUB_REPOSITORY: "digitalgroundgame/pragmatic-papers",
-  GITHUB_TOKEN: "gh-token",
   PR_NUMBER: "42",
   HEAD_REF: "feat/thing",
   HEAD_SHA: SHA,
   COOLIFY_DASHBOARD_URL: "https://coolify.test/",
   COOLIFY_API_TOKEN: "coolify-token",
   COOLIFY_PREVIEW_APP_UUID: "app-uuid",
+}
+
+const SHARED = {
+  uuid: "media-mount",
+  mount_path: "/staging-media",
+  fs_path: "/data/coolify/applications/staging/public/media",
+  is_preview_suffix_enabled: false,
 }
 
 function row(status: string, over: Partial<CoolifyDeployment> = {}): CoolifyDeployment {
@@ -51,6 +58,8 @@ interface Call {
  * `deleteStatus` its status for deleting a preview. The preview's own URL answers as our
  * app for the first `previewAnswers` requests, then as a removed preview. The PR's
  * description starts as `prBody`; `prStatus` fails reading it with that status.
+ * `storages` is the preview app's mounts (a number answers with that status), and
+ * `storagePatchStatus` the status for changing one.
  */
 function harness({
   polls = [[row("finished")]],
@@ -61,6 +70,8 @@ function harness({
   previewAnswers = 0,
   prBody = "## Context\n\nText" as string | null,
   prStatus = 200,
+  storages = { persistent_storages: [], file_storages: [SHARED] } as unknown,
+  storagePatchStatus = 200,
 }: {
   polls?: (CoolifyDeployment[] | number)[]
   deploymentSha?: string
@@ -70,6 +81,8 @@ function harness({
   previewAnswers?: number
   prBody?: string | null
   prStatus?: number
+  storages?: unknown
+  storagePatchStatus?: number
 } = {}) {
   const calls: Call[] = []
   const logs: string[] = []
@@ -78,56 +91,64 @@ function harness({
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 
-  const deps: Deps = {
-    fetch: (async (input: string, init?: RequestInit) => {
-      const method = init?.method ?? "GET"
-      if (input.startsWith("https://pr-42.pragmaticpapers.com/")) {
-        calls.push({ method, url: input, auth: "" })
-        if (previewAnswers-- > 0)
-          return new Response(null, {
-            status: 404,
-            headers: { "X-Powered-By": "Next.js, Payload" },
-          })
-        return new Response("no available server", { status: 503 })
-      }
-      const body = init?.body ? JSON.parse(init.body as string) : undefined
-      calls.push({
-        method,
-        url: input,
-        auth: (init?.headers as Record<string, string>).Authorization ?? "",
-        body,
-      })
+  const fetch = (async (input: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET"
+    if (input.startsWith("https://pr-42.pragmaticpapers.com/")) {
+      calls.push({ method, url: input, auth: "" })
+      if (previewAnswers-- > 0)
+        return new Response(null, {
+          status: 404,
+          headers: { "X-Powered-By": "Next.js, Payload" },
+        })
+      return new Response("no available server", { status: 503 })
+    }
+    const body = init?.body ? JSON.parse(init.body as string) : undefined
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    calls.push({
+      method,
+      url: input,
+      auth: headers.authorization ?? headers.Authorization ?? "",
+      body,
+    })
 
-      if (input.endsWith("/pulls/42")) {
-        if (method === "PATCH") {
-          prBody = body!.body as string
-          return json({})
-        }
-        return prStatus === 200 ? json({ body: prBody }) : json({ message: "nope" }, prStatus)
+    if (input.endsWith("/pulls/42")) {
+      if (method === "PATCH") {
+        prBody = body!.body as string
+        return json({})
       }
-      if (input.startsWith("https://coolify.test/api/v1/deploy?")) return json(deployed)
-      if (method === "DELETE") return json({ message: "queued" }, deleteStatus)
-      if (input.startsWith("https://coolify.test/")) {
-        const next = polls[Math.min(poll++, polls.length - 1)] ?? []
-        if (typeof next === "number") return json({ message: "nope" }, next)
-        return input.includes("/deployments/applications/")
-          ? json({ count: next.length, deployments: next })
-          : next[0]
-            ? json(next[0])
-            : json({ message: "Deployment not found." }, 404)
-      }
-      if (method === "POST" && input.endsWith("/deployments"))
-        return json({ id: 100, sha: deploymentSha }, 201)
-      if (method === "POST" && input.endsWith("/statuses")) return json({}, 201)
-      if (input.includes("/deployments?"))
-        return json([{ id: 100 }, ...existing.map(({ id }) => ({ id }))])
-      const status = input.match(/\/deployments\/(\d+)\/statuses\?/)
-      if (status) {
-        const found = existing.find((d) => d.id === Number(status[1]))
-        return json(found ? [{ state: found.state }] : [])
-      }
-      throw new Error(`unexpected ${method} ${input}`)
-    }) as typeof fetch,
+      return prStatus === 200 ? json({ body: prBody }) : json({ message: "nope" }, prStatus)
+    }
+    if (input === "https://coolify.test/api/v1/applications/app-uuid/storages") {
+      if (method === "PATCH") return json({ message: "ok" }, storagePatchStatus)
+      return typeof storages === "number" ? json({ message: "nope" }, storages) : json(storages)
+    }
+    if (input.startsWith("https://coolify.test/api/v1/deploy?")) return json(deployed)
+    if (method === "DELETE") return json({ message: "queued" }, deleteStatus)
+    if (input.startsWith("https://coolify.test/")) {
+      const next = polls[Math.min(poll++, polls.length - 1)] ?? []
+      if (typeof next === "number") return json({ message: "nope" }, next)
+      return input.includes("/deployments/applications/")
+        ? json({ count: next.length, deployments: next })
+        : next[0]
+          ? json(next[0])
+          : json({ message: "Deployment not found." }, 404)
+    }
+    if (method === "POST" && input.endsWith("/deployments"))
+      return json({ id: 100, sha: deploymentSha }, 201)
+    if (method === "POST" && input.endsWith("/statuses")) return json({}, 201)
+    if (input.includes("/deployments?"))
+      return json([{ id: 100 }, ...existing.map(({ id }) => ({ id }))])
+    const status = input.match(/\/deployments\/(\d+)\/statuses\?/)
+    if (status) {
+      const found = existing.find((d) => d.id === Number(status[1]))
+      return json(found ? [{ state: found.state }] : [])
+    }
+    throw new Error(`unexpected ${method} ${input}`)
+  }) as typeof globalThis.fetch
+
+  const deps: Deps = {
+    github: new Octokit({ auth: "gh-token", request: { fetch } }),
+    fetch,
     sleep: async (ms) => {
       clock += ms
     },
@@ -308,7 +329,7 @@ describe("main deploy", () => {
     const tokens = new Map(h.calls.map((c) => [new URL(c.url).host, c.auth]))
     expect(Object.fromEntries(tokens)).toEqual({
       "coolify.test": "Bearer coolify-token",
-      "api.github.com": "Bearer gh-token",
+      "api.github.com": "token gh-token",
     })
     expect(h.calls[0]?.url).toBe(
       "https://coolify.test/api/v1/deployments/applications/app-uuid?take=50",
@@ -421,7 +442,9 @@ describe("main deploy <image-tag>", () => {
     })
     expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
 
-    const coolifyCalls = h.calls.filter((c) => c.url.startsWith("https://coolify.test/"))
+    const coolifyCalls = h.calls.filter(
+      (c) => c.url.startsWith("https://coolify.test/") && !c.url.endsWith("/storages"),
+    )
     expect(coolifyCalls[0]).toMatchObject({
       method: "POST",
       url: "https://coolify.test/api/v1/deploy?uuid=app-uuid&pr=42&docker_tag=pr-42-abc1234",
@@ -460,6 +483,82 @@ describe("main deploy <image-tag>", () => {
     expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(1)
     expect(h.logs.join("\n")).toContain("Docker Image applications")
     expect(h.statuses()).toEqual([])
+  })
+
+  describe("the /staging-media mount", () => {
+    const storageCalls = (h: ReturnType<typeof harness>) =>
+      h.calls.filter((c) => c.url.endsWith("/storages"))
+    const withMount = (over: Record<string, unknown>) => ({
+      persistent_storages: [],
+      file_storages: [{ ...SHARED, ...over }],
+    })
+
+    it("turns off the PR suffix before deploying, so previews mount staging's folder", async () => {
+      const h = harness({ storages: withMount({ is_preview_suffix_enabled: true }) })
+      expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+
+      expect(storageCalls(h)).toEqual([
+        expect.objectContaining({ method: "GET", auth: "Bearer coolify-token" }),
+        expect.objectContaining({
+          method: "PATCH",
+          body: { uuid: "media-mount", type: "file", is_preview_suffix_enabled: false },
+        }),
+      ])
+      const patch = h.calls.findIndex((c) => c.method === "PATCH" && c.url.endsWith("/storages"))
+      const deploy = h.calls.findIndex((c) => c.url.includes("/api/v1/deploy?"))
+      expect(patch).toBeLessThan(deploy)
+      expect(h.logs.join("\n")).toContain("share staging's media")
+    })
+
+    it("treats a missing flag as Coolify's default, the suffix on", async () => {
+      const h = harness({ storages: withMount({ is_preview_suffix_enabled: undefined }) })
+      expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+      expect(storageCalls(h).map((c) => c.method)).toEqual(["GET", "PATCH"])
+    })
+
+    it("matches the mount path with a trailing slash", async () => {
+      const h = harness({
+        storages: withMount({ mount_path: "/staging-media/", is_preview_suffix_enabled: true }),
+      })
+      expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+      expect(storageCalls(h).map((c) => c.method)).toEqual(["GET", "PATCH"])
+    })
+
+    it("leaves a mount that already shares its path alone", async () => {
+      const h = harness()
+      expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+      expect(storageCalls(h).map((c) => c.method)).toEqual(["GET"])
+    })
+
+    it("warns and still deploys when the app has no such mount", async () => {
+      const h = harness({
+        storages: {
+          persistent_storages: [{ uuid: "v", mount_path: "/app/public/media" }],
+          file_storages: [],
+        },
+      })
+      expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+      expect(h.logs.join("\n")).toContain("::warning::The preview app has no /staging-media mount")
+      expect(h.statuses().map((s) => s.state)).toContain("success")
+    })
+
+    it("warns and still deploys when Coolify won't list or change the mounts", async () => {
+      for (const options of [
+        { storages: 404 },
+        { storages: withMount({ is_preview_suffix_enabled: true }), storagePatchStatus: 403 },
+      ]) {
+        const h = harness(options)
+        expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+        expect(h.logs.join("\n")).toContain("::warning::Couldn't check the /staging-media mount")
+        expect(h.statuses().map((s) => s.state)).toContain("success")
+      }
+    })
+
+    it("isn't touched when following a preview staging builds", async () => {
+      const h = harness()
+      expect(await main(["deploy"], ENV, h.deps)).toBe(0)
+      expect(storageCalls(h)).toEqual([])
+    })
   })
 
   it("rejects a flag where the tag goes", async () => {

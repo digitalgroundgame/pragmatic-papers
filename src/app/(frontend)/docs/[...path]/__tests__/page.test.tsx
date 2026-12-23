@@ -2,6 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react"
 import type React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { BetaFeaturesProvider } from "@/components/BetaBadge"
 import { docParentId, docTreeParents } from "@/stories/fixtures/docsTree"
 
 const { queries, draft, experiments } = vi.hoisted(() => ({
@@ -23,7 +24,9 @@ vi.mock("@/globals/Plugins/isPluginEnabled", () => ({
   isPluginEnabled: async (name: string) => experiments[name] ?? true,
 }))
 vi.mock("@/components/PayloadRedirects", () => ({
-  PayloadRedirects: ({ url }: { url: string }) => <div data-testid="redirects" data-url={url} />,
+  PayloadRedirects: ({ url }: { url: string | string[] }) => (
+    <div data-testid="redirects" data-url={[url].flat().join(" ")} />
+  ),
 }))
 vi.mock("next/navigation", () => ({
   permanentRedirect: (url: string) => {
@@ -84,11 +87,15 @@ const args = (path = PATH) => ({
   params: Promise.resolve({ path: path.split("/").slice(2) }),
 })
 // The page hands its slug and path to DocView, an async component the test renders itself.
-const renderPage = async (path?: string) => {
+const renderPage = async (path?: string, betas: { docs?: string } = {}) => {
   const page = (await DocPage(args(path))) as React.ReactElement<
     React.ComponentProps<typeof DocView>
   >
-  return render((await DocView(page.props)) as React.ReactElement)
+  return render(
+    <BetaFeaturesProvider features={betas}>
+      {(await DocView(page.props)) as React.ReactElement}
+    </BetaFeaturesProvider>,
+  )
 }
 const published = { ...doc, parent: docParentId("site-settings") }
 
@@ -102,10 +109,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe("DocPage", () => {
-  it("hands an unknown slug to the redirects", async () => {
+  it("hands an unknown slug to the redirects, at its path and as a renamed doc's", async () => {
     queries.queryDocBySlug.mockResolvedValue(null)
     await renderPage("/docs/editing/nope")
-    expect(screen.getByTestId("redirects")).toHaveAttribute("data-url", "/docs/editing/nope")
+    expect(screen.getByTestId("redirects")).toHaveAttribute(
+      "data-url",
+      "/docs/editing/nope /docs/nope",
+    )
   })
 
   it("sends a doc asked for anywhere but its place in the tree there", async () => {
@@ -151,6 +161,20 @@ describe("DocPage", () => {
     await renderPage("/docs/experiments")
     const trail = screen.getByRole("navigation", { name: "breadcrumb" })
     expect(within(trail).getByRole("link", { name: "Editing" })).toBeInTheDocument()
+  })
+
+  it("marks the doc's title with the flask while help docs are a beta", async () => {
+    await renderPage(undefined, { docs: "Help docs are in beta." })
+    const title = screen.getByRole("heading", { level: 1, name: /^Switch beta features on/ })
+    expect(within(title).getByRole("button", { name: "Beta feature" })).toHaveAccessibleDescription(
+      "Help docs are in beta.",
+    )
+  })
+
+  it("leaves the flask off once help docs graduate", async () => {
+    await renderPage()
+    const title = screen.getByRole("heading", { level: 1, name: "Switch beta features on" })
+    expect(within(title).queryByRole("button", { name: "Beta feature" })).not.toBeInTheDocument()
   })
 
   it("renders the doc with its hero, dek, date, breadcrumbs and share buttons", async () => {
@@ -208,6 +232,44 @@ describe("DocPage", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Where the switches are" }),
     ).toHaveAttribute("id", anchor)
+  })
+
+  it("lists a doc's footnotes under Sources, each linking back to the text", async () => {
+    queries.queryDocBySlug.mockResolvedValue({
+      ...doc,
+      content: {
+        root: {
+          type: "root",
+          version: 1,
+          children: [
+            {
+              type: "paragraph",
+              version: 1,
+              children: [
+                { type: "text", text: "A claim", version: 1 },
+                {
+                  type: "inlineBlock",
+                  version: 1,
+                  fields: { blockType: "footnote", note: "Its source.", attributionEnabled: false },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    })
+    await renderPage()
+    expect(screen.getByRole("heading", { level: 2, name: "Sources" })).toBeInTheDocument()
+    expect(screen.getByText("Its source.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Back to footnote 1 in the text" })).toHaveAttribute(
+      "href",
+      "#footnote-ref-1",
+    )
+  })
+
+  it("shows no Sources on a doc without footnotes", async () => {
+    await renderPage()
+    expect(screen.queryByRole("heading", { name: "Sources" })).not.toBeInTheDocument()
   })
 
   it("keeps the table of contents flush with the doc's text on narrow screens", async () => {

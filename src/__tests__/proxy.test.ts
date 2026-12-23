@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { SERVER_REFERENCE_ID_LENGTH } from "next/dist/shared/lib/server-reference-info"
 import { NextRequest } from "next/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -118,5 +117,24 @@ describe("proxy: search indexing", () => {
       const response = proxy(new NextRequest(`https://${host}/articles/a`))
       expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow")
     }
+  })
+})
+
+describe("proxy: old ?p= listing links", () => {
+  const visit = (path: string, method = "GET"): ReturnType<typeof proxy> =>
+    proxy(new NextRequest(`https://pragmaticpapers.com${path}`, { method }))
+
+  it("redirects a listing's ?p= page to its path, permanently", () => {
+    const response = visit("/topics/economy?p=3")
+    expect(response.status).toBe(308)
+    expect(response.headers.get("location")).toBe(
+      "https://pragmaticpapers.com/topics/economy/page/3",
+    )
+  })
+
+  it("passes everything else through", () => {
+    expect(visit("/topics/economy").headers.get("x-middleware-next")).toBe("1")
+    expect(visit("/search?q=turnout&p=2").headers.get("x-middleware-next")).toBe("1")
+    expect(visit("/topics?p=2", "POST").headers.get("x-middleware-next")).toBe("1")
   })
 })

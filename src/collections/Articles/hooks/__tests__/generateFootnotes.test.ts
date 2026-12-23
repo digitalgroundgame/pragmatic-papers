@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { Article, FootnoteBlock } from "@/payload-types"
 import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical"
 import { describe, expect, it } from "vitest"

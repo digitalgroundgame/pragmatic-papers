@@ -1,4 +1,5 @@
-import { anyone, editor, writerOrEditor } from "@/access/collections"
+import { deleteByEditorAccess, readUntrashed } from "@/access/policies"
+import { editor, writerOrEditor } from "@/access/collections"
 import {
   MetaDescriptionField,
   MetaImageField,
@@ -7,20 +8,24 @@ import {
   PreviewField,
 } from "@payloadcms/plugin-seo/fields"
 import type { CollectionConfig } from "payload"
-import { slugField } from "@/fields/slug"
+import { slugField } from "payload"
 import { revalidateNavLinks, revalidateNavLinksDelete } from "@/hooks/revalidateNavLinks"
+import { asideField } from "@/blocks/Panel/aside"
 import {
   rememberTopicArticles,
   revalidateTopicChange,
   revalidateTopicDelete,
 } from "./hooks/revalidateTopic"
+import { dropInheritedAside } from "./hooks/dropInheritedAside"
 
 export const Topics: CollectionConfig = {
   slug: "topics",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: writerOrEditor,
-    delete: editor,
-    read: anyone,
+    delete: deleteByEditorAccess,
+    read: readUntrashed,
     update: editor,
   },
   admin: {
@@ -48,6 +53,32 @@ export const Topics: CollectionConfig = {
                 description: "Optional description for this topic",
               },
             },
+          ],
+        },
+        {
+          label: "Aside",
+          fields: [
+            {
+              // Off: the topic shows the Topics page's template. On: its own panels below,
+              // even none. The buttons in `asideSource` set it.
+              name: "customAside",
+              type: "checkbox",
+              defaultValue: false,
+              admin: { hidden: true },
+            },
+            {
+              name: "asideSource",
+              type: "ui",
+              admin: {
+                components: {
+                  Field: "@/collections/Topics/components/AsideSource#AsideSource",
+                },
+              },
+            },
+            asideField({
+              description: "Panels beside this topic's articles. Leave empty for none.",
+              admin: { condition: (data) => Boolean(data?.customAside) },
+            }),
           ],
         },
         {
@@ -80,6 +111,7 @@ export const Topics: CollectionConfig = {
     slugField({ useAsSlug: "name" }),
   ],
   hooks: {
+    beforeChange: [dropInheritedAside],
     // A nav link can point at a topic.
     afterChange: [revalidateTopicChange, revalidateNavLinks],
     beforeDelete: [rememberTopicArticles],

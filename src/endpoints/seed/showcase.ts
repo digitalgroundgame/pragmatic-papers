@@ -1,15 +1,14 @@
 import type { Media, User } from "@/payload-types"
 import type { Payload } from "payload"
 
-import { createBannerBlocksArticle } from "./features/banners"
-import { createCodeBlocksArticle } from "./features/code-blocks"
+import { createImportedLegacyExample, IMPORTED_LEGACY_SLUG } from "./examples/importedLegacy"
+import { createLongFormExample, LONG_FORM_SLUG } from "./examples/longForm"
+import { createNewsBriefExample, NEWS_BRIEF_SLUG } from "./examples/newsBrief"
+import { createPictureEssayExample, PICTURE_ESSAY_SLUG } from "./examples/pictureEssay"
+import { createTechnicalNoteExample, TECHNICAL_NOTE_SLUG } from "./examples/technicalNote"
 import { createMoCongressionalMapsArticle } from "./features/interactive-maps"
-import { createMathBlocksArticle } from "./features/math-blocks"
-import { createMediaCollageArticle } from "./features/media-collage"
 import { createRichTextShowcaseArticle } from "./features/rich-text-showcase"
-import { createLegacySocialEmbedArticle, createSocialEmbedArticle } from "./features/social-embeds"
 import { createTableOfContentsArticle } from "./features/table-of-contents"
-import { createTimelineArticle } from "./features/timeline"
 import { createSenateLeaderWhipCount, createWhipCountArticle } from "./features/whip-count"
 
 /**
@@ -19,11 +18,11 @@ import { createSenateLeaderWhipCount, createWhipCountArticle } from "./features/
  *
  * This is a catalog, not a queue: each push names the slugs it wants (a PR
  * names them in its description), so entries stay here after their PR merges.
- * Register a feature article by adding its seed with the slug it creates.
+ * Register a seeded article by adding its seed with the slug it creates.
  *
- * Not listed: footnotes (links to another seeded article) and the narration
- * demo (needs a narrator account). Topics are left empty, since the target's
- * topic ids aren't known.
+ * The long-form example is pushed without its narration and its footnote citing another
+ * article, which need a narrator account and an article the target may not have. Topics are
+ * left empty, since the target's topic ids aren't known.
  */
 export interface ShowcaseEntry {
   slug: string
@@ -53,39 +52,29 @@ export const showcaseEntries: ShowcaseEntry[] = [
       createRichTextShowcaseArticle(payload, writers, media, [], context),
   },
   {
-    slug: "banners-editorial-notices-in-context",
+    slug: LONG_FORM_SLUG,
     create: (payload, writers, media, context) =>
-      createBannerBlocksArticle(payload, writers, media, [], context),
+      createLongFormExample(payload, writers, media, {}, context),
   },
   {
-    slug: "code-blocks-syntax-samples-for-authors",
+    slug: NEWS_BRIEF_SLUG,
     create: (payload, writers, media, context) =>
-      createCodeBlocksArticle(payload, writers, media, [], context),
+      createNewsBriefExample(payload, writers, media, [], context),
   },
   {
-    slug: "equations-in-context-demonstrating-inline-and-display-math",
+    slug: TECHNICAL_NOTE_SLUG,
     create: (payload, writers, media, context) =>
-      createMathBlocksArticle(payload, writers, media, [], context),
+      createTechnicalNoteExample(payload, writers, media, [], context),
   },
   {
-    slug: "lorem-ipsum-timeline",
+    slug: IMPORTED_LEGACY_SLUG,
     create: (payload, writers, media, context) =>
-      createTimelineArticle(payload, writers, media, [], context),
+      createImportedLegacyExample(payload, writers, media, [], context),
   },
   {
-    slug: "grids-carousels-captions-exploring-rich-media-layouts",
+    slug: PICTURE_ESSAY_SLUG,
     create: (payload, writers, media, context) =>
-      createMediaCollageArticle(payload, writers[0]!, media, [], context),
-  },
-  {
-    slug: "social-media-embed-test-all-variations",
-    create: (payload, writers, media, context) =>
-      createSocialEmbedArticle(payload, writers[0]!, media, [], context),
-  },
-  {
-    slug: "legacy-social-media-embed-test-all-variations",
-    create: (payload, writers, media, context) =>
-      createLegacySocialEmbedArticle(payload, writers[0]!, media, [], context),
+      createPictureEssayExample(payload, writers[0]!, media, [], context),
   },
   {
     // Also creates the whip count interactive the article links to, which takes an editor's account.

@@ -4,6 +4,8 @@ navTitle: Redirects
 summary: When a published document changes its address, a redirect keeps old links working.
 publishedAt: 2026-10-25
 revisedAt: 2026-12-27
+heroImage: redirects-hero.webp
+heroAlt: A redirect from an old article address to the Contact page
 audience: [admin]
 ---
 

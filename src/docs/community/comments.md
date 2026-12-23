@@ -4,6 +4,8 @@ navTitle: Comments
 summary: Readers sign in with Google, Discord or Destiny.gg to comment and reply under articles. Checks hold suspect comments for you, and accounts that keep breaking the rules lose commenting for a while.
 publishedAt: 2026-10-18
 revisedAt: 2026-12-27
+heroImage: comments-hero.webp
+heroAlt: A Comments section with a box to add one and a reader's comment below it
 audience: [editor]
 ---
 

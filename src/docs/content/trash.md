@@ -3,6 +3,8 @@ title: Restore deleted articles, pages and media from the trash
 navTitle: The trash
 summary: Deleting an article, volume, page, topic or media item moves it to the trash. Editors can restore it from there; only admins and chief editors can delete it for good.
 publishedAt: 2026-12-20
+heroImage: trash-hero.webp
+heroAlt: The Articles trash with one article selected
 audience: [editor]
 ---
 

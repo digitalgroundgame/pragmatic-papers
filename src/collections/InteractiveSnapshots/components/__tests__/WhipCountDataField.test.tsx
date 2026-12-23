@@ -3,7 +3,7 @@ import type { JSONFieldClientProps } from "payload"
 import React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { parseWhipCount, type WhipCountData } from "@/interactives/whip-count/model"
+import { parseWhipCount, type WhipCountData } from "@/charts/whip-count/model"
 import { whipCountData, whipCountWithStatements } from "@/stories/fixtures/whipCount"
 
 import { WhipCountDataField } from "../WhipCountDataField"

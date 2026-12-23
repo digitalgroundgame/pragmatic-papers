@@ -17,18 +17,18 @@ import { readFileSync } from "node:fs"
 
 import { Parser } from "htmlparser2"
 
-import { resolveInlineSvgMap } from "@/blocks/InteractiveMap/adapters/inlineSvg"
+import { resolveInlineSvgMap } from "@/charts/choropleth/inlineSvg"
 import {
   type ColorScaleType,
   DEFAULT_NEUTRAL,
   inferValueFormat,
-} from "@/blocks/InteractiveMap/colorScale"
-import { sanitizeMapSvg } from "@/interactives/picture/sanitize"
-import { flipConstant } from "@/interactives/engine/geometry"
-import { buildMorphPairs, parsePathAbs } from "@/interactives/engine/morph"
-import { parseDrilldownAssetString } from "@/interactives/engine/parseAsset"
-import { buildRegionIndex } from "@/interactives/engine/regions"
-import type { DrilldownAsset } from "@/interactives/engine/types"
+} from "@/charts/choropleth/colorScale"
+import { sanitizeMapSvg } from "@/charts/picture/sanitize"
+import { flipConstant } from "@/charts/drilldown/geometry"
+import { buildMorphPairs, parsePathAbs } from "@/charts/drilldown/morph"
+import { parseDrilldownAssetString } from "@/charts/drilldown/parseAsset"
+import { buildRegionIndex } from "@/charts/drilldown/regions"
+import type { DrilldownAsset } from "@/charts/drilldown/types"
 
 const SURVIVING_TAGS = new Set(["svg", "g", "path", "title", "desc", "metadata"])
 

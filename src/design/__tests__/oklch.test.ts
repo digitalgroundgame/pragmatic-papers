@@ -3,7 +3,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
-import { LIGHT_COLORS } from "@/interactives/whip-count/picture"
+import { LIGHT_COLORS } from "@/charts/whip-count/picture"
 
 import { parseThemes } from "../cssTokens"
 import { oklchToHex, parseOklch } from "./oklchToHex"

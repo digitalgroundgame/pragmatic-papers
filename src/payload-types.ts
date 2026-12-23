@@ -1308,7 +1308,7 @@ export interface Topic {
   deletedAt?: string | null;
 }
 /**
- * Articles an editor flagged as needing work. Flag one from its own page.
+ * Articles an editor flagged as needing work. Editors flag one from its own page; writers see the flags on theirs.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "article-flags".
@@ -3144,7 +3144,7 @@ export interface SiteSetting {
      */
     staffDashboard?: boolean | null;
     /**
-     * Editors can flag an article that needs work, with reasons. The other editors hear in the bell, when the Notifications plugin is on.
+     * Editors can flag an article that needs work, with reasons. Its writers and the other editors hear in the bell, when the Notifications plugin is on.
      */
     articleFlags?: boolean | null;
     /**

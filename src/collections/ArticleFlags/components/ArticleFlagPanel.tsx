@@ -28,9 +28,11 @@ async function save(url: string, method: "POST" | "PATCH", body: object): Promis
 /** The flag note, wired to the flags collection's API. */
 export function ArticleFlagPanel({
   articleId,
+  canManage,
   initialFlag,
 }: {
   articleId: number | string
+  canManage: boolean
   initialFlag: OpenFlag | null
 }): React.ReactNode {
   const { user } = useAuth<User>()
@@ -70,5 +72,14 @@ export function ArticleFlagPanel({
     void run(save(`${url}/${flag.id}?depth=0`, "PATCH", { status: "fixed" }), () => null)
   }
 
-  return <FlagNote flag={flag} busy={busy} error={error} onFlag={onFlag} onFixed={onFixed} />
+  return (
+    <FlagNote
+      canManage={canManage}
+      flag={flag}
+      busy={busy}
+      error={error}
+      onFlag={onFlag}
+      onFixed={onFixed}
+    />
+  )
 }

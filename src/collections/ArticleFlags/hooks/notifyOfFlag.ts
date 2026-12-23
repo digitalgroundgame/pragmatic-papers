@@ -1,10 +1,12 @@
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, PayloadRequest } from "payload"
 
+import { STAFF_ROLES } from "@/access/roles"
 import type { ArticleFlag } from "@/payload-types"
 import { clearNotices, notify, updateNotices } from "@/plugins/notifications/inbox"
 import { relationshipId } from "@/utilities/relationships"
 import { truncate } from "@/utilities/truncate"
 
+import { articlePeople } from "../articlePeople"
 import { ARTICLE_FLAGGED_TYPE } from "../notifications"
 import { reasonLabels } from "../reasons"
 
@@ -15,12 +17,22 @@ const summaryOf = ({ reasons, note }: ArticleFlag): string => {
   return note ? `${labels}: ${truncate(note, 140)}` : labels
 }
 
-async function otherEditors(req: PayloadRequest): Promise<number[]> {
+/** Who hears, besides whoever is making the change: the article's people first, then editors. */
+async function audience(
+  people: number[],
+  req: PayloadRequest,
+): Promise<{ writers: number[]; editors: number[] }> {
   const { docs } = await req.payload.find({
     collection: "users",
     where: {
       and: [
-        { roles: { in: ["editor", "chief-editor", "admin"] } },
+        {
+          or: [
+            { roles: { in: ["editor", "chief-editor", "admin"] } },
+            // Someone credited who has left the staff can't open the admin.
+            { id: { in: people }, roles: { in: STAFF_ROLES } },
+          ],
+        },
         ...(req.user ? [{ id: { not_equals: req.user.id } }] : []),
       ],
     },
@@ -30,11 +42,15 @@ async function otherEditors(req: PayloadRequest): Promise<number[]> {
     overrideAccess: true,
     req,
   })
-  return docs.map(({ id }) => id)
+  const ids = docs.map(({ id }) => id)
+  return {
+    writers: ids.filter((id) => people.includes(id)),
+    editors: ids.filter((id) => !people.includes(id)),
+  }
 }
 
-/** Tells every other editor when an article is flagged, and takes it back once it's fixed. */
-export const notifyEditorsOfFlag: CollectionAfterChangeHook<ArticleFlag> = async ({
+/** Tells an article's writers and the other editors it's flagged, until it's fixed. */
+export const notifyOfFlag: CollectionAfterChangeHook<ArticleFlag> = async ({
   doc,
   previousDoc,
   req,
@@ -49,23 +65,17 @@ export const notifyEditorsOfFlag: CollectionAfterChangeHook<ArticleFlag> = async
     return doc
   }
 
-  const id = relationshipId(doc.article)
-  const article = await req.payload.findByID({
-    collection: "articles",
-    id: id as number,
-    draft: true,
-    depth: 0,
-    select: { title: true },
-    overrideAccess: true,
-    req,
-  })
-  await notify(context, await otherEditors(req), {
+  const id = relationshipId(doc.article) as number
+  const { title, people } = await articlePeople(id, req)
+  const { writers, editors } = await audience(people, req)
+  const notice = {
     ...target(doc),
-    title: `“${article.title}” needs work`,
     summary: summaryOf(doc),
     href: `${req.payload.config.routes.admin}/collections/articles/${id}`,
     date: new Date().toISOString(),
-  })
+  }
+  await notify(context, writers, { ...notice, title: `Your article “${title}” needs work` })
+  await notify(context, editors, { ...notice, title: `“${title}” needs work` })
   return doc
 }
 

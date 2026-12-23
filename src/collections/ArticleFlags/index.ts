@@ -1,14 +1,15 @@
 import type { CollectionConfig, FieldAccess } from "payload"
 
-import { canUseArticleFlags } from "./access"
-import { clearFlagNotices, notifyEditorsOfFlag } from "./hooks/notifyEditorsOfFlag"
+import { canManageArticleFlags, canReadArticleFlags } from "./access"
+import { clearFlagNotices, notifyOfFlag } from "./hooks/notifyOfFlag"
 import { trackFlagStatus } from "./hooks/trackFlagStatus"
 import { ARTICLE_FLAGS_SLUG, FLAG_REASONS } from "./reasons"
 
 const setByHooks: FieldAccess = () => false
 
 /**
- * An editor's note that an article needs work, and why. A collection rather than article
+ * An editor's note to an article's writers and the other editors that it needs work, and why.
+ * A collection rather than article
  * fields, because anyone can read a published article's fields through the API, and changing
  * one on a live article is a live edit.
  */
@@ -19,15 +20,16 @@ export const ArticleFlags: CollectionConfig = {
     group: "Content",
     defaultColumns: ["article", "reasons", "status", "flaggedBy", "createdAt"],
     listSearchableFields: ["note"],
-    description: "Articles an editor flagged as needing work. Flag one from its own page.",
+    description:
+      "Articles an editor flagged as needing work. Editors flag one from its own page; writers see the flags on theirs.",
   },
   // The status enum sorts in the order its options are listed, so open flags come first.
   defaultSort: ["status", "-createdAt"],
   access: {
-    create: canUseArticleFlags,
-    read: canUseArticleFlags,
-    update: canUseArticleFlags,
-    delete: canUseArticleFlags,
+    create: canManageArticleFlags,
+    read: canReadArticleFlags,
+    update: canManageArticleFlags,
+    delete: canManageArticleFlags,
   },
   fields: [
     {
@@ -81,7 +83,7 @@ export const ArticleFlags: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [trackFlagStatus],
-    afterChange: [notifyEditorsOfFlag],
+    afterChange: [notifyOfFlag],
     afterDelete: [clearFlagNotices],
   },
 }

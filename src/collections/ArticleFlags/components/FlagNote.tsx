@@ -22,6 +22,8 @@ export interface OpenFlag {
 }
 
 export interface FlagNoteProps {
+  /** Whether the user may close the flag (editors and up); its writers only read it. */
+  canManage: boolean
   flag: OpenFlag | null
   busy?: boolean
   error?: string | null
@@ -67,6 +69,9 @@ function FlagForm({
         value={note}
         onChange={(event) => setNote(event.target.value.slice(0, 500))}
       />
+      <p className="article-flag__by">
+        Its writers and the other editors are told, and see the note.
+      </p>
       <div className="article-flag__actions">
         <Button
           size="small"
@@ -74,7 +79,7 @@ function FlagForm({
           disabled={busy || reasons.length === 0}
           onClick={() => onFlag(reasons, note.trim())}
         >
-          {busy ? "Flagging…" : "Flag and notify editors"}
+          {busy ? "Flagging…" : "Flag article"}
         </Button>
         <Button
           size="small"
@@ -92,6 +97,7 @@ function FlagForm({
 
 /** An article's open flag with the button that closes it, or the form that flags it. */
 export function FlagNote({
+  canManage,
   flag,
   busy = false,
   error,
@@ -117,18 +123,20 @@ export function FlagNote({
             Flagged {flag.flaggedBy ? `by ${flag.flaggedBy} ` : ""}on{" "}
             {formatLongDate(flag.createdAt)}
           </p>
-          <Button
-            size="small"
-            buttonStyle="secondary"
-            margin={false}
-            disabled={busy}
-            onClick={() => {
-              setWriting(false)
-              onFixed()
-            }}
-          >
-            {busy ? "Saving…" : "Mark fixed"}
-          </Button>
+          {canManage && (
+            <Button
+              size="small"
+              buttonStyle="secondary"
+              margin={false}
+              disabled={busy}
+              onClick={() => {
+                setWriting(false)
+                onFixed()
+              }}
+            >
+              {busy ? "Saving…" : "Mark fixed"}
+            </Button>
+          )}
         </>
       ) : writing ? (
         <FlagForm busy={busy} onFlag={onFlag} onCancel={() => setWriting(false)} />

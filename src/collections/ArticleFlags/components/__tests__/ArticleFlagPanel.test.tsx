@@ -55,13 +55,13 @@ const fillIn = (): void => {
   fireEvent.click(screen.getByRole("checkbox", { name: "Other" }))
   fireEvent.click(screen.getByRole("checkbox", { name: "Other" }))
   fireEvent.change(screen.getByRole("textbox", { name: "Note" }), { target: { value: " Thin " } })
-  fireEvent.click(screen.getByRole("button", { name: "Flag and notify editors" }))
+  fireEvent.click(screen.getByRole("button", { name: "Flag article" }))
 }
 
 describe("ArticleFlagPanel", () => {
   it("flags the article and shows the flag", async () => {
     answer({ doc: { ...flag, note: "Thin", flaggedBy: 1 } }, 201)
-    render(<ArticleFlagPanel articleId={5} initialFlag={null} />)
+    render(<ArticleFlagPanel articleId={5} canManage initialFlag={null} />)
     fillIn()
 
     expect(await screen.findByText(/^Flagged by Edith on/)).toBeInTheDocument()
@@ -74,14 +74,14 @@ describe("ArticleFlagPanel", () => {
 
   it("shows why the server refused, and keeps what was typed", async () => {
     answer({ errors: [{ message: "This article is already flagged." }] }, 409)
-    render(<ArticleFlagPanel articleId={5} initialFlag={null} />)
+    render(<ArticleFlagPanel articleId={5} canManage initialFlag={null} />)
     fillIn()
     expect(await screen.findByRole("alert")).toHaveTextContent("already flagged")
     expect(screen.getByRole("checkbox", { name: "Needs SEO" })).toBeChecked()
   })
 
   it("closes the form on Cancel", () => {
-    render(<ArticleFlagPanel articleId={5} initialFlag={null} />)
+    render(<ArticleFlagPanel articleId={5} canManage initialFlag={null} />)
     fireEvent.click(screen.getByRole("button", { name: "Flag for work" }))
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
     expect(screen.getByRole("button", { name: "Flag for work" })).toBeInTheDocument()
@@ -89,7 +89,7 @@ describe("ArticleFlagPanel", () => {
 
   it("marks the flag fixed", async () => {
     answer({ doc: { ...flag, status: "fixed" } })
-    render(<ArticleFlagPanel articleId={5} initialFlag={flag} />)
+    render(<ArticleFlagPanel articleId={5} canManage initialFlag={flag} />)
     fireEvent.click(screen.getByRole("button", { name: "Mark fixed" }))
     expect(await screen.findByRole("button", { name: "Flag for work" })).toBeInTheDocument()
     const [url, init] = fetchMock.mock.calls[0]!
@@ -99,9 +99,15 @@ describe("ArticleFlagPanel", () => {
 
   it("keeps the flag when the request never gets through", async () => {
     fetchMock.mockRejectedValueOnce(new Error("offline"))
-    render(<ArticleFlagPanel articleId={5} initialFlag={flag} />)
+    render(<ArticleFlagPanel articleId={5} canManage initialFlag={flag} />)
     fireEvent.click(screen.getByRole("button", { name: "Mark fixed" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Try again")
     expect(screen.getByRole("button", { name: "Mark fixed" })).toBeEnabled()
+  })
+
+  it("leaves closing the flag to editors", () => {
+    render(<ArticleFlagPanel articleId={5} canManage={false} initialFlag={flag} />)
+    expect(screen.getByText("Needs SEO")).toBeInTheDocument()
+    expect(screen.queryByRole("button")).not.toBeInTheDocument()
   })
 })

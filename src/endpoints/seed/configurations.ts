@@ -236,7 +236,7 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
   {
     name: "admin-flags",
     path: "/admin/collections/article-flags",
-    shows: "An article the editor flagged; chiefeditor has the notice in the bell",
+    shows: "An article the editor flagged; writer1 and chiefeditor have the notice in the bell",
     docs: ["content/flags"],
     as: "editor",
     experiments: ["articleFlags"],

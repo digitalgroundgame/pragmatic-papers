@@ -13,14 +13,14 @@ vi.mock("@/plugins/notifications/inbox", () => ({
 const { clearNotices, notify, updateNotices } = await import("@/plugins/notifications/inbox")
 const { articleFlagNotifications } = await import("../../notifications")
 const { closeFlagsOnTrash, deleteFlagsWithArticle } = await import("../articleHooks")
-const { clearFlagNotices, notifyEditorsOfFlag } = await import("../notifyEditorsOfFlag")
+const { clearFlagNotices, notifyOfFlag } = await import("../notifyOfFlag")
 const { trackFlagStatus } = await import("../trackFlagStatus")
 
 const payload = {
   config: { routes: { admin: "/admin" } },
   count: vi.fn(async () => ({ totalDocs: 0 })),
   find: vi.fn(async () => ({ docs: [{ id: 2 }, { id: 3 }] })),
-  findByID: vi.fn(async () => ({ title: "Big news" })),
+  findByID: vi.fn(async () => ({ title: "Big news", authors: [3], createdBy: 3 })),
   findGlobal: vi.fn(async () => ({ experiments: { articleFlags: true } })),
   update: vi.fn(),
   delete: vi.fn(),
@@ -32,8 +32,14 @@ const flag = (extra: Partial<ArticleFlag> = {}) =>
 
 const track = (args: object) => trackFlagStatus({ req, ...args } as never)
 const changed = (doc: ArticleFlag, previousDoc?: ArticleFlag, request: object = req) =>
-  notifyEditorsOfFlag({ doc, previousDoc, req: request } as never)
+  notifyOfFlag({ doc, previousDoc, req: request } as never)
 
+const people = {
+  or: [
+    { roles: { in: ["editor", "chief-editor", "admin"] } },
+    { id: { in: [3] }, roles: { in: ["admin", "chief-editor", "editor", "writer", "narrator"] } },
+  ],
+}
 const target = { type: "article-flagged", key: "9" }
 
 afterEach(() => {
@@ -87,22 +93,29 @@ describe("trackFlagStatus", () => {
   })
 })
 
-describe("notifyEditorsOfFlag", () => {
-  it("tells the other editors what the article needs, linking to its edit page", async () => {
+describe("notifyOfFlag", () => {
+  it("tells its writers and the other editors what it needs, linking to its edit page", async () => {
     await changed(flag({ note: "Dull" }))
     expect(payload.find).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          and: [{ roles: { in: ["editor", "chief-editor", "admin"] } }, { id: { not_equals: 1 } }],
+          and: [people, { id: { not_equals: 1 } }],
         },
       }),
     )
-    expect(notify).toHaveBeenCalledWith({ payload, req }, [2, 3], {
+    const notice = {
       ...target,
-      title: "“Big news” needs work",
       summary: "Needs hero, Fix title: Dull",
       href: "/admin/collections/articles/5",
       date: expect.any(String),
+    }
+    expect(notify).toHaveBeenCalledWith({ payload, req }, [3], {
+      ...notice,
+      title: "Your article “Big news” needs work",
+    })
+    expect(notify).toHaveBeenCalledWith({ payload, req }, [2], {
+      ...notice,
+      title: "“Big news” needs work",
     })
   })
 
@@ -110,7 +123,7 @@ describe("notifyEditorsOfFlag", () => {
     await changed(flag(), undefined, { payload })
     expect(payload.find).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { and: [{ roles: { in: ["editor", "chief-editor", "admin"] } }] },
+        where: { and: [people] },
       }),
     )
   })
@@ -164,9 +177,10 @@ describe("articleFlagNotifications", () => {
   const on = (role: string) =>
     enabled!(payload as unknown as Payload, { roles: [role] } as unknown as User)
 
-  it("is in the bell for editors only, while the experiment is on", async () => {
+  it("is in the bell for staff only, while the experiment is on", async () => {
     expect(await on("editor")).toBe(true)
-    expect(await on("writer")).toBe(false)
+    expect(await on("writer")).toBe(true)
+    expect(await on("member")).toBe(false)
     payload.findGlobal.mockResolvedValueOnce({ experiments: { articleFlags: false } })
     expect(await on("editor")).toBe(false)
   })

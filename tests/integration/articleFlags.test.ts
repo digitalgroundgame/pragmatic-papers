@@ -15,6 +15,7 @@ let payload: Payload
 let flagger: User
 let editor: User
 let writer: User
+let bystander: User
 
 const switchFlags = (articleFlags: boolean) =>
   payload.updateGlobal({
@@ -45,16 +46,17 @@ const noticesOf = async (user: User, flag: ArticleFlag) =>
 
 beforeAll(async () => {
   payload = await getPayload()
-  ;[flagger, editor, writer] = await Promise.all([
+  ;[flagger, editor, writer, bystander] = await Promise.all([
     createUser("editor"),
     createUser("editor"),
+    createUser("writer"),
     createUser("writer"),
   ])
   await switchFlags(true)
 })
 
 describe("article flags", () => {
-  it("tells the other editors, once per flag, until it's fixed", async () => {
+  it("tells its writer and the other editors, once per flag, until it's fixed", async () => {
     const article = await createArticle({ authors: [writer.id] })
     const flag = await raise(article.id, flagger)
 
@@ -64,7 +66,10 @@ describe("article flags", () => {
       href: `/admin/collections/articles/${article.id}`,
     })
     expect(await noticesOf(flagger, flag)).toHaveLength(0)
-    expect(await noticesOf(writer, flag)).toHaveLength(0)
+    expect((await noticesOf(writer, flag))[0]?.title).toBe(
+      `Your article “${article.title}” needs work`,
+    )
+    expect(await noticesOf(bystander, flag)).toHaveLength(0)
     await expect(raise(article.id, editor)).rejects.toThrow(/already flagged/)
 
     const fixed = await payload.update({
@@ -104,19 +109,42 @@ describe("article flags", () => {
     expect(totalDocs).toBe(0)
   })
 
-  it("is for editors, and only while switched on", async () => {
+  it("is raised and closed by editors, read by the article's writers, and only while switched on", async () => {
     const article = await createArticle({ authors: [writer.id] })
     await expect(raise(article.id, writer)).rejects.toThrow()
-    await raise(article.id, flagger)
+    const flag = await raise(article.id, flagger)
 
     const read = (user?: User) =>
       payload.find({ collection: "article-flags", overrideAccess: false, user })
     await expect(read()).rejects.toThrow()
-    await expect(read(writer)).rejects.toThrow()
+    expect((await read(writer)).docs.map(({ id }) => id)).toContain(flag.id)
+    expect((await read(bystander)).totalDocs).toBe(0)
+    await expect(
+      payload.update({
+        collection: "article-flags",
+        id: flag.id,
+        data: { status: "fixed" },
+        overrideAccess: false,
+        user: writer,
+      }),
+    ).rejects.toThrow()
     expect((await read(editor)).totalDocs).toBeGreaterThan(0)
 
     await switchFlags(false)
     await expect(read(editor)).rejects.toThrow()
     await switchFlags(true)
+  })
+
+  it("tells a writer credited only in the latest draft", async () => {
+    const article = await createArticle({ authors: [writer.id] })
+    await payload.update({
+      collection: "articles",
+      id: article.id,
+      draft: true,
+      context: { disableRevalidate: true },
+      data: { authors: [writer.id, bystander.id] },
+    })
+    const flag = await raise(article.id, flagger)
+    expect(await noticesOf(bystander, flag)).toHaveLength(1)
   })
 })

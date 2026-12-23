@@ -1,25 +1,37 @@
 import type { UIFieldServerProps } from "payload"
 
-import { canUseArticleFlags } from "../access"
+import type { User } from "@/payload-types"
+
+import { canManageArticleFlags, canReadArticleFlags } from "../access"
+import { articlePeople } from "../articlePeople"
 import { ARTICLE_FLAGS_SLUG } from "../reasons"
 import { ArticleFlagPanel } from "./ArticleFlagPanel"
 
-/** In an article's sidebar: its open flag, or the form to flag it. Editors only. */
+/** In an article's sidebar: its open flag, for its writers too, or an editor's form to flag it. */
 export async function ArticleFlagField({ id, req }: UIFieldServerProps): Promise<React.ReactNode> {
-  if (id === undefined || !(await canUseArticleFlags({ req }))) return null
+  if (id === undefined || !(await canReadArticleFlags({ req }))) return null
+  const canManage = await canManageArticleFlags({ req })
+  if (!canManage) {
+    const { people } = await articlePeople(id, req)
+    if (!people.includes((req.user as User).id)) return null
+  }
   const { docs } = await req.payload.find({
     collection: ARTICLE_FLAGS_SLUG,
     where: { article: { equals: id }, status: { equals: "open" } },
+    select: { reasons: true, note: true, createdAt: true, flaggedBy: true },
+    populate: { users: { name: true } },
     depth: 1,
     limit: 1,
     pagination: false,
-    overrideAccess: false,
-    user: req.user,
+    // Checked above against the latest version, which the read rule can't see.
+    overrideAccess: true,
     req,
   })
   const flag = docs[0]
+  if (!flag && !canManage) return null
   return (
     <ArticleFlagPanel
+      canManage={canManage}
       articleId={id}
       initialFlag={
         flag

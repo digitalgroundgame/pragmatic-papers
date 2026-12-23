@@ -9,7 +9,7 @@ const meta = {
   title: "Admin/Articles/Flag for work",
   component: FlagNote,
   decorators: [withPayloadAdminTheme],
-  args: { flag: null, onFlag: fn(), onFixed: fn() },
+  args: { canManage: true, flag: null, onFlag: fn(), onFixed: fn() },
 } satisfies Meta<typeof FlagNote>
 
 export default meta
@@ -28,7 +28,7 @@ export const NotFlagged: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole("button", { name: "Flag for work" }))
-    const submit = canvas.getByRole("button", { name: "Flag and notify editors" })
+    const submit = canvas.getByRole("button", { name: "Flag article" })
     await expect(submit).toBeDisabled()
     await userEvent.click(canvas.getByRole("checkbox", { name: "Needs hero" }))
     await userEvent.click(canvas.getByRole("checkbox", { name: "Fix title" }))
@@ -47,6 +47,16 @@ export const Flagged: Story = {
     await expect(canvas.getByText(/by Edith Redpen on December 27, 2026/)).toBeInTheDocument()
     await userEvent.click(canvas.getByRole("button", { name: "Mark fixed" }))
     await expect(args.onFixed).toHaveBeenCalledOnce()
+  },
+}
+
+/** As one of the article's writers, who read the flag and leave closing it to an editor. */
+export const ForItsWriter: Story = {
+  args: { canManage: false, flag },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(flag.note)).toBeInTheDocument()
+    await expect(canvas.queryByRole("button")).not.toBeInTheDocument()
   },
 }
 

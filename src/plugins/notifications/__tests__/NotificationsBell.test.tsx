@@ -123,6 +123,13 @@ describe("NotificationsBell", () => {
     expect(published.itemsFor).not.toHaveBeenCalled()
   })
 
+  it("asks a source whether it's on for this user", async () => {
+    const docs = { ...source("docs", ["Alpha"]), enabled: vi.fn(async () => true) }
+    const { payload } = fakePayload([docs])
+    await renderBell(payload)
+    expect(docs.enabled).toHaveBeenCalledWith(payload, user)
+  })
+
   it("renders nothing when every source is switched off", async () => {
     const docs = { ...source("docs", ["Alpha"]), enabled: async () => false }
     const { payload } = fakePayload([docs])

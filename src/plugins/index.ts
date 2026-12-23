@@ -7,6 +7,7 @@ import { docsPlugin } from "@/plugins/docs"
 import { docsNotifications } from "@/plugins/docs/notifications"
 import { notificationsPlugin } from "@/plugins/notifications"
 import { inboxSource } from "@/plugins/notifications/inbox"
+import { articleFlagNotifications } from "@/collections/ArticleFlags/notifications"
 import { ARTICLE_PUBLISHED_TYPE } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
 import { toursPlugin } from "@/plugins/tours"
 import type { Article, Interactive, Page, Topic, User, Volume } from "@/payload-types"
@@ -448,6 +449,7 @@ export const plugins: Plugin[] = [
     sources: [
       docsNotifications({ enabled: pluginSwitch("docs"), tours: pluginSwitch("tours") }),
       inboxSource({ type: ARTICLE_PUBLISHED_TYPE }),
+      articleFlagNotifications(),
     ],
     enabled: pluginSwitch("notifications"),
   }),

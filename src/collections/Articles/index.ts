@@ -77,6 +77,10 @@ import {
   clearPublishNotices,
   notifyAuthorsOnPublish,
 } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
+import {
+  closeFlagsOnTrash,
+  deleteFlagsWithArticle,
+} from "@/collections/ArticleFlags/hooks/articleHooks"
 import { setCreatedBy } from "@/collections/Articles/hooks/setCreatedBy"
 import { setPublishedAtDefault } from "@/collections/Articles/hooks/setPublishedAtDefault"
 
@@ -261,6 +265,16 @@ export const Articles: CollectionConfig = {
     // END TABS FIELDS
     statsFlagField,
     {
+      name: "flag",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        components: {
+          Field: "@/collections/ArticleFlags/components/ArticleFlagField#ArticleFlagField",
+        },
+      },
+    },
+    {
       name: "heroImage",
       type: "upload",
       relationTo: "media",
@@ -418,8 +432,9 @@ export const Articles: CollectionConfig = {
       revalidateNavLinks,
       grantAuthorsPublicProfile,
       notifyAuthorsOnPublish,
+      closeFlagsOnTrash,
     ],
-    beforeDelete: [removeFromRankings],
+    beforeDelete: [removeFromRankings, deleteFlagsWithArticle],
     afterDelete: [revalidateDelete, revalidateNavLinksDelete, clearPublishNotices],
   },
   versions: {

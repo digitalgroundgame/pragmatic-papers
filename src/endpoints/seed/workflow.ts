@@ -11,6 +11,7 @@ export const WORKFLOW_SLUGS = {
   scheduled: "workflow-scheduled-for-next-week",
   unpublished: "workflow-taken-down-by-an-editor",
   trashed: "workflow-moved-to-the-trash",
+  flagged: "workflow-flagged-for-work",
 } as const
 
 const WEEK = 7 * 24 * 60 * 60 * 1000
@@ -18,6 +19,7 @@ const WEEK = 7 * 24 * 60 * 60 * 1000
 interface WorkflowPeople {
   writer: User
   coWriter: User
+  editor: User
 }
 
 /** Queues the publish the admin's Schedule Publish button would. */
@@ -39,7 +41,7 @@ function scheduleArticle(payload: Payload, article: Article, user: User, at: Dat
  */
 export async function createWorkflowArticles(
   payload: Payload,
-  { writer, coWriter }: WorkflowPeople,
+  { writer, coWriter, editor }: WorkflowPeople,
   context: Record<string, unknown> = {},
 ): Promise<void> {
   const fullContext = { skipPopulateVolume: true, ...context }
@@ -92,6 +94,19 @@ export async function createWorkflowArticles(
     id: trashed.id,
     context: fullContext,
     data: { deletedAt: new Date().toISOString() },
+  })
+
+  const flagged = await published("Flagged for work", WORKFLOW_SLUGS.flagged)
+  await payload.create({
+    collection: "article-flags",
+    context,
+    user: editor,
+    data: {
+      article: flagged.id,
+      reasons: ["hero", "title"],
+      note: "The headline doesn't say what the piece argues.",
+      status: "open",
+    },
   })
 }
 

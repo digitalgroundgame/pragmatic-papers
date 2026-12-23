@@ -93,6 +93,15 @@ export const SiteSettings: GlobalConfig = {
           },
         }),
         experimentField({
+          name: "articleFlags",
+          label: "Article flags",
+          defaultValue: false,
+          admin: {
+            description:
+              "Editors can flag an article that needs work, with reasons. The other editors hear in the bell, when the Notifications plugin is on.",
+          },
+        }),
+        experimentField({
           name: "interactives",
           label: "Interactive pages",
           defaultValue: false,

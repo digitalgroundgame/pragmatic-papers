@@ -1,0 +1,59 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite"
+import { expect, fn, userEvent, within } from "storybook/test"
+
+import { withPayloadAdminTheme } from "@/stories/payloadAdminTheme"
+
+import { FlagNote } from "./FlagNote"
+
+const meta = {
+  title: "Admin/Articles/Flag for work",
+  component: FlagNote,
+  decorators: [withPayloadAdminTheme],
+  args: { flag: null, onFlag: fn(), onFixed: fn() },
+} satisfies Meta<typeof FlagNote>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+const flag = {
+  id: 1,
+  reasons: ["hero" as const, "title" as const],
+  note: "The headline doesn't say what the piece argues.",
+  createdAt: "2026-12-27T12:00:00.000Z",
+  flaggedBy: "Edith Redpen",
+}
+
+/** Not flagged: the button opens the form, which needs a reason. */
+export const NotFlagged: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Flag for work" }))
+    const submit = canvas.getByRole("button", { name: "Flag and notify editors" })
+    await expect(submit).toBeDisabled()
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Needs hero" }))
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Fix title" }))
+    await userEvent.type(canvas.getByRole("textbox"), "Try a question")
+    await userEvent.click(submit)
+    await expect(args.onFlag).toHaveBeenCalledWith(["hero", "title"], "Try a question")
+  },
+}
+
+/** Flagged: what it needs, who said so, and the button that closes it. */
+export const Flagged: Story = {
+  args: { flag },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText("Needs hero")).toBeInTheDocument()
+    await expect(canvas.getByText(/by Edith Redpen on December 27, 2026/)).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Mark fixed" }))
+    await expect(args.onFixed).toHaveBeenCalledOnce()
+  },
+}
+
+/** Marking it fixed failed. */
+export const Failed: Story = {
+  args: { flag, error: "Couldn't save that. Try again." },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("alert")).toHaveTextContent("Try again")
+  },
+}

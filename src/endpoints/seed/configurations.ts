@@ -233,4 +233,12 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
     docs: ["content/trash"],
     as: "editor",
   },
+  {
+    name: "admin-flags",
+    path: "/admin/collections/article-flags",
+    shows: "An article the editor flagged; chiefeditor has the notice in the bell",
+    docs: ["content/flags"],
+    as: "editor",
+    experiments: ["articleFlags"],
+  },
 ]

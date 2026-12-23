@@ -112,6 +112,18 @@ describe("registerUndoDefaults", () => {
     expect(editor.getEditorState().read(() => $getRoot().getTextContent())).toContain("typed")
   })
 
+  it("keeps a note filled in after the article was reopened as its own step", () => {
+    write({ note: "", attributionEnabled: false })
+    editor.setEditorState(editor.getEditorState().clone())
+    registerUndoDefaults(editor)
+    update(() => {
+      $getRoot().append($createParagraphNode().append($createTextNode("typed")))
+    })
+    write({ note: "Filled", attributionEnabled: false }, SKIP_DOM_SELECTION_TAG)
+    expect(undo()).toBe("")
+    expect(editor.getEditorState().read(() => $getRoot().getTextContent())).toContain("typed")
+  })
+
   it("merges the defaults again when undo goes back to before they were written", () => {
     update(() => {
       $getRoot().append($createParagraphNode().append($createTextNode("typed")))

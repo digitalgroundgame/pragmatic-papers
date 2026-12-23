@@ -26,20 +26,22 @@ export const keepsValues = (previous: unknown, next: unknown): boolean => {
  * current step leaves the insert as the one thing to undo.
  */
 export const registerUndoDefaults = (editor: LexicalEditor): (() => void) => {
-  // Fields Payload has already written once. Saving a block's form is tagged like the defaults,
-  // and comes after them, so a write that adds to these is an edit and stays its own step.
-  const written = new WeakSet<object>()
+  // Fields a block was inserted with. Only these get defaults: a form save is tagged the same way,
+  // and over any other fields it's an edit, which stays its own step.
+  const inserted = new WeakSet<object>()
 
   return editor.registerNodeTransform(InlineBlockNode, (node) => {
-    // Payload tags its own writes to a block's fields with this; typing beside one has no tag.
-    if (!$hasUpdateTag(SKIP_DOM_SELECTION_TAG)) return
     const next = node.getFields()
     const previous = editor
       .getEditorState()
       .read(() => $getNodeByKey<InlineBlockNode>(node.getKey())?.getFields())
-    written.add(next)
-    if (!previous || !keepsValues(previous, next)) return
+    if (!previous) {
+      inserted.add(next)
+      return
+    }
+    // Payload tags its own writes to a block's fields with this; typing beside one has no tag.
+    if (!$hasUpdateTag(SKIP_DOM_SELECTION_TAG) || !keepsValues(previous, next)) return
     // Payload writes the same fields again after an edit or an undo, which is no step either.
-    if (!written.has(previous) || keepsValues(next, previous)) $addUpdateTag(HISTORY_MERGE_TAG)
+    if (inserted.has(previous) || keepsValues(next, previous)) $addUpdateTag(HISTORY_MERGE_TAG)
   })
 }

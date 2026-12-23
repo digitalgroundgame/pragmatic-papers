@@ -27,15 +27,8 @@ const signedOut = {
 const meta = {
   title: "Components/Join",
   component: Join,
-  parameters: isolatedDocs("480px"),
+  parameters: { ...isolatedDocs("640px"), layout: "fullscreen" },
   args: { accounts: true },
-  decorators: [
-    (Story) => (
-      <div className="container p-4">
-        <Story />
-      </div>
-    ),
-  ],
 } satisfies Meta<typeof Join>
 
 export default meta
@@ -48,7 +41,7 @@ export const SignedOut: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Sign in with Destiny.gg" }),
     ).toBeEnabled()
-    await expect(canvas.getByRole("link", { name: "Open Discord" })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: "Join our Discord" })).toHaveAttribute(
       "href",
       "https://discord.gg/digitalgroundgame",
     )
@@ -71,7 +64,7 @@ export const DiscordOnly: Story = {
   args: { accounts: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole("link", { name: "Open Discord" })).toBeInTheDocument()
-    await expect(canvas.queryByRole("heading", { name: /Log in/ })).not.toBeInTheDocument()
+    await expect(canvas.getByRole("link", { name: "Join our Discord" })).toBeInTheDocument()
+    await expect(canvas.queryByRole("button", { name: /Sign in/ })).not.toBeInTheDocument()
   },
 }

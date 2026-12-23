@@ -2,7 +2,9 @@ import { AdminBar, AdminBarHint } from "@/components/AdminBar"
 import { BetaFeaturesProvider } from "@/components/BetaBadge"
 import { getBetaFeatures } from "@/data/betaFeatures"
 import { Footer } from "@/Footer/Component"
+import { ThinFooter } from "@/Footer/ThinFooter"
 import { Header } from "@/Header/Component"
+import { FooterTemplateSwitch } from "@/Header/templates"
 import { sentryHtmlAttributes } from "@/sentryConfig"
 import { getSiteURL } from "@/utilities/getURL"
 import { DEFAULT_DESCRIPTION, mergeOpenGraph } from "@/utilities/mergeOpenGraph"
@@ -48,10 +50,11 @@ export default async function RootLayout({
           <BetaFeaturesProvider features={await getBetaFeatures()}>
             <AdminBar />
             <Header />
-            <main role="main" className="flex-1">
+            {/* A page whose element has data-fill-main is as tall as the space it's given. */}
+            <main role="main" className="flex-1 has-[>[data-fill-main]]:grid">
               {children}
             </main>
-            <Footer />
+            <FooterTemplateSwitch templates={{ default: <Footer />, thin: <ThinFooter /> }} />
           </BetaFeaturesProvider>
         </ThemeProvider>
         <ReadingBeacon />

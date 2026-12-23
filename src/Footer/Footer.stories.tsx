@@ -7,6 +7,7 @@ import { paragraphs } from "@/stories/fixtures/richText"
 import { getPayloadClient } from "@/data/payload"
 
 import { Footer } from "./Component"
+import { ThinFooter } from "./ThinFooter"
 
 const footer = {
   navItems,
@@ -63,5 +64,16 @@ export const WithLayout: Story = {
     const section = contentinfo.querySelector("section")
     // The footer pads its content once, so the columns line up with the logo below.
     await expect(section).toHaveStyle({ paddingLeft: "0px", paddingRight: "0px" })
+  },
+}
+
+export const Thin: Story = {
+  render: () => <ThinFooter />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByRole("link", { name: /Digital Ground Game/ }),
+    ).toBeInTheDocument()
+    await expect(canvas.queryByRole("navigation")).not.toBeInTheDocument()
   },
 }

@@ -6,7 +6,7 @@ const { switches } = vi.hoisted(() => ({ switches: { sso: true, comments: true }
 vi.mock("@/globals/Plugins/isPluginEnabled", () => ({
   isPluginEnabled: async (name: keyof typeof switches) => switches[name],
 }))
-vi.mock("@/components/Join/JoinSignIn", () => ({ JoinSignIn: () => null }))
+vi.mock("@/components/Join/JoinSignIn", () => ({ JoinSignIn: () => <button>Sign in</button> }))
 
 import JoinPage from "../page"
 
@@ -20,14 +20,14 @@ describe("JoinPage", () => {
   it("offers both paths", async () => {
     await renderPage()
     expect(screen.getByRole("heading", { level: 1, name: "Join us" })).toBeInTheDocument()
-    expect(screen.getByRole("region", { name: /Log in/ })).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Open Discord" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Join our Discord" })).toBeInTheDocument()
   })
 
   it.each(["sso", "comments"] as const)("offers only the Discord while %s is off", async (name) => {
     switches[name] = false
     await renderPage()
-    expect(screen.queryByRole("region", { name: /Log in/ })).not.toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Open Discord" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Join our Discord" })).toBeInTheDocument()
   })
 })

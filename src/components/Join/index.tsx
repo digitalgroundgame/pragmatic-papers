@@ -1,51 +1,49 @@
 import React from "react"
 
 import { BetaBadge } from "@/components/BetaBadge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { LinkButton } from "@/components/ui/link-button"
-import { cn } from "@/utilities/utils"
 
 import { DISCORD_INVITE_URL } from "./discord"
 import { JoinSignIn } from "./JoinSignIn"
 
-/** The ways to join: an account on the site, while readers can make one, and the Discord. */
+/**
+ * The Join screen: a narrow column in the middle of the page, between the `thin` header and
+ * footer. It offers an account on the site, while readers can make one, and the Discord.
+ */
 export const Join: React.FC<{ accounts: boolean }> = ({ accounts }) => (
-  <div className={cn("grid max-w-4xl gap-6", accounts && "md:grid-cols-2")}>
-    {accounts ? (
-      <Card role="region" aria-labelledby="join-account">
-        <CardHeader>
-          <CardTitle>
-            <h2 id="join-account" className="text-xl font-semibold">
-              Log in
-              <BetaBadge feature="sso" />
-            </h2>
-          </CardTitle>
-          <CardDescription>
-            Comment on articles under your own name. Your first sign-in makes your account.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+  <div data-fill-main className="grid place-items-center px-4 py-12">
+    <div className="w-full max-w-xs space-y-6">
+      <div className="space-y-2">
+        <h1>
+          Join us
+          {accounts ? <BetaBadge feature="sso" /> : null}
+        </h1>
+        <p className="text-muted-foreground text-sm">
+          {accounts
+            ? "Log in to comment on articles. Your first sign-in makes your account."
+            : "Talk with other readers and the people who write the papers."}
+        </p>
+      </div>
+      {accounts ? (
+        <>
           <JoinSignIn />
-        </CardContent>
-      </Card>
-    ) : null}
-    <Card role="region" aria-labelledby="join-discord">
-      <CardHeader>
-        <CardTitle>
-          <h2 id="join-discord" className="text-xl font-semibold">
-            Join the Discord
-          </h2>
-        </CardTitle>
-        <CardDescription>
-          Talk with other readers and the people who write the papers, on the Digital Ground Game
-          server.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <LinkButton href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer">
-          Open Discord
-        </LinkButton>
-      </CardContent>
-    </Card>
+          <div className="text-muted-foreground flex items-center gap-3 text-sm">
+            <span aria-hidden="true" className="bg-border h-px flex-1" />
+            or
+            <span aria-hidden="true" className="bg-border h-px flex-1" />
+          </div>
+        </>
+      ) : null}
+      <LinkButton
+        variant="outline"
+        size="lg"
+        className="h-10 w-full"
+        href={DISCORD_INVITE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Join our Discord
+      </LinkButton>
+    </div>
   </div>
 )

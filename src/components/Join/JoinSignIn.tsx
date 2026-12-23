@@ -44,13 +44,14 @@ export const JoinSignIn: React.FC<{ apiPath?: string }> = ({ apiPath = "/api" })
 
   if (load.state === "loading") {
     return (
-      <p className="text-muted-foreground" aria-live="polite">
+      // As tall as three buttons, so the page doesn't jump when they arrive.
+      <p className="text-muted-foreground min-h-34 text-sm" aria-live="polite">
         Loading sign-in…
       </p>
     )
   }
   if (load.state === "failed" || (load.state === "signed-out" && load.providers.length === 0)) {
-    return <p className="text-muted-foreground">Sign-in isn&apos;t available right now.</p>
+    return <p className="text-muted-foreground text-sm">Sign-in isn&apos;t available right now.</p>
   }
   if (load.state === "signed-out") {
     return <SignIn providers={load.providers} apiPath={apiPath} from="/join" />
@@ -60,7 +61,7 @@ export const JoinSignIn: React.FC<{ apiPath?: string }> = ({ apiPath = "/api" })
       <p>
         You&apos;re signed in as <span className="font-semibold">{load.name}</span>.
       </p>
-      <LinkButton variant="outline" href="/account">
+      <LinkButton variant="outline" size="lg" className="h-10 w-full" href="/account">
         Go to your account
       </LinkButton>
     </div>

@@ -4,7 +4,6 @@ import { codeBlock } from "@/blocks/Code"
 import { collectionGridBlock } from "@/blocks/CollectionGrid"
 import { contentBlock } from "@/blocks/Content"
 import { contributorsBlock } from "@/blocks/Contributors"
-import { feedsListBlock } from "@/blocks/FeedsList"
 import { footnoteBlock } from "@/blocks/Footnote"
 import { formBlock } from "@/blocks/Form"
 import { interactiveMapBlock } from "@/blocks/InteractiveMap"
@@ -13,9 +12,11 @@ import { mediaBlock } from "@/blocks/MediaBlock"
 import { mediaCollageBlock } from "@/blocks/MediaCollageBlock"
 import { merchBlock } from "@/blocks/Merch"
 import { newsletterSignupBlock } from "@/blocks/NewsletterSignup"
+import { panelBlock } from "@/blocks/Panel"
 import { legacyEmbedBlocks, socialEmbedBlock } from "@/blocks/SocialEmbed"
 import { squiggleRuleBlock } from "@/blocks/SquiggleRule"
 import { timelineBlock } from "@/blocks/Timeline"
+import { topicsListBlock } from "@/blocks/TopicsList"
 import { volumeViewBlock } from "@/blocks/VolumeViewBlock"
 import { fromBlock, type FeedContext } from "@/utilities/feedHTML"
 
@@ -35,7 +36,6 @@ export const BLOCKS: readonly AnyBlockDescriptor[] = [
   contributorsBlock,
   ctaBlock,
   displayMathBlock,
-  feedsListBlock,
   footnoteBlock,
   formBlock,
   inlineMathBlock,
@@ -44,10 +44,12 @@ export const BLOCKS: readonly AnyBlockDescriptor[] = [
   mediaCollageBlock,
   merchBlock,
   newsletterSignupBlock,
+  panelBlock,
   socialEmbedBlock,
   ...legacyEmbedBlocks,
   squiggleRuleBlock,
   timelineBlock,
+  topicsListBlock,
   volumeViewBlock,
 ]
 
@@ -58,7 +60,7 @@ export function blockDescriptor(slug: string | undefined): AnyBlockDescriptor | 
   return slug === undefined ? undefined : BY_SLUG.get(slug)
 }
 
-/** One output from every block that declares it, keyed by slug: `blocksWith("readingFeed")`. */
+/** One output from every block that declares it, keyed by slug: `blocksWith("narrate")`. */
 export function blocksWith<K extends keyof BlockDescriptor>(
   output: K,
 ): Record<string, NonNullable<AnyBlockDescriptor[K]>> {

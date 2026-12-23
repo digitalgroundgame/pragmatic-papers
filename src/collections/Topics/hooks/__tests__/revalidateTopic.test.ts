@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { revalidateForReaders } = vi.hoisted(() => ({ revalidateForReaders: vi.fn() }))
@@ -17,7 +16,7 @@ beforeEach(() => {
 })
 
 describe("revalidateTopicChange", () => {
-  it("revalidates the topic's published articles and purges its page and the listings", async () => {
+  it("revalidates the topic's published articles, its page and the listings", async () => {
     await revalidateTopicChange({
       doc: { id: 4, slug: "economy" },
       previousDoc: { id: 4, slug: "economy" },
@@ -32,13 +31,12 @@ describe("revalidateTopicChange", () => {
       }),
     )
     expect(revalidateForReaders).toHaveBeenCalledExactlyOnceWith(logger, "topic economy", {
-      paths: ["/articles/a", "/articles/b"],
-      purgeOnly: ["/topics/economy"],
+      paths: ["/articles/a", "/articles/b", "/topics/economy", "/topics"],
       shared: true,
     })
   })
 
-  it("purges the old URL too when the slug changes", async () => {
+  it("revalidates the old URL too when the slug changes", async () => {
     await revalidateTopicChange({
       doc: { id: 4, slug: "econ" },
       previousDoc: { id: 4, slug: "economy" },
@@ -49,11 +47,13 @@ describe("revalidateTopicChange", () => {
     expect(revalidateForReaders).toHaveBeenCalledWith(
       logger,
       "topic econ",
-      expect.objectContaining({ purgeOnly: ["/topics/econ", "/topics/economy"] }),
+      expect.objectContaining({
+        paths: ["/articles/a", "/articles/b", "/topics/econ", "/topics/economy", "/topics"],
+      }),
     )
   })
 
-  it("only purges the listings for a new topic, which no article is filed under yet", async () => {
+  it("only revalidates the listings for a new topic, which no article is filed under yet", async () => {
     await revalidateTopicChange({
       doc: { id: 5, slug: "new" },
       operation: "create",
@@ -62,6 +62,7 @@ describe("revalidateTopicChange", () => {
 
     expect(find).not.toHaveBeenCalled()
     expect(revalidateForReaders).toHaveBeenCalledExactlyOnceWith(logger, "topic new created", {
+      paths: ["/topics"],
       shared: true,
     })
   })
@@ -84,8 +85,7 @@ describe("deleting a topic", () => {
     await revalidateTopicDelete({ doc: { id: 4, slug: "economy" }, id: 4, req: shared } as never)
 
     expect(revalidateForReaders).toHaveBeenCalledExactlyOnceWith(logger, "topic economy deleted", {
-      paths: ["/articles/a", "/articles/b"],
-      purgeOnly: ["/topics/economy"],
+      paths: ["/articles/a", "/articles/b", "/topics/economy", "/topics"],
       shared: true,
     })
   })

@@ -1,13 +1,13 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
+import React, { useState } from "react"
 
-import { RecordAvatar } from "@/interactives/engine/RecordAvatar"
-import { fieldString } from "@/interactives/engine/recordFormat"
-import { Segmented } from "@/interactives/engine/Segmented"
-import { useDrilldownSelection } from "@/interactives/engine/selection"
-import { layoutArc, REGULAR_METRICS } from "@/interactives/engine/seatLayout"
-import type { DrilldownRecord } from "@/interactives/engine/types"
+import { RecordAvatar } from "@/charts/drilldown/RecordAvatar"
+import { fieldString } from "@/charts/drilldown/recordFormat"
+import { Segmented } from "@/charts/drilldown/Segmented"
+import { useDrilldownSelection } from "@/charts/drilldown/selection"
+import { layoutArc, REGULAR_METRICS } from "@/charts/drilldown/seatLayout"
+import type { DrilldownRecord } from "@/charts/drilldown/types"
 
 import { AppointmentsChart, ChangeChart } from "./Charts"
 import { federalCourtsPresentation } from "./presentation"
@@ -89,12 +89,9 @@ function SupremeCourt({
   const width = 560
   // Tall enough for the widened dome plus the names hanging below its baseline seats.
   const height = 340
-  const layout = useMemo(
-    () => layoutArc(records.length, 0, width, height, SCOTUS_METRICS),
-    [records.length],
-  )
+  const layout = layoutArc(records.length, 0, width, height, SCOTUS_METRICS)
 
-  const totals = useMemo(() => {
+  const totals = (() => {
     const counts = new Map<SeatParty, number>()
     for (const r of records) {
       const value = fieldString(r, display.category.field)
@@ -103,7 +100,7 @@ function SupremeCourt({
       counts.set(party, (counts.get(party) ?? 0) + 1)
     }
     return [...counts.entries()].map(([party, count]) => ({ party, count }))
-  }, [records])
+  })()
 
   if (records.length === 0)
     return <p className="text-muted-foreground py-6 text-center text-sm">No Supreme Court data.</p>
@@ -127,7 +124,7 @@ function SupremeCourt({
               data-summary-justice={String(record._id ?? i)}
               onClick={() => regionId && selection?.select(regionId)}
               title={fieldString(record, display.title) ?? undefined}
-              className="focus-visible:ring-ring/60 absolute rounded-md text-center outline-none focus-visible:ring-2"
+              className="focus-visible:ring-ring/60 absolute rounded-sm text-center outline-none focus-visible:ring-2"
               style={{
                 left: `${(point.x / width) * 100}%`,
                 top: `${(point.y / height) * 100}%`,

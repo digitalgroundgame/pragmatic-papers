@@ -4,6 +4,8 @@ import { JSONField, useField } from "@payloadcms/ui"
 import type { JSONFieldClientComponent } from "payload"
 import React, { useState } from "react"
 
+import { AdminTable } from "@/components/AdminTable"
+
 import {
   isWhipCountData,
   parseWhipCount,
@@ -15,7 +17,7 @@ import {
   type WhipCountData,
   type WhipCountMember,
   type WhipCountStatement,
-} from "@/interactives/whip-count/model"
+} from "@/charts/whip-count/model"
 
 const cellInput: React.CSSProperties = {
   width: "100%",
@@ -26,11 +28,6 @@ const cellInput: React.CSSProperties = {
   background: "var(--theme-input-bg)",
   color: "var(--theme-text)",
   font: "inherit",
-}
-const cell: React.CSSProperties = {
-  padding: "4px 6px 4px 0",
-  verticalAlign: "top",
-  textAlign: "left",
 }
 
 /** A member's position as one choice: a stance, and the candidate it is about. */
@@ -167,154 +164,150 @@ const WhipCountTable: JSONFieldClientComponent = (props) => {
           {data.members.length} people · {data.candidates.map((c) => c.name).join(" vs. ")}
         </span>
       </p>
-      <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", width: "100%" }}>
-          <thead>
-            <tr>
-              {[
-                "Name",
-                "State",
-                "Party",
-                "Seat",
-                "Bloc",
-                "Tags",
-                "Position",
-                "What they said",
-                "Said on",
-                "Source link",
-                "Note",
-                "",
-              ].map((heading) => (
-                <th key={heading} style={cell}>
-                  {heading}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.members.map((member, index) => {
-              const who = member.name || `row ${index + 1}`
-              const textCell = (
-                label: string,
-                current: string | undefined,
-                change: (next: string) => Partial<WhipCountMember>,
-                style?: React.CSSProperties,
-              ): React.ReactNode => (
-                <td style={cell}>
-                  <input
-                    aria-label={`${label} for ${who}`}
-                    style={{ ...cellInput, ...style }}
-                    value={current ?? ""}
+      <AdminTable condensed>
+        <thead>
+          <tr>
+            {[
+              "Name",
+              "State",
+              "Party",
+              "Seat",
+              "Bloc",
+              "Tags",
+              "Position",
+              "What they said",
+              "Said on",
+              "Source link",
+              "Note",
+              "",
+            ].map((heading) => (
+              <th key={heading}>{heading}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {data.members.map((member, index) => {
+            const who = member.name || `row ${index + 1}`
+            const textCell = (
+              label: string,
+              current: string | undefined,
+              change: (next: string) => Partial<WhipCountMember>,
+              style?: React.CSSProperties,
+            ): React.ReactNode => (
+              <td>
+                <input
+                  aria-label={`${label} for ${who}`}
+                  style={{ ...cellInput, ...style }}
+                  value={current ?? ""}
+                  disabled={readOnly}
+                  onChange={(event) => setMember(index, change(event.target.value))}
+                />
+              </td>
+            )
+            return (
+              // Rows are keyed by position: a name is editable, and two new rows have none.
+              <tr key={index}>
+                {textCell("Name", member.name, (name) => ({ name }), { minWidth: "10rem" })}
+                {textCell("State", member.state, (state) => ({ state }), { minWidth: "3.5rem" })}
+                {textCell("Party", member.party, (party) => ({ party }), { minWidth: "3rem" })}
+                <td>
+                  <select
+                    aria-label={`Seat for ${who}`}
+                    style={cellInput}
+                    value={member.seat}
                     disabled={readOnly}
-                    onChange={(event) => setMember(index, change(event.target.value))}
+                    onChange={(event) => setMember(index, { seat: event.target.value as Seat })}
+                  >
+                    {SEATS.map((seat) => (
+                      <option key={seat} value={seat}>
+                        {seat}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                {textCell("Bloc", member.bloc, (bloc) => ({ bloc: bloc || undefined }))}
+                {textCell("Tags, separated by commas", member.tags?.join(","), (tags) => ({
+                  tags: tags ? tags.split(",") : undefined,
+                }))}
+                <td>
+                  <select
+                    aria-label={`Position for ${who}`}
+                    style={{ ...cellInput, minWidth: "11rem" }}
+                    value={positionKey(member)}
+                    disabled={readOnly}
+                    onChange={(event) => setPosition(index, event.target.value)}
+                  >
+                    {positions.map((position) => (
+                      <option key={position.key} value={position.key}>
+                        {position.label}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td>
+                  <textarea
+                    aria-label={`What ${who} said`}
+                    rows={2}
+                    style={{ ...cellInput, minWidth: "18rem" }}
+                    value={member.basis ?? ""}
+                    disabled={readOnly}
+                    onChange={(event) =>
+                      setMember(index, { basis: event.target.value || undefined })
+                    }
                   />
                 </td>
-              )
-              return (
-                // Rows are keyed by position: a name is editable, and two new rows have none.
-                <tr key={index}>
-                  {textCell("Name", member.name, (name) => ({ name }), { minWidth: "10rem" })}
-                  {textCell("State", member.state, (state) => ({ state }), { minWidth: "3.5rem" })}
-                  {textCell("Party", member.party, (party) => ({ party }), { minWidth: "3rem" })}
-                  <td style={cell}>
-                    <select
-                      aria-label={`Seat for ${who}`}
-                      style={cellInput}
-                      value={member.seat}
-                      disabled={readOnly}
-                      onChange={(event) => setMember(index, { seat: event.target.value as Seat })}
-                    >
-                      {SEATS.map((seat) => (
-                        <option key={seat} value={seat}>
-                          {seat}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  {textCell("Bloc", member.bloc, (bloc) => ({ bloc: bloc || undefined }))}
-                  {textCell("Tags, separated by commas", member.tags?.join(","), (tags) => ({
-                    tags: tags ? tags.split(",") : undefined,
-                  }))}
-                  <td style={cell}>
-                    <select
-                      aria-label={`Position for ${who}`}
-                      style={{ ...cellInput, minWidth: "11rem" }}
-                      value={positionKey(member)}
-                      disabled={readOnly}
-                      onChange={(event) => setPosition(index, event.target.value)}
-                    >
-                      {positions.map((position) => (
-                        <option key={position.key} value={position.key}>
-                          {position.label}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td style={cell}>
-                    <textarea
-                      aria-label={`What ${who} said`}
-                      rows={2}
-                      style={{ ...cellInput, minWidth: "18rem" }}
-                      value={member.basis ?? ""}
-                      disabled={readOnly}
-                      onChange={(event) =>
-                        setMember(index, { basis: event.target.value || undefined })
-                      }
-                    />
-                  </td>
-                  <td style={cell}>
-                    <input
-                      type="date"
-                      aria-label={`Date ${who} said it`}
-                      style={cellInput}
-                      value={member.basisDate ?? ""}
-                      disabled={readOnly}
-                      onChange={(event) =>
-                        setMember(index, { basisDate: event.target.value || undefined })
-                      }
-                    />
-                  </td>
-                  <td style={cell}>
-                    <input
-                      type="url"
-                      aria-label={`Source link for ${who}`}
-                      placeholder="https://"
-                      style={{ ...cellInput, minWidth: "12rem" }}
-                      value={member.source?.url ?? ""}
-                      disabled={readOnly}
-                      onChange={(event) =>
-                        setMember(index, {
-                          // The label is left for the save to work out from the link's site.
-                          source: event.target.value
-                            ? { url: event.target.value, label: "" }
-                            : undefined,
-                        })
-                      }
-                    />
-                  </td>
-                  {textCell("Note", member.note, (note) => ({ note: note || undefined }), {
-                    minWidth: "12rem",
-                  })}
-                  <td style={cell}>
-                    <button
-                      type="button"
-                      className="btn btn--style-secondary btn--size-small"
-                      style={{ margin: 0 }}
-                      aria-label={`Remove ${who}`}
-                      disabled={readOnly}
-                      onClick={() =>
-                        write({ ...data, members: data.members.filter((_, i) => i !== index) })
-                      }
-                    >
-                      Remove
-                    </button>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+                <td>
+                  <input
+                    type="date"
+                    aria-label={`Date ${who} said it`}
+                    style={cellInput}
+                    value={member.basisDate ?? ""}
+                    disabled={readOnly}
+                    onChange={(event) =>
+                      setMember(index, { basisDate: event.target.value || undefined })
+                    }
+                  />
+                </td>
+                <td>
+                  <input
+                    type="url"
+                    aria-label={`Source link for ${who}`}
+                    placeholder="https://"
+                    style={{ ...cellInput, minWidth: "12rem" }}
+                    value={member.source?.url ?? ""}
+                    disabled={readOnly}
+                    onChange={(event) =>
+                      setMember(index, {
+                        // The label is left for the save to work out from the link's site.
+                        source: event.target.value
+                          ? { url: event.target.value, label: "" }
+                          : undefined,
+                      })
+                    }
+                  />
+                </td>
+                {textCell("Note", member.note, (note) => ({ note: note || undefined }), {
+                  minWidth: "12rem",
+                })}
+                <td>
+                  <button
+                    type="button"
+                    className="btn btn--style-secondary btn--size-small"
+                    style={{ margin: 0 }}
+                    aria-label={`Remove ${who}`}
+                    disabled={readOnly}
+                    onClick={() =>
+                      write({ ...data, members: data.members.filter((_, i) => i !== index) })
+                    }
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </AdminTable>
       <p style={{ display: "flex", gap: 8, marginTop: 8 }}>
         <button
           type="button"
@@ -360,105 +353,96 @@ const WhipCountTable: JSONFieldClientComponent = (props) => {
         moved off the wrong person’s row onto a newer one stays here under their name: remove it.
       </p>
       {statements.length > 0 && (
-        <div style={{ overflowX: "auto" }}>
-          <table
-            style={{ borderCollapse: "collapse", width: "100%" }}
-            data-whip-count-statements=""
-          >
-            <thead>
-              <tr>
-                {["Name", "State", "Said on", "What they said", "Source link", ""].map(
-                  (heading) => (
-                    <th key={heading} style={cell}>
-                      {heading}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {statements.map((statement, index) => {
-                const which = `statement ${index + 1}`
-                return (
-                  <tr key={index}>
-                    <td style={cell}>
-                      <input
-                        aria-label={`Name for ${which}`}
-                        list="whip-count-member-names"
-                        style={{ ...cellInput, minWidth: "10rem" }}
-                        value={statement.name}
-                        disabled={readOnly}
-                        onChange={(event) => {
-                          const name = event.target.value
-                          const member = data.members.find((m) => m.name === name)
-                          setStatement(index, { name, ...(member ? { state: member.state } : {}) })
-                        }}
-                      />
-                    </td>
-                    <td style={cell}>
-                      <input
-                        aria-label={`State for ${which}`}
-                        style={{ ...cellInput, minWidth: "3.5rem" }}
-                        value={statement.state}
-                        disabled={readOnly}
-                        onChange={(event) => setStatement(index, { state: event.target.value })}
-                      />
-                    </td>
-                    <td style={cell}>
-                      <input
-                        type="date"
-                        aria-label={`Date of ${which}`}
-                        style={cellInput}
-                        value={statement.saidOn}
-                        disabled={readOnly}
-                        onChange={(event) => setStatement(index, { saidOn: event.target.value })}
-                      />
-                    </td>
-                    <td style={cell}>
-                      <textarea
-                        aria-label={`Words of ${which}`}
-                        rows={2}
-                        style={{ ...cellInput, minWidth: "18rem" }}
-                        value={statement.statement}
-                        disabled={readOnly}
-                        onChange={(event) => setStatement(index, { statement: event.target.value })}
-                      />
-                    </td>
-                    <td style={cell}>
-                      <input
-                        type="url"
-                        aria-label={`Source link for ${which}`}
-                        placeholder="https://"
-                        style={{ ...cellInput, minWidth: "12rem" }}
-                        value={statement.source?.url ?? ""}
-                        disabled={readOnly}
-                        onChange={(event) =>
-                          setStatement(index, {
-                            source: event.target.value
-                              ? { url: event.target.value, label: "" }
-                              : undefined,
-                          })
-                        }
-                      />
-                    </td>
-                    <td style={cell}>
-                      <button
-                        type="button"
-                        className="btn btn--style-secondary btn--size-small"
-                        style={{ margin: 0 }}
-                        aria-label={`Remove ${which}`}
-                        disabled={readOnly}
-                        onClick={() => setStatements(statements.filter((_, i) => i !== index))}
-                      >
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <AdminTable condensed data-whip-count-statements="">
+          <thead>
+            <tr>
+              {["Name", "State", "Said on", "What they said", "Source link", ""].map((heading) => (
+                <th key={heading}>{heading}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {statements.map((statement, index) => {
+              const which = `statement ${index + 1}`
+              return (
+                <tr key={index}>
+                  <td>
+                    <input
+                      aria-label={`Name for ${which}`}
+                      list="whip-count-member-names"
+                      style={{ ...cellInput, minWidth: "10rem" }}
+                      value={statement.name}
+                      disabled={readOnly}
+                      onChange={(event) => {
+                        const name = event.target.value
+                        const member = data.members.find((m) => m.name === name)
+                        setStatement(index, { name, ...(member ? { state: member.state } : {}) })
+                      }}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      aria-label={`State for ${which}`}
+                      style={{ ...cellInput, minWidth: "3.5rem" }}
+                      value={statement.state}
+                      disabled={readOnly}
+                      onChange={(event) => setStatement(index, { state: event.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="date"
+                      aria-label={`Date of ${which}`}
+                      style={cellInput}
+                      value={statement.saidOn}
+                      disabled={readOnly}
+                      onChange={(event) => setStatement(index, { saidOn: event.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <textarea
+                      aria-label={`Words of ${which}`}
+                      rows={2}
+                      style={{ ...cellInput, minWidth: "18rem" }}
+                      value={statement.statement}
+                      disabled={readOnly}
+                      onChange={(event) => setStatement(index, { statement: event.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="url"
+                      aria-label={`Source link for ${which}`}
+                      placeholder="https://"
+                      style={{ ...cellInput, minWidth: "12rem" }}
+                      value={statement.source?.url ?? ""}
+                      disabled={readOnly}
+                      onChange={(event) =>
+                        setStatement(index, {
+                          source: event.target.value
+                            ? { url: event.target.value, label: "" }
+                            : undefined,
+                        })
+                      }
+                    />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn btn--style-secondary btn--size-small"
+                      style={{ margin: 0 }}
+                      aria-label={`Remove ${which}`}
+                      disabled={readOnly}
+                      onClick={() => setStatements(statements.filter((_, i) => i !== index))}
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </AdminTable>
       )}
       <datalist id="whip-count-member-names">
         {data.members.map((m) => (

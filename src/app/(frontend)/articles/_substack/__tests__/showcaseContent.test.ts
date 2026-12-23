@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type * as SeedArticles from "@/endpoints/seed/articles"
 import type * as SeedMedia from "@/endpoints/seed/media"
 import type { Article, Media, User } from "@/payload-types"

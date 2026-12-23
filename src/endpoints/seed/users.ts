@@ -8,12 +8,16 @@ export interface SeededUsers {
   editor: User
   writers: User[]
   narrator: User
+  member: User
 }
 
 type UserData = RequiredDataFromCollection<User> &
   Omit<Partial<User>, keyof RequiredDataFromCollection<User>>
 
-export type UserContext = Record<string, unknown> & { disableRevalidate?: boolean }
+export type UserContext = Record<string, unknown> & {
+  disableRevalidate?: boolean
+  skipGravatar?: boolean
+}
 
 export async function createUser(
   payload: Payload,
@@ -231,7 +235,7 @@ function generateWriterData(index: number, media: Media[]): UserData {
 }
 
 export const createUsers = async (payload: Payload, media: Media[]): Promise<SeededUsers> => {
-  const context: UserContext = { disableRevalidate: true }
+  const context: UserContext = { disableRevalidate: true, skipGravatar: true }
   const admin = await createUser(
     payload,
     {
@@ -299,11 +303,25 @@ export const createUsers = async (payload: Payload, media: Media[]): Promise<See
     context,
   )
 
+  const member = await createUser(
+    payload,
+    {
+      email: "member@example.com",
+      password: "password123",
+      name: "Morgan Reader",
+      slug: "morgan-reader",
+      roles: ["member"],
+    },
+    "member",
+    context,
+  )
+
   return {
     admin,
     chiefEditor,
     editor,
     writers,
     narrator,
+    member,
   }
 }

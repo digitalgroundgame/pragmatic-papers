@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { adoptVerifiedEmail, configuredProviders, destinyEmail, emailTaken, getAuth } from "../auth"
 import type { ResolvedSsoConfig } from "../types"
+import { plainVerificationEmail } from "../verificationEmail"
 
 const betterAuth = vi.fn((options: BetterAuthOptions) => ({ options }))
 vi.mock("better-auth", () => ({ betterAuth }))
@@ -31,6 +32,7 @@ const config = (overrides: Partial<ResolvedSsoConfig> = {}): ResolvedSsoConfig =
   sessionSeconds: 3600,
   requiredUserColumns: [],
   hasPicture: async () => false,
+  verificationEmail: plainVerificationEmail,
   ...overrides,
 })
 
@@ -83,6 +85,21 @@ describe("getAuth", () => {
     expect(options.disabledPaths).toEqual(
       expect.arrayContaining(["/sign-up/email", "/update-user", "/delete-user"]),
     )
+  })
+
+  it("sends verification links through Payload's email adapter, never on its own", async () => {
+    const sendEmail = vi.fn(async () => null)
+    const payload = { ...newPayload(), sendEmail } as unknown as Payload
+    const auth = (await getAuth(payload, config())) as unknown as { options: BetterAuthOptions }
+    const { emailVerification } = auth.options
+
+    expect(emailVerification).toMatchObject({ sendOnSignUp: false, sendOnSignIn: false })
+    await emailVerification?.sendVerificationEmail?.({
+      user: newUser(),
+      url: "https://example.com/api/auth/verify-email?token=t",
+      token: "t",
+    })
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "ada@example.com" }))
   })
 
   describe("with sign-up", () => {

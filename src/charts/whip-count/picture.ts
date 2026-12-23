@@ -1,0 +1,220 @@
+import { escapeHTML } from "@/utilities/feedHTML"
+import { formatLongDate } from "@/utilities/formatDate"
+import { logoBox, type PicturePalette, round, SERIF, textWidth } from "@/charts/picture/svg"
+
+import { barGeometry, whipCountLayout } from "./layout"
+import { refusalForecastLine, type WhipCountData } from "./model"
+import { groupPaint, type Paint } from "./paint"
+import { countdownLine } from "./countdownLine"
+
+/**
+ * The light theme's values (globals.css `:root`) as hex, since the rasterizers can't read
+ * oklch. `src/design/__tests__/oklch.test.ts` fails when one drifts from its token.
+ */
+export const LIGHT_COLORS: Record<string, string> = {
+  "var(--chart-blue-4)": "#126ace",
+  "var(--brand-fill)": "#e0330f",
+  "var(--muted-foreground)": "#565656",
+  "var(--warning)": "#d78e00",
+  "var(--border)": "#e5e5e5",
+  "var(--brand-text)": "#e0330f",
+  "var(--foreground)": "#0a0a0a",
+  "var(--chart-red-4)": "#d81334",
+}
+
+/** A theme color as the light theme draws it, for pictures drawn without the page. */
+export const lightColor = (color: string): string => LIGHT_COLORS[color] ?? color
+
+const LIGHT: PicturePalette = {
+  background: "#ffffff",
+  ink: "#171717",
+  quietInk: "#525252",
+  color: lightColor,
+}
+
+export interface WhipCountPicture {
+  title: string
+  data: WhipCountData
+  palette?: PicturePalette
+  /** The logo as standalone SVG markup, drawn in the bottom right corner. */
+  logo?: string
+  /** `@font-face` rules with the fonts inlined, so the picture needs nothing outside it. */
+  fontFaces?: string
+  /** When it is drawn, for the countdown to the vote; without it, no countdown. */
+  now?: Date
+}
+
+const WIDTH = 1200
+const PADDING = 56
+const SANS = "Geist, 'Helvetica Neue', Arial, sans-serif"
+const LOGO_HEIGHT = 30
+
+/** Roughly how wide Geist Bold sets digits, to put a forecast beside a big count. */
+const digitsWidth = (text: string, size: number): number => text.length * size * 0.62
+
+/**
+ * The public count as one standalone SVG, for a reader to save and share, laid out like the
+ * link preview: the logo and the date, the title, the two candidates head to head at the
+ * outer edges with any forecast inward, one rectangle a voter with the majority line, the
+ * legend, and the countdown. Drawn from the same groups and paints as the page.
+ */
+export function drawWhipCountSVG({
+  title,
+  data,
+  palette = LIGHT,
+  logo,
+  fontFaces,
+  now,
+}: WhipCountPicture): string {
+  const { majority, groups, sides, ticks, winLine } = whipCountLayout(data)
+  const inner = WIDTH - PADDING * 2
+  const fill = ({ color, opacity }: Paint): string =>
+    `fill="${escapeHTML(palette.color(color))}"${opacity < 1 ? ` fill-opacity="${opacity}"` : ""}`
+  const text = (
+    x: number,
+    y: number,
+    size: number,
+    value: string,
+    { weight = 400, color = palette.ink, anchor = "start", family = SANS, spacing = 0 } = {},
+  ): string =>
+    `<text x="${round(x)}" y="${round(y)}" font-family="${family}"${spacing ? ` letter-spacing="${spacing}"` : ""} font-size="${size}" font-weight="${weight}" fill="${escapeHTML(color)}" text-anchor="${anchor}">${escapeHTML(value)}</text>`
+
+  const parts: string[] = []
+
+  // The logo top left, as on the link preview, and the date across from it.
+  const box = logo ? logoBox(logo, LOGO_HEIGHT) : null
+  let y = PADDING
+  if (box) {
+    parts.push(
+      `<svg x="${PADDING}" y="${y}" width="${round(box.width)}" height="${LOGO_HEIGHT}" viewBox="${escapeHTML(box.viewBox)}">${box.inner}</svg>`,
+    )
+  }
+  const eyebrow = `WHIP COUNT · AS OF ${formatLongDate(`${data.asOf}T00:00:00Z`).toUpperCase()}`
+  parts.push(
+    text(box ? WIDTH - PADDING : PADDING, y + 22, 20, eyebrow, {
+      weight: 700,
+      color: palette.color("var(--brand-text)"),
+      anchor: box ? "end" : "start",
+      family: SERIF,
+      spacing: 2,
+    }),
+  )
+  y += 86
+  parts.push(text(PADDING, y, 40, title, { weight: 600 }))
+
+  if (sides.length === 2) {
+    // Head to head: each candidate at their own end of the bar, the count on the outer edge
+    // and any forecast inward of it.
+    y += 70
+    const quiet = { color: palette.quietInk }
+    sides.forEach(({ candidate, color, backs: backers, detail, forecast }, i) => {
+      const left = i === 0
+      const edge = left ? PADDING : WIDTH - PADDING
+      const anchor = left ? "start" : "end"
+      const inward = left ? 1 : -1
+      // The swatch on the outer edge, beside the name: no need to measure the name.
+      const swatch = left ? edge : edge - 22
+      const backs = String(backers)
+      parts.push(
+        `<rect x="${round(swatch)}" y="${y - 24}" width="22" height="22" rx="4" ${fill({ color, opacity: 1 })}/>`,
+        text(edge + inward * 36, y, 34, candidate.name, { weight: 700, anchor }),
+        text(edge, y + 128, 136, backs, { weight: 700, anchor }),
+        text(edge, y + 170, 22, detail, { ...quiet, anchor }),
+      )
+      if (forecast) {
+        parts.push(
+          text(
+            edge + inward * (digitsWidth(backs, 136) + 26),
+            y + 128,
+            64,
+            String(forecast.total),
+            {
+              ...quiet,
+              weight: 700,
+              anchor,
+            },
+          ),
+          text(edge, y + 200, 18, refusalForecastLine(forecast), { ...quiet, anchor }),
+        )
+      }
+    })
+    parts.push(text(WIDTH / 2, y + 90, 32, "vs", { ...quiet, weight: 700, anchor: "middle" }))
+    y += 200
+  } else {
+    // The candidates' public backers, centred side by side.
+    y += 150
+    const step = Math.min(360, inner / sides.length)
+    const start = WIDTH / 2 - (step * (sides.length - 1)) / 2
+    sides.forEach(({ candidate, color, backs, detail }, i) => {
+      const x = start + step * i
+      const label = candidate.name
+      parts.push(
+        text(x, y, 136, String(backs), { weight: 700, anchor: "middle" }),
+        `<rect x="${round(x - textWidth(label, 22) / 2 - 22)}" y="${y + 26}" width="14" height="14" rx="2" ${fill({ color, opacity: 1 })}/>`,
+        text(x + 10, y + 40, 22, label, { weight: 500, anchor: "middle" }),
+        text(x, y + 68, 17, detail, { color: palette.quietInk, anchor: "middle" }),
+      )
+    })
+    y += 68
+  }
+
+  // One rectangle a voter, and the line a candidate has to reach.
+  y += 76
+  const bar = barGeometry(ticks.length, majority, inner, 4)
+  ticks.forEach((tick, index) => {
+    parts.push(
+      `<rect x="${round(PADDING + bar.x(index))}" y="${y}" width="${round(bar.tick)}" height="56" rx="3" ${fill(tick.paint)}/>`,
+    )
+  })
+  const line = PADDING + bar.line
+  parts.push(
+    `<rect x="${round(line - 1.5)}" y="${y - 30}" width="3" height="86" fill="${escapeHTML(palette.ink)}"/>`,
+    text(line + 8, y - 14, 16, `${majority} to win`, { weight: 500 }),
+  )
+
+  // The legend, wrapped onto as many rows as it needs.
+  y += 92
+  let x = PADDING
+  for (const group of groups) {
+    const label = `${group.members.length} ${group.label}`
+    const needed = 22 + textWidth(label, 17) + 28
+    if (x + needed > WIDTH - PADDING && x > PADDING) {
+      x = PADDING
+      y += 30
+    }
+    parts.push(
+      `<rect x="${round(x)}" y="${y - 12}" width="13" height="13" rx="2" ${fill(groupPaint(data, group))}/>`,
+      text(x + 22, y, 17, label, { color: palette.quietInk }),
+    )
+    x += needed
+  }
+
+  // The footer: what the count is, and the countdown in an ink badge, as on the link preview.
+  y += 64
+  parts.push(
+    text(PADDING, y, 17, `${winLine} · public statements, not votes: the ballot is secret.`, {
+      color: palette.quietInk,
+    }),
+  )
+  const countdown = now ? countdownLine(data, now) : null
+  if (countdown) {
+    const badge = textWidth(countdown, 22) + 44
+    parts.push(
+      `<rect x="${round(WIDTH - PADDING - badge)}" y="${y - 32}" width="${round(badge)}" height="46" rx="6" fill="${escapeHTML(palette.ink)}"/>`,
+      text(WIDTH - PADDING - badge / 2, y - 2, 22, countdown, {
+        weight: 700,
+        color: palette.background,
+        anchor: "middle",
+      }),
+    )
+  }
+  const height = y + PADDING - 10
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}">`,
+    fontFaces ? `<style>${fontFaces}</style>` : "",
+    `<rect width="${WIDTH}" height="${height}" fill="${escapeHTML(palette.background)}"/>`,
+    ...parts,
+    "</svg>",
+  ].join("")
+}

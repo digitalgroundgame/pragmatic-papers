@@ -1,32 +1,33 @@
 import { DELETE_MEDIA_IN_USE } from "@/collections/Media/hooks/protectPublishedMedia"
+import { createMissingStarterPages } from "@/collections/Pages/starterPages"
+import { forgetSeeded } from "@/utilities/seedOnce"
 import { seedRandomRankings } from "@/jobs/updateRecommendations/logic"
 import type { Media, User } from "@/payload-types"
-import { loadRepoDocs } from "@/plugins/docs/loadRepoDocs"
+import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
 import { readerAchievements } from "@/plugins/readerAchievements"
 import { revalidatePath } from "next/cache"
 import type { Payload } from "payload"
 import { createArticle, getWriterOrThrow, validateWriters } from "./articles"
-import { createBannerBlocksArticle } from "./features/banners"
-import { createCodeBlocksArticle } from "./features/code-blocks"
+import { createImportedLegacyExample } from "./examples/importedLegacy"
+import { createLongFormExample } from "./examples/longForm"
+import { createNewsBriefExample } from "./examples/newsBrief"
+import { createPictureEssayExample } from "./examples/pictureEssay"
+import { createTechnicalNoteExample } from "./examples/technicalNote"
 import { createCollectionGridHomePage } from "./features/collection-grid"
-import { createFootnotesArticle } from "./features/footnotes"
 import { createMoCongressionalMapsArticle } from "./features/interactive-maps"
 import { createFederalCourtsInteractive } from "./features/interactives"
-import { createMathBlocksArticle } from "./features/math-blocks"
-import { createMediaCollageArticle } from "./features/media-collage"
-import { createNarrationDemoArticle } from "./features/narration-demo"
 import { createRichTextShowcaseArticle } from "./features/rich-text-showcase"
-import { createLegacySocialEmbedArticle, createSocialEmbedArticle } from "./features/social-embeds"
 import { createTableOfContentsArticle } from "./features/table-of-contents"
-import { createTimelineArticle } from "./features/timeline"
 import { createWhipCountArticle } from "./features/whip-count"
 import { createStockMedia } from "./media"
 import { createMenus } from "./menus"
 import { createPages } from "./pages"
+import { SEED_PRESETS, type SeedPreset, seedSwitches } from "./presets"
 import { createLoremIpsumContent, generateLoremIspumSentence } from "./richtext"
 import { createTopics } from "./topics"
 import { createUsers } from "./users"
 import { createVolumes } from "./volumes"
+import { createCommentThread, createWorkflowArticles } from "./workflow"
 
 interface SeedContext {
   media: Media[]
@@ -35,6 +36,7 @@ interface SeedContext {
   editor: User
   writers: User[]
   narrator: User
+  member: User
   topics: number[]
   volume1Articles: number[]
   volume2Articles: number[]
@@ -46,6 +48,7 @@ export const seed = async (
   payload: Payload,
   onProgress?: (message: string, step: number, total: number) => void,
   context: Record<string, unknown> = {},
+  { preset = "full" }: { preset?: SeedPreset } = {},
 ): Promise<void> => {
   const ctx = {} as SeedContext
 
@@ -55,9 +58,11 @@ export const seed = async (
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
 
-  const steps: { name: string; fn: () => Promise<void> }[] = [
+  // A step runs in the presets it names; one that names none is example content (full, stable).
+  const steps: { name: string; presets?: readonly SeedPreset[]; fn: () => Promise<void> }[] = [
     {
       name: "Clearing existing data...",
+      presets: SEED_PRESETS,
       fn: async () => {
         await payload.delete({
           collection: "users",
@@ -70,6 +75,7 @@ export const seed = async (
                 "editor@example.com",
                 ...Array.from({ length: 22 }, (_, i) => `writer${i + 1}@example.com`),
                 "narrator@example.com",
+                "member@example.com",
               ],
             },
           },
@@ -79,11 +85,19 @@ export const seed = async (
           context,
           data: { rankings: [] },
         })
-        await payload.delete({ collection: "articles", context, where: {} })
-        await payload.delete({ collection: "volumes", context, where: {} })
-        await payload.delete({ collection: "topics", context, where: {} })
+        // Comments and scheduled publishes point at articles, so they go first.
+        await payload.delete({ collection: "comments", context, overrideAccess: true, where: {} })
+        await payload.delete({
+          collection: "payload-jobs",
+          context,
+          where: { taskSlug: { equals: "schedulePublish" } },
+        })
+        // `trash: true` takes what's in the trash too, which a delete otherwise leaves.
+        await payload.delete({ collection: "articles", context, trash: true, where: {} })
+        await payload.delete({ collection: "volumes", context, trash: true, where: {} })
+        await payload.delete({ collection: "topics", context, trash: true, where: {} })
         await payload.delete({ collection: "map-assets", context, where: {} })
-        await payload.delete({ collection: "pages", context, where: {} })
+        await payload.delete({ collection: "pages", context, trash: true, where: {} })
         await payload.delete({ collection: "forms", context, where: {} })
         await payload.delete({ collection: "form-submissions", context, where: {} })
         // Snapshots point at their interactive, so they go first.
@@ -96,8 +110,12 @@ export const seed = async (
         await payload.delete({
           collection: "media",
           context: { ...context, [DELETE_MEDIA_IN_USE]: true },
+          trash: true,
           where: {},
         })
+        // Without this, a deploy's once-per-site content (starter pages, achievements) would
+        // count as deleted by an editor and not come back.
+        await forgetSeeded(payload)
       },
     },
     {
@@ -108,27 +126,29 @@ export const seed = async (
     },
     {
       name: "Creating users...",
+      presets: SEED_PRESETS,
       fn: async () => {
-        const { admin, chiefEditor, editor, writers, narrator } = await createUsers(
+        const { admin, chiefEditor, editor, writers, narrator, member } = await createUsers(
           payload,
-          ctx.media,
+          ctx.media ?? [],
         )
         ctx.admin = admin
         ctx.chiefEditor = chiefEditor
         ctx.editor = editor
         ctx.writers = writers
         ctx.narrator = narrator
+        ctx.member = member
         validateWriters([writers[0]!, writers[1]!])
         if (!context.disableRevalidate) {
           revalidatePath("/contributors")
-          revalidatePath("/contributors/[slug]", "page")
+          revalidatePath("/(frontend)/contributors/[slug]", "page")
         }
       },
     },
     {
       name: "Creating topics...",
       fn: async () => {
-        const topics = await createTopics(payload)
+        const topics = await createTopics(payload, undefined, context)
         ctx.topics = topics.map((topic) => topic.id)
       },
     },
@@ -231,7 +251,7 @@ export const seed = async (
       },
     },
     {
-      name: "Creating feature articles...",
+      name: "Creating example articles...",
       fn: async () => {
         ctx.featureArticles = []
         ctx.featureArticles.push(
@@ -243,91 +263,55 @@ export const seed = async (
             context,
           ),
         )
+        // Four authors against the byline's three slots, so the dev seed has somewhere to see
+        // the collapsed state: two names and a remainder, two faces and a "+2". The first four
+        // writers draw four different profile images, so the faces stay distinct.
         ctx.featureArticles.push(
-          // Four authors against the byline's three slots, so the dev seed has
-          // somewhere to see the collapsed state — two names and a remainder,
-          // two faces and a "+2" — without hand-editing an article first. The
-          // first four writers draw four different profile images (see
-          // generateWriterData: `media[index % 4]`), so the faces stay distinct.
-          await createFootnotesArticle(
+          await createLongFormExample(
             payload,
-            [ctx.writers[0]!, ctx.writers[1]!, ctx.writers[2]!, ctx.writers[3]!],
+            ctx.writers.slice(0, 4),
             ctx.media,
-            ctx.volume1Articles[0]!,
-            [ctx.topics[0]!, ctx.topics[3]!, ctx.topics[4]!],
+            {
+              topics: [ctx.topics[0]!, ctx.topics[3]!, ctx.topics[4]!],
+              narrator: ctx.narrator,
+              citedArticleId: ctx.volume1Articles[0]!,
+            },
             context,
           ),
         )
         ctx.featureArticles.push(
-          await createSocialEmbedArticle(
+          await createNewsBriefExample(
             payload,
-            ctx.writers[0]!,
+            [ctx.writers[0]!],
             ctx.media,
-            [ctx.topics[0]!, ctx.topics[1]!, ctx.topics[7]!],
+            [ctx.topics[0]!, ctx.topics[1]!],
             context,
           ),
         )
         ctx.featureArticles.push(
-          await createLegacySocialEmbedArticle(
-            payload,
-            ctx.writers[0]!,
-            ctx.media,
-            [ctx.topics[0]!, ctx.topics[1]!, ctx.topics[10]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createMediaCollageArticle(
-            payload,
-            ctx.writers[0]!,
-            ctx.media,
-            [ctx.topics[3]!, ctx.topics[7]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createMathBlocksArticle(
-            payload,
-            [ctx.writers[0]!, ctx.writers[1]!],
-            ctx.media,
-            [ctx.topics[2]!, ctx.topics[3]!, ctx.topics[5]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createTimelineArticle(
-            payload,
-            [ctx.writers[0]!, ctx.writers[1]!],
-            ctx.media,
-            [ctx.topics[3]!, ctx.topics[7]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createNarrationDemoArticle(
-            payload,
-            ctx.writers[0]!,
-            ctx.narrator,
-            ctx.media,
-            [ctx.topics[3]!, ctx.topics[7]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createBannerBlocksArticle(
-            payload,
-            [ctx.writers[0]!, ctx.writers[1]!],
-            ctx.media,
-            [ctx.topics[3]!, ctx.topics[7]!],
-            context,
-          ),
-        )
-        ctx.featureArticles.push(
-          await createCodeBlocksArticle(
+          await createTechnicalNoteExample(
             payload,
             [ctx.writers[0]!, ctx.writers[1]!],
             ctx.media,
             [ctx.topics[2]!, ctx.topics[7]!],
+            context,
+          ),
+        )
+        ctx.featureArticles.push(
+          await createImportedLegacyExample(
+            payload,
+            [ctx.writers[0]!],
+            ctx.media,
+            [ctx.topics[0]!, ctx.topics[10]!],
+            context,
+          ),
+        )
+        ctx.featureArticles.push(
+          await createPictureEssayExample(
+            payload,
+            ctx.writers[0]!,
+            ctx.media,
+            [ctx.topics[3]!, ctx.topics[7]!],
             context,
           ),
         )
@@ -349,6 +333,27 @@ export const seed = async (
             [ctx.topics[3]!],
             context,
           ),
+        )
+      },
+    },
+    {
+      name: "Creating articles at each step of publishing...",
+      fn: async () => {
+        await createWorkflowArticles(
+          payload,
+          { writer: ctx.writers[0]!, coWriter: ctx.writers[1]! },
+          context,
+        )
+      },
+    },
+    {
+      name: "Starting a comment thread...",
+      fn: async () => {
+        // On the long-form explainer, whose first credited writer is writer1.
+        await createCommentThread(
+          payload,
+          { articleId: ctx.featureArticles[1]!, reader: ctx.member, writer: ctx.writers[0]! },
+          context,
         )
       },
     },
@@ -403,11 +408,11 @@ export const seed = async (
             },
             {
               volumeNumber: 3,
-              title: "Volume 3: Feature Demonstrations",
+              title: "Volume 3: Floor Time",
               description:
-                "A collection of articles demonstrating the platform's feature set, including footnotes, social embeds, media collages, and audio narration.",
+                "How the Senate spends its days: a long explainer, a news brief, a methods note, an early post and a picture essay, beside tours of rich text, the table of contents and a whip count.",
               editorsNoteContent:
-                "This volume showcases the full range of content features available to authors on Pragmatic Papers.",
+                "Every kind of piece we publish, in one volume: start with the explainer.",
               articleIds: ctx.featureArticles,
             },
             {
@@ -444,6 +449,7 @@ export const seed = async (
           articlesPage,
           contactPage,
           privacyPolicyPage,
+          supportPage,
           termsOfUsePage,
           volumesPage,
         } = await createPages(
@@ -464,6 +470,7 @@ export const seed = async (
             articlesPage,
             contactPage,
             privacyPolicyPage,
+            supportPage,
             termsOfUsePage,
             volumesPage,
           },
@@ -472,40 +479,49 @@ export const seed = async (
       },
     },
     {
-      name: "Enabling experiments...",
+      name: "Creating starter pages...",
+      presets: ["fresh"],
       fn: async () => {
-        // Local dev shows every beta feature; staging and production switch
-        // theirs on in the admin.
+        // As a deploy does on a new site: drafts for an editor to publish.
+        await createMissingStarterPages(payload)
+      },
+    },
+    {
+      name: "Emptying menus...",
+      presets: ["fresh"],
+      fn: async () => {
+        // A new site's menus are empty; a full seed's would link to the pages just deleted.
         await payload.updateGlobal({
-          slug: "site-settings",
+          slug: "header",
           context,
-          data: {
-            experiments: {
-              feed: true,
-              interactives: true,
-              tableOfContents: true,
-            },
-          },
+          data: { navItems: [], actions: [], ticker: { enabled: false, hidden: [] } },
         })
-        // And every beta plugin's switch on System → Plugins.
         await payload.updateGlobal({
-          slug: "plugins",
+          slug: "footer",
           context,
           data: {
-            switches: {
-              docs: true,
-              notifications: true,
-              tours: true,
-              sso: true,
-              comments: true,
-              achievements: true,
-            },
+            layout: [],
+            navItems: [],
+            socials: [],
+            copyright: { type: null, label: null, url: null, reference: null },
           },
         })
       },
     },
     {
+      name: "Setting switches...",
+      presets: SEED_PRESETS,
+      fn: async () => {
+        // Settings experiments and System → Plugins switches: all on (full), beta ones off
+        // (stable), or their defaults (fresh). Staging and production set theirs in the admin.
+        const { experiments, plugins } = seedSwitches(payload.config, preset)
+        await payload.updateGlobal({ slug: "site-settings", context, data: { experiments } })
+        await payload.updateGlobal({ slug: "plugins", context, data: { switches: plugins } })
+      },
+    },
+    {
       name: "Creating achievements...",
+      presets: SEED_PRESETS,
       fn: async () => {
         // The ones a deploy creates once per site: Verified (given by hand), Early member and
         // Email verified.
@@ -514,10 +530,10 @@ export const seed = async (
     },
     {
       name: "Loading help docs...",
+      presets: SEED_PRESETS,
       fn: async () => {
-        // The Markdown in src/docs/, published, so local dev has docs. Deployed sites' docs
-        // are written by their editors.
-        await loadRepoDocs(payload)
+        // The Markdown in src/docs/, published and synced, as a deploy syncs it.
+        await syncRepoDocs(payload, { localSeed: true })
       },
     },
     {
@@ -528,9 +544,10 @@ export const seed = async (
     },
   ]
 
-  for (let i = 0; i < steps.length; i++) {
-    const { name, fn } = steps[i]!
-    onProgress?.(name, i + 1, steps.length)
+  const run = steps.filter(({ presets = ["full", "stable"] }) => presets.includes(preset))
+  for (let i = 0; i < run.length; i++) {
+    const { name, fn } = run[i]!
+    onProgress?.(name, i + 1, run.length)
     try {
       await fn()
     } catch (err) {

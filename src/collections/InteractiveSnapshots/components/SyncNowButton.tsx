@@ -5,6 +5,8 @@ import { RefreshCw } from "lucide-react"
 import { useRouter } from "next/navigation"
 import React, { useState } from "react"
 
+import { attempt } from "@/utilities/result"
+
 import "./SyncNowButton.scss"
 
 interface SyncResponse {
@@ -38,6 +40,36 @@ function readCounts(result: unknown): SyncCounts | null {
   return walk(result)
 }
 
+/** Runs the sync and returns its counts, or null when the response doesn't carry them. */
+async function runSync(): Promise<SyncCounts | null> {
+  const res = await fetch("/api/interactive-snapshots/sync", {
+    method: "POST",
+    credentials: "include",
+  })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const data = (await res.json()) as SyncResponse
+  return readCounts(data.result)
+}
+
+function announce(output: SyncCounts | null): void {
+  if (!output) {
+    toast.success("Sync ran.")
+    return
+  }
+  const { synced, unchanged, skipped, failed } = output
+  if (failed > 0)
+    toast.error(
+      `Sync finished with ${failed} failed feed${failed === 1 ? "" : "s"} — see the server log.`,
+    )
+  else if (synced > 0)
+    toast.success(
+      `Synced ${synced} feed${synced === 1 ? "" : "s"} — new draft snapshot${synced === 1 ? "" : "s"} to review.`,
+    )
+  else if (skipped > 0 && unchanged === 0)
+    toast.warning("Nothing synced: every feed was skipped (token not set, or feed disabled).")
+  else toast.info("Every feed is already up to date.")
+}
+
 /**
  * Runs the interactive data sync on demand, above the snapshots list.
  *
@@ -51,36 +83,15 @@ export function SyncNowButton(): React.ReactNode {
 
   const onClick = async (): Promise<void> => {
     setLoading(true)
-    try {
-      const res = await fetch("/api/interactive-snapshots/sync", {
-        method: "POST",
-        credentials: "include",
-      })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = (await res.json()) as SyncResponse
-      const output = readCounts(data.result)
-      if (output) {
-        const { synced, unchanged, skipped, failed } = output
-        if (failed > 0)
-          toast.error(
-            `Sync finished with ${failed} failed feed${failed === 1 ? "" : "s"} — see the server log.`,
-          )
-        else if (synced > 0)
-          toast.success(
-            `Synced ${synced} feed${synced === 1 ? "" : "s"} — new draft snapshot${synced === 1 ? "" : "s"} to review.`,
-          )
-        else if (skipped > 0 && unchanged === 0)
-          toast.warning("Nothing synced: every feed was skipped (token not set, or feed disabled).")
-        else toast.info("Every feed is already up to date.")
-      } else {
-        toast.success("Sync ran.")
-      }
+    const result = await attempt(runSync)
+    if (result.success) {
+      announce(result.value)
       router.refresh()
-    } catch (err) {
+    } else {
+      const err = result.error
       toast.error(`Sync failed: ${err instanceof Error ? err.message : "unknown error"}`)
-    } finally {
-      setLoading(false)
     }
+    setLoading(false)
   }
 
   return (

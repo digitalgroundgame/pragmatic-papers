@@ -1,5 +1,5 @@
-import type { CollectionConfig } from "payload"
-import { slugField } from "@/fields/slug"
+import type { CollectionConfig, FieldHook } from "payload"
+import { slugField } from "payload"
 
 import {
   AlignFeature,
@@ -21,7 +21,7 @@ import { Code } from "@/blocks/Code/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { SquiggleRule } from "@/blocks/SquiggleRule/config"
 
-import { isPublishedOrStaff } from "@/access/policies"
+import { deleteByEditorAccess, readPublishedOrStaff } from "@/access/policies"
 
 import { generatePreviewPath } from "@/utilities/generatePreviewPath"
 import { rememberReadersCopy } from "@/utilities/readersCopy"
@@ -39,13 +39,23 @@ import { pushToWebhooks } from "./hooks/pushToWebhooks"
 import { revalidateNavLinks, revalidateNavLinksDelete } from "@/hooks/revalidateNavLinks"
 import { revalidateArticle, revalidateDelete } from "./hooks/revalidateVolumes"
 import { setDefaultSeoTitle } from "./hooks/seoTitle"
+import { setCreatedBy } from "./hooks/setCreatedBy"
+import { clearSpecialEditionNumber, showVolumeNumber, validateVolumeNumber } from "./volumeNumber"
+
+/** Sets a volume's publish date when it's first published without one. */
+const stampPublishedAt: FieldHook = ({ siblingData, value }) => {
+  if (siblingData._status === "published" && !value) return new Date()
+  return value
+}
 
 export const Volumes: CollectionConfig = {
   slug: "volumes",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: editor,
-    delete: editor,
-    read: isPublishedOrStaff,
+    delete: deleteByEditorAccess,
+    read: readPublishedOrStaff,
     update: editor,
   },
   admin: {
@@ -79,8 +89,24 @@ export const Volumes: CollectionConfig = {
       defaultValue: getNextVolumeNumber,
       admin: {
         position: "sidebar",
+        description: "Special editions (a volume whose slug isn't a number) have no number.",
+        condition: showVolumeNumber,
       },
-      required: true,
+      validate: validateVolumeNumber,
+      hooks: {
+        beforeChange: [clearSpecialEditionNumber],
+      },
+    },
+    {
+      name: "cover",
+      type: "upload",
+      relationTo: "media",
+      label: "Cover",
+      admin: {
+        position: "sidebar",
+        description:
+          "The volume's cover art. It heads the volume's page, and is its share image when the SEO tab has none.",
+      },
     },
     {
       type: "tabs",
@@ -171,15 +197,7 @@ export const Volumes: CollectionConfig = {
         position: "sidebar",
       },
       hooks: {
-        beforeChange: [
-          // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-          ({ siblingData, value }) => {
-            if (siblingData._status === "published" && !value) {
-              return new Date()
-            }
-            return value
-          },
-        ],
+        beforeChange: [stampPublishedAt],
       },
     },
     {
@@ -193,6 +211,19 @@ export const Volumes: CollectionConfig = {
         },
       },
     },
+    {
+      // The chief editor who creates a volume holds its byline.
+      name: "createdBy",
+      type: "relationship",
+      relationTo: "users",
+      access: {
+        update: () => false,
+      },
+      admin: {
+        readOnly: true,
+        hidden: true,
+      },
+    },
     slugField({
       useAsSlug: "volumeNumber",
       slugify: ({ valueToSlugify }) => String(valueToSlugify || ""),
@@ -202,7 +233,7 @@ export const Volumes: CollectionConfig = {
   hooks: {
     afterChange: [revalidateArticle, revalidateNavLinks, pushToWebhooks],
     afterDelete: [revalidateDelete, revalidateNavLinksDelete],
-    beforeChange: [rememberReadersCopy, setDefaultSeoTitle],
+    beforeChange: [rememberReadersCopy, setCreatedBy, setDefaultSeoTitle],
   },
   versions: {
     drafts: {

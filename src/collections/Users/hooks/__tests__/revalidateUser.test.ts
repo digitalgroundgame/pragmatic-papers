@@ -55,4 +55,35 @@ describe("revalidateUser", () => {
     await run(user({}), user({ roles: ["writer"] }))
     expect(revalidatePath).toHaveBeenCalledWith("/contributors")
   })
+
+  it("refreshes the volumes the user created, whose byline they hold", async () => {
+    find.mockImplementation(async ({ collection }: { collection: string }) => ({
+      docs: collection === "volumes" ? [{ id: 4, slug: "56" }] : [],
+    }))
+
+    await run(user({ roles: ["chief-editor"], name: "New" }), user({ roles: ["chief-editor"] }))
+
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: "volumes",
+        where: { or: [{ createdBy: { equals: 1 } }] },
+      }),
+    )
+    expect(revalidatePath).toHaveBeenCalledWith("/volumes/56")
+  })
+
+  it("also refreshes the volumes holding the user's articles", async () => {
+    find.mockImplementation(async ({ collection }: { collection: string }) => ({
+      docs: collection === "articles" ? [{ id: 5, slug: "piece" }] : [],
+    }))
+
+    await run(user({ roles: ["writer"] }))
+
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: "volumes",
+        where: { or: [{ createdBy: { equals: 1 } }, { "articles.id": { in: [5] } }] },
+      }),
+    )
+  })
 })

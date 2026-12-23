@@ -1,19 +1,13 @@
-import type { IntegrationStatus } from "@/integrations"
+import { Pill } from "@payloadcms/ui/elements/Pill"
 
-const cell = {
-  borderBottom: "1px solid var(--theme-elevation-200)",
-  padding: "0.5rem 0.75rem 0.5rem 0",
-  textAlign: "left",
-  verticalAlign: "top",
-} as const
-const muted = { color: "var(--theme-elevation-650)" }
-const code = { fontFamily: "ui-monospace, monospace", fontSize: "0.8125rem" }
+import { AdminMuted, AdminTable } from "@/components/AdminTable"
+import type { IntegrationStatus } from "@/integrations"
 
 function Variables({ names }: { names: string[] }): React.ReactNode {
   return names.map((name, i) => (
     <span key={name}>
       {i > 0 && ", "}
-      <code style={code}>{name}</code>
+      <code>{name}</code>
     </span>
   ))
 }
@@ -28,71 +22,50 @@ export function IntegrationStatusTable({
   statuses: IntegrationStatus[]
 }): React.ReactNode {
   return (
-    <div style={{ marginBottom: "2rem", overflowX: "auto" }}>
-      <table style={{ borderCollapse: "collapse", fontSize: "0.875rem", width: "100%" }}>
-        <caption style={{ fontWeight: 600, marginBottom: "0.5rem", textAlign: "left" }}>
-          Connections in this environment
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col" style={cell}>
-              Connection
-            </th>
-            <th scope="col" style={cell}>
-              Status
-            </th>
-            <th scope="col" style={cell}>
-              To set in the hosting environment
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {statuses.map((status) => (
-            <tr key={status.id}>
-              <td style={cell}>
-                <div style={{ fontWeight: 600 }}>{status.label}</div>
-                <div style={{ ...muted, ...code }}>{status.target}</div>
-              </td>
-              <td style={cell}>
-                <span
-                  style={{
-                    borderRadius: "4px",
-                    display: "inline-block",
-                    padding: "0.125rem 0.5rem",
-                    whiteSpace: "nowrap",
-                    ...(status.configured
-                      ? {
-                          background: "var(--theme-success-100)",
-                          color: "var(--theme-success-900)",
-                        }
-                      : {
-                          background: "var(--theme-warning-100)",
-                          color: "var(--theme-warning-900)",
-                        }),
-                  }}
-                >
-                  {status.configured ? "Connected" : "Not connected"}
-                </span>
-              </td>
-              <td style={cell}>
-                {status.missing.length > 0 && (
-                  <div>
-                    Required: <Variables names={status.missing} />
-                  </div>
-                )}
-                {status.unset.length > 0 && (
-                  <div style={muted}>
+    <AdminTable caption="Connections in this environment">
+      <thead>
+        <tr>
+          <th scope="col">Connection</th>
+          <th scope="col">Status</th>
+          <th scope="col">To set in the hosting environment</th>
+        </tr>
+      </thead>
+      <tbody>
+        {statuses.map((status) => (
+          <tr key={status.id}>
+            <td>
+              <strong>{status.label}</strong>
+              <div>
+                <AdminMuted>
+                  <code>{status.target}</code>
+                </AdminMuted>
+              </div>
+            </td>
+            <td>
+              <Pill pillStyle={status.configured ? "success" : "warning"} size="small">
+                {status.configured ? "Connected" : "Not connected"}
+              </Pill>
+            </td>
+            <td>
+              {status.missing.length > 0 && (
+                <div>
+                  Required: <Variables names={status.missing} />
+                </div>
+              )}
+              {status.unset.length > 0 && (
+                <div>
+                  <AdminMuted>
                     Optional: <Variables names={status.unset} />
-                  </div>
-                )}
-                {status.missing.length === 0 && status.unset.length === 0 && (
-                  <span style={muted}>Nothing</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+                  </AdminMuted>
+                </div>
+              )}
+              {status.missing.length === 0 && status.unset.length === 0 && (
+                <AdminMuted>Nothing</AdminMuted>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </AdminTable>
   )
 }

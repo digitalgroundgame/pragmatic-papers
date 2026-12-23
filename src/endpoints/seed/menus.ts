@@ -17,6 +17,7 @@ interface CreateMenusParams {
   contactPage: Page
   homePage: Page
   privacyPolicyPage: Page
+  supportPage: Page
   termsOfUsePage: Page
   volumesPage: Page
 }
@@ -29,6 +30,7 @@ export const createMenus = async (
     contactPage,
     homePage,
     privacyPolicyPage,
+    supportPage,
     termsOfUsePage,
     volumesPage,
   }: CreateMenusParams,
@@ -75,10 +77,9 @@ export const createMenus = async (
       actions: [
         {
           link: {
-            type: "custom",
+            type: "reference",
             label: "Donate",
-            url: "https://example.com/donate",
-            newTab: true,
+            reference: { relationTo: "pages", value: supportPage.id },
             variant: "branded",
           },
         },

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest"
 // export it names, passing props through.
 vi.unmock("@/blocks/Code/Component.lazy")
 vi.unmock("@/blocks/Form/FormBlockClient.lazy")
-vi.unmock("@/blocks/InteractiveMap/InteractiveMapClient.lazy")
+vi.unmock("@/charts/choropleth/InteractiveMapClient.lazy")
 vi.unmock("@/blocks/MediaCollageBlock/component.lazy")
 vi.unmock("@/blocks/Merch/MerchCarousel.lazy")
 vi.unmock("@/components/Media/lazy")
@@ -28,7 +28,7 @@ function stub(name: string): React.FC<{ children?: React.ReactNode } & Record<st
 
 vi.mock("@/blocks/Code/Component.client", () => ({ Code: stub("Code") }))
 vi.mock("@/blocks/Form/FormBlockClient", () => ({ FormBlockClient: stub("FormBlockClient") }))
-vi.mock("@/blocks/InteractiveMap/InteractiveMapClient", () => ({
+vi.mock("@/charts/choropleth/InteractiveMapClient", () => ({
   InteractiveMapClient: stub("InteractiveMapClient"),
 }))
 vi.mock("@/blocks/MediaCollageBlock/component", () => ({
@@ -46,7 +46,7 @@ vi.mock("@/components/Media/VideoMedia", () => ({ VideoMedia: stub("VideoMedia")
 
 import { Code } from "@/blocks/Code/Component.lazy"
 import { FormBlockClient } from "@/blocks/Form/FormBlockClient.lazy"
-import { InteractiveMapClient } from "@/blocks/InteractiveMap/InteractiveMapClient.lazy"
+import { InteractiveMapClient } from "@/charts/choropleth/InteractiveMapClient.lazy"
 import { MediaCollageBlock } from "@/blocks/MediaCollageBlock/component.lazy"
 import {
   CarouselContent,
@@ -67,7 +67,7 @@ describe("lazy wrappers", () => {
     ["InteractiveMapClient", InteractiveMapClient, { layout: "single", maps: [] }],
     ["MediaCollageBlock", MediaCollageBlock, { id: "collage" }],
     ["MerchCarouselControls", MerchCarouselControls, {}],
-    ["MerchCarouselDots", MerchCarouselDots, {}],
+    ["MerchCarouselDots", MerchCarouselDots, { count: 3 }],
     ["CarouselContent", CarouselContent, { className: "track" }],
     ["CarouselItem", CarouselItem, { className: "slide" }],
     ["AudioMedia", AudioMedia, { className: "audio" }],
@@ -81,7 +81,7 @@ describe("lazy wrappers", () => {
   it("passes children through, as the merch block nests its controls in the carousel", async () => {
     render(
       <MerchCarousel autoplay={false}>
-        <MerchCarouselDots />
+        <MerchCarouselDots count={3} />
       </MerchCarousel>,
     )
     const carousel = await screen.findByTestId("MerchCarousel")

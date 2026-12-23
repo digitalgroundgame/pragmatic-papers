@@ -8,23 +8,23 @@ import { ProviderLogo } from "@/plugins/sso/components/ProviderLogo"
 import { cn } from "@/utilities/utils"
 
 /**
- * Each provider's button as its branding guidelines draw it, in the `provider-*` tokens of
- * globals.css (dark mode is in the tokens, so no `dark:` classes here): Google white with a
- * grey outline, or its dark variant; Discord's blurple; Destiny.gg's near-black with its blue
- * on hover; Digital Ground Game's black and white, like its wordmark. A provider without its
- * own look gets the outline button's colors.
+ * Each provider's button as its branding guidelines draw it: Google white with a grey outline,
+ * or its dark variant; Discord's blurple; Destiny.gg's near-black with its blue on hover;
+ * Digital Ground Game's black and white, like its wordmark. The colors are the SSO plugin's
+ * tokens (`providerColors.css`), shared with the admin's login page, and switch with the theme
+ * themselves. A provider without its own look gets the outline button.
  */
 const providerSignInButton = cva("font-medium", {
   variants: {
     provider: {
       google:
-        "border-provider-google-border bg-provider-google text-provider-google-foreground hover:bg-provider-google-hover hover:text-provider-google-foreground",
+        "border-(--sso-google-border) bg-(--sso-google-bg) text-(--sso-google-text) hover:bg-(--sso-google-hover) hover:text-(--sso-google-text)",
       discord:
-        "border-provider-discord-border bg-provider-discord text-provider-discord-foreground hover:bg-provider-discord-hover hover:text-provider-discord-foreground",
+        "border-(--sso-discord-bg) bg-(--sso-discord-bg) text-(--sso-discord-text) hover:bg-(--sso-discord-hover) hover:text-(--sso-discord-text)",
       destiny:
-        "border-provider-destiny-border bg-provider-destiny text-provider-destiny-foreground hover:border-provider-destiny-accent hover:bg-provider-destiny-hover hover:text-provider-destiny-foreground",
+        "border-(--sso-destiny-border) bg-(--sso-destiny-bg) text-(--sso-destiny-text) hover:border-(--sso-destiny-hover-border) hover:bg-(--sso-destiny-hover) hover:text-(--sso-destiny-text)",
       digitalgroundgame:
-        "border-provider-digitalgroundgame-border bg-provider-digitalgroundgame text-provider-digitalgroundgame-foreground hover:bg-provider-digitalgroundgame-hover hover:text-provider-digitalgroundgame-foreground",
+        "border-(--sso-digitalgroundgame-bg) bg-(--sso-digitalgroundgame-bg) text-(--sso-digitalgroundgame-text) hover:bg-(--sso-digitalgroundgame-hover) hover:text-(--sso-digitalgroundgame-text)",
       other: "",
     },
     shape: {

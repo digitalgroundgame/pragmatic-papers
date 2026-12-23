@@ -2,12 +2,14 @@
 
 import { ArrowLeftIcon, LockIcon } from "lucide-react"
 import Link from "next/link"
-import React, { useEffect, useMemo, useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 
+import { BetaBadge } from "@/components/BetaBadge"
 import { ProviderSignInButton } from "@/components/ProviderSignInButton"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import type { CommentThread, SignInProvider } from "@/plugins/comments"
+import { goToRedirect } from "@/plugins/sso/components/goToRedirect"
 import { useInView } from "@/hooks/useInView"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { formatLongDate } from "@/utilities/formatDate"
@@ -20,13 +22,11 @@ import { AccountMenu } from "./AccountMenu.lazy"
 import { SortMenu } from "./SortMenu.lazy"
 import {
   CONTINUE_DEPTH,
-  indexTree,
   parseTarget,
-  pathTo,
   type ThreadNav,
   ThreadNavContext,
+  threadView,
   useHash,
-  viewRoot,
 } from "./threadNav"
 import { buildTree, sortRoots, visibleCount } from "./tree"
 import { useCommentOrder } from "./useCommentOrder"
@@ -159,25 +159,18 @@ export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api",
 
   const signIn = async (provider: string) => {
     setSignInError(null)
-    try {
-      const response = await fetch(`${apiPath}/auth/sign-in/social`, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider,
-          // Someone new gets a member account; without this, only an existing one signs in.
-          requestSignUp: true,
-          callbackURL: `${window.location.pathname}?${SIGNED_IN_PARAM}=${encodeURIComponent(provider)}#comments`,
-          errorCallbackURL: window.location.pathname,
-        }),
-      })
-      const { url } = (await response.json()) as { url?: string }
-      if (!response.ok || !url) throw new Error("no redirect")
-      window.location.assign(url)
-    } catch {
-      setSignInError(SIGN_IN_FAILED)
-    }
+    const redirected = await goToRedirect(`${apiPath}/auth/sign-in/social`, {
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        provider,
+        // Someone new gets a member account; without this, only an existing one signs in.
+        requestSignUp: true,
+        callbackURL: `${window.location.pathname}?${SIGNED_IN_PARAM}=${encodeURIComponent(provider)}#comments`,
+        errorCallbackURL: window.location.pathname,
+      }),
+    })
+    if (!redirected) setSignInError(SIGN_IN_FAILED)
   }
 
   const signOut = async () => {
@@ -203,52 +196,19 @@ export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api",
     )
   }
 
-  const thread = load.state === "ready" ? load.thread : null
-  const count = thread ? visibleCount(thread.comments) : 0
-  const viewer = thread?.viewer ?? null
-  const roots = useMemo(
-    () => (thread ? sortRoots(buildTree(thread.comments), sort, seed, pinned) : []),
-    [thread, sort, seed, pinned],
-  )
-
   // Links into the thread: `#comment-<id>` opens, scrolls to and highlights one comment;
   // `#thread-<id>` shows one branch on its own ("Continue this thread").
   const hash = useHash()
-  const target = useMemo(() => parseTarget(hash), [hash])
   const continueDepth = useIsMobile() ? CONTINUE_DEPTH.narrow : CONTINUE_DEPTH.wide
-  const index = useMemo(() => indexTree(roots), [roots])
-  const rootId = viewRoot(index, target, continueDepth)
-  const shownRoots = rootId ? [index.get(rootId)!.node] : roots
-  const path = useMemo(
-    () => new Set(target?.kind === "comment" ? pathTo(index, target.id) : []),
-    [index, target],
-  )
   const [highlighted, setHighlighted] = useState<string | null>(null)
-  const nav: ThreadNav = useMemo(
-    () => ({ continueDepth, path, highlighted }),
-    [continueDepth, path, highlighted],
-  )
-  const linked = target && index.has(target.id) ? target : null
-  useEffect(() => {
-    if (!linked) return
-    // After the render that opened the way to it.
-    const frame = requestAnimationFrame(() => {
-      const item = document.getElementById(`comment-${linked.id}`)
-      if (!item) return
-      item.scrollIntoView({ block: "start" })
-      if (linked.kind === "comment") {
-        item.querySelector<HTMLElement>("article")?.focus({ preventScroll: true })
-        setHighlighted(linked.id)
-      }
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [linked?.kind, linked?.id]) // eslint-disable-line react-hooks/exhaustive-deps -- a new link, not a new object
-  useEffect(() => {
-    if (!highlighted) return
-    const timer = setTimeout(() => setHighlighted(null), 2500)
-    return () => clearTimeout(timer)
-  }, [highlighted])
 
+  // Between the hooks above and the effects below, the list included: the compiler can't keep
+  // a value whose making spans a hook call, and `CommentItem` reopens a branch whenever `path`
+  // is a new set.
+  const thread = load.state === "ready" ? load.thread : null
+  const count = thread ? visibleCount(thread.comments) : 0
+  const viewer = thread?.viewer ?? null
+  const roots = thread ? sortRoots(buildTree(thread.comments), sort, seed, pinned) : []
   const reply: ReplyContext | null = thread
     ? {
         canReply: Boolean(viewer && !thread.closed && !viewer.locked && !viewer.needsVerifiedEmail),
@@ -259,6 +219,33 @@ export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api",
         itemId: slug,
       }
     : null
+  const { rootId, shownRoots, path, linked } = threadView(roots, parseTarget(hash), continueDepth)
+  const items =
+    reply &&
+    shownRoots.map((node) => <CommentItem key={node.comment.id} node={node} reply={reply} />)
+  const nav: ThreadNav = { continueDepth, path, highlighted }
+  // Keyed on the link's kind and id, so a new object for the same link doesn't scroll again.
+  const linkedKind = linked?.kind
+  const linkedId = linked?.id
+  useEffect(() => {
+    if (!linkedKind || !linkedId) return
+    // After the render that opened the way to it.
+    const frame = requestAnimationFrame(() => {
+      const item = document.getElementById(`comment-${linkedId}`)
+      if (!item) return
+      item.scrollIntoView({ block: "start" })
+      if (linkedKind === "comment") {
+        item.querySelector<HTMLElement>("article")?.focus({ preventScroll: true })
+        setHighlighted(linkedId)
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [linkedKind, linkedId])
+  useEffect(() => {
+    if (!highlighted) return
+    const timer = setTimeout(() => setHighlighted(null), 2500)
+    return () => clearTimeout(timer)
+  }, [highlighted])
 
   return (
     <section
@@ -279,6 +266,7 @@ export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api",
               </span>
             </>
           ) : null}
+          <BetaBadge feature="comments" />
         </h2>
         {thread && thread.comments.length > 1 ? (
           <SortMenu
@@ -393,11 +381,7 @@ export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api",
                     Back to all comments
                   </a>
                 ) : null}
-                <ol className="space-y-5">
-                  {shownRoots.map((node) => (
-                    <CommentItem key={node.comment.id} node={node} reply={reply} />
-                  ))}
-                </ol>
+                <ol className="space-y-5">{items}</ol>
               </TooltipProvider>
             </ThreadNavContext.Provider>
           )}

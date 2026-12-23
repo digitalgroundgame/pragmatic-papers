@@ -1,6 +1,8 @@
-import { describe, expect, it, beforeAll } from "vitest"
+import { describe, expect, it, beforeAll, vi } from "vitest"
 import type { Payload } from "payload"
 import { getPayload } from "../helpers/testUsers"
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 describe("anyone access", () => {
   let payload: Payload

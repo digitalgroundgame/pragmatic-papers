@@ -1,15 +1,16 @@
 import React from "react"
 
-import { resolveInlineSvgMap } from "@/blocks/InteractiveMap/adapters/inlineSvg"
-import type { ResolvedMap } from "@/blocks/InteractiveMap/types"
+import { resolveInlineSvgMap } from "@/charts/choropleth/inlineSvg"
+import type { ResolvedMap } from "@/charts/choropleth/types"
 import type { InteractiveMapBlock as InteractiveMapBlockProps, MapAsset } from "@/payload-types"
 import { cn } from "@/utilities/utils"
 import { isResolved } from "@/utilities/relationships"
 
-import { getDivergingRedBlueLegend } from "./colorScale"
-import { InteractiveMapClient } from "./InteractiveMapClient.lazy"
-import { Legend } from "./Legend"
-import { Sources } from "./Sources"
+import { getDivergingRedBlueLegend } from "@/charts/choropleth/colorScale"
+import { InteractiveMapClient } from "@/charts/choropleth/InteractiveMapClient.lazy"
+import { Legend } from "@/charts/choropleth/Legend"
+import { DownloadMapButton } from "@/charts/choropleth/download/MapDownload"
+import { Sources } from "@/charts/Sources"
 
 type Props = InteractiveMapBlockProps & {
   className?: string
@@ -69,7 +70,13 @@ export const InteractiveMapBlock: React.FC<Props> = ({
         }}
       >
         <Legend legend={legend} layout={layout} />
-        <Sources sources={sources} colorBias={colorBias} />
+        <Sources
+          sources={sources}
+          colorBias={colorBias}
+          action={
+            <DownloadMapButton className="text-muted-foreground hover:text-foreground -mx-1.5" />
+          }
+        />
       </InteractiveMapClient>
     </figure>
   )

@@ -7,17 +7,24 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination"
+import { paginatedPath } from "@/utilities/pagination"
 import { cn } from "@/utilities/utils"
 import React from "react"
 
-export const Pagination: React.FC<{
+interface PaginationProps {
+  /** The listing's path: its later pages are at `<basePath>/page/<n>`. */
+  basePath?: string
+  /** For a listing whose pages aren't paths, as search results keep theirs in the query. */
   buildHref?: (page: number) => string
   className?: string
   /** Payload's paginated `page`, which it leaves undefined for an empty result */
   page: number | undefined
   totalPages: number
-}> = (props) => {
-  const { buildHref = (p) => `?p=${p}`, className, page, totalPages } = props
+}
+
+export const Pagination: React.FC<PaginationProps> = (props) => {
+  const { basePath = "", className, page, totalPages } = props
+  const buildHref = props.buildHref ?? ((p: number) => paginatedPath(basePath, p))
   if (!page || totalPages <= 1) return null
 
   const hasNextPage = page < totalPages

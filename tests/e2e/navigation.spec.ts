@@ -44,7 +44,7 @@ test.describe("navigation", () => {
 
     await page.getByRole("link", { name: "Go to next page" }).click()
 
-    await expect(page).toHaveURL(/\/contributors\?p=2$/)
+    await expect(page).toHaveURL(/\/contributors\/page\/2$/)
     await expect(
       page.getByRole("navigation", { name: "pagination" }).locator('[aria-current="page"]'),
     ).toHaveText("2")

@@ -5,6 +5,8 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { defineConfig } from "vitest/config"
 
+import { clientReactCompiler } from "./react-compiler.config.mts"
+
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 // Pin the timezone so date rendering is reproducible. Anything that formats a
@@ -14,6 +16,32 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 // as "June 1". Setting it here rather than in the test scripts covers every
 // entry point, including direct `vitest` runs and IDE test runners.
 process.env.TZ = "UTC"
+
+// Component tests (.tsx) get a jsdom document. Building one costs about half a second a
+// file, so the rest (.ts) run in plain Node; one that needs a document asks for it with a
+// `// @vitest-environment jsdom` comment on its first line.
+function unitProject(name: string, environment: string, extension: "ts" | "tsx") {
+  return {
+    // Tests run the code next build ships, which the React Compiler memoizes
+    // (`reactCompiler` in next.config.ts).
+    plugins: [react(), clientReactCompiler()],
+    resolve: {
+      tsconfigPaths: true,
+      // tsconfig maps "react" → @types/react for type-checking, but that package has
+      // no runtime exports. Override it here so Vite resolves to the actual runtime package.
+      alias: { react: path.resolve(dirname, "node_modules/react") },
+    },
+    test: {
+      name,
+      environment,
+      include: [`src/**/__tests__/**/*.test.${extension}`],
+      setupFiles: ["./vitest.setup.ts"],
+      // Payload's admin components import their own stylesheets, which Node can't load: let
+      // Vite handle them, so admin components built from Payload's UI render in tests.
+      server: { deps: { inline: [/@payloadcms\/ui/] } },
+    },
+  }
+}
 
 export default defineConfig({
   test: {
@@ -42,21 +70,8 @@ export default defineConfig({
       ],
     },
     projects: [
-      {
-        plugins: [react()],
-        resolve: {
-          tsconfigPaths: true,
-          // tsconfig maps "react" → @types/react for type-checking, but that package has
-          // no runtime exports. Override it here so Vite resolves to the actual runtime package.
-          alias: { react: path.resolve(dirname, "node_modules/react") },
-        },
-        test: {
-          name: "unit",
-          environment: "jsdom",
-          include: ["src/**/__tests__/**/*.test.{ts,tsx}"],
-          setupFiles: ["./vitest.setup.ts"],
-        },
-      },
+      unitProject("unit", "jsdom", "tsx"),
+      unitProject("unit-node", "./tests/setup/node-environment.ts", "ts"),
       {
         resolve: { tsconfigPaths: true },
         test: {

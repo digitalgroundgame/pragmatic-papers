@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import React from "react"
 
 import { docNavTitle } from "@/plugins/docs/sections"
@@ -28,11 +28,11 @@ function PagerLink({
   const next = direction === "next"
   const Icon = next ? ChevronRight : ChevronLeft
   return (
-    <HoverPrefetchLink
+    <PrefetchLink
       href={doc.href}
       rel={direction === "next" ? "next" : "prev"}
       className={cn(
-        "group hover:border-foreground/40 flex flex-col gap-1 rounded-md border p-4 no-underline transition-colors",
+        "group hover:border-foreground/40 flex flex-col gap-1 rounded-sm border p-4 no-underline transition-colors",
         // A lone Next card still sits on the right, where readers look for it.
         next && "items-end text-right sm:col-start-2",
       )}
@@ -43,7 +43,7 @@ function PagerLink({
         {docNavTitle(doc)}
         {next && <Icon aria-hidden="true" className="size-4 shrink-0" />}
       </span>
-    </HoverPrefetchLink>
+    </PrefetchLink>
   )
 }
 

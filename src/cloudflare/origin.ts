@@ -9,6 +9,9 @@
  * - the routes under `/next/` that act on the Coolify deployment (`ORIGIN_ROUTES`): its
  *   version and migrations, which the deploy workflows wait on, and the purge, warm-up
  *   and seed it runs;
+ * - link preview cards drawn with `next/og` (`ORIGIN_PATTERNS`), which the Worker build
+ *   leaves out (`COOLIFY_ONLY` in scripts/build-worker.mjs) to keep its WebAssembly out of
+ *   the bundle;
  * - next/image's reads of those media files, which OpenNext makes through the `ASSETS`
  *   binding rather than over HTTP.
  *
@@ -38,12 +41,19 @@ export const ORIGIN_ROUTES = [
   "/next/seed",
 ]
 
+/** Routes with a dynamic segment that only Coolify serves. */
+export const ORIGIN_PATTERNS = [
+  /^\/next\/whip-counts\/[^/]+\/image$/,
+  /^\/next\/interactives\/[^/]+\/image$/,
+]
+
 /** Whether a request, by its path or URL, goes to the origin. */
 export function isOriginPath(target: string | URL): boolean {
   const { pathname } = typeof target === "string" ? new URL(target, "http://worker") : target
   return (
     pathname === "/admin" ||
     ORIGIN_ROUTES.includes(pathname) ||
+    ORIGIN_PATTERNS.some((pattern) => pattern.test(pathname)) ||
     ORIGIN_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   )
 }

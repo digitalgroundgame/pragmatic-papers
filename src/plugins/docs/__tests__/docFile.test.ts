@@ -60,6 +60,13 @@ describe("parseDocFile", () => {
     expect(formatDocFile({ meta, body: "Hi." })).toContain("tour: articles\n")
   })
 
+  it("reads who wrote a doc, when it isn't Claude", () => {
+    const signed = source.replace("---\n\n", "writtenBy: Sam Writer\n---\n\n")
+    const { meta } = parseDocFile(signed, "a.md")
+    expect(meta.writtenBy).toBe("Sam Writer")
+    expect(formatDocFile({ meta, body: "Hi." })).toContain("writtenBy: Sam Writer\n")
+  })
+
   it.each([
     ["no front matter", "Just text", /no front matter/],
     [
@@ -88,6 +95,11 @@ describe("parseDocFile", () => {
       "a tour that isn't a key",
       source.replace("---\n\n", "tour: [articles]\n---\n\n"),
       /tour's key/,
+    ],
+    [
+      "a writer that isn't a name",
+      source.replace("---\n\n", "writtenBy: [Sam]\n---\n\n"),
+      /"writtenBy" should be a name/,
     ],
   ])("refuses %s", (_, text, message) => {
     expect(() => parseDocFile(text, "a.md")).toThrow(message)

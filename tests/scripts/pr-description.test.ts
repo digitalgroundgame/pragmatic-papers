@@ -1,3 +1,4 @@
+import { fakeOctokit } from "./octokit"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -95,14 +96,15 @@ describe("withPrLink", () => {
 })
 
 describe("editPrBody and setPrLink", () => {
-  const target = { repo: "o/r", prNumber: 42, token: "t" }
   const coverage = "[Coverage](u)"
 
   function fakePr(body: string, rewrites: string[] = []) {
     const patches: string[] = []
     const logs: string[] = []
-    const deps = {
-      fetch: (async (_url: string, init?: RequestInit) => {
+    const target = {
+      repo: "o/r",
+      prNumber: 42,
+      github: fakeOctokit(async (_url, init) => {
         if (init?.method === "PATCH") {
           body = JSON.parse(init.body as string).body
           patches.push(body)
@@ -111,42 +113,48 @@ describe("editPrBody and setPrLink", () => {
           return new Response("{}")
         }
         return new Response(JSON.stringify({ body }))
-      }) as typeof fetch,
+      }),
+    }
+    const deps = {
       log: (message: string) => logs.push(message),
       sleep: async () => undefined,
     }
-    return { deps, patches, logs }
+    return { target, deps, patches, logs }
   }
 
   it("writes again when another job's edit replaced its link", async () => {
     const pr = fakePr("Text", ["Other text"])
-    await setPrLink(target, "Coverage", coverage, pr.deps)
+    await setPrLink(pr.target, "Coverage", coverage, pr.deps)
     expect(pr.patches).toEqual([`${line(coverage)}\n\nText`, `${line(coverage)}\n\nOther text`])
   })
 
   it("gives up with a warning when other jobs keep rewriting it", async () => {
     const pr = fakePr("Text", ["A", "B", "C"])
-    await setPrLink(target, "Coverage", coverage, pr.deps)
+    await setPrLink(pr.target, "Coverage", coverage, pr.deps)
     expect(pr.patches).toHaveLength(3)
     expect(pr.logs.join("\n")).toContain("::warning::")
   })
 
   it("writes nothing when the link is already there", async () => {
     const pr = fakePr(`${line(coverage)}\n\nText`)
-    await setPrLink(target, "Coverage", coverage, pr.deps)
+    await setPrLink(pr.target, "Coverage", coverage, pr.deps)
     expect(pr.patches).toEqual([])
   })
 
   it("warns, and returns null, when GitHub refuses the edit", async () => {
     const logs: string[] = []
+    const target = {
+      repo: "o/r",
+      prNumber: 42,
+      github: fakeOctokit(async () => new Response("Not Found", { status: 404 })),
+    }
     const deps = {
-      fetch: (async () => new Response("Not Found", { status: 404 })) as typeof fetch,
       log: (message: string) => logs.push(message),
       sleep: async () => undefined,
     }
     expect(await editPrBody(target, (body) => `${body}!`, "test block", deps)).toBeNull()
     expect(logs).toEqual([
-      "::warning::Couldn't update the test block in the PR's description: GET https://api.github.com/repos/o/r/pulls/42 → 404: Not Found",
+      expect.stringMatching(/^::warning::Couldn't update the test block in the PR's description: /),
     ])
   })
 })

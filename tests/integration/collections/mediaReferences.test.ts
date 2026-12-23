@@ -11,10 +11,13 @@ import { createUser, getPayload } from "../helpers/testUsers"
 describe("media references", () => {
   let payload: Payload
   let editor: User
+  // Deleting for good is an admin's; an editor's delete moves media to the trash.
+  let admin: User
 
   beforeAll(async () => {
     payload = await getPayload()
     editor = await createUser("editor")
+    admin = await createUser("admin")
   })
 
   const createMedia = (alt: string): Promise<Media> =>
@@ -36,12 +39,12 @@ describe("media references", () => {
       data: { title, content: ARTICLE_CONTENT, heroImage, _status: status } as unknown as Article,
     })
 
-  const deleteAsEditor = (id: number) =>
+  const deleteAsAdmin = (id: number) =>
     payload.delete({
       collection: "media",
       id,
       overrideAccess: false,
-      user: editor,
+      user: admin,
       context: { disableRevalidate: true },
     })
 
@@ -57,7 +60,7 @@ describe("media references", () => {
       const media = await createMedia("Referenced - mref")
       await createArticle("Uses Media - mref", media.id, "published")
 
-      await expect(deleteAsEditor(media.id)).rejects.toThrow(
+      await expect(deleteAsAdmin(media.id)).rejects.toThrow(
         /Can't delete: it's used in "Uses Media - mref" \(article hero image, SEO image\)/,
       )
 
@@ -73,7 +76,7 @@ describe("media references", () => {
         collection: "media",
         where: { id: { equals: media.id } },
         overrideAccess: false,
-        user: editor,
+        user: admin,
         context: { disableRevalidate: true },
       })
 
@@ -92,7 +95,7 @@ describe("media references", () => {
         collection: "media",
         where: { id: { in: [used.id, alsoUsed.id, unused.id] } },
         overrideAccess: false,
-        user: editor,
+        user: admin,
         context: { disableRevalidate: true },
       })
 
@@ -118,13 +121,13 @@ describe("media references", () => {
       const media = await createMedia("Draft Only - mref")
       await createArticle("Draft Uses Media - mref", media.id, "draft")
 
-      await expect(deleteAsEditor(media.id)).resolves.toMatchObject({ id: media.id })
+      await expect(deleteAsAdmin(media.id)).resolves.toMatchObject({ id: media.id })
     })
 
     it("allows deleting unused media", async () => {
       const media = await createMedia("Unused - mref")
 
-      await expect(deleteAsEditor(media.id)).resolves.toMatchObject({ id: media.id })
+      await expect(deleteAsAdmin(media.id)).resolves.toMatchObject({ id: media.id })
     })
   })
 
@@ -181,6 +184,44 @@ describe("media references", () => {
         references: { collection: string; docId: number; field: string }[]
       }
 
+    it("asks for a numeric media id and a whole reference", async () => {
+      const media = await createMedia("Detach Bad Request - mref")
+      const bad = await callDetach(editor, Number.NaN, { collection: "articles" })
+      expect(await bad.json()).toEqual({ error: "Invalid ID" })
+      for (const body of [
+        {},
+        { collection: "articles", docId: 1 },
+        { collection: "articles", field: "heroImage" },
+      ]) {
+        const response = await callDetach(editor, media.id, body)
+        expect(response.status).toBe(400)
+        expect(await response.json()).toEqual({
+          error: "Send the collection, docId and field of the reference to detach.",
+        })
+      }
+    })
+
+    it("refuses a field media can't be detached from", async () => {
+      const media = await createMedia("Detach Bad Field - mref")
+      const response = await callDetach(editor, media.id, {
+        collection: "articles",
+        docId: 1,
+        field: "title",
+      })
+      expect(response.status).toBe(400)
+    })
+
+    it("answers 404 for a document that's gone", async () => {
+      const media = await createMedia("Detach Gone - mref")
+      const response = await callDetach(editor, media.id, {
+        collection: "articles",
+        docId: 987654,
+        field: "heroImage",
+      })
+      expect(response.status).toBe(404)
+      expect(await response.json()).toEqual({ error: "That document no longer exists." })
+    })
+
     it("detaches the hero image, then the SEO image, after which the media deletes", async () => {
       const media = await createMedia("Detach Hero - mref")
       const article = await createArticle("Detach Hero Article - mref", media.id, "published")
@@ -200,7 +241,7 @@ describe("media references", () => {
       const saved = await payload.findByID({ collection: "articles", id: article.id, depth: 0 })
       expect(saved).toMatchObject({ heroImage: null, _status: "published" })
       expect(saved.meta?.image ?? null).toBeNull()
-      await expect(deleteAsEditor(media.id)).resolves.toMatchObject({ id: media.id })
+      await expect(deleteAsAdmin(media.id)).resolves.toMatchObject({ id: media.id })
     })
 
     it("explains that the SEO image refills from the hero image", async () => {

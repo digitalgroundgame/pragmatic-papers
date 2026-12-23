@@ -1,91 +1,73 @@
-import { LivePreviewListener } from "@/components/LivePreviewListener"
-import { Pagination } from "@/components/Pagination"
-import { TopicsList } from "@/components/Topics/TopicsList"
-import { paginatedPath } from "@/utilities/generateMeta"
-import { getSiteURL } from "@/utilities/getURL"
-import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
-import { notFound } from "next/navigation"
-import React, { cache } from "react"
+import React from "react"
+
+import { WithPanels } from "@/blocks/Panel/Component"
+import { RenderBlocks } from "@/blocks/RenderBlocks"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
-import { getPayloadClient } from "@/data/payload"
-
-export async function generateMetadata({ searchParams }: Args): Promise<Metadata> {
-  const { p } = await searchParams
-  const canonicalUrl = `${getSiteURL()}${paginatedPath("/topics", p)}`
-
-  return {
-    title: "Topics | The Pragmatic Papers",
-    description: "Browse all topics on Pragmatic Papers.",
-    alternates: { canonical: canonicalUrl },
-    openGraph: mergeOpenGraph({
-      title: "Topics | The Pragmatic Papers",
-      description: "Browse all topics on Pragmatic Papers.",
-      url: canonicalUrl,
-    }),
-  }
-}
-
-const TOPICS_PER_PAGE = 50
-
-const queryTopics = cache(async (page: number = 1) => {
-  const { isEnabled: draft } = await draftMode()
-  const payload = await getPayloadClient()
-
-  return await payload.find({
-    collection: "topics",
-    draft,
-    limit: TOPICS_PER_PAGE,
-    page,
-    pagination: true,
-  })
-})
+import { LivePreviewListener } from "@/components/LivePreviewListener"
+import { PageShell } from "@/components/PageShell"
+import { SitePageHeader } from "@/components/PageShell/SitePageHeader"
+import {
+  TOPICS_ASIDE,
+  TOPICS_DESCRIPTION,
+  TOPICS_TITLE,
+  topicsPage,
+} from "@/collections/Pages/starterPages/topics"
+import { querySitePage } from "@/data/queries"
+import { generateMeta } from "@/utilities/generateMeta"
+import { paginatedPath, parsePageParam } from "@/utilities/pagination"
+import { notFound, permanentRedirect } from "next/navigation"
 
 interface Args {
-  searchParams: Promise<{
-    p?: string
-  }>
+  /** `page` is the `[page]` segment, on a later page of the list (`page/[page]/page.tsx`). */
+  params: Promise<{ page?: string }>
 }
 
-export default async function TopicsPage({ searchParams }: Args): Promise<React.ReactNode> {
-  const { isEnabled: draft } = await draftMode()
-  const { p } = await searchParams
-  let page = Number(p) || 1
-  if (!Number.isInteger(page) || page < 1) page = 1
+// Prerendered; saving a topic, or the Topics page, revalidates it. The hour is a backstop.
+export const revalidate = 3600
 
-  const { docs: topics, totalPages, page: currentPage } = await queryTopics(page)
-  // A page past the last one would be an empty listing that names itself as canonical.
-  if (page > 1 && page > totalPages) notFound()
+export async function generateMetadata({ params }: Args): Promise<Metadata> {
+  const { page: pageParam } = await params
+  const page = await querySitePage("topics")
+  return generateMeta({
+    doc: page ?? topicsPage,
+    canonicalPath: paginatedPath("/topics", parsePageParam(pageParam) ?? 1),
+  })
+}
+
+/**
+ * Every topic. The list is the site's (the Topics list block); the title, introduction and
+ * aside are the Topics site page's, which editors own. Until that page is published, the
+ * route shows what it did as code, so a deploy that creates the draft changes nothing.
+ */
+export default async function TopicsPage({ params }: Args): Promise<React.ReactNode> {
+  const { isEnabled: draft } = await draftMode()
+  const { page: pageParam } = await params
+  const pageNumber = parsePageParam(pageParam)
+  if (!pageNumber) notFound()
+  if (pageParam !== undefined && pageNumber === 1) permanentRedirect("/topics")
+
+  const page = await querySitePage("topics")
+  const layout = page?.layout?.length ? page.layout : topicsPage.layout
+  const aside = page ? page.aside : TOPICS_ASIDE
 
   return (
     <>
-      <Breadcrumbs items={[{ name: "Topics", path: "/topics" }]} />
-      <article className="mx-auto max-w-3xl space-y-6 px-4">
+      <Breadcrumbs shell items={[{ name: page?.title ?? TOPICS_TITLE, path: "/topics" }]} />
+      <PageShell as="div">
         {draft && <LivePreviewListener />}
 
-        <header className="space-y-3">
-          <h1>Topics</h1>
-          <p className="text-muted-foreground text-sm">Browse all topics</p>
-        </header>
+        <SitePageHeader
+          hero={page?.hero}
+          title={page?.title ?? TOPICS_TITLE}
+          description={TOPICS_DESCRIPTION}
+        />
 
-        <section aria-label="All topics" className="mt-6">
-          {topics.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No topics found.</p>
-          ) : (
-            <>
-              <div className="mt-6 flex justify-center">
-                <TopicsList topics={topics} />
-              </div>
-              <Pagination
-                className="mt-18 flex justify-center"
-                page={currentPage}
-                totalPages={totalPages}
-              />
-            </>
-          )}
-        </section>
-      </article>
+        <WithPanels panels={aside}>
+          <RenderBlocks blocks={layout} pageNumber={pageNumber} basePath="/topics" />
+        </WithPanels>
+      </PageShell>
     </>
   )
 }

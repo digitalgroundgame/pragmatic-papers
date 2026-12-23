@@ -1,5 +1,6 @@
 import { isAdmin } from "@/access/roles"
 import { seed } from "@/endpoints/seed"
+import { isSeedPreset } from "@/endpoints/seed/presets"
 import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 import type { PayloadRequest } from "payload"
@@ -28,6 +29,11 @@ export async function POST(req: NextRequest): Promise<Response> {
     )
   }
 
+  const preset = req.nextUrl.searchParams.get("preset") ?? "full"
+  if (!isSeedPreset(preset)) {
+    return NextResponse.json({ error: `Unknown seed preset "${preset}"` }, { status: 400 })
+  }
+
   const encoder = new TextEncoder()
 
   const stream = new ReadableStream({
@@ -37,8 +43,11 @@ export async function POST(req: NextRequest): Promise<Response> {
       }
 
       try {
-        await seed(payload, (message, step, total) =>
-          send({ type: "progress", message, step, total }),
+        await seed(
+          payload,
+          (message, step, total) => send({ type: "progress", message, step, total }),
+          {},
+          { preset },
         )
         send({ type: "success" })
       } catch (error) {

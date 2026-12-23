@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { WhipCountData } from "@/interactives/whip-count/model"
+import type { WhipCountData } from "@/charts/whip-count/model"
 import { whipCountData } from "@/stories/fixtures/whipCount"
 
 const { find, create, update, isExperimentEnabled } = vi.hoisted(() => ({

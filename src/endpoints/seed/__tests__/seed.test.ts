@@ -1,5 +1,6 @@
+import configPromise from "@payload-config"
 import { revalidatePath } from "next/cache"
-import type { Payload } from "payload"
+import type { Payload, SanitizedConfig } from "payload"
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { seed } from "../index"
 
@@ -34,6 +35,12 @@ interface Write {
 
 type Doc = Record<string, unknown> & { id: number }
 
+// The switches the seed sets are read from the real config's experiments and plugins.
+let config: SanitizedConfig
+beforeAll(async () => {
+  config = await configPromise
+})
+
 // An in-memory Payload that records every write and answers reads from what
 // was written, enough for the whole seed to run without a database.
 function createRecordingPayload() {
@@ -48,6 +55,7 @@ function createRecordingPayload() {
     )
 
   const payload = {
+    config,
     create: vi.fn(async ({ collection, data, context }) => {
       writes.push({ op: "create", target: collection, context, data })
       const doc = { ...data, id: nextId++ }
@@ -75,10 +83,13 @@ function createRecordingPayload() {
       totalDocs: docsIn(collection).filter((doc) => matches(doc, where)).length,
     })),
     findVersions: vi.fn(async () => ({ docs: [] })),
+    jobs: { queue: vi.fn(async () => ({ id: nextId++ })) },
     kv: {
       get: vi.fn(async () => null),
       has: vi.fn(async () => false),
       set: vi.fn(async () => undefined),
+      keys: vi.fn(async () => []),
+      delete: vi.fn(async () => undefined),
     },
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   }
@@ -121,7 +132,7 @@ describe("seed", () => {
     await seed(payload)
 
     expect(revalidatePath).toHaveBeenCalledWith("/contributors")
-    expect(revalidatePath).toHaveBeenCalledWith("/contributors/[slug]", "page")
+    expect(revalidatePath).toHaveBeenCalledWith("/(frontend)/contributors/[slug]", "page")
   })
 
   it("empties the recommendation rankings before deleting articles", async () => {
@@ -153,7 +164,9 @@ describe("seed", () => {
     )
     expect(siteSettings?.data).toEqual({
       experiments: {
-        feed: true,
+        newsreel: true,
+        pageTransitions: true,
+        staffDashboard: true,
         interactives: true,
         tableOfContents: true,
       },
@@ -171,8 +184,58 @@ describe("seed", () => {
         sso: true,
         comments: true,
         achievements: true,
+        invites: true,
       },
     })
+  })
+
+  it("turns beta switches off for the stable preset", async () => {
+    const { payload, writes } = createRecordingPayload()
+
+    await seed(payload, undefined, { disableRevalidate: true }, { preset: "stable" })
+
+    const global = (slug: string) =>
+      writes.find((write) => write.op === "updateGlobal" && write.target === slug)?.data
+    expect(global("site-settings")).toEqual({
+      experiments: {
+        newsreel: false,
+        pageTransitions: true,
+        staffDashboard: true,
+        interactives: false,
+        tableOfContents: true,
+      },
+    })
+    expect(Object.values(global("plugins")?.switches as object)).not.toContain(true)
+    expect(writes.some((write) => write.target === "articles" && write.op === "create")).toBe(true)
+  })
+
+  it("makes only what a deploy makes, plus the accounts, for the fresh preset", async () => {
+    const { payload, writes } = createRecordingPayload()
+    const onProgress = vi.fn()
+
+    await seed(payload, onProgress, { disableRevalidate: true }, { preset: "fresh" })
+
+    expect(onProgress.mock.calls.map(([name]) => name)).toEqual([
+      "Clearing existing data...",
+      "Creating users...",
+      "Creating starter pages...",
+      "Emptying menus...",
+      "Setting switches...",
+      "Creating achievements...",
+      "Loading help docs...",
+    ])
+    const created = new Set(
+      writes.filter((write) => write.op === "create").map((write) => write.target),
+    )
+    expect(created.has("articles")).toBe(false)
+    expect(created.has("users")).toBe(true)
+    const pages = writes.filter((write) => write.op === "create" && write.target === "pages")
+    expect(pages.map((write) => write.data?._status)).not.toContain("published")
+    const settings = writes.find(
+      (write) => write.op === "updateGlobal" && write.target === "site-settings",
+    )
+    // Each at its default: the betas off, tableOfContents on as a new site has it.
+    expect(settings?.data?.experiments).toMatchObject({ newsreel: false, interactives: false })
   })
 
   it("reports each step's progress", async () => {
@@ -181,8 +244,8 @@ describe("seed", () => {
 
     await seed(payload, onProgress, { disableRevalidate: true })
 
-    expect(onProgress).toHaveBeenCalledWith("Clearing existing data...", 1, 15)
-    expect(onProgress).toHaveBeenLastCalledWith("Seeding article recommendations...", 15, 15)
+    expect(onProgress).toHaveBeenCalledWith("Clearing existing data...", 1, 17)
+    expect(onProgress).toHaveBeenLastCalledWith("Seeding article recommendations...", 17, 17)
   })
 
   it("names the step that failed", async () => {

@@ -11,6 +11,7 @@ import { formatDocFile, imagesIn, parseDocFile } from "@/plugins/docs/docFile"
 import { contentToMarkdown, docsEditorConfig } from "@/plugins/docs/markdown"
 import { packMedia, type MediaRef } from "@/plugins/docs/repoDoc"
 import { DOCS_DIR, listDocFiles } from "@/plugins/docs/repoDocFiles"
+import { isMain } from "./is-main.ts"
 
 /** Copies the original upload: from public/media with local storage, otherwise from its URL. */
 async function saveMediaFile(
@@ -129,7 +130,7 @@ export async function main(slug: string | undefined): Promise<void> {
   }
 }
 
-if (process.argv[1] === import.meta.filename) {
+if (isMain(import.meta.url)) {
   main(process.argv[2]).then(
     () => process.exit(0),
     (err: unknown) => {

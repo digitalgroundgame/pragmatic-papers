@@ -3,9 +3,9 @@ import { createHash } from "node:crypto"
 import type { Role } from "@/access/roles"
 
 /**
- * A repo doc as `loadRepoDocs` reads it from `src/docs/<area>/<section>/<slug>.md` (see
+ * A repo doc as `syncRepoDocs` reads it from `src/docs/<area>/<section>/<slug>.md` (see
  * `docFile.ts`), with its body as rich text. Media ids differ from site to site, so wherever the
- * doc uses media it holds a `MediaRef` naming a file beside it; `loadRepoDocs` uploads it and puts
+ * doc uses media it holds a `MediaRef` naming a file beside it; `syncRepoDocs` uploads it and puts
  * the id back.
  */
 export interface RepoDoc {
@@ -26,6 +26,8 @@ export interface RepoDoc {
   showTableOfContents?: boolean
   /** The key of the guided tour the doc's Show me starts (see `TOURS`). */
   tour?: string
+  /** Who wrote it, when it isn't Claude. */
+  writtenBy?: string
   content: unknown
 }
 
@@ -79,12 +81,19 @@ const mapTree = (value: unknown, replace: (node: unknown) => unknown): unknown =
 export const mediaFilename = (file: string, bytes: Buffer): string =>
   `docs-${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}-${file}`
 
+/** `name` without `prefix` and the content hash after it, or null when it doesn't start that way. */
+function withoutHash(name: string, prefix: string): string | null {
+  if (!name.startsWith(prefix)) return null
+  const rest = name.slice(prefix.length)
+  return /^[0-9a-f]{8}-/.test(rest) ? rest.slice(9) : null
+}
+
 /**
  * A file's name in the repo, beside `<slug>.md`: its Media filename without what
  * `mediaFilename` added, starting with the slug so docs sharing a folder don't collide.
  */
 export const repoFilename = (slug: string, filename: string): string => {
-  const file = filename.replace(new RegExp(`^docs-(?:${slug}-)?[0-9a-f]{8}-`), "")
+  const file = withoutHash(filename, `docs-${slug}-`) ?? withoutHash(filename, "docs-") ?? filename
   return file.startsWith(`${slug}-`) ? file : `${slug}-${file}`
 }
 

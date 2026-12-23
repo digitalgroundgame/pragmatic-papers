@@ -2,24 +2,24 @@ import { cleanup, render } from "@testing-library/react"
 import type React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { DrilldownAsset } from "@/interactives/engine/types"
+import type { DrilldownAsset } from "@/charts/drilldown/types"
 
 const { client } = vi.hoisted(() => ({ client: vi.fn() }))
 
-vi.mock("@/interactives/engine/styles.css", () => ({}))
+vi.mock("@/charts/drilldown/styles.css", () => ({}))
 // The client stage has its own tests; here it only records what the section hands it.
-vi.mock("@/interactives/engine/DrilldownMapClient", () => ({
+vi.mock("@/charts/drilldown/DrilldownMapClient", () => ({
   DrilldownMapClient: ({ children, ...props }: { children: React.ReactNode }) => {
     client(props)
     return <div data-testid="client">{children}</div>
   },
 }))
-vi.mock("@/interactives/engine/DrilldownOverviewSvg", () => ({
+vi.mock("@/charts/drilldown/DrilldownOverviewSvg", () => ({
   DrilldownOverviewSvg: ({ asset }: { asset: DrilldownAsset }) => (
     <svg data-testid="overview" data-first-path={asset.paths[0]?.d} />
   ),
 }))
-vi.mock("@/interactives/engine/regions", () => ({ buildRegionIndex: () => new Map() }))
+vi.mock("@/charts/drilldown/regions", () => ({ buildRegionIndex: () => new Map() }))
 
 import type { ComposedOverview } from "../load"
 import { InteractiveDrilldown } from "../InteractiveDrilldown"

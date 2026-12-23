@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
+
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { find } = vi.hoisted(() => ({ find: vi.fn() }))
@@ -14,7 +18,26 @@ const routes = {
   pages: () => import("../[slug]/page"),
   authors: () => import("../contributors/[slug]/page"),
   topics: () => import("../topics/[slug]/page"),
+  authorsIndex: () => import("../contributors/page"),
+  topicsIndex: () => import("../topics/page"),
   interactives: () => import("../interactives/[slug]/page"),
+}
+
+const laterPages = {
+  pages: () => import("../[slug]/page/[page]/page"),
+  authors: () => import("../contributors/[slug]/page/[page]/page"),
+  topics: () => import("../topics/[slug]/page/[page]/page"),
+  authorsIndex: () => import("../contributors/page/[page]/page"),
+  topicsIndex: () => import("../topics/page/[page]/page"),
+}
+
+const here = dirname(fileURLToPath(import.meta.url))
+const sources = {
+  pages: join(here, "../[slug]/page.tsx"),
+  authors: join(here, "../contributors/[slug]/page.tsx"),
+  topics: join(here, "../topics/[slug]/page.tsx"),
+  authorsIndex: join(here, "../contributors/page.tsx"),
+  topicsIndex: join(here, "../topics/page.tsx"),
 }
 
 beforeEach(() => {
@@ -47,7 +70,6 @@ describe.each(["articles", "volumes"] as const)("/%s/[slug]", (route) => {
 })
 
 describe("the home page", () => {
-  // It reads no ?p=, so it doesn't share the paginated pages' per-request rendering.
   it("is prerendered and revalidated, never forced per request", async () => {
     const page = await routes.home()
     expect(page).not.toHaveProperty("dynamic")
@@ -55,12 +77,34 @@ describe("the home page", () => {
   })
 })
 
+// A listing's page number is in its path (`/topics/page/2`), never the query, so every page of
+// it can be kept.
+describe.each(["pages", "authors", "topics", "authorsIndex", "topicsIndex"] as const)(
+  "the %s route",
+  (route) => {
+    it("is kept and revalidated, never forced per request, and reads no query", async () => {
+      const page = await routes[route]()
+      expect(page).not.toHaveProperty("dynamic")
+      expect(page).toHaveProperty("revalidate", 3600)
+      expect(readFileSync(sources[route], "utf8")).not.toContain("searchParams")
+    })
+
+    it("serves later pages with the same component, kept the same way", async () => {
+      const [first, later] = await Promise.all([routes[route](), laterPages[route]()])
+      expect(later.default).toBe(first.default)
+      expect(later.generateMetadata).toBe(first.generateMetadata)
+      expect(later).toHaveProperty("revalidate", 3600)
+      expect(later).not.toHaveProperty("dynamic")
+      // Nothing is prebuilt: each page is rendered on its first request.
+      expect(later.generateStaticParams()).toEqual([])
+    })
+  },
+)
+
 describe.each(["pages", "authors", "topics"] as const)("the %s route", (route) => {
-  // Paginated with ?p=, which only a request carries.
-  it("is rendered per request and prebuilds nothing", async () => {
+  it("prebuilds nothing, leaving every slug to its first request", async () => {
     const page = await routes[route]()
-    expect(page).toHaveProperty("dynamic", "force-dynamic")
-    expect(page).not.toHaveProperty("generateStaticParams")
+    expect(page.generateStaticParams()).toEqual([])
   })
 })
 

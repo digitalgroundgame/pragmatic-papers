@@ -9,11 +9,13 @@ import {
   TOPIC_NAME,
   TOPIC_SLUG,
   VOLUME_SLUG,
+  VOLUME_TITLE,
   WRITER_SOCIALS,
 } from "./seed-e2e.constants"
 
 import type { User } from "@/payload-types"
 import { createArticle } from "@/endpoints/seed/articles"
+import { seedLocalPage } from "@/endpoints/seed/pages"
 import { createCodeBlocksArticle } from "@/endpoints/seed/features/code-blocks"
 import { createFootnotesArticle } from "@/endpoints/seed/features/footnotes"
 import { createSocialEmbedArticle } from "@/endpoints/seed/features/social-embeds"
@@ -39,6 +41,7 @@ import path from "node:path"
 import { getPayload } from "payload"
 import sharp from "sharp"
 import type { Payload } from "payload"
+import { isMain } from "./is-main.ts"
 
 const ctx = { disableRevalidate: true }
 
@@ -310,7 +313,7 @@ export async function main(): Promise<void> {
       collection: "volumes",
       context: ctx,
       data: {
-        title: "E2E Test Volume",
+        title: VOLUME_TITLE,
         volumeNumber: 1,
         description: "A test volume for E2E testing.",
         articles: [articleId],
@@ -380,14 +383,11 @@ export async function main(): Promise<void> {
     // A full-width Merch carousel ("Support The Papers") follows the grid so
     // merch.spec.ts has a deterministic block to exercise; autoplay stays off
     // so the carousel never moves under the test.
-    await payload.create({
-      collection: "pages",
-      context: ctx,
-      data: {
+    await seedLocalPage(
+      payload,
+      {
         title: "Home",
         slug: "home",
-        _status: "published",
-        publishedAt: new Date().toISOString(),
         hero: { type: "none" },
         layout: [
           {
@@ -420,7 +420,8 @@ export async function main(): Promise<void> {
           },
         ],
       },
-    })
+      ctx,
+    )
 
     await payload.updateGlobal({
       slug: "header",
@@ -570,12 +571,8 @@ export async function main(): Promise<void> {
   }
 }
 
-if (!process.env.VITEST) {
-  try {
-    await main()
-    process.exit(0)
-  } catch (err) {
-    console.error(err)
-    process.exit(1)
-  }
+if (isMain(import.meta.url)) {
+  // A throw exits 1 with its stack; the exit is for the database pool Payload leaves open.
+  await main()
+  process.exit(0)
 }

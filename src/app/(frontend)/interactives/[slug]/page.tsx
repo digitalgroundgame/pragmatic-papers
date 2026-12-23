@@ -2,9 +2,9 @@ import type { Metadata } from "next"
 import { draftMode } from "next/headers"
 import React from "react"
 
-import { Sources } from "@/blocks/InteractiveMap/Sources"
-import { LAYOUT_TOOL_NOTES } from "@/interactives/engine/layoutTools"
-import { MAP_SHORTCUTS } from "@/interactives/engine/shortcuts"
+import { Sources } from "@/charts/Sources"
+import { LAYOUT_TOOL_NOTES } from "@/charts/drilldown/layoutTools"
+import { MAP_SHORTCUTS } from "@/charts/drilldown/shortcuts"
 import { interactivePath } from "@/collections/InteractiveSnapshots/tag"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
@@ -12,11 +12,13 @@ import RichText from "@/components/RichText"
 import { Separator } from "@/components/ui/separator"
 import { InteractiveDrilldown } from "@/interactives/InteractiveDrilldown"
 import { loadInteractiveOverview, queryInteractiveBySlug } from "@/interactives/load"
+import { drilldownMeta } from "@/interactives/meta"
 import { profileKind } from "@/interactives/profiles"
 import { WhipCountPage } from "@/interactives/whip-count/WhipCountPage"
 import { whipCountMeta } from "@/interactives/whip-count/meta"
 import { generateMeta } from "@/utilities/generateMeta"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
+import { BetaBadge } from "@/components/BetaBadge"
 
 // Explicit, not left to Next's dynamic-API bailout: this page was never meant to hold a Full
 // Route Cache entry (see revalidateInteractive.ts / revalidateSnapshot.ts). Declaring it here
@@ -33,8 +35,11 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const { slug = "" } = await paramsPromise
   const interactive = await queryInteractiveBySlug(slug)
   const meta = await generateMeta({ doc: interactive, canonicalPath: interactivePath(slug) })
-  if (!interactive || profileKind(interactive.profile) !== "whip-count") return meta
-  return whipCountMeta(meta, interactive, slug)
+  if (!interactive) return meta
+  if (profileKind(interactive.profile) === "whip-count") {
+    return whipCountMeta(meta, interactive, slug)
+  }
+  return drilldownMeta(meta, interactive, slug, await loadInteractiveOverview(interactive))
 }
 
 const dataDate = new Intl.DateTimeFormat("en-US", {
@@ -98,7 +103,10 @@ export default async function InteractivePage({
           <p className="text-brand-text font-serif text-xs font-semibold tracking-widest uppercase">
             Interactive
           </p>
-          <h1 className="mt-2">{interactive.title}</h1>
+          <h1 className="mt-2">
+            {interactive.title}
+            <BetaBadge feature="interactives" />
+          </h1>
           <RichText data={interactive.intro} enableGutter={false} className="mt-4" />
           {composed && (
             <p data-interactive-meta="" className="text-muted-foreground mt-4 text-sm">
@@ -124,7 +132,7 @@ export default async function InteractivePage({
         ) : (
           <p
             data-interactive-empty
-            className="border-border text-muted-foreground my-8 rounded-lg border border-dashed p-8 text-center text-sm"
+            className="border-border text-muted-foreground my-8 rounded-sm border border-dashed p-8 text-center text-sm"
           >
             {draft
               ? "No data snapshot has been synced for this interactive yet. Run the sync from Snapshots (under Interactives) in the admin, then reload this preview."

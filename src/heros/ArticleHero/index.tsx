@@ -41,7 +41,6 @@ export const ArticleHero: React.FC<ArticleHeroProps> = ({
         preload
         sizes="(max-width: 768px) 100vw, 1024px"
         media={heroImage}
-        variant="large"
         // The image keeps its own shape within limits (`heroAspectRatio`), so a wide banner
         // isn't zoomed in and cut off at the sides; outside them it's cropped around its
         // focal point.
@@ -59,7 +58,11 @@ export const ArticleHero: React.FC<ArticleHeroProps> = ({
             same 16px on its right, and `mr-auto` pushes the player away from the buttons
             when the row has room to spare. */}
         <div data-slot="article-meta-controls" className="flex grow items-center justify-end">
-          <NarrationPlayer narration={narration} className="mr-auto shrink-0" />
+          <NarrationPlayer
+            narration={narration}
+            articleSlug={article.slug}
+            className="mr-auto shrink-0"
+          />
           {showTableOfContents && <TableOfContentsButton content={content} />}
           {showComments && <CommentsLink />}
           <ReadOnSubstack article={article} variant="icon" />

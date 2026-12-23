@@ -1,16 +1,22 @@
 "use client"
 
 import type { RecommendedArticleCandidate } from "@/app/(frontend)/recommended-articles.json/route"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Media } from "@/components/Media"
 import { TimeAgo } from "@/components/TimeAgo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useInView } from "@/hooks/useInView"
+import { loadRecommendedCandidates } from "./candidates"
+import { pickNewsreel } from "@/components/Newsreel/pickNewsreel"
 import { sendGAEvent } from "@next/third-parties/google"
 import React, { useEffect, useState } from "react"
 
 interface RecommendedArticlesProps {
   currentArticleSlug: string
+  /** Replaces the section's own frame (a centered container), for a frame around it. */
+  className?: string
+  /** Newsreel shows above, so leave out the articles it promotes. */
+  withNewsreel?: boolean
 }
 
 const DISPLAY_COUNT = 4
@@ -33,6 +39,8 @@ function weightedSampleWithoutReplacement<T extends { engagementScore: number }>
 
 export function RecommendedArticles({
   currentArticleSlug,
+  className = "container mt-12 max-w-3xl border-t pt-8",
+  withNewsreel = false,
 }: RecommendedArticlesProps): React.ReactNode {
   // Defer fetch until the section approaches the viewport so we don't compete
   // with LCP resources during initial page load.
@@ -42,14 +50,15 @@ export function RecommendedArticles({
   useEffect(() => {
     if (!inView) return
     let cancelled = false
-    fetch("/recommended-articles.json", {
-      cache: "no-store",
-      priority: "low",
-    } as RequestInit)
-      .then((r) => r.json() as Promise<{ candidates: RecommendedArticleCandidate[] }>)
-      .then(({ candidates }) => {
+    loadRecommendedCandidates(currentArticleSlug)
+      .then((candidates) => {
         if (cancelled) return
-        const filtered = candidates.filter((c) => c.slug !== currentArticleSlug)
+        const promoted = new Set(
+          withNewsreel ? pickNewsreel(candidates, currentArticleSlug).map((c) => c.slug) : [],
+        )
+        const filtered = candidates.filter(
+          (c) => c.slug !== currentArticleSlug && !promoted.has(c.slug),
+        )
         const picks = weightedSampleWithoutReplacement(filtered, DISPLAY_COUNT)
         setSampled(picks)
         if (picks.length > 0) {
@@ -65,16 +74,12 @@ export function RecommendedArticles({
     return () => {
       cancelled = true
     }
-  }, [inView, currentArticleSlug])
+  }, [inView, currentArticleSlug, withNewsreel])
 
   if (sampled && sampled.length === 0) return null
 
   return (
-    <section
-      ref={sectionRef}
-      className="container mt-12 max-w-3xl border-t pt-8"
-      aria-label="Recommended articles"
-    >
+    <section ref={sectionRef} className={className} aria-label="Recommended articles">
       <h2 className="mb-4">Recommended</h2>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         {sampled === null
@@ -90,7 +95,7 @@ export function RecommendedArticles({
               </div>
             ))
           : sampled.map((article, index) => (
-              <HoverPrefetchLink
+              <PrefetchLink
                 key={article.slug}
                 href={`/articles/${article.slug}`}
                 className="group/card flex flex-row gap-x-4 gap-y-2 md:flex-col"
@@ -106,7 +111,6 @@ export function RecommendedArticles({
                   <div className="aspect-square size-24 min-w-24 overflow-hidden rounded-sm border md:aspect-video md:size-auto">
                     <Media
                       media={article.metaImage}
-                      variant="medium"
                       sizes="(min-width: 640px) 320px, 100vw"
                       className="card-hover:brightness-[1.02] card-hover:contrast-[1.16] card-hover:saturate-[1.16] h-full w-full object-cover object-center transition-[filter] duration-300 ease-out"
                     />
@@ -123,7 +127,7 @@ export function RecommendedArticles({
                   )}
                   <TimeAgo publishedAt={article.publishedAt} />
                 </div>
-              </HoverPrefetchLink>
+              </PrefetchLink>
             ))}
       </div>
     </section>

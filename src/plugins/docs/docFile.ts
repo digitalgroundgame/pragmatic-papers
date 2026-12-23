@@ -26,6 +26,8 @@ export interface DocFrontMatter {
   showTableOfContents?: boolean
   /** The key of the guided tour the doc's Show me starts (see `TOURS`). */
   tour?: string
+  /** Who wrote it, for its byline, when it isn't Claude: a person, or another AI tool. */
+  writtenBy?: string
   /**
    * Where a site that doesn't have the doc yet puts it among its siblings: lowest first, then
    * by slug. Areas and sections give one; docs usually leave it out and sit after them by slug.
@@ -50,6 +52,7 @@ const KEYS = [
   "audience",
   "showTableOfContents",
   "tour",
+  "writtenBy",
   "order",
 ] as const satisfies (keyof DocFrontMatter)[]
 
@@ -134,6 +137,12 @@ export function parseDocFile(source: string, name: string): DocFile {
   }
   if (meta.order !== undefined && !Number.isInteger(meta.order)) {
     throw new Error(`${name}: "order" should be a whole number, e.g. 1`)
+  }
+  if (
+    meta.writtenBy !== undefined &&
+    (typeof meta.writtenBy !== "string" || !meta.writtenBy.trim())
+  ) {
+    throw new Error(`${name}: "writtenBy" should be a name, e.g. Jane Doe`)
   }
   if (meta.tour !== undefined && typeof meta.tour !== "string") {
     throw new Error(`${name}: "tour" should be a tour's key, e.g. articles`)

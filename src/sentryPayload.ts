@@ -1,6 +1,8 @@
-// Payload's errors in Sentry. Payload catches every error its REST API and admin requests
-// throw, logs it through its pino logger and answers with JSON, so none of them reach
-// `onRequestError` (src/instrumentation.ts). Two things report them instead:
+// Payload's errors in Sentry. Payload catches every error its REST API throws, logs it
+// through its pino logger and answers with JSON, so none of them reach `onRequestError`
+// (src/instrumentation.ts). Its admin server functions log theirs and rethrow them, so those
+// reach it too; it skips an ended session (src/sentryRequestError.ts). Two things report
+// Payload's errors:
 //
 // - The pino integration (sentry.server.config.ts) reports every `error`-level log line.
 //   Payload already logs the routine failures (`ValidationError`, `Forbidden`, `NotFound`,
@@ -19,6 +21,8 @@
 import { sentryPlugin } from "@payloadcms/plugin-sentry"
 import * as Sentry from "@sentry/nextjs"
 import type { Plugin } from "payload"
+
+import { isSessionEnded } from "./sentryRequestError"
 
 // The plugin's admin provider is a Sentry `ErrorBoundary` with no fallback, imported from
 // `@sentry/nextjs` at the top of the admin's bundle. The browser SDK loads lazily
@@ -74,8 +78,6 @@ export const sentryPayloadPlugin: Plugin = (config) => {
         ),
       },
     },
-    // The plugin replaces `hooks` with its `afterError` alone; keep any others.
-    hooks: { ...config.hooks, afterError: withSentry.hooks?.afterError },
   }
 }
 
@@ -85,6 +87,19 @@ const PINO_ERROR_LEVEL = 50
 // (`checkOrSetAlreadyCaught` in @sentry/core). Not public API: if a Sentry upgrade renames it,
 // a 5xx is reported from its log line without the user, and sentryPayload.test.ts fails.
 const SENTRY_CAPTURED = "__sentry_captured__"
+
+/**
+ * Payload's 400 "No User" from `POST /api/users/logout` when the request has no session:
+ * its token expired, or another tab already logged out. The reader is signed out either way,
+ * but Payload logs it at `error`, and `loggingLevels` can only lower every `APIError` at once.
+ */
+function isLogoutWithoutSession(err: object): boolean {
+  return (
+    (err as { name?: unknown }).name === "APIError" &&
+    pluginStatus(err) === 400 &&
+    (err as { message?: unknown }).message === "No User"
+  )
+}
 
 /**
  * A pino `logMethod` hook for Payload's logger: an error Payload logs on its way to answering
@@ -105,7 +120,20 @@ export function skipPluginErrorsInPino(
   level: number,
 ): void {
   const [logged] = args
-  const err =
+  const loggedErr =
+    level === PINO_ERROR_LEVEL &&
+    typeof logged === "object" &&
+    logged !== null &&
+    "err" in logged &&
+    typeof logged.err === "object"
+      ? logged.err
+      : undefined
+  if (isSessionEnded(loggedErr)) {
+    // Kept whole, with the handler's own message saying which server function failed.
+    ;(this as { info: (obj: object) => void }).info(logged as object)
+    return
+  }
+  const payloadErr =
     level === PINO_ERROR_LEVEL &&
     args.length === 1 &&
     typeof logged === "object" &&
@@ -113,10 +141,17 @@ export function skipPluginErrorsInPino(
     Object.keys(logged).length === 1 &&
     "err" in logged &&
     typeof logged.err === "object" &&
-    logged.err !== null &&
-    pluginStatus(logged.err) >= 500 &&
-    !(SENTRY_CAPTURED in logged.err)
+    logged.err !== null
       ? logged.err
+      : undefined
+  if (payloadErr && isLogoutWithoutSession(payloadErr)) {
+    // Logged at info, as Payload logs its routine failures, so the pino integration skips it.
+    ;(this as { info: (obj: object) => void }).info({ msg: (payloadErr as Error).message })
+    return
+  }
+  const err =
+    payloadErr && pluginStatus(payloadErr) >= 500 && !(SENTRY_CAPTURED in payloadErr)
+      ? payloadErr
       : undefined
   if (!err) {
     method.apply(this, args)

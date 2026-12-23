@@ -5,12 +5,21 @@ import { RefreshCw } from "lucide-react"
 import { useRouter } from "next/navigation"
 import React, { useState } from "react"
 
+import { attempt } from "@/utilities/result"
 import "./SyncNowButton.scss"
 
 interface SyncResponse {
   jobId?: string | number
   /** False when the Shopify credentials aren't set, so the run was a no-op. */
   configured?: boolean
+}
+
+/** Runs the sync; false when Shopify isn't configured, so it did nothing. */
+async function runSync(): Promise<boolean> {
+  const res = await fetch("/api/merch/sync", { method: "POST", credentials: "include" })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const data = (await res.json()) as SyncResponse
+  return data.configured !== false
 }
 
 /**
@@ -26,26 +35,20 @@ export function SyncNowButton(): React.ReactNode {
 
   const onClick = async (): Promise<void> => {
     setLoading(true)
-    try {
-      const res = await fetch("/api/merch/sync", { method: "POST", credentials: "include" })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = (await res.json()) as SyncResponse
-
-      if (data.configured === false) {
-        // The job logs a warning and skips rather than failing, so without this
-        // the button would report success while nothing happened.
-        toast.warning("Shopify isn't configured here, so there was nothing to sync.")
-        return
-      }
-
+    const result = await attempt(runSync)
+    if (!result.success) {
+      const err = result.error
+      toast.error(`Sync failed: ${err instanceof Error ? err.message : "unknown error"}`)
+    } else if (!result.value) {
+      // The job logs a warning and skips rather than failing, so without this
+      // the button would report success while nothing happened.
+      toast.warning("Shopify isn't configured here, so there was nothing to sync.")
+    } else {
       toast.success("Synced from Shopify.")
       // Pull the refreshed rows in rather than asking the editor to reload.
       router.refresh()
-    } catch (err) {
-      toast.error(`Sync failed: ${err instanceof Error ? err.message : "unknown error"}`)
-    } finally {
-      setLoading(false)
     }
+    setLoading(false)
   }
 
   return (

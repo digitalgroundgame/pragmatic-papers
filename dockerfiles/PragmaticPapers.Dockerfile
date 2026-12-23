@@ -1,6 +1,6 @@
 # Dockerfile for Pragmatic Papers (Next.js + Payload CMS)
 # Based on official Next.js Docker deployment guides
-ARG NODE_VERSION=24.15.0
+ARG NODE_VERSION=24.22.3
 # Docker Hub's official node image, through Amazon ECR Public's mirror of it, as
 # PragmaticPapers.ci.Dockerfile pulls it: Docker Hub rate-limits anonymous pulls.
 
@@ -47,7 +47,7 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 
 # 3. Copy package.json and necessary post-install scripts.
 COPY package.json ./
-COPY scripts/install-fonts.ts scripts/ansi.mjs scripts/Inter-Bold.woff2 scripts/setup-git.mjs ./scripts/
+COPY scripts/install-fonts.ts scripts/is-main.ts scripts/ansi.mjs scripts/Inter-Bold.woff2 scripts/setup-git.mjs ./scripts/
 
 # A deploy must ship the real FKScreamer. Without this, an expired or unscoped
 # GH_FONT_READ degrades to the bundled Inter fallback and the build still succeeds —

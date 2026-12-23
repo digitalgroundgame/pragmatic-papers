@@ -4,15 +4,21 @@
  * (`worker.mjs`, `exports` in wrangler.jsonc), and the default entrypoint is a gateway in
  * front of it that decides what may go through.
  *
- * Workers Cache keys a response by path and query only, never by cookie, so anything
+ * Workers Cache keys a response by path and query, and the request headers its `Vary` names,
+ * never by cookie, so anything
  * personal has to skip it: Payload's login, Next's draft mode, anything with an
  * Authorization header. So do Server Action requests (`Next-Action`), which Next answers
  * differently at the same URL, and OpenNext's own revalidation requests
- * (`x-prerender-revalidate`, through `WORKER_SELF_REFERENCE`), which must re-render, and
- * navigations (RSC requests): Next varies those on the router's state and checks `_rsc`
- * against it, and OpenNext already answers them from its R2 cache by route. What's left
- * is full page loads and resized images, the same set the zone cache holds for Coolify,
- * kept for as long as `CDN-Cache-Control` says.
+ * (`x-prerender-revalidate`, through `WORKER_SELF_REFERENCE`), which must re-render. What's
+ * left is full page loads, resized images and navigations, kept for as long as
+ * `CDN-Cache-Control` says.
+ *
+ * A navigation (an RSC request) is cached the way Next designed `_rsc` for: Next's client
+ * hashes the headers its answer depends on (the router's state, `Next-Url`, the prefetch
+ * headers) into `_rsc`, Next's server redirects when the hash doesn't match them, and its
+ * answer names the same headers in `Vary`, which Workers Cache honours. So the cache keys a
+ * navigation by its whole URL and those headers, and every reader on the same page tapping
+ * the same link shares one entry.
  *
  * The cache belongs to the Worker version, so a deploy starts it empty. Every page it keeps
  * is tagged with its path (`Cache-Tag`), so a save's `/next/revalidate-all` can purge just
@@ -83,9 +89,8 @@ function documentPath(pathname: string): string | null {
 /**
  * The tag on every page that lists or shows articles, volumes and contributors: the home
  * page and other Pages, the indexes, topic and contributor pages, feeds, sitemaps and search.
- * Most render per request on Coolify, so no save's hook names them, and a save to an article,
- * volume or contributor purges them all (`?shared`). The home page is prerendered, so such a
- * save also names it (`revalidateForReaders`).
+ * No save's hook can name them all, so a save to an article, volume or contributor purges
+ * them all (`?shared`), and revalidates them in Next's cache by route (`LISTING_ROUTES`).
  */
 export const SHARED_TAG = "shared"
 
@@ -109,8 +114,18 @@ function isShared(pathname: string): boolean {
  */
 const WHOLE_SECTIONS = new Set(["docs"])
 
+/** A later page of a listing (`/topics/page/2`), capturing the listing's own path. */
+const LATER_PAGE = /^(.*)\/page\/[1-9]\d*$/
+
 /** The tags the cache keeps a page under. */
 export function edgeCacheTags(pathname: string): string[] {
+  const later = LATER_PAGE.exec(normalize(pathname))
+  if (later) {
+    // Purged with its listing, and whenever the listing's first page would be.
+    const listing = later[1] || "/"
+    const [, ...shared] = edgeCacheTags(listing)
+    return [...new Set([pathTag(pathname), withinTag(listing), ...shared])]
+  }
   const tags = [pathTag(pathname)]
   const document = documentPath(pathname)
   if (document) tags.push(withinTag(document))
@@ -167,7 +182,8 @@ export function isEdgeCacheable(request: Request): boolean {
   const url = new URL(request.url)
   if (isOriginPath(url)) return false
   const { headers } = request
-  if (headers.has("RSC") || url.searchParams.has("_rsc")) return false
+  // A navigation carries both, and Next checks one against the other.
+  if (headers.has("RSC") !== url.searchParams.has("_rsc")) return false
   const uncached = ["Authorization", "Upgrade", "x-prerender-revalidate", "Next-Action"]
   if (uncached.some((name) => headers.has(name))) {
     return false
@@ -197,6 +213,17 @@ function isKeepable(response: Response): boolean {
 }
 
 /**
+ * Whether the cache may keep a navigation's answer: a 200 that still varies on the router's
+ * state, so a copy only reaches readers whose headers match the hash it was stored under.
+ */
+function isKeepableNavigation(response: Response): boolean {
+  const vary = (response.headers.get("Vary") ?? "").toLowerCase()
+  return response.status === 200 && vary.includes("next-router-state-tree") && isKeepable(response)
+}
+
+const isNavigation = (request: Request): boolean => request.headers.has("RSC")
+
+/**
  * The cached entrypoint's answer: only what `isKeepable` allows is left cacheable, so an
  * error or a failed database read doesn't stick, and what's kept is tagged with its path. A
  * successful `/next/revalidate-all` purges the paths it names, or the whole cache.
@@ -211,7 +238,7 @@ export async function afterCachedSite(
     if (response.ok) await purge(cache, tagsToPurge(request), log)
     return response
   }
-  if (isKeepable(response)) {
+  if (isNavigation(request) ? isKeepableNavigation(response) : isKeepable(response)) {
     const tagged = new Response(response.body, response)
     tagged.headers.append("Cache-Tag", edgeCacheTags(new URL(request.url).pathname).join(","))
     return tagged

@@ -34,9 +34,9 @@ export const DigitalGroundGame: Story = {
       name: "Sign in with Digital Ground Game",
     })
     await expect(button.querySelector("svg")).toBeInTheDocument()
-    // Its colors come from the provider-digitalgroundgame tokens: black, with a white label.
-    await expect(getComputedStyle(button).backgroundColor).toBe("rgb(0, 0, 0)")
-    await expect(getComputedStyle(button).color).toBe("rgb(255, 255, 255)")
+    // Its colors come from the --sso-digitalgroundgame tokens: black, with a white label.
+    await expect(getComputedStyle(button).backgroundColor).toBe("oklch(0 0 0)")
+    await expect(getComputedStyle(button).color).toBe("oklch(1 0 0)")
   },
 }
 
@@ -47,8 +47,8 @@ export const DigitalGroundGameDark: Story = {
   parameters: isolatedDocs("80px"),
   play: async ({ canvasElement }) => {
     const button = within(canvasElement).getByRole("button")
-    await expect(getComputedStyle(button).backgroundColor).toBe("rgb(255, 255, 255)")
-    await expect(getComputedStyle(button).color).toBe("rgb(0, 0, 0)")
+    await expect(getComputedStyle(button).backgroundColor).toBe("oklch(1 0 0)")
+    await expect(getComputedStyle(button).color).toBe("oklch(0 0 0)")
   },
 }
 

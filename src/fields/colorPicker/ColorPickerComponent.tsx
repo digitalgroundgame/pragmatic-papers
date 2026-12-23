@@ -1,8 +1,7 @@
 "use client"
 
 import React from "react"
-// eslint-disable-next-line @typescript-eslint/consistent-type-imports
-import { TextFieldClientProps } from "payload"
+import type { TextFieldClientProps } from "payload"
 
 import { FieldLabel, TextInput, useField } from "@payloadcms/ui"
 

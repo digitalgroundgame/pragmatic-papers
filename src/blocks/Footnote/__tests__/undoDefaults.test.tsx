@@ -102,6 +102,35 @@ describe("registerUndoDefaults", () => {
     expect(undo()).toBe("no footnote")
   })
 
+  it("keeps a note filled in later as its own step, apart from what was typed before it", () => {
+    write({ attributionEnabled: false, note: "" }, SKIP_DOM_SELECTION_TAG)
+    update(() => {
+      $getRoot().append($createParagraphNode().append($createTextNode("typed")))
+    })
+    write({ attributionEnabled: false, note: "Filled" }, SKIP_DOM_SELECTION_TAG)
+    expect(undo()).toBe("")
+    expect(editor.getEditorState().read(() => $getRoot().getTextContent())).toContain("typed")
+  })
+
+  it("merges the defaults again when undo goes back to before they were written", () => {
+    update(() => {
+      $getRoot().append($createParagraphNode().append($createTextNode("typed")))
+    })
+    write({ note: "First", attributionEnabled: false }, SKIP_DOM_SELECTION_TAG)
+    expect(undo()).toBe("First")
+    write({ note: "First", attributionEnabled: false }, SKIP_DOM_SELECTION_TAG)
+    expect(undo()).toBe("no footnote")
+  })
+
+  it("merges the same fields written again after an edit", () => {
+    write({ note: "First", attributionEnabled: false }, SKIP_DOM_SELECTION_TAG)
+    write({ note: "Edited", attributionEnabled: false }, SKIP_DOM_SELECTION_TAG)
+    write({ note: "Edited", attributionEnabled: false }, SKIP_DOM_SELECTION_TAG)
+    expect(undo()).toBe("First")
+    write({ note: "First", attributionEnabled: false }, SKIP_DOM_SELECTION_TAG)
+    expect(undo()).toBe("no footnote")
+  })
+
   it("keeps an edited note as its own step", () => {
     write({ note: "Second" }, SKIP_DOM_SELECTION_TAG)
     expect(undo()).toBe("First")

@@ -78,8 +78,6 @@ export const sentryPayloadPlugin: Plugin = (config) => {
         ),
       },
     },
-    // The plugin replaces `hooks` with its `afterError` alone; keep any others.
-    hooks: { ...config.hooks, afterError: withSentry.hooks?.afterError },
   }
 }
 

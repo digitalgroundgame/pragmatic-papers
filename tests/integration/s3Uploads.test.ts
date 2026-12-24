@@ -185,6 +185,18 @@ describe("images in S3", () => {
     await expectToLoad(media)
   })
 
+  it("gives a user their profile picture's working URL", async () => {
+    const media = await saveFromBrowser<Media>("media", await photo("red"), { alt: "Me" })
+    const { avatarUrl } = await payload.update({
+      collection: "users",
+      id: narrator.id,
+      data: { profileImage: media.id },
+      context: { disableRevalidate: true },
+    })
+    expect(avatarUrl).toContain(media.sizes!.square!.url!)
+    expect(await statusOf(avatarUrl!)).toBe(200)
+  })
+
   it("replaces the file of an image that's someone's profile picture", async () => {
     const before = await saveFromBrowser<Media>("media", await photo("red"), { alt: "Me" })
     await payload.update({

@@ -52,6 +52,14 @@ describe("storeProfileImageURL", () => {
     expect(findByID.mock.calls[0]![0]).toMatchObject({ collection: "media", id: 10 })
   })
 
+  it("loads the upload's folder, which S3 URLs are built from", async () => {
+    const { findByID, result } = store({ profileImage: 10 })
+    await result
+    expect(findByID.mock.calls[0]![0]).toMatchObject({
+      select: { filename: true, _objectKey: true },
+    })
+  })
+
   it("replaces a linked account's picture with the profile image on any save", async () => {
     const { result } = store(
       { name: "Ada" },

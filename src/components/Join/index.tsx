@@ -21,21 +21,26 @@ export const Join: React.FC<{
   copyright?: Footer["copyright"]
 }> = ({ accounts, copyright }) => (
   <div data-fill-main className="grid lg:grid-cols-2">
-    <div className="flex flex-col items-center px-4 py-6">
+    <div className="border-brand flex flex-col items-center border-b-8 px-4 py-6 lg:border-r-8 lg:border-b-0">
       <PrefetchLink href="/" aria-label="Link to Home" className="inline-flex">
         <Logo />
       </PrefetchLink>
       <section
         aria-labelledby="join-sign-in"
-        className="flex w-full max-w-xs flex-1 flex-col justify-center gap-6 py-12"
+        className="flex w-full max-w-xs flex-1 flex-col justify-center gap-6 py-12 text-center"
       >
         <div className="space-y-2">
           <h1 id="join-sign-in">
-            Sign in
-            {accounts ? <BetaBadge feature="sso" /> : null}
+            {/* The flask hangs beside the words, so they're centered without it. */}
+            <span className="relative">
+              Sign in
+              {accounts ? (
+                <BetaBadge feature="sso" className="absolute top-1/2 left-full -translate-y-1/2" />
+              ) : null}
+            </span>
           </h1>
           {accounts ? (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-sm text-balance">
               Comment on articles with your own account. New here? Your first sign-in creates it.
             </p>
           ) : null}

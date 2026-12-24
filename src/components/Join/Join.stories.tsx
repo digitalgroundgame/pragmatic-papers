@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, spyOn, within } from "storybook/test"
 
+import { BetaFeaturesProvider } from "@/components/BetaBadge"
 import { isolatedDocs } from "@/stories/isolatedDocs"
 
 import { Join } from "."
@@ -42,12 +43,30 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const SignedOut: Story = {
+  decorators: [
+    (Story) => (
+      <BetaFeaturesProvider features={{ sso: "Accounts are in beta." }}>
+        <Story />
+      </BetaFeaturesProvider>
+    ),
+  ],
   beforeEach: serve(signedOut, 401),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
       await canvas.findByRole("button", { name: "Continue with Destiny.gg" }),
     ).toBeEnabled()
+    // The words line up with the buttons under them, whatever sits beside them.
+    const text = document.createRange()
+    text.selectNodeContents(canvas.getByText("Sign in").firstChild!)
+    const words = text.getBoundingClientRect()
+    const button = canvas
+      .getByRole("button", { name: "Continue with Destiny.gg" })
+      .getBoundingClientRect()
+    await expect(canvas.getByRole("button", { name: "Beta feature" })).toBeInTheDocument()
+    await expect(
+      Math.abs(words.left + words.width / 2 - (button.left + button.width / 2)),
+    ).toBeLessThan(1)
     await expect(canvas.getByRole("link", { name: "Join our Discord" })).toHaveAttribute(
       "href",
       "https://discord.gg/digitalgroundgame",

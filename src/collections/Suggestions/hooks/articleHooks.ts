@@ -2,17 +2,17 @@ import type { CollectionAfterChangeHook, CollectionBeforeDeleteHook } from "payl
 
 import type { Article } from "@/payload-types"
 
-import { ARTICLE_FLAGS_SLUG } from "../reasons"
+import { SUGGESTIONS_SLUG } from "../reasons"
 
-/** Closes a trashed article's flag, whose notice would link to a page that no longer opens. */
-export const closeFlagsOnTrash: CollectionAfterChangeHook<Article> = async ({
+/** Closes a trashed article's suggestion, whose notice would link to a page that no longer opens. */
+export const closeSuggestionsOnTrash: CollectionAfterChangeHook<Article> = async ({
   doc,
   previousDoc,
   req,
 }) => {
   if (!doc.deletedAt || previousDoc?.deletedAt) return doc
   await req.payload.update({
-    collection: ARTICLE_FLAGS_SLUG,
+    collection: SUGGESTIONS_SLUG,
     where: { article: { equals: doc.id }, status: { equals: "open" } },
     data: { status: "fixed" },
     overrideAccess: true,
@@ -22,12 +22,12 @@ export const closeFlagsOnTrash: CollectionAfterChangeHook<Article> = async ({
 }
 
 /**
- * Deletes an article's flags with it. Their `article` column is NOT NULL but its foreign key is
+ * Deletes an article's suggestions with it. Their `article` column is NOT NULL but its foreign key is
  * ON DELETE SET NULL, so Postgres would reject the delete.
  */
-export const deleteFlagsWithArticle: CollectionBeforeDeleteHook = async ({ id, req }) => {
+export const deleteSuggestionsWithArticle: CollectionBeforeDeleteHook = async ({ id, req }) => {
   await req.payload.delete({
-    collection: ARTICLE_FLAGS_SLUG,
+    collection: SUGGESTIONS_SLUG,
     where: { article: { equals: id } },
     overrideAccess: true,
     req,

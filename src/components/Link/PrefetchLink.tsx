@@ -6,7 +6,7 @@ import Link from "next/link"
  * cache in front of it can't tell a page's HTML from the RSC payload next/link fetches
  * for the same URL.
  */
-const CLIENT_NAVIGATION = process.env.NEXT_PUBLIC_CLIENT_NAVIGATION === "true"
+export const CLIENT_NAVIGATION = process.env.NEXT_PUBLIC_CLIENT_NAVIGATION === "true"
 
 /**
  * Paths the Worker hands to the Coolify origin (`withOrigin` in src/cloudflare/origin.ts):

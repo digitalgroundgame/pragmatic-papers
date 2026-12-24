@@ -191,6 +191,28 @@ describe("NotificationsBell", () => {
     })
   })
 
+  it("shows initials when the avatar's picture doesn't load", async () => {
+    const docs = source("docs", ["Alpha"])
+    vi.mocked(docs.itemsFor).mockResolvedValue([
+      {
+        id: "a",
+        title: "Alpha",
+        href: "/docs/a",
+        date: "2026-10-18",
+        byline: "By Claude",
+        avatar: { url: "/gone.png", initials: "CL" },
+      },
+    ])
+    await renderBell(fakePayload([docs]).payload)
+    openMenu()
+    const picture = (await screen.findByRole("dialog")).querySelector("img")!
+    expect(picture).toHaveAttribute("src", "/gone.png")
+    expect(screen.queryByText("CL")).not.toBeInTheDocument()
+    fireEvent.error(picture)
+    expect(screen.getByText("CL")).toBeInTheDocument()
+    expect(picture).not.toBeInTheDocument()
+  })
+
   it("saves everything as read at once", async () => {
     await renderBell(fakePayload([source("docs", ["Alpha", "Beta"])]).payload)
     openMenu()

@@ -8,8 +8,6 @@ import { Bell } from "lucide-react"
 import type React from "react"
 import { useId, useState } from "react"
 
-import { AvatarChain } from "@/collections/Users/components/AdminAvatar/AvatarChain"
-
 import type { NotificationItem, NotificationType } from "./types"
 import { formatNotificationDate, itemKey } from "./unread"
 
@@ -39,6 +37,27 @@ interface NotificationProps {
   item: NotificationItem
   isUnread: boolean
   onOpen: () => void
+}
+
+/** Decorative: the byline after it names who it is. Initials when the picture doesn't load. */
+function Avatar({ url, initials }: NonNullable<NotificationItem["avatar"]>): React.JSX.Element {
+  const [failed, setFailed] = useState(false)
+  return url && !failed ? (
+    // eslint-disable-next-line @next/next/no-img-element -- a remote picture, 16px wide
+    <img
+      className="notifications-menu__avatar"
+      src={url}
+      alt=""
+      width={16}
+      height={16}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+    />
+  ) : (
+    <span aria-hidden className="notifications-menu__avatar">
+      {initials}
+    </span>
+  )
 }
 
 function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.Element {
@@ -73,12 +92,7 @@ function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.
           {item.byline && (
             <>
               <span>·</span>
-              {item.avatar && (
-                <AvatarChain
-                  sources={item.avatar.url ? [item.avatar.url] : []}
-                  initials={item.avatar.initials}
-                />
-              )}
+              {item.avatar && <Avatar {...item.avatar} />}
               <span>{item.byline}</span>
             </>
           )}

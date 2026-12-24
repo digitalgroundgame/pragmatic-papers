@@ -969,7 +969,7 @@ export interface MerchBlock {
   blockType: 'merch';
 }
 /**
- * Synced from Shopify every few hours and stored as Shopify reports it — prices are raw amounts, not formatted strings, and the block decides how they read. Commerce fields are read-only; edit them in Shopify. The presentation fields at the bottom are ours and survive a sync.
+ * Synced from Shopify once a day and stored as Shopify reports it — prices are raw amounts, not formatted strings, and the block decides how they read. Commerce fields are read-only; edit them in Shopify. The presentation fields at the bottom are ours and survive a sync.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "merch".

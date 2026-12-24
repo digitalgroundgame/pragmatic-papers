@@ -42,7 +42,7 @@ export function SyncNowButton(): React.ReactNode {
     } else if (!result.value) {
       // The job logs a warning and skips rather than failing, so without this
       // the button would report success while nothing happened.
-      toast.warning("Shopify isn't configured here, so there was nothing to sync.")
+      toast.warning("This site doesn't sync with Shopify, so nothing changed.")
     } else {
       toast.success("Synced from Shopify.")
       // Pull the refreshed rows in rather than asking the editor to reload.

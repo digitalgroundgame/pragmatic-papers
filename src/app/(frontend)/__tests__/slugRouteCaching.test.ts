@@ -9,6 +9,7 @@ const { find } = vi.hoisted(() => ({ find: vi.fn() }))
 vi.mock("server-only", () => ({}))
 vi.mock("@payload-config", () => ({ default: {} }))
 vi.mock("payload", () => ({ getPayload: async () => ({ find }) }))
+vi.mock("@/plugins/docs/queries", () => ({}))
 vi.mock("@/data/payload", () => ({ getPayloadClient: async () => ({ find }) }))
 
 const routes = {
@@ -20,6 +21,9 @@ const routes = {
   topics: () => import("../topics/[slug]/page"),
   authorsIndex: () => import("../contributors/page"),
   topicsIndex: () => import("../topics/page"),
+  docs: () => import("../docs/[...path]/page"),
+  docsHome: () => import("../docs/page"),
+  whatsNew: () => import("../docs/whats-new/page"),
   interactives: () => import("../interactives/[slug]/page"),
 }
 
@@ -104,6 +108,21 @@ describe.each(["pages", "authors", "topics", "authorsIndex", "topicsIndex"] as c
 describe.each(["pages", "authors", "topics"] as const)("the %s route", (route) => {
   it("prebuilds nothing, leaving every slug to its first request", async () => {
     const page = await routes[route]()
+    expect(page.generateStaticParams()).toEqual([])
+  })
+})
+
+describe.each(["docs", "docsHome", "whatsNew"] as const)("the %s route", (route) => {
+  it("is kept and revalidated, never forced per request", async () => {
+    const page = await routes[route]()
+    expect(page).not.toHaveProperty("dynamic")
+    expect(page).toHaveProperty("revalidate", 3600)
+  })
+})
+
+describe("/docs/[...path]", () => {
+  it("prebuilds no doc, since a deploy syncs them after its build", async () => {
+    const page = await routes.docs()
     expect(page.generateStaticParams()).toEqual([])
   })
 })

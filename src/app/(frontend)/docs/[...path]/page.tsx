@@ -9,9 +9,14 @@ interface Args {
   params: Promise<{ path: string[] }>
 }
 
-// Rendered per request from the data cache, which saving a doc or a deploy's docs sync refreshes:
-// a prerendered copy would keep the doc the build saw.
-export const dynamic = "force-dynamic"
+// Each doc is rendered on its first request and kept: none is prebuilt, as a build would keep the
+// docs from before its deploy synced them. Saving any doc revalidates them all. The hour is a
+// backstop for what changes without one (an author's name).
+export const revalidate = 3600
+
+export function generateStaticParams(): Awaited<Args["params"]>[] {
+  return []
+}
 
 export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const slug = (await params).path.at(-1)

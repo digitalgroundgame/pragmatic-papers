@@ -291,11 +291,13 @@ describe("syncRepoDocs", () => {
     ["uploads", [], 41],
     ["uploaded before", [{ id: 9 }], 9],
   ])(
-    "sets the focal point of a hero image it %s, only when the file gives one",
+    "sets the focal point of a hero image it %s, the middle unless the file gives one",
     async (_, media, id) => {
       const plain = fakePayload({ media })
       await syncRepoDocs(plain, { dir })
-      expect(plain.db.updateOne).not.toHaveBeenCalled()
+      expect(plain.db.updateOne).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ collection: "media", id, data: { focalX: 50, focalY: 50 } }),
+      )
 
       await writeFile(
         path.join(dir, "experiments.md"),

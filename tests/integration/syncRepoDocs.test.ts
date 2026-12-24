@@ -174,6 +174,11 @@ describe("syncRepoDocs", () => {
       url: before.url,
       sizes: before.sizes,
     })
+
+    await writeFile(file, source)
+    expect(own(await sync()).updated).toEqual([SLUG])
+    const { focalX: x, focalY: y } = await hero()
+    expect({ x, y }).toEqual({ x: 50, y: 50 })
   })
 
   describe("who may change synced docs", () => {

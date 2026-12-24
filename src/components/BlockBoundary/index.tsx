@@ -11,6 +11,15 @@ interface BlockBoundaryProps {
   what: string
 }
 
+/**
+ * Renders the block again. When its chunk didn't arrive (a dropped connection, or a deploy that
+ * replaced it), React.lazy keeps that failure for as long as the page is open, so reload instead.
+ */
+function tryAgain(error: unknown, reset: () => void): void {
+  if (error instanceof Error && error.name === "ChunkLoadError") location.reload()
+  else reset()
+}
+
 function BlockFailed({ what }: BlockBoundaryProps, { error, reset }: ErrorInfo): React.ReactNode {
   useEffect(() => {
     captureException(error, {
@@ -24,7 +33,7 @@ function BlockFailed({ what }: BlockBoundaryProps, { error, reset }: ErrorInfo):
       className="not-prose text-muted-foreground my-8 rounded-sm border border-dashed p-6 text-center font-sans text-sm"
     >
       {what} couldn&apos;t load.{" "}
-      <Button variant="link" className="h-auto p-0" onClick={() => reset()}>
+      <Button variant="link" className="h-auto p-0" onClick={() => tryAgain(error, reset)}>
         Try again
       </Button>
     </div>
@@ -32,8 +41,7 @@ function BlockFailed({ what }: BlockBoundaryProps, { error, reset }: ErrorInfo):
 }
 
 /**
- * Keeps a crash in the browser inside the part of the page that crashed. For client components:
- * a server component that throws under this within `<Suspense>` answers 200, and the edge would
- * keep the broken page, so those are left to the route's error.tsx.
+ * Keeps a crash in the browser inside the part of the page that crashed. It catches nothing on
+ * the server: a render error there still takes the page to the route's error.tsx.
  */
 export const BlockBoundary = catchError(BlockFailed)

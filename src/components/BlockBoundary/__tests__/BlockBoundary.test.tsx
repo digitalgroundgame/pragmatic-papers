@@ -7,8 +7,9 @@ vi.mock("@/sentryClient", () => ({ captureException }))
 import { BlockBoundary } from ".."
 
 let broken = true
+let thrown = new Error("block threw")
 const Block = (): React.ReactNode => {
-  if (broken) throw new Error("block threw")
+  if (broken) throw thrown
   return <p>The map</p>
 }
 
@@ -24,11 +25,15 @@ const renderPage = () =>
 
 beforeEach(() => {
   broken = true
+  thrown = new Error("block threw")
   captureException.mockClear()
   // React logs every error a boundary catches.
   vi.spyOn(console, "error").mockImplementation(() => undefined)
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe("BlockBoundary", () => {
   it("keeps the rest of the page when what's inside throws, and reports it", () => {
@@ -47,5 +52,14 @@ describe("BlockBoundary", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }))
     expect(screen.getByText("The map")).toBeInTheDocument()
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it("reloads the page when the block's chunk never arrived, which rendering again can't fix", () => {
+    const reload = vi.fn()
+    vi.stubGlobal("location", { reload })
+    thrown = Object.assign(new Error("Failed to load chunk"), { name: "ChunkLoadError" })
+    renderPage()
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+    expect(reload).toHaveBeenCalledOnce()
   })
 })

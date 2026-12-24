@@ -141,10 +141,11 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
             />
             <div
               id="intro"
-              className="lg:toc-open:gap-10 xl:toc-open:gap-20 relative flex flex-col justify-between gap-3 lg:flex-row lg:gap-6"
+              className="lg:toc-open:gap-0 relative flex flex-col justify-between gap-3 lg:flex-row lg:gap-6"
             >
               {showTableOfContents && (
-                <ArticleSidebar>
+                // Narrow beside the text, which then keeps its full width, centered in what's left.
+                <ArticleSidebar className="lg:toc-open:mx-0 lg:max-w-64 lg:shrink-0">
                   <TableOfContents content={content} />
                 </ArticleSidebar>
               )}

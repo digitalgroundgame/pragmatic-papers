@@ -92,7 +92,14 @@ export const Flagged: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     const card = canvas.getByRole("article", { name: "Needs hero, Fix title, open" })
-    await expect(card).toHaveTextContent(/Edith RedpenEditorDecember 25, 2026Needs work/)
+    await expect(card).toHaveTextContent(/Edith RedpenDecember 25, 2026Needs work/)
+    const icon = within(card).getByRole("img", { name: "Editor" })
+    await userEvent.hover(icon)
+    const name = within(card).getByText("Editor")
+    await expect(name).toBeVisible()
+    // Under its icon, not elsewhere on the page.
+    const gap = name.getBoundingClientRect().top - icon.getBoundingClientRect().bottom
+    await expect(Math.abs(gap)).toBeLessThan(20)
     await userEvent.click(canvas.getByRole("button", { name: "Mark fixed" }))
     await expect(args.onFixed).toHaveBeenCalledWith(1)
   },
@@ -133,9 +140,7 @@ export const Rounds: Story = {
     await expect(first).not.toBeVisible()
     await userEvent.click(canvas.getByText("2 earlier replies"))
     await expect(first).toBeVisible()
-    await expect(first.closest("li")).toHaveTextContent(
-      /Teagan WordsmithStaff writerDecember 26, 2026/,
-    )
+    await expect(first.closest("li")).toHaveTextContent(/Teagan WordsmithDecember 26, 2026/)
     await userEvent.click(canvas.getByRole("button", { name: "Not yet" }))
     const send = canvas.getByRole("button", { name: "Tell its writers" })
     await expect(send).toBeDisabled()

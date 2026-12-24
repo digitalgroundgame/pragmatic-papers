@@ -30,7 +30,7 @@
   gap: calc(var(--base) * 0.5);
   width: 100%;
   max-height: calc(var(--base) * 24);
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
 }
 
@@ -103,10 +103,19 @@
   font-weight: 600;
 }
 
-/* Payload spaces an icon pill for its own padded icons; lucide's have no padding. */
-.article-flag__name .pill--has-icon {
-  gap: calc(var(--base) * 0.2);
-  padding-inline: calc(var(--base) * 0.3);
+.article-flag__role {
+  position: relative;
+  display: inline-flex;
+  color: var(--theme-elevation-500);
+}
+
+/* Payload hides tooltips on narrow screens; here a tap shows the role. */
+.article-flag__role .tooltip {
+  display: block;
+}
+
+.article-flag__role[data-editor] {
+  color: var(--theme-text);
 }
 
 .article-flag .article-flag__title {

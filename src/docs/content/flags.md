@@ -14,7 +14,7 @@ Flags are switched on per site, with **Article flags** in [Settings](/docs/syste
 
 ## Who sees a flag
 
-An article's writers (its authors, and whoever created it) and every editor, chief editor and admin. They see the reasons, the note and who raised it, with the same role badge comments use, so it's clear who's an editor and who's a writer. Readers and other writers don't.
+An article's writers (its authors, and whoever created it) and every editor, chief editor and admin. They see the reasons, the note and who raised it, with the same role icon comments use beside their name. Hover over it to see whether they're an editor or a writer. Readers and other writers don't.
 
 ## If your article is flagged
 

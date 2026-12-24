@@ -28,6 +28,9 @@ vi.mock("@payloadcms/ui/elements/Button", () => ({
 vi.mock("@payloadcms/ui/elements/Pill", () => ({
   Pill: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
+vi.mock("@payloadcms/ui/elements/Tooltip", () => ({
+  Tooltip: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}))
 
 const { ArticleFlagPanel } = await import("../ArticleFlagPanel")
 
@@ -188,12 +191,18 @@ describe("ArticleFlagPanel", () => {
     expect(screen.getByRole("button", { name: "Reply" })).toBeInTheDocument()
   })
 
-  it("keeps the role badge, a div, out of any paragraph", () => {
-    const { container } = render(
-      <ArticleFlagPanel viewer={viewer} articleId={5} canManage initialFlags={[flag]} />,
-    )
+  it("shows a role as an icon, named on hover and focus", () => {
+    render(<ArticleFlagPanel viewer={viewer} articleId={5} canManage initialFlags={[flag]} />)
+    const icon = screen.getByRole("img", { name: "Editor" })
+    expect(screen.queryByText("Editor")).not.toBeInTheDocument()
+    fireEvent.mouseEnter(icon)
     expect(screen.getByText("Editor")).toBeInTheDocument()
-    expect(container.querySelector("p div")).not.toBeInTheDocument()
+    fireEvent.mouseLeave(icon)
+    expect(screen.queryByText("Editor")).not.toBeInTheDocument()
+    fireEvent.focus(icon)
+    expect(screen.getByText("Editor")).toBeInTheDocument()
+    fireEvent.blur(icon)
+    expect(screen.queryByText("Editor")).not.toBeInTheDocument()
   })
 
   it("goes back from the reply without sending it", () => {

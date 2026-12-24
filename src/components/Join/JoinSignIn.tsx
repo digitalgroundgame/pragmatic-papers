@@ -4,6 +4,7 @@ import { Mail } from "lucide-react"
 import React, { useEffect, useState } from "react"
 
 import { SignIn } from "@/components/Account/SignIn"
+import { articleToReturnTo, signInToLike } from "@/components/LikeButton/signInPath"
 import { LinkButton } from "@/components/ui/link-button"
 import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
 import type { SignInProvider } from "@/plugins/sso/types"
@@ -25,25 +26,18 @@ async function askWhoIsSignedIn(url: string): Promise<Load> {
 }
 
 /** The admin's sign-in form. Only staff have a password; a reader's account has none. */
-const EmailSignIn: React.FC = () => (
-  <div className="space-y-4">
-    <div className="text-muted-foreground flex items-center gap-3 text-sm">
-      <span className="bg-border h-px flex-1" />
-      or
-      <span className="bg-border h-px flex-1" />
-    </div>
-    <div className="space-y-2">
-      <LinkButton
-        variant="outline"
-        size="lg"
-        className="relative h-10 w-full px-11"
-        href="/admin/login"
-      >
-        <Mail aria-hidden="true" className="absolute left-4 size-5" />
-        Continue with email
-      </LinkButton>
-      <p className="text-muted-foreground text-center text-xs">For staff accounts</p>
-    </div>
+export const EmailSignIn: React.FC = () => (
+  <div className="space-y-2">
+    <LinkButton
+      variant="outline"
+      size="lg"
+      className="relative h-10 w-full px-11"
+      href="/admin/login"
+    >
+      <Mail aria-hidden="true" className="absolute left-4 size-5" />
+      Continue with email
+    </LinkButton>
+    <p className="text-muted-foreground text-center text-xs">For staff accounts</p>
   </div>
 )
 
@@ -74,14 +68,26 @@ export const JoinSignIn: React.FC<{ apiPath?: string }> = ({ apiPath = "/api" })
       </p>
     )
   }
+  // Only the browser gets this far, so the prerendered page never reads its URL.
+  const article = articleToReturnTo(window.location.search)
   if (load.state !== "signed-in") {
     return (
       <div className="space-y-4">
         {load.state === "signed-out" && load.providers.length > 0 ? (
-          <SignIn providers={load.providers} apiPath={apiPath} from="/join" />
+          <SignIn
+            providers={load.providers}
+            apiPath={apiPath}
+            from={article ? signInToLike(article.slug) : "/join"}
+            to={article?.path}
+          />
         ) : (
           <p className="text-muted-foreground text-sm">Sign-in isn&apos;t available right now.</p>
         )}
+        <div className="text-muted-foreground flex items-center gap-3 text-sm">
+          <span className="bg-border h-px flex-1" />
+          or
+          <span className="bg-border h-px flex-1" />
+        </div>
         <EmailSignIn />
       </div>
     )
@@ -91,8 +97,13 @@ export const JoinSignIn: React.FC<{ apiPath?: string }> = ({ apiPath = "/api" })
       <p>
         You&apos;re signed in as <span className="font-semibold">{load.name}</span>.
       </p>
-      <LinkButton variant="outline" size="lg" className="h-10 w-full" href="/account">
-        Go to your account
+      <LinkButton
+        variant="outline"
+        size="lg"
+        className="h-10 w-full"
+        href={article?.path ?? "/account"}
+      >
+        {article ? "Back to the article" : "Go to your account"}
       </LinkButton>
     </div>
   )

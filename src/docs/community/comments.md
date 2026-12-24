@@ -7,7 +7,7 @@ revisedAt: 2026-12-27
 heroImage: comments-hero.webp
 heroAlt: A Comments section with a box to add one and a reader's comment below it
 heroFocus: 0 50
-audience: [editor]
+audience: [writer, editor]
 ---
 
 Under each article, readers can comment and reply to each other.
@@ -16,7 +16,13 @@ Under each article, readers can comment and reply to each other.
 
 Readers sign in with Google, Discord or Destiny.gg to comment ([Signing in](/docs/community/sign-in)). Staff comment with their own accounts, marked **Staff**. Each comment shows its author's name and picture, never their email address. Someone can post once every 20 seconds, up to 2,000 characters.
 
+The speech bubble under an article's title jumps to its comments and shows how many there are.
+
 Replies nest under the comment they answer. A comment a moderator removed leaves a note in its place, and its replies stay.
+
+## Writing
+
+**Comments**, in your article's sidebar, sets whether it takes them: **Open**, **Locked** (readers can read the comments but not add any) or **Off**. To start all your new articles with one of these, open your account (your picture, at the top right of the admin) and choose it in **Comments on my new articles**.
 
 ## Editing
 
@@ -59,4 +65,4 @@ Replies can nest five levels below a top-level comment. Admins change this in **
 
 ### Where it's switched on
 
-Comments are a beta feature. Admins switch them on in **System → Plugins** under **Comments**; staging and the live site each have their own switch. Readers sign in through **Single sign-on**, so that switch needs to be on too: with it off, comments stay off. While comments are off, articles show no comments, nobody can post, and nobody can make a new account, but the comments already written are kept.
+Comments are a beta feature. Admins switch them on in **System → Plugins** under **Comments**; staging and the live site each have their own switch. Readers sign in through **Single sign-on**, so that switch needs to be on too: with it off, comments stay off. While comments are off, articles show no comments, nobody can post, nobody can make a new account, and the Like button is hidden, but the comments already written are kept.

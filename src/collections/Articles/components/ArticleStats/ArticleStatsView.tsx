@@ -297,7 +297,7 @@ function Shell({ children }: { children: React.ReactNode }): React.ReactNode {
 
 /**
  * An article's Stats tab: our own view count, GA's reader figures (cached for an hour, with a
- * Refresh button), its narration plays, its comments and its place in the recommendations.
+ * Refresh button), its narration plays, its comments, its likes and its place in the recommendations.
  */
 export function ArticleStatsView({ load }: { load: LoadArticleStats }): React.ReactNode {
   const [stats, setStats] = useState<ArticleStats | null>(null)
@@ -389,6 +389,15 @@ export function ArticleStatsView({ load }: { load: LoadArticleStats }): React.Re
                       </a>
                     </>
                   )}
+                </dd>
+              </div>
+            )}
+            {stats.likes && (
+              <div>
+                <dt className="font-medium">Likes</dt>
+                <dd className="m-0 mt-1">
+                  {number.format(stats.likes.count)}
+                  {!stats.likes.allowed && ". Likes are turned off for this article."}
                 </dd>
               </div>
             )}

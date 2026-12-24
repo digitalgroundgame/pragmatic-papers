@@ -186,6 +186,7 @@ describe("seed", () => {
         sso: true,
         comments: true,
         achievements: true,
+        likes: true,
         invites: true,
       },
     })

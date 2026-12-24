@@ -13,6 +13,7 @@ import { Comments } from "@/components/Comments"
 import { CommentsUnpublished } from "@/components/Comments/Unpublished"
 import { FootnoteList, stampCitations } from "@/components/FootnoteList"
 import { JsonLd } from "@/components/JsonLd"
+import { LikeButton } from "@/components/LikeButton"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
 import { ReadNext } from "@/components/ReadNext"
@@ -98,6 +99,7 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
     newsreelEnabled,
     commentsSwitch,
     ssoSwitch,
+    likesSwitch,
     published,
     articlesPage,
   ] = await Promise.all([
@@ -107,6 +109,7 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
     isPluginEnabled("comments"),
     // Readers sign in to comment, so comments need single sign-on on too.
     isPluginEnabled("sso"),
+    isPluginEnabled("likes"),
     // Preview stays on across pages, so it keeps comments wherever readers have them.
     draft ? isArticlePublished(article.id) : true,
     querySitePage("articles"),
@@ -116,6 +119,8 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
   const endAside = inheritedAside(null, articlesPage?.template, DEFAULT_ASIDES.article)
   // Editors switch an article's comments off in its sidebar; locked ones still show, closed.
   const commentsEnabled = commentsSwitch && ssoSwitch && commentingOf(article) !== "off"
+  // Sign-ups open with comments, so likes need both switches too (`likesOn`).
+  const likesEnabled = likesSwitch && commentsSwitch && ssoSwitch && published
   const showTableOfContents = tableOfContentsEnabled && article.showTableOfContents === true
 
   return (
@@ -160,7 +165,14 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
                   <div className="space-y-4">
                     <Separator />
                     <TopicsList topics={topics} label="Topics:" />
-                    <ArticleFooterActions article={article} />
+                    <ArticleFooterActions
+                      article={article}
+                      like={
+                        likesEnabled && article.slug ? (
+                          <LikeButton articleId={article.id} slug={article.slug} />
+                        ) : null
+                      }
+                    />
                   </div>
                   <AuthorList aria-label="Article Authors" authors={populatedAuthors} />
                   {commentsEnabled &&

@@ -58,4 +58,4 @@ Replies can nest five levels below a top-level comment. Admins change this in **
 
 ### Where it's switched on
 
-Comments are a beta feature. Admins switch them on in **System → Plugins** under **Comments**; staging and the live site each have their own switch. Readers sign in through **Single sign-on**, so that switch needs to be on too: with it off, comments stay off. While comments are off, articles show no comments, nobody can post, and nobody can make a new account, but the comments already written are kept.
+Comments are a beta feature. Admins switch them on in **System → Plugins** under **Comments**; staging and the live site each have their own switch. Readers sign in through **Single sign-on**, so that switch needs to be on too: with it off, comments stay off. While comments are off, articles show no comments, nobody can post, nobody can make a new account, and the Like button is hidden, but the comments already written are kept.

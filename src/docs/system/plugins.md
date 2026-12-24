@@ -18,6 +18,6 @@ Much of the admin is built from **plugins**: help docs, comments, sign-in, invit
 - **Beta.** A plugin still being tried out carries a **Beta** badge, and starts switched off. Readers see a flask beside what it adds to the site, with a note that it may change.
 - **Off.** Switching a plugin off stops what it does, but keeps everything it stored, so switching it back on brings it all back.
 
-Plugins with switches today: **Help docs**, **Notifications** (the bell), **Guided tours**, **Single sign-on**, **Comments**, **Achievements** and **Invites**. Comments need Single sign-on on too, since readers sign in to comment.
+Plugins with switches today: **Help docs**, **Notifications** (the bell), **Guided tours**, **Single sign-on**, **Comments**, **Achievements**, **Likes** and **Invites**. Comments need Single sign-on on too, since readers sign in to comment, and Likes need both.
 
 Each site has its own switches: turning one on in staging doesn't touch the live site. Plugins themselves are installed in code, so adding or removing one takes a release.

@@ -1,7 +1,7 @@
 import type { Payload } from "payload"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { commentsOn, signUpProviders, ssoOptions } from "../signIn"
+import { commentsOn, likesOn, signUpProviders, ssoOptions } from "../signIn"
 
 const payloadWith = (switches: Record<string, boolean>) =>
   ({
@@ -68,6 +68,16 @@ describe("commentsOn", () => {
     expect(await commentsOn(payloadWith({ comments: true, sso: true }))).toBe(true)
     expect(await commentsOn(payloadWith({ comments: true, sso: false }))).toBe(false)
     expect(await commentsOn(payloadWith({ comments: false, sso: true }))).toBe(false)
+  })
+})
+
+describe("likesOn", () => {
+  it("needs comments and single sign-on on too, since readers sign up through them", async () => {
+    const all = { likes: true, comments: true, sso: true }
+    expect(await likesOn(payloadWith(all))).toBe(true)
+    for (const off of ["likes", "comments", "sso"]) {
+      expect(await likesOn(payloadWith({ ...all, [off]: false }))).toBe(false)
+    }
   })
 })
 

@@ -39,8 +39,9 @@ import { type Payload, type Plugin } from "payload"
 import { achievementsPlugin } from "./achievements"
 import { commentsPlugin } from "./comments"
 import { type InviteRole, invitesPlugin } from "./invites"
+import { likesPlugin } from "./likes"
 import { achievementsOptions, readerAchievements } from "./readerAchievements"
-import { commentsOn, signUpProviders, ssoOptions } from "./signIn"
+import { commentsOn, likesOn, signUpProviders, ssoOptions } from "./signIn"
 import { getSignedInUser, ssoPlugin } from "./sso"
 import { staffBadge } from "./staffBadge"
 import { slugRedirects } from "./slugRedirects"
@@ -497,6 +498,11 @@ export const plugins: Plugin[] = [
     admins: admin,
   }),
   achievementsPlugin(achievementsOptions),
+  likesPlugin({
+    enabled: likesOn,
+    currentUser: (req) => getSignedInUser(req, ssoOptions),
+    readers: admin,
+  }),
   invitesPlugin({
     // Read from the database on each request, like the comments switch, so switching it off
     // stops links already sent at once.

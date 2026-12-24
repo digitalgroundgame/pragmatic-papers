@@ -15,7 +15,7 @@ picking a parent, and drag siblings into order (the collection is orderable). `/
 home doc (`src/docs/home.md`), and `/docs/whats-new` lists every doc but the groups, newest
 first; the bell leaves those out too. Each group is a doc of its own that introduces the docs
 under it, which its page lists. The groups follow the admin sidebar's: Getting started, Content,
-Site, Interactives, Store, System, plus Community (signing in, comments, achievements);
+Site, Interactives, Store, System, plus Community (signing in, comments, likes, achievements);
 `repoDocs.test.ts` checks every repo doc sits in one. A doc covers one feature. Its `## Reading`,
 `## Writing`, `## Editing` and `## Admin` sections, in that order, speak to each kind of person,
 and it has only the ones that apply; a doc for one kind of person needs none. Several small

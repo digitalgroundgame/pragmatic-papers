@@ -1,0 +1,36 @@
+import type { Access, CollectionSlug, Payload, PayloadRequest } from "payload"
+
+import type { SitePluginOptions } from "@/utilities/registerPlugin"
+
+/** A row of the users collection, as Payload returns it. */
+export type LikesUser = Record<string, unknown> & { id: number | string }
+
+export interface LikesPluginConfig extends SitePluginOptions {
+  /** The collection that's liked. Default `articles`. Only its published documents take likes. */
+  targetSlug?: CollectionSlug
+  /** The collection the people who like are in. Default `users`. */
+  usersSlug?: CollectionSlug
+  /**
+   * Who is asking: a row of `usersSlug`, or null when nobody is signed in. Readers needn't be
+   * Payload's `req.user`.
+   */
+  currentUser: (req: PayloadRequest) => Promise<LikesUser | null>
+  /** Who can see in the admin who liked what. */
+  readers: Access
+  /** How many likes a document needs before its count shows. Default 3. */
+  showCountFrom?: number
+}
+
+export type ResolvedLikesConfig = Required<Omit<LikesPluginConfig, "disabled" | "enabled">> & {
+  /** Whether likes are on right now. */
+  enabled: (payload: Payload) => Promise<boolean>
+}
+
+/** What `GET` and `POST /api/likes/:id` answer. */
+export interface Likes {
+  /** How many people like it, or null while too few do to show. */
+  count: number | null
+  /** Whether the person asking likes it. */
+  liked: boolean
+  signedIn: boolean
+}

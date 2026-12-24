@@ -16,7 +16,9 @@ export const SignIn: React.FC<{
   apiPath: string
   /** The page the buttons are on, where a sign-in that didn't work comes back to. */
   from: string
-}> = ({ providers, apiPath, from }) => {
+  /** Where signing in leads. Default `/account`. */
+  to?: string
+}> = ({ providers, apiPath, from, to = "/account" }) => {
   const [error, setError] = useState<string | null>(() => {
     const code = new URLSearchParams(window.location.search).get("error")
     return code ? signInErrorMessage(code) : null
@@ -29,7 +31,7 @@ export const SignIn: React.FC<{
       body: JSON.stringify({
         provider,
         requestSignUp: true,
-        callbackURL: "/account",
+        callbackURL: to,
         errorCallbackURL: from,
       }),
     })

@@ -21,6 +21,14 @@ describe("ArticleFooterActions", () => {
     expect(substack.compareDocumentPosition(share)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
+  it("puts the like first", () => {
+    render(<ArticleFooterActions article={article} like={<button type="button">Like</button>} />)
+
+    const like = screen.getByRole("button", { name: "Like" })
+    const share = screen.getByRole("button", { name: "Share" })
+    expect(like.compareDocumentPosition(share)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
   it("keeps the share button on an article that isn't on Substack", () => {
     render(<ArticleFooterActions article={{ ...article, syndicateToSubstack: false }} />)
 

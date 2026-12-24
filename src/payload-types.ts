@@ -193,6 +193,7 @@ export interface Config {
     achievements: Achievement;
     awards: Award;
     'articles-read': ArticlesRead;
+    'article-likes': ArticleLike;
     invites: Invite;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -230,6 +231,7 @@ export interface Config {
     achievements: AchievementsSelect<false> | AchievementsSelect<true>;
     awards: AwardsSelect<false> | AwardsSelect<true>;
     'articles-read': ArticlesReadSelect<false> | ArticlesReadSelect<true>;
+    'article-likes': ArticleLikesSelect<false> | ArticleLikesSelect<true>;
     invites: InvitesSelect<false> | InvitesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -1765,6 +1767,16 @@ export interface ArticlesRead {
   readAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-likes".
+ */
+export interface ArticleLike {
+  id: number;
+  user: number | User;
+  article: number | Article;
+  likedAt: string;
+}
+/**
  * Links that create an account with a role. Each works once, until it expires or is revoked. Copy the link and send it yourself.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2019,6 +2031,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'articles-read';
         value: number | ArticlesRead;
+      } | null)
+    | ({
+        relationTo: 'article-likes';
+        value: number | ArticleLike;
       } | null)
     | ({
         relationTo: 'invites';
@@ -2989,6 +3005,15 @@ export interface ArticlesReadSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-likes_select".
+ */
+export interface ArticleLikesSelect<T extends boolean = true> {
+  user?: T;
+  article?: T;
+  likedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "invites_select".
  */
 export interface InvitesSelect<T extends boolean = true> {
@@ -3293,6 +3318,10 @@ export interface Plugin {
      */
     achievements?: boolean | null;
     /**
+     * The Like button under each article. Needs Single sign-on and Comments on too, since readers make their accounts through them.
+     */
+    likes?: boolean | null;
+    /**
      * Invite links and the page they open. Links already sent stop working while it's off.
      */
     invites?: boolean | null;
@@ -3508,6 +3537,7 @@ export interface PluginsSelect<T extends boolean = true> {
         sso?: T;
         comments?: T;
         achievements?: T;
+        likes?: T;
         invites?: T;
       };
   updatedAt?: T;

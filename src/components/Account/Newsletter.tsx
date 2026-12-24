@@ -49,7 +49,7 @@ function describe({ email, status }: NewsletterSubscription): string {
     case "pending":
       return `Almost there: confirm from the email we sent to ${email}.`
     case "blocked":
-      return `We can't send email to ${email}: earlier messages bounced or were marked as spam.`
+      return `We can't send email to ${email}. It was unsubscribed from all our email, or earlier messages bounced or were marked as spam.`
     case "none":
       return `Get one article a day at ${email}.`
   }

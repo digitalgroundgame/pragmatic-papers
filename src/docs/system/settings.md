@@ -21,7 +21,7 @@ Open **System → Settings**, which only admins see. The **Experiments** group h
 
 - **Newsreel**: a reel of other articles at the end of every article.
 - **Page transitions**: opening an article or volume fades the page in.
-- **Newsletter popup**: a panel over the bottom of the page asks readers who aren't signed in to subscribe, and stops scrolling until they answer. It appears once they've read for about ten seconds, or on their second page if they came from a search engine. Closing it hides it for 30 days.
+- **Newsletter popup**: a panel over the bottom of the page asks readers who aren't signed in to subscribe, and stops scrolling until they answer. It appears on the home page and on article, volume, topic and contributor pages, once a reader has been there for ten seconds and scrolled half a screen. Visitors from a search engine don't see it until their second page. Closing it hides it for 30 days; subscribing or answering _I already get it_ hides it for good.
 - **Interactive pages**: the pages at `/interactives` ([Interactive pages](/docs/interactives/interactive-pages)).
 - **Staff dashboard**: the admin dashboard starts each staff member on their role's widgets, such as My articles for writers. A _Switch to classic view_ button above it puts the collection cards back.
 - **Article flags**: editors can tell an article's writers it needs work ([Flags](/docs/content/flags)).

@@ -49,7 +49,7 @@ describe("Newsletter", () => {
   })
 
   it.each([
-    [{ email, status: "blocked" }, /can't send email/],
+    [{ email, status: "blocked" }, /unsubscribed from all our email/],
     [{ email: null, status: "none" }, /no email address yet/],
   ])("has no button when there's nothing to change: %j", async (body, text) => {
     answer(body)

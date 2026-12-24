@@ -278,7 +278,8 @@ const SUBSCRIPTION_TIMEOUT_MS = 5000
 
 /**
  * Whether an address gets the newsletter. `pending` hasn't clicked the opt-in link yet;
- * `blocked` is blocklisted (it bounced or complained), so Listmonk won't email it at all.
+ * `blocked` is blocklisted (it bounced, complained, or opted out of all email), so Listmonk won't
+ * email it at all.
  */
 export type NewsletterStatus = "subscribed" | "pending" | "none" | "blocked"
 

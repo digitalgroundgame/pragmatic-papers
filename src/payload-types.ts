@@ -3144,7 +3144,7 @@ export interface SiteSetting {
      */
     staffDashboard?: boolean | null;
     /**
-     * Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It waits until they've read for a few seconds, and for the second page of a visit from a search engine. Closing it hides it for 30 days.
+     * Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It waits for ten seconds and half a screen of scrolling, and for the second page of a visit from a search engine. Closing it hides it for 30 days.
      */
     newsletterPopup?: boolean | null;
     /**

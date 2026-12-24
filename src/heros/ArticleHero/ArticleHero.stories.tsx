@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { expect, userEvent, waitFor, within } from "storybook/test"
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test"
 
 import { articleFixture, authors } from "@/stories/fixtures/docs"
 import { bannerImage, narrationAudio, portraitImage, wideImage } from "@/stories/fixtures/media"
+import { LikesProvider } from "@/components/LikeButton"
+import { isolatedDocs } from "@/stories/isolatedDocs"
 import { stampTableOfContentsAnchors, TableOfContentsProvider } from "@/components/TableOfContents"
 
 import { ArticleHero } from "."
@@ -162,6 +164,48 @@ export const WithNarrationAndComments: Story = {
       expect(rect(commentIcon).left - rect(settingsIcon).right).toBeCloseTo(16, 0),
     )
     await userEvent.click(canvas.getByRole("button", { name: "Pause" }))
+  },
+}
+
+/** Likes and comments, each with its count, shortened, over the icon. */
+export const WithCounts: Story = {
+  args: {
+    showComments: true,
+    article: articleFixture({
+      authors: authors.slice(0, 2),
+      syndicateToSubstack: true,
+      substackUrl: "https://thepragmaticpapers.substack.com/p/an-article",
+    }),
+  },
+  parameters: isolatedDocs("640px"),
+  decorators: [
+    (Story) => (
+      <LikesProvider enabled articleId={1} slug="an-article">
+        <Story />
+      </LikesProvider>
+    ),
+  ],
+  beforeEach: () => {
+    const fetchSpy = spyOn(window, "fetch").mockImplementation(async (input) =>
+      Response.json(
+        String(input).includes("/likes/")
+          ? { count: 1234, liked: true, signedIn: true }
+          : { count: 48 },
+      ),
+    )
+    return () => fetchSpy.mockRestore()
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const like = await canvas.findByRole("button", { name: "Like 1.2K" })
+    const comments = await canvas.findByRole("link", { name: "Comments 48" })
+    await expect(like).toHaveTextContent("1.2K")
+    await expect(comments).toHaveTextContent("48")
+    // A long count stays clear of the next icon.
+    const badge = like.querySelector("[data-slot=count-badge]")!.getBoundingClientRect()
+    await expect(badge.right).toBeLessThanOrEqual(
+      comments.querySelector("svg")!.getBoundingClientRect().left,
+    )
   },
 }
 

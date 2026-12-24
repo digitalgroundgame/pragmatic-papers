@@ -98,13 +98,17 @@ describe("commentsPlugin", () => {
     })
   })
 
-  it("serves the thread endpoints, and none when disabled", () => {
+  it("serves the thread and count endpoints, and none when disabled", () => {
     const endpoints = (config: Config) =>
       (collection(config, "comments").endpoints || []).map(
         ({ method, path }) => `${method} ${path}`,
       )
 
-    expect(endpoints(apply(options))).toEqual(["get /thread/:id", "post /thread/:id"])
+    expect(endpoints(apply(options))).toEqual([
+      "get /thread/:id",
+      "post /thread/:id",
+      "get /count/:id",
+    ])
 
     const disabled = apply({ ...options, disabled: true })
     expect(endpoints(disabled)).toEqual([])

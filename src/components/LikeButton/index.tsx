@@ -1,123 +1,87 @@
 "use client"
 
-import { sendGAEvent } from "@next/third-parties/google"
 import { Heart } from "lucide-react"
-import React, { useEffect, useRef, useState } from "react"
+import React, { useState } from "react"
 
+import { CountBadge } from "@/components/CountBadge"
 import { Button } from "@/components/ui/button"
 import { LinkButton } from "@/components/ui/link-button"
-import { useInView } from "@/hooks/useInView"
-import type { Likes } from "@/plugins/likes"
-import { LIKES_PATH } from "@/plugins/likes/constants"
+import { formatCount } from "@/utilities/formatCount"
 import { cn } from "@/utilities/utils"
 
-import { LIKE_ANCHOR, signInToLike } from "./signInPath"
+import { useLikes } from "./LikesProvider"
+import { signInToLike } from "./signInPath"
+
+export { LikesProvider } from "./LikesProvider"
 
 export interface LikeButtonProps {
-  articleId: number
-  slug: string
-  /** Payload's API route. */
-  apiPath?: string
+  /**
+   * `icon` is the icon button in the article's actions bar; `button` (the default) is the
+   * labelled button under the article.
+   */
+  variant?: "button" | "icon"
 }
-
-const UNKNOWN: Likes = { count: null, liked: false, signedIn: true }
-
-/** Resolves the article's likes, or the status that turned the request away (0 offline). */
-async function request(url: string, init?: RequestInit): Promise<Likes | number> {
-  try {
-    const response = await fetch(url, { credentials: "same-origin", ...init })
-    return response.ok ? ((await response.json()) as Likes) : response.status
-  } catch {
-    return 0
-  }
-}
-
-const Label: React.FC<{ likes: Likes }> = ({ likes: { count, liked } }) => (
-  <>
-    <Heart aria-hidden="true" className={cn(liked && "fill-brand-fill text-brand-fill")} />
-    Like
-    {count === null ? null : (
-      <>
-        {" "}
-        <span className="text-muted-foreground tabular-nums">{count.toLocaleString("en-US")}</span>
-      </>
-    )}
-  </>
-)
 
 /**
- * Likes an article, or takes the like back. The page is one cached copy for everyone, so the
- * count and the reader's own like load once they scroll near. For someone signed out it's a
- * link to Join, which brings them back here.
+ * Likes the article its `LikesProvider` names, or takes the like back; nothing where likes are
+ * off. For someone signed out it's a link to Join, which brings them back to the article.
  */
-export const LikeButton: React.FC<LikeButtonProps> = ({ articleId, slug, apiPath = "/api" }) => {
-  const { ref, inView } = useInView<HTMLDivElement>({ rootMargin: "400px" })
-  const [likes, setLikes] = useState<Likes>(UNKNOWN)
+export const LikeButton: React.FC<LikeButtonProps> = ({ variant = "button" }) => {
+  const article = useLikes()
   const [failed, setFailed] = useState(false)
-  // Set by a tap, so the first load can't overwrite what the reader has done since.
-  const touched = useRef(false)
-  const saving = useRef(false)
-  const url = `${apiPath}${LIKES_PATH}/${articleId}`
+  if (!article) return null
 
-  useEffect(() => {
-    if (!inView) return
-    let cancelled = false
-    void request(url).then((loaded) => {
-      if (!cancelled && !touched.current && typeof loaded !== "number") setLikes(loaded)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [inView, url])
+  const { count, liked, signedIn } = article.likes
+  const icon = variant === "icon"
+  const look = {
+    variant: icon ? "ghost" : "outline",
+    size: icon ? "icon-lg" : "lg",
+    className: "relative",
+    "aria-label": icon ? (count === null ? "Like" : `Like ${formatCount(count)}`) : undefined,
+  } as const
+  const label = (
+    <>
+      <Heart aria-hidden="true" className={cn(liked && "fill-brand-fill text-brand-fill")} />
+      {icon ? (
+        count !== null && <CountBadge count={count} />
+      ) : (
+        <>
+          Like{" "}
+          {count !== null && (
+            <span className="text-muted-foreground tabular-nums">
+              {count.toLocaleString("en-US")}
+            </span>
+          )}
+        </>
+      )}
+    </>
+  )
 
   const toggle = async () => {
-    if (saving.current) return
-    saving.current = true
-    touched.current = true
     setFailed(false)
-    const before = likes
-    const liked = !before.liked
-    setLikes({
-      ...before,
-      liked,
-      count: before.count === null ? null : before.count + (liked ? 1 : -1),
-    })
-    const saved = await request(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ liked }),
-    })
-    saving.current = false
-    if (typeof saved !== "number") {
-      setLikes(saved)
-      if (liked) sendGAEvent("event", "like", { content_type: "article", item_id: slug })
-    } else if (saved === 401) {
-      // The session ended since the page loaded.
-      setLikes({ ...before, liked: false, signedIn: false })
-      window.location.assign(signInToLike(slug))
-    } else {
-      setLikes(before)
-      setFailed(true)
-    }
+    setFailed(!(await article.toggle()))
   }
 
   return (
-    <div ref={ref} id={LIKE_ANCHOR} className="flex scroll-mt-24 items-center">
-      {likes.signedIn ? (
-        <Button
-          variant="outline"
-          size="lg"
-          aria-pressed={likes.liked}
-          onClick={() => void toggle()}
-        >
-          <Label likes={likes} />
+    <div className="relative flex shrink-0 items-center">
+      {signedIn ? (
+        <Button {...look} aria-pressed={liked} onClick={() => void toggle()}>
+          {label}
         </Button>
       ) : (
-        <LinkButton variant="outline" size="lg" href={signInToLike(slug)} rel="nofollow">
-          <Label likes={likes} />
+        <LinkButton {...look} href={signInToLike(article.slug)} rel="nofollow">
+          {label}
         </LinkButton>
       )}
-      <span role="status" className="text-destructive text-sm not-empty:ml-2">
+      <span
+        role="status"
+        className={cn(
+          "text-destructive text-sm",
+          icon
+            ? "bg-background absolute top-full right-0 z-10 whitespace-nowrap"
+            : "not-empty:ml-2",
+        )}
+      >
         {failed ? "That didn't save. Try again." : null}
       </span>
     </div>

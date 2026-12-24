@@ -1,32 +1,21 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { sendGAEvent } from "@next/third-parties/google"
+import type React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Likes } from "@/plugins/likes"
 
-import { LikeButton } from ".."
+import { LikeButton, LikesProvider } from ".."
 
 vi.mock("@next/third-parties/google", () => ({ sendGAEvent: vi.fn() }))
 
 const fetchMock = vi.fn<typeof fetch>()
-let scrollNear: () => void
 
 const likes = (over: Partial<Likes> = {}) =>
   Response.json({ count: 12, liked: false, signedIn: true, ...over })
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock)
-  vi.stubGlobal(
-    "IntersectionObserver",
-    class {
-      constructor(callback: IntersectionObserverCallback) {
-        scrollNear = () =>
-          callback([{ isIntersecting: true }] as IntersectionObserverEntry[], {} as never)
-      }
-      observe = vi.fn()
-      disconnect = vi.fn()
-    },
-  )
 })
 
 afterEach(() => {
@@ -38,23 +27,57 @@ afterEach(() => {
 
 const button = () => screen.getByRole("button", { name: /^Like/ })
 
+const show = (children: React.ReactNode = <LikeButton />, enabled = true) =>
+  render(
+    <LikesProvider enabled={enabled} articleId={10} slug="an-article">
+      {children}
+    </LikesProvider>,
+  )
+
 /** Renders the button with the likes the server answers first. */
-async function load(over?: Partial<Likes>) {
+async function load(over?: Partial<Likes>, children?: React.ReactNode) {
   fetchMock.mockResolvedValueOnce(likes(over))
-  render(<LikeButton articleId={10} slug="an-article" />)
-  await act(async () => scrollNear())
+  await act(async () => void show(children))
 }
 
 describe("LikeButton", () => {
-  it("asks for the likes only once the reader scrolls near", async () => {
-    fetchMock.mockResolvedValueOnce(likes({ liked: true }))
-    render(<LikeButton articleId={10} slug="an-article" />)
-    expect(fetchMock).not.toHaveBeenCalled()
-
-    await act(async () => scrollNear())
+  it("shows the count and the reader's own like", async () => {
+    await load({ liked: true })
     expect(fetchMock).toHaveBeenCalledWith("/api/likes/10", { credentials: "same-origin" })
     expect(button()).toHaveTextContent("Like 12")
     expect(button()).toHaveAttribute("aria-pressed", "true")
+  })
+
+  it("renders nothing, and asks nothing, where likes are off", () => {
+    show(<LikeButton />, false)
+    expect(screen.queryByRole("button")).not.toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("shows a short count over the icon", async () => {
+    await load({ count: 1234 }, <LikeButton variant="icon" />)
+    expect(screen.getByRole("button", { name: "Like 1.2K" })).toHaveTextContent(/^1\.2K$/)
+  })
+
+  it("shows the icon alone while the count is held back", async () => {
+    await load({ count: null }, <LikeButton variant="icon" />)
+    expect(screen.getByRole("button", { name: "Like" })).toHaveTextContent(/^$/)
+  })
+
+  it("keeps the article's two buttons in step, from one request", async () => {
+    await load(
+      {},
+      <>
+        <LikeButton variant="icon" />
+        <LikeButton />
+      </>,
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    fetchMock.mockResolvedValueOnce(likes({ liked: true, count: 13 }))
+    fireEvent.click(screen.getAllByRole("button")[0]!)
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: "Like 13", pressed: true })).toHaveLength(2),
+    )
   })
 
   it("shows no number while the count is held back", async () => {
@@ -129,8 +152,7 @@ describe("LikeButton", () => {
   it("keeps a tap made before the likes loaded", async () => {
     let answer!: (response: Response) => void
     fetchMock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
-    render(<LikeButton articleId={10} slug="an-article" />)
-    await act(async () => scrollNear())
+    show()
 
     fetchMock.mockResolvedValueOnce(likes({ liked: true, count: 13 }))
     fireEvent.click(button())

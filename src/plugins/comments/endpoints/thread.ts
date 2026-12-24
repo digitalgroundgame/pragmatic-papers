@@ -29,10 +29,10 @@ import type {
 /** The most comments one thread reads: the newest, so a new comment always shows. */
 export const THREAD_LIMIT = 500
 
-const notFound = () => Response.json({ message: "Not Found" }, { status: 404 })
+export const notFound = (): Response => Response.json({ message: "Not Found" }, { status: 404 })
 const noStore = { "Cache-Control": "private, no-store" }
 
-function parseId(req: PayloadRequest, raw: unknown): number | string | null {
+export function parseId(req: PayloadRequest, raw: unknown): number | string | null {
   if (typeof raw === "number" && req.payload.db.defaultIDType === "number") {
     return Number.isSafeInteger(raw) && raw > 0 ? raw : null
   }

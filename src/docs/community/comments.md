@@ -15,6 +15,8 @@ Under each article, readers can comment and reply to each other.
 
 Readers sign in with Google, Discord or Destiny.gg to comment ([Signing in](/docs/community/sign-in)). Staff comment with their own accounts, marked **Staff**. Each comment shows its author's name and picture, never their email address. Someone can post once every 20 seconds, up to 2,000 characters.
 
+The speech bubble under an article's title jumps to its comments and shows how many there are.
+
 Replies nest under the comment they answer. A comment a moderator removed leaves a note in its place, and its replies stay.
 
 ## Editing

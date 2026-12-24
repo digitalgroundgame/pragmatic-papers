@@ -137,9 +137,9 @@ afterEach(() => {
 })
 
 describe("liking articles", () => {
-  it("brings a reader who signs in to like an article back to its Like button", async () => {
-    const { location } = await signUp("/articles/an-article#like")
-    expect(location).toMatch(/\/articles\/an-article#like$/)
+  it("brings a reader who signs in to like an article back to it", async () => {
+    const { location } = await signUp("/articles/an-article")
+    expect(location).toMatch(/\/articles\/an-article$/)
   })
 
   it("keeps one like per reader, however often they ask, and takes it back", async () => {

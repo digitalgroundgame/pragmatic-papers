@@ -13,7 +13,7 @@ import { Comments } from "@/components/Comments"
 import { CommentsUnpublished } from "@/components/Comments/Unpublished"
 import { FootnoteList, stampCitations } from "@/components/FootnoteList"
 import { JsonLd } from "@/components/JsonLd"
-import { LikeButton } from "@/components/LikeButton"
+import { LikesProvider } from "@/components/LikeButton"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
 import { ReadNext } from "@/components/ReadNext"
@@ -138,53 +138,48 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
 
           {draft && <LivePreviewListener />}
 
-          <TableOfContentsProvider>
-            <ArticleHero
-              article={article}
-              showTableOfContents={showTableOfContents}
-              showComments={commentsEnabled}
-            />
-            <div
-              id="intro"
-              className="lg:toc-open:gap-10 xl:toc-open:gap-20 relative flex flex-col justify-between gap-3 lg:flex-row lg:gap-6"
-            >
-              {showTableOfContents && (
-                <ArticleSidebar>
-                  <TableOfContents content={content} />
-                </ArticleSidebar>
-              )}
-              <div className="mx-auto w-full max-w-2xl min-w-0 space-y-3">
-                <MathJaxProvider enableMathRendering={enableMathRendering}>
-                  <RichText data={content} enableGutter={false} className="drop-cap" />
-                </MathJaxProvider>
-                <EndRule content={content} />
-                {/* Reaching here, signed in, counts the article as read. */}
-                {!draft && <ReadingBeacon articleId={article.id} />}
-                <ArticleFooter>
-                  <FootnoteList footnotes={footnotes} citations={citations} />
-                  <div className="space-y-4">
-                    <Separator />
-                    <TopicsList topics={topics} label="Topics:" />
-                    <ArticleFooterActions
-                      article={article}
-                      like={
-                        likesEnabled && article.slug ? (
-                          <LikeButton articleId={article.id} slug={article.slug} />
-                        ) : null
-                      }
-                    />
-                  </div>
-                  <AuthorList aria-label="Article Authors" authors={populatedAuthors} />
-                  {commentsEnabled &&
-                    (published ? (
-                      <Comments articleId={article.id} slug={article.slug ?? undefined} />
-                    ) : (
-                      <CommentsUnpublished />
-                    ))}
-                </ArticleFooter>
+          <LikesProvider enabled={likesEnabled} articleId={article.id} slug={slug}>
+            <TableOfContentsProvider>
+              <ArticleHero
+                article={article}
+                showTableOfContents={showTableOfContents}
+                showComments={commentsEnabled}
+              />
+              <div
+                id="intro"
+                className="lg:toc-open:gap-10 xl:toc-open:gap-20 relative flex flex-col justify-between gap-3 lg:flex-row lg:gap-6"
+              >
+                {showTableOfContents && (
+                  <ArticleSidebar>
+                    <TableOfContents content={content} />
+                  </ArticleSidebar>
+                )}
+                <div className="mx-auto w-full max-w-2xl min-w-0 space-y-3">
+                  <MathJaxProvider enableMathRendering={enableMathRendering}>
+                    <RichText data={content} enableGutter={false} className="drop-cap" />
+                  </MathJaxProvider>
+                  <EndRule content={content} />
+                  {/* Reaching here, signed in, counts the article as read. */}
+                  {!draft && <ReadingBeacon articleId={article.id} />}
+                  <ArticleFooter>
+                    <FootnoteList footnotes={footnotes} citations={citations} />
+                    <div className="space-y-4">
+                      <Separator />
+                      <TopicsList topics={topics} label="Topics:" />
+                      <ArticleFooterActions article={article} />
+                    </div>
+                    <AuthorList aria-label="Article Authors" authors={populatedAuthors} />
+                    {commentsEnabled &&
+                      (published ? (
+                        <Comments articleId={article.id} slug={article.slug ?? undefined} />
+                      ) : (
+                        <CommentsUnpublished />
+                      ))}
+                  </ArticleFooter>
+                </div>
               </div>
-            </div>
-          </TableOfContentsProvider>
+            </TableOfContentsProvider>
+          </LikesProvider>
         </article>
       </div>
       <ReadNext

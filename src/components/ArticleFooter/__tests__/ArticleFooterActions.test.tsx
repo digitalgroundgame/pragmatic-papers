@@ -1,5 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import { LikesProvider } from "@/components/LikeButton"
 
 import { ArticleFooterActions } from "../ArticleFooterActions"
 
@@ -7,7 +9,10 @@ const substackUrl = "https://thepragmaticpapers.substack.com/p/an-article"
 const article = { slug: "an-article", title: "An article" }
 
 describe("ArticleFooterActions", () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
 
   it("puts the share button to the right of Read on Substack", () => {
     render(
@@ -22,7 +27,12 @@ describe("ArticleFooterActions", () => {
   })
 
   it("puts the like first", () => {
-    render(<ArticleFooterActions article={article} like={<button type="button">Like</button>} />)
+    vi.stubGlobal("fetch", () => new Promise(() => undefined))
+    render(
+      <LikesProvider enabled articleId={1} slug={article.slug}>
+        <ArticleFooterActions article={article} />
+      </LikesProvider>,
+    )
 
     const like = screen.getByRole("button", { name: "Like" })
     const share = screen.getByRole("button", { name: "Share" })

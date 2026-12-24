@@ -44,7 +44,7 @@ describe("JoinSignIn", () => {
 
     expect(await screen.findByRole("alert")).toBeInTheDocument()
     expect(JSON.parse(String(fetchMock.mock.calls[1]![1]?.body))).toMatchObject({
-      callbackURL: "/articles/an-article#like",
+      callbackURL: "/articles/an-article",
       errorCallbackURL: "/join?article=an-article",
     })
   })
@@ -56,7 +56,7 @@ describe("JoinSignIn", () => {
     render(<JoinSignIn />)
     expect(await screen.findByRole("link", { name: "Back to the article" })).toHaveAttribute(
       "href",
-      "/articles/an-article#like",
+      "/articles/an-article",
     )
   })
 

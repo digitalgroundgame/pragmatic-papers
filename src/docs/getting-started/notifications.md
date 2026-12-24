@@ -19,7 +19,8 @@ It also tells you when an article you're credited on goes live, with a link to i
 - **The number on the bell** counts what you haven't read.
 - **Click the bell** to see the list, newest first. Each item has a picture, a title, a sentence about the feature and the day it arrived. A dot on the picture marks the ones you haven't opened. The list grows to the height of your screen, then scrolls.
 - **Click an item** to open its doc in a new tab. It counts as read.
-- **Mark all as read** clears the dot from everything.
+- **Mark all as read** removes the dot from everything.
+- **The X on an item** clears it from your list for good, and an older one moves up. Nobody else's list changes, and help docs are still under **See all**.
 - **See all** opens [What's new](/docs/whats-new), every doc, newest first.
 
 You're only told about features that matter to your role. A doc for editors doesn't reach writers, for example, but every doc is still on /docs for anyone who wants it. Docs dated before your account was made don't count as unread.
@@ -28,7 +29,7 @@ You're only told about features that matter to your role. A doc for editors does
 
 Click the gear in the bell's menu to choose what it tells you about. Untick **Docs** and new docs stop counting on the bell; untick **My articles published** and your articles going live stop counting. **Flagged articles** does the same for flags. You can still open the list and the docs whenever you like.
 
-What you've read and what you've turned off are saved to your account, so they follow you to another computer.
+What you've read, cleared and turned off is saved to your account, so it follows you to another computer.
 
 ## Writing docs
 

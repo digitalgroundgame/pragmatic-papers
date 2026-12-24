@@ -52,6 +52,7 @@ const meta = {
     muted: [],
     indexes: [{ type: "docs", label: "See all", href: "/docs/whats-new" }],
     onOpen: fn(),
+    onClear: fn(),
     onMarkAllRead: fn(),
     onMutedChange: fn(),
   },
@@ -207,6 +208,25 @@ export const ThumbnailHeight: Story = {
     await expect(short!.box.height).toBe(short!.box.width)
     await expect(long!.box.height).toBeGreaterThan(long!.box.width)
     await expect(long!.box.height).toBeCloseTo(long!.text.height, 0)
+  },
+}
+
+/** The X beside an item clears it without opening it, by mouse or keyboard, and the panel stays open. */
+export const Clear: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Notifications, 1 unread" }))
+    const panel = await screen.findByRole("dialog", { name: "What's new" })
+    await waitFor(() => expect(panel).toBeVisible())
+
+    await userEvent.click(screen.getByRole("button", { name: /^Clear: Find a photo/ }))
+    await expect(args.onClear).toHaveBeenLastCalledWith("docs:unsplash-photos")
+    await expect(args.onOpen).not.toHaveBeenCalled()
+    await expect(panel).toBeVisible()
+
+    await expect(screen.getByRole("button", { name: /^Clear: Hide a post/ })).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
+    await expect(args.onClear).toHaveBeenLastCalledWith("docs:ticker")
   },
 }
 

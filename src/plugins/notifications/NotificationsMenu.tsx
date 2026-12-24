@@ -4,6 +4,7 @@ import { CheckboxInput } from "@payloadcms/ui"
 import { Button } from "@payloadcms/ui/elements/Button"
 import { Popup } from "@payloadcms/ui/elements/Popup"
 import { GearIcon } from "@payloadcms/ui/icons/Gear"
+import { XIcon } from "@payloadcms/ui/icons/X"
 import { Bell } from "lucide-react"
 import type React from "react"
 import { useId, useState } from "react"
@@ -31,6 +32,8 @@ interface NotificationsMenuProps {
   muted: string[]
   indexes: NotificationIndex[]
   onOpen: (key: string) => void
+  /** Takes an item off this user's list for good. */
+  onClear: (key: string) => void
   onMarkAllRead: () => void
   onMutedChange: (muted: string[]) => void
 }
@@ -130,6 +133,16 @@ function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.
   )
 }
 
+/** Before an item goes, moves focus to the next one's X (or the last's), or the panel when none is left. */
+function focusNeighbour(button: Element): void {
+  const item = button.closest("li")
+  const neighbour = item?.nextElementSibling ?? item?.previousElementSibling
+  const target =
+    neighbour?.querySelector<HTMLElement>(".notifications-menu__clear") ??
+    button.closest<HTMLElement>("[role=dialog]")
+  target?.focus()
+}
+
 /** The bell and its dropdown: what's new, or with the gear, which types to show. */
 export function NotificationsMenu({
   items,
@@ -138,6 +151,7 @@ export function NotificationsMenu({
   muted,
   indexes,
   onOpen,
+  onClear,
   onMarkAllRead,
   onMutedChange,
 }: NotificationsMenuProps): React.ReactNode {
@@ -171,6 +185,7 @@ export function NotificationsMenu({
         role="dialog"
         aria-labelledby={`${id}-heading`}
         className="notifications-menu"
+        tabIndex={-1}
         data-popup-prevent-close
       >
         <div className="notifications-menu__header">
@@ -236,6 +251,18 @@ export function NotificationsMenu({
                       isUnread={unread.includes(key)}
                       onOpen={() => onOpen(key)}
                     />
+                    <Button
+                      buttonStyle="none"
+                      className="notifications-menu__clear"
+                      margin={false}
+                      aria-label={`Clear: ${item.title}`}
+                      onClick={(event) => {
+                        focusNeighbour(event.currentTarget)
+                        onClear(key)
+                      }}
+                    >
+                      <XIcon />
+                    </Button>
                   </li>
                 )
               })}

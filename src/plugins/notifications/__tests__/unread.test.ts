@@ -23,14 +23,26 @@ const published = item("article-published", "42", "2026-10-20T09:00:00.000Z")
 
 describe("visibleNotifications", () => {
   it("leaves out muted types and puts the newest first", () => {
-    expect(visibleNotifications([oldDoc, published, newDoc], []).map(itemKey)).toEqual([
-      "article-published:42",
-      "docs:new",
-      "docs:old",
-    ])
-    expect(visibleNotifications([oldDoc, published, newDoc], ["docs"]).map(itemKey)).toEqual([
-      "article-published:42",
-    ])
+    expect(
+      visibleNotifications([oldDoc, published, newDoc], { muted: [], cleared: [] }).map(itemKey),
+    ).toEqual(["article-published:42", "docs:new", "docs:old"])
+    expect(
+      visibleNotifications([oldDoc, published, newDoc], { muted: ["docs"], cleared: [] }).map(
+        itemKey,
+      ),
+    ).toEqual(["article-published:42"])
+  })
+
+  it("lists the newest eight of a type, and moves an older one up when one is cleared", () => {
+    const docs = Array.from({ length: 10 }, (_, i) => item("docs", `${i}`, `2026-10-${28 - i}`))
+    const ids = (cleared: string[]) =>
+      visibleNotifications([...docs, published], { muted: [], cleared })
+        .filter(({ type }) => type === "docs")
+        .map(({ id }) => id)
+    expect(ids([])).toEqual(["0", "1", "2", "3", "4", "5", "6", "7"])
+    expect(ids(["docs:0"])).toEqual(["1", "2", "3", "4", "5", "6", "7", "8"])
+    // Only the item of that type.
+    expect(ids(["article-published:1"])).toContain("1")
   })
 })
 
@@ -54,17 +66,23 @@ describe("unreadNotifications", () => {
 
 describe("parsePreference", () => {
   it("reads what's stored", () => {
-    expect(parsePreference({ read: ["docs:a"], muted: ["docs"] })).toEqual({
+    expect(parsePreference({ read: ["docs:a"], muted: ["docs"], cleared: ["docs:b"] })).toEqual({
       read: ["docs:a"],
       muted: ["docs"],
+      cleared: ["docs:b"],
     })
   })
 
-  it("treats a missing or malformed preference as nothing read or muted", () => {
-    expect(parsePreference(undefined)).toEqual({ read: [], muted: [] })
+  it("reads one stored before items could be cleared", () => {
+    expect(parsePreference({ read: ["docs:a"], muted: [] }).cleared).toEqual([])
+  })
+
+  it("treats a missing or malformed preference as nothing read, muted or cleared", () => {
+    expect(parsePreference(undefined)).toEqual({ read: [], muted: [], cleared: [] })
     expect(parsePreference({ read: "a", muted: [1, "docs"] })).toEqual({
       read: [],
       muted: ["docs"],
+      cleared: [],
     })
   })
 })

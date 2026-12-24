@@ -16,7 +16,7 @@ interface NotificationsBellClientProps {
   types: NotificationType[]
 }
 
-/** Keeps what's read and muted, and saves both to the user's preferences. */
+/** Keeps what's read, muted and cleared, and saves it to the user's preferences. */
 export function NotificationsBellClient({
   indexes,
   items,
@@ -32,7 +32,7 @@ export function NotificationsBellClient({
     void setPreference<NotificationsPreference>(PREFERENCE_KEY, next)
   }
 
-  const visible = visibleNotifications(items, preference.muted)
+  const visible = visibleNotifications(items, preference)
   const unread = unreadNotifications(visible, preference.read, joinedAt)
 
   const markRead = (keys: string[]): void => {
@@ -48,6 +48,7 @@ export function NotificationsBellClient({
       types={types}
       unread={unread}
       onOpen={(key) => markRead([key])}
+      onClear={(key) => save({ ...preference, cleared: [...preference.cleared, key] })}
       onMarkAllRead={() => markRead(unread)}
       onMutedChange={(muted) => save({ ...preference, muted })}
     />

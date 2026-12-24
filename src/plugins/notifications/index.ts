@@ -13,7 +13,7 @@ export type {
 
 /**
  * A bell beside the account avatar in the admin header: what's new for the logged-in user,
- * from each source, with an unread count and per-type muting kept in their Payload
+ * from each source, with an unread count, per-type muting and what they cleared kept in their Payload
  * preferences. The docs plugin is the first source. Notices for one user (an article of
  * theirs published) are kept in its inbox collection (`./inbox`).
  */

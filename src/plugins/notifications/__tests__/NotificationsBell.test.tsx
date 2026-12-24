@@ -163,6 +163,7 @@ describe("NotificationsBell", () => {
     expect(setPreference).toHaveBeenCalledWith("notifications", {
       read: ["docs:docs-0"],
       muted: [],
+      cleared: [],
     })
     expect(screen.getByRole("button", { name: "Notifications, 1 unread" })).toBeInTheDocument()
   })
@@ -180,7 +181,11 @@ describe("NotificationsBell", () => {
     expect(showMe).toHaveAttribute("href", "/admin?tour=a")
     expect(showMe).not.toHaveAttribute("target")
     fireEvent.click(showMe)
-    expect(setPreference).toHaveBeenLastCalledWith("notifications", { read: ["docs:a"], muted: [] })
+    expect(setPreference).toHaveBeenLastCalledWith("notifications", {
+      read: ["docs:a"],
+      muted: [],
+      cleared: [],
+    })
 
     const readMore = screen.getByRole("link", { name: "Read more: Beta" })
     expect(readMore).toHaveAttribute("target", "_blank")
@@ -188,6 +193,7 @@ describe("NotificationsBell", () => {
     expect(setPreference).toHaveBeenLastCalledWith("notifications", {
       read: ["docs:a", "docs:b"],
       muted: [],
+      cleared: [],
     })
   })
 
@@ -198,6 +204,7 @@ describe("NotificationsBell", () => {
     expect(setPreference).toHaveBeenCalledWith("notifications", {
       read: ["docs:docs-0", "docs:docs-1"],
       muted: [],
+      cleared: [],
     })
     expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument()
   })
@@ -220,7 +227,11 @@ describe("NotificationsBell", () => {
     openMenu()
     fireEvent.click(await screen.findByRole("button", { name: "Notification settings" }))
     fireEvent.click(screen.getByRole("checkbox", { name: /Docs/ }))
-    expect(setPreference).toHaveBeenCalledWith("notifications", { read: [], muted: ["docs"] })
+    expect(setPreference).toHaveBeenCalledWith("notifications", {
+      read: [],
+      muted: ["docs"],
+      cleared: [],
+    })
   })
 
   it("saves a muted type turned back on", async () => {
@@ -236,6 +247,43 @@ describe("NotificationsBell", () => {
     expect(setPreference).toHaveBeenCalledWith("notifications", {
       read: [],
       muted: ["published"],
+      cleared: [],
     })
+  })
+
+  it("clears an item for good, moving an older one up", async () => {
+    const titles = Array.from({ length: 10 }, (_, i) => `Doc ${i}`)
+    await renderBell(fakePayload([source("docs", titles)]).payload)
+    openMenu()
+    fireEvent.click(await screen.findByRole("button", { name: "Clear: Doc 0" }))
+
+    expect(setPreference).toHaveBeenCalledExactlyOnceWith("notifications", {
+      read: [],
+      muted: [],
+      cleared: ["docs:docs-0"],
+    })
+    expect(screen.queryByRole("link", { name: /^Doc 0/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /^Doc 8/ })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Clear: Doc 1" })).toHaveFocus()
+  })
+
+  it("leaves out what was cleared before, and reaches past it for older items", async () => {
+    const titles = Array.from({ length: 30 }, (_, i) => `Doc ${i}`)
+    const cleared = titles.slice(0, 20).map((_, i) => `docs:docs-${i}`)
+    await renderBell(fakePayload([source("docs", titles)], { cleared }).payload)
+    openMenu()
+    expect(await screen.findAllByRole("listitem")).toHaveLength(8)
+    expect(screen.getByRole("link", { name: /^Doc 20/ })).toBeInTheDocument()
+  })
+
+  it("says nothing is new once everything is cleared, keeping focus in the panel", async () => {
+    await renderBell(fakePayload([source("docs", ["Alpha", "Beta"])]).payload)
+    openMenu()
+    fireEvent.click(await screen.findByRole("button", { name: "Clear: Beta" }))
+    expect(screen.getByRole("button", { name: "Clear: Alpha" })).toHaveFocus()
+    fireEvent.click(screen.getByRole("button", { name: "Clear: Alpha" }))
+    expect(screen.getByText("Nothing new.")).toBeInTheDocument()
+    expect(screen.getByRole("dialog")).toHaveFocus()
+    expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument()
   })
 })

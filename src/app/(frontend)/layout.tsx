@@ -3,7 +3,6 @@ import { BetaFeaturesProvider } from "@/components/BetaBadge"
 import { getBetaFeatures } from "@/data/betaFeatures"
 import { Footer } from "@/Footer/Component"
 import { Header } from "@/Header/Component"
-import { FooterTemplateSwitch } from "@/Header/templates"
 import { sentryHtmlAttributes } from "@/sentryConfig"
 import { getSiteURL } from "@/utilities/getURL"
 import { DEFAULT_DESCRIPTION, mergeOpenGraph } from "@/utilities/mergeOpenGraph"
@@ -53,9 +52,7 @@ export default async function RootLayout({
             <main role="main" className="flex-1 has-[>[data-fill-main]]:grid">
               {children}
             </main>
-            <FooterTemplateSwitch>
-              <Footer />
-            </FooterTemplateSwitch>
+            <Footer />
           </BetaFeaturesProvider>
         </ThemeProvider>
         <ReadingBeacon />

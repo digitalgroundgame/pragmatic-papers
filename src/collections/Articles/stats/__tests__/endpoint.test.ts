@@ -30,6 +30,7 @@ interface Setup {
   id?: string
   article?: Record<string, unknown> | null
   comments?: boolean
+  likes?: boolean
   rankings?: { article: number | { id: number } }[]
   narrator?: number
   views?: Record<string, unknown> | Error
@@ -52,6 +53,7 @@ function request({
   id = "7",
   article = published,
   comments = true,
+  likes = true,
   rankings = [],
   narrator,
   views = { all_time: 50, last_30_days: 40, last_7_days: 12, counting_since: "2026-10-20" },
@@ -64,7 +66,7 @@ function request({
       collection === "media" ? { narrator } : article,
     ),
     findGlobal: vi.fn(async ({ slug }: { slug: string }) =>
-      slug === "plugins" ? { switches: { comments } } : { rankings },
+      slug === "plugins" ? { switches: { comments, likes } } : { rankings },
     ),
     db: {
       drizzle: {
@@ -74,9 +76,17 @@ function request({
         }),
       },
     },
-    count: vi.fn(async ({ where }: { where: { status: { equals: string } } }) => ({
-      totalDocs: counts[where.status.equals] ?? 0,
-    })),
+    count: vi.fn(
+      async ({
+        collection,
+        where,
+      }: {
+        collection: string
+        where: { status: { equals: string } }
+      }) => ({
+        totalDocs: collection === "article-likes" ? 1 : (counts[where.status.equals] ?? 0),
+      }),
+    ),
   }
   const req = { user, payload, routeParams: { id } } as unknown as PayloadRequest
   return { req, payload }
@@ -167,6 +177,18 @@ describe("article stats endpoints", () => {
     expect(stats.ranking).toBeNull()
   })
 
+  it("counts the likes for a credited writer, however few, and says when they're turned off", async () => {
+    const stats = await body(await articleStatsHandler(request({ user: writer }).req))
+    expect(stats.likes).toEqual({ count: 1, allowed: true })
+
+    const off = request({ article: { ...published, allowLikes: false } })
+    expect((await body(await articleStatsHandler(off.req))).likes).toEqual({
+      count: 1,
+      allowed: false,
+    })
+    expect((await body(await articleStatsHandler(request({ likes: false }).req))).likes).toBeNull()
+  })
+
   it("lets the narrator of the article's audio see it, and says it has narration", async () => {
     const user = { id: 5, roles: ["narrator"] }
     const article = { ...published, narration: 11 }
@@ -180,7 +202,9 @@ describe("article stats endpoints", () => {
     const stats = await body(await articleStatsHandler(req))
 
     expect(stats.comments).toBeNull()
-    expect(payload.count).not.toHaveBeenCalled()
+    expect(payload.count).not.toHaveBeenCalledWith(
+      expect.objectContaining({ collection: "comments" }),
+    )
   })
 
   it("counts from GA's first day when the article has no publication date", async () => {

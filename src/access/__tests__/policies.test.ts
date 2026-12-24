@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import {
-  canChooseArticleCommenting,
+  canChooseArticleFeedback,
   canCreateArticle,
   deleteByEditorAccess,
   deleteMediaAccess,
@@ -235,11 +235,11 @@ describe("readUsers policy", () => {
   })
 })
 
-describe("canChooseArticleCommenting", () => {
+describe("canChooseArticleFeedback", () => {
   const writer = { id: 789, roles: ["writer"] } as unknown as User
-  type Args = Parameters<typeof canChooseArticleCommenting>[0]
+  type Args = Parameters<typeof canChooseArticleFeedback>[0]
   const choose = (user: User | null, latest?: object | null, data?: object) =>
-    canChooseArticleCommenting({
+    canChooseArticleFeedback({
       id: latest === undefined ? undefined : 1,
       req: { user, payload: { findByID: vi.fn().mockResolvedValue(latest) } },
       data,

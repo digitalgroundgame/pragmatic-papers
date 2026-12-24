@@ -56,6 +56,13 @@ const baseArticle: Article = {
 }
 
 describe("ArticleHero", () => {
+  it("puts the table of contents button just before Share", () => {
+    render(<ArticleHero article={baseArticle} showTableOfContents showComments />)
+    const share = screen.getByTestId("share-buttons")
+    expect(share.previousElementSibling).toBe(screen.getByTestId("toc-button"))
+    expect(share.nextElementSibling).toBeNull()
+  })
+
   it("renders the article title", () => {
     render(<ArticleHero article={baseArticle} />)
     expect(screen.getByRole("heading", { name: "Test Article" })).toBeInTheDocument()

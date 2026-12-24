@@ -20,7 +20,7 @@ Deleting an article, volume, page, topic or media item doesn't remove it straigh
 ## What happens to a trashed document
 
 - It leaves the site at once: its page, lists, sitemaps, feeds and search stop showing it.
-- Its comments, reads and views are kept, so restoring it brings them back.
+- Its comments, likes, reads and views are kept, so restoring it brings them back.
 - It keeps its slug, so a new document can't use that slug until the trashed one is deleted for good.
 - Media that published content uses can't be trashed until it's detached (see **In use** in [Media](/docs/content/media)).
 

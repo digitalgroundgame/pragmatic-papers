@@ -9,7 +9,7 @@ const meta = {
   title: "Admin/Articles/Flag for work",
   component: FlagNote,
   decorators: [withPayloadAdminTheme],
-  args: { canManage: true, flag: null, onFlag: fn(), onFixed: fn() },
+  args: { canManage: true, flag: null, onFlag: fn(), onFixed: fn(), onReady: fn() },
 } satisfies Meta<typeof FlagNote>
 
 export default meta
@@ -50,13 +50,45 @@ export const Flagged: Story = {
   },
 }
 
-/** As one of the article's writers, who read the flag and leave closing it to an editor. */
+/** As one of the article's writers, who answer the flag and leave closing it to an editor. */
 export const ForItsWriter: Story = {
   args: { canManage: false, flag },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByRole("button", { name: "Mark fixed" })).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Ready for another look" }))
+    await userEvent.type(canvas.getByRole("textbox", { name: /Reply/ }), "New headline")
+    await userEvent.click(canvas.getByRole("button", { name: "Tell an editor" }))
+    await expect(args.onReady).toHaveBeenCalledWith("New headline")
+  },
+}
+
+/** A writer's own article with no flag: they can ask for help with it. */
+export const AskingForHelp: Story = {
+  args: { canManage: false },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Ask for help" }))
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Needs copy edit" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Ask for help" }))
+    await expect(args.onFlag).toHaveBeenCalledWith(["copy-edit"], "")
+  },
+}
+
+/** Its writer answered: the editor reads the reply and closes the flag. */
+export const Answered: Story = {
+  args: {
+    flag: {
+      ...flag,
+      reply: "New headline, and a hero from the archive.",
+      readyAt: "2026-12-28T12:00:00.000Z",
+      readyBy: "Teagan Wordsmith",
+    },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(flag.note)).toBeInTheDocument()
-    await expect(canvas.queryByRole("button")).not.toBeInTheDocument()
+    await expect(canvas.getByText(/by Teagan Wordsmith on December 28, 2026/)).toBeInTheDocument()
+    await expect(canvas.getByRole("button", { name: "Mark fixed" })).toBeInTheDocument()
   },
 }
 

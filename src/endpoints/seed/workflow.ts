@@ -12,6 +12,7 @@ export const WORKFLOW_SLUGS = {
   unpublished: "workflow-taken-down-by-an-editor",
   trashed: "workflow-moved-to-the-trash",
   flagged: "workflow-flagged-for-work",
+  flagAnswered: "workflow-ready-for-another-look",
 } as const
 
 const WEEK = 7 * 24 * 60 * 60 * 1000
@@ -106,6 +107,25 @@ export async function createWorkflowArticles(
       reasons: ["hero", "title"],
       note: "The headline doesn't say what the piece argues.",
       status: "open",
+    },
+  })
+
+  const answered = await published("Ready for another look", WORKFLOW_SLUGS.flagAnswered)
+  const flag = await payload.create({
+    collection: "article-flags",
+    context,
+    user: editor,
+    data: { article: answered.id, reasons: ["copy-edit"], status: "open" },
+  })
+  await payload.update({
+    collection: "article-flags",
+    id: flag.id,
+    context,
+    user: writer,
+    data: {
+      reply: "Tightened the middle section and fixed the typos.",
+      readyAt: new Date().toISOString(),
+      readyBy: writer.id,
     },
   })
 }

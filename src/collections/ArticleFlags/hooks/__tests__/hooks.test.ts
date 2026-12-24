@@ -41,6 +41,8 @@ const people = {
   ],
 }
 const target = { type: "article-flagged", key: "9" }
+const readyAt = "2026-12-28T12:00:00.000Z"
+const readyTarget = { type: "article-flag-ready", key: `9:${Date.parse(readyAt)}` }
 
 afterEach(() => {
   vi.clearAllMocks()
@@ -82,6 +84,24 @@ describe("trackFlagStatus", () => {
     expect(payload.count).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ["the note", { note: "Now the ending" }],
+    ["the reasons", { reasons: ["seo"] }],
+  ])("drops the writer's answer when an editor changes %s", async (_what, data) => {
+    const originalDoc = flag({ readyAt, reply: "Done", readyBy: 3 })
+    expect(await track({ operation: "update", data, originalDoc })).toMatchObject({
+      reply: null,
+      readyAt: null,
+      readyBy: null,
+    })
+  })
+
+  it("keeps the answer when a save changes neither", async () => {
+    const data = { note: "", reasons: ["hero", "title"], reply: "Done", readyAt }
+    const originalDoc = flag({ readyAt, reply: "Done", note: null })
+    expect(await track({ operation: "update", data: { ...data }, originalDoc })).toEqual(data)
+  })
+
   it("copes with a flag made by code, with no user", async () => {
     expect(
       await trackFlagStatus({
@@ -117,6 +137,52 @@ describe("notifyOfFlag", () => {
       ...notice,
       title: "“Big news” needs work",
     })
+  })
+
+  it("says who wants help when one of its writers raised it", async () => {
+    await changed(flag(), undefined, { payload, user: { id: 3, name: "Pat" } })
+    for (const [, , notice] of vi.mocked(notify).mock.calls) {
+      expect(notice.title).toBe("Pat wants help with “Big news”")
+    }
+    expect(notify).toHaveBeenCalledTimes(2)
+  })
+
+  const writer = { payload, user: { id: 3, name: "Pat" } }
+
+  it("tells the editor who raised it when its writer answers", async () => {
+    await changed(flag({ flaggedBy: 2, readyAt, reply: "Done" }), flag({ flaggedBy: 2 }), writer)
+    expect(notify).toHaveBeenCalledExactlyOnceWith({ payload, req: writer }, [2], {
+      ...readyTarget,
+      title: "“Big news” is ready for another look",
+      summary: "From Pat: Done",
+      href: "/admin/collections/articles/5",
+      date: expect.any(String),
+    })
+    expect(updateNotices).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["a writer", 7],
+    ["an account since deleted", null],
+  ])("tells every editor of an answer when %s raised it", async (_who, flaggedBy) => {
+    payload.find.mockResolvedValueOnce({ docs: [{ id: 2 }, { id: 4 }] })
+    await changed(flag({ flaggedBy, readyAt }), flag({ flaggedBy }), writer)
+    expect(notify).toHaveBeenCalledExactlyOnceWith(
+      { payload, req: writer },
+      [2, 4],
+      expect.objectContaining({ summary: "From Pat" }),
+    )
+  })
+
+  it("takes the answer's notice back when the answer is dropped, or the flag fixed", async () => {
+    await changed(flag(), flag({ readyAt }))
+    expect(clearNotices).toHaveBeenCalledExactlyOnceWith({ payload, req }, readyTarget)
+    vi.mocked(clearNotices).mockClear()
+    await changed(flag({ readyAt, status: "fixed" }), flag({ readyAt }))
+    expect(vi.mocked(clearNotices).mock.calls.map(([, cleared]) => cleared)).toEqual([
+      target,
+      readyTarget,
+    ])
   })
 
   it("tells every editor when code raised it", async () => {
@@ -173,9 +239,9 @@ describe("article hooks", () => {
 })
 
 describe("articleFlagNotifications", () => {
-  const { enabled } = articleFlagNotifications()
-  const on = (role: string) =>
-    enabled!(payload as unknown as Payload, { roles: [role] } as unknown as User)
+  const [flagged, answers] = articleFlagNotifications()
+  const on = (role: string, source = flagged) =>
+    source!.enabled!(payload as unknown as Payload, { roles: [role] } as unknown as User)
 
   it("is in the bell for staff only, while the experiment is on", async () => {
     expect(await on("editor")).toBe(true)
@@ -183,5 +249,10 @@ describe("articleFlagNotifications", () => {
     expect(await on("member")).toBe(false)
     payload.findGlobal.mockResolvedValueOnce({ experiments: { articleFlags: false } })
     expect(await on("editor")).toBe(false)
+  })
+
+  it("lists answers for editors only", async () => {
+    expect(await on("editor", answers)).toBe(true)
+    expect(await on("writer", answers)).toBe(false)
   })
 })

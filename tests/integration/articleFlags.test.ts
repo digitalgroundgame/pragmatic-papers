@@ -1,7 +1,8 @@
-import type { Payload } from "payload"
+import { createLocalReq, type Payload } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
-import { ARTICLE_FLAGGED_TYPE } from "@/collections/ArticleFlags/notifications"
+import { readyEndpoint } from "@/collections/ArticleFlags/endpoints/ready"
+import { ARTICLE_FLAGGED_TYPE, FLAG_READY_TYPE } from "@/collections/ArticleFlags/notifications"
 import type { ArticleFlag, User } from "@/payload-types"
 import { INBOX_SLUG } from "@/plugins/notifications/inbox"
 
@@ -41,6 +42,25 @@ const noticesOf = async (user: User, flag: ArticleFlag) =>
         type: { equals: ARTICLE_FLAGGED_TYPE.slug },
         key: { equals: String(flag.id) },
       },
+    })
+  ).docs
+
+const answer = async (flag: ArticleFlag, user: User, reply?: string) => {
+  const req = await createLocalReq({ user: { ...user, collection: "users" } }, payload)
+  Object.assign(req, { routeParams: { id: String(flag.id) }, json: async () => ({ reply }) })
+  return readyEndpoint.handler(req)
+}
+
+/** Who has a notice that this article's flag was answered. */
+const toldOfAnswer = async (article: number) =>
+  (
+    await payload.find({
+      collection: INBOX_SLUG,
+      where: {
+        type: { equals: FLAG_READY_TYPE.slug },
+        href: { equals: `/admin/collections/articles/${article}` },
+      },
+      depth: 0,
     })
   ).docs
 
@@ -109,9 +129,55 @@ describe("article flags", () => {
     expect(totalDocs).toBe(0)
   })
 
-  it("is raised and closed by editors, read by the article's writers, and only while switched on", async () => {
+  it("tells the editor who raised it that it's ready, and again after they ask for more", async () => {
     const article = await createArticle({ authors: [writer.id] })
-    await expect(raise(article.id, writer)).rejects.toThrow()
+    const flag = await raise(article.id, flagger)
+    await expect(answer(flag, bystander)).rejects.toMatchObject({ status: 403 })
+    await answer(flag, writer, "Added one")
+
+    const [first, ...others] = await toldOfAnswer(article.id)
+    expect(first).toMatchObject({ user: flagger.id, summary: `From ${writer.name}: Added one` })
+    expect(others).toHaveLength(0)
+    await expect(answer(flag, writer)).rejects.toMatchObject({ status: 409 })
+
+    const edit = (data: Partial<ArticleFlag>) =>
+      payload.update({
+        collection: "article-flags",
+        id: flag.id,
+        data,
+        depth: 0,
+        overrideAccess: false,
+        user: flagger,
+      })
+    expect(await edit({ note: "A bigger one" })).toMatchObject({ readyAt: null, reply: null })
+    expect(await toldOfAnswer(article.id)).toHaveLength(0)
+
+    await answer(flag, writer)
+    // The bell remembers a read notice by its key, so the second answer needs its own.
+    const [second] = await toldOfAnswer(article.id)
+    expect(second?.key).not.toBe(first?.key)
+
+    await edit({ status: "fixed" })
+    expect(await toldOfAnswer(article.id)).toHaveLength(0)
+  })
+
+  it("lets a writer ask for help with their own article, and tells every editor the answer", async () => {
+    const article = await createArticle({ authors: [writer.id] })
+    const flag = await raise(article.id, writer)
+    expect((await noticesOf(editor, flag))[0]?.title).toBe(
+      `${writer.name} wants help with “${article.title}”`,
+    )
+    expect(await noticesOf(writer, flag)).toHaveLength(0)
+
+    await answer(flag, writer)
+    const told = (await toldOfAnswer(article.id)).map(({ user }) => user)
+    expect(told).toEqual(expect.arrayContaining([flagger.id, editor.id]))
+    expect(told).not.toContain(writer.id)
+  })
+
+  it("is closed by editors, read by the article's writers, and only while switched on", async () => {
+    const article = await createArticle({ authors: [writer.id] })
+    await expect(raise(article.id, bystander)).rejects.toThrow()
     const flag = await raise(article.id, flagger)
 
     const read = (user?: User) =>

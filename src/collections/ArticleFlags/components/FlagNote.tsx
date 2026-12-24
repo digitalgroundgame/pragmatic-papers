@@ -19,23 +19,33 @@ export interface OpenFlag {
   createdAt: string
   /** The name of who flagged it; absent once their account is gone. */
   flaggedBy?: string | null
+  /** What its writer said when they called it ready for another look. */
+  reply?: string | null
+  /** ISO date-time a writer called it ready; absent until one does. */
+  readyAt?: string | null
+  readyBy?: string | null
 }
 
 export interface FlagNoteProps {
-  /** Whether the user may close the flag (editors and up); its writers only read it. */
+  /** Whether the user may close the flag (editors and up); its writers answer it instead. */
   canManage: boolean
   flag: OpenFlag | null
   busy?: boolean
   error?: string | null
   onFlag: (reasons: FlagReason[], note: string) => void
   onFixed: () => void
+  onReady: (reply: string) => void
 }
 
+const NOTE_MAX = 500
+
 function FlagForm({
+  canManage,
   busy,
   onFlag,
   onCancel,
 }: {
+  canManage: boolean
   busy: boolean
   onFlag: FlagNoteProps["onFlag"]
   onCancel: () => void
@@ -67,10 +77,11 @@ function FlagForm({
         label="Note"
         rows={2}
         value={note}
-        onChange={(event) => setNote(event.target.value.slice(0, 500))}
+        onChange={(event) => setNote(event.target.value.slice(0, NOTE_MAX))}
       />
       <p className="article-flag__by">
-        Its writers and the other editors are told, and see the note.
+        {canManage ? "Its writers and the other editors" : "The editors and its other writers"} are
+        told, and see the note.
       </p>
       <div className="article-flag__actions">
         <Button
@@ -79,7 +90,7 @@ function FlagForm({
           disabled={busy || reasons.length === 0}
           onClick={() => onFlag(reasons, note.trim())}
         >
-          {busy ? "Flagging…" : "Flag article"}
+          {busy ? "Sending…" : canManage ? "Flag article" : "Ask for help"}
         </Button>
         <Button
           size="small"
@@ -95,7 +106,48 @@ function FlagForm({
   )
 }
 
-/** An article's open flag with the button that closes it, or the form that flags it. */
+function ReadyForm({
+  busy,
+  onReady,
+  onCancel,
+}: {
+  busy: boolean
+  onReady: FlagNoteProps["onReady"]
+  onCancel: () => void
+}): React.ReactNode {
+  const [reply, setReply] = useState("")
+
+  return (
+    <>
+      <TextareaInput
+        path="flagReply"
+        label="Reply (optional)"
+        rows={2}
+        value={reply}
+        onChange={(event) => setReply(event.target.value.slice(0, NOTE_MAX))}
+      />
+      <div className="article-flag__actions">
+        <Button size="small" margin={false} disabled={busy} onClick={() => onReady(reply.trim())}>
+          {busy ? "Sending…" : "Tell an editor"}
+        </Button>
+        <Button
+          size="small"
+          buttonStyle="secondary"
+          margin={false}
+          disabled={busy}
+          onClick={onCancel}
+        >
+          Cancel
+        </Button>
+      </div>
+    </>
+  )
+}
+
+/**
+ * An article's open flag, with the button that closes it for an editor or answers it for one of
+ * its writers, or the form that flags it.
+ */
 export function FlagNote({
   canManage,
   flag,
@@ -103,8 +155,10 @@ export function FlagNote({
   error,
   onFlag,
   onFixed,
+  onReady,
 }: FlagNoteProps): React.ReactNode {
   const [writing, setWriting] = useState(false)
+  const [answering, setAnswering] = useState(false)
 
   return (
     <section className="article-flag" aria-label="Flag for work">
@@ -123,6 +177,28 @@ export function FlagNote({
             Flagged {flag.flaggedBy ? `by ${flag.flaggedBy} ` : ""}on{" "}
             {formatLongDate(flag.createdAt)}
           </p>
+          {flag.readyAt && (
+            <>
+              <p className="article-flag__title">Ready for another look</p>
+              {flag.reply && <p className="article-flag__text">{flag.reply}</p>}
+              <p className="article-flag__by">
+                Said {flag.readyBy ? `by ${flag.readyBy} ` : ""}on {formatLongDate(flag.readyAt)}
+              </p>
+            </>
+          )}
+          {!canManage && !flag.readyAt && answering && (
+            <ReadyForm busy={busy} onReady={onReady} onCancel={() => setAnswering(false)} />
+          )}
+          {!canManage && !flag.readyAt && !answering && (
+            <Button
+              size="small"
+              buttonStyle="secondary"
+              margin={false}
+              onClick={() => setAnswering(true)}
+            >
+              Ready for another look
+            </Button>
+          )}
           {canManage && (
             <Button
               size="small"
@@ -139,7 +215,12 @@ export function FlagNote({
           )}
         </>
       ) : writing ? (
-        <FlagForm busy={busy} onFlag={onFlag} onCancel={() => setWriting(false)} />
+        <FlagForm
+          canManage={canManage}
+          busy={busy}
+          onFlag={onFlag}
+          onCancel={() => setWriting(false)}
+        />
       ) : (
         <Button
           size="small"
@@ -147,7 +228,7 @@ export function FlagNote({
           margin={false}
           onClick={() => setWriting(true)}
         >
-          Flag for work
+          {canManage ? "Flag for work" : "Ask for help"}
         </Button>
       )}
       {error && (

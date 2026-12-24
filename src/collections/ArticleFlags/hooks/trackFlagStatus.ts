@@ -5,7 +5,18 @@ import { relationshipId } from "@/utilities/relationships"
 
 import { ARTICLE_FLAGS_SLUG } from "../reasons"
 
-/** Records who flagged an article and who fixed it, and keeps an article to one open flag. */
+const notAnswered = { reply: null, readyAt: null, readyBy: null }
+
+/** Whether an edit asks the article's writers for something their answer didn't cover. */
+const asksAnew = (data: Partial<ArticleFlag>, before: ArticleFlag): boolean =>
+  (data.note !== undefined && (data.note || null) !== (before.note || null)) ||
+  (data.reasons !== undefined &&
+    [...data.reasons].sort().join() !== [...before.reasons].sort().join())
+
+/**
+ * Records who flagged an article and who fixed it, keeps an article to one open flag, and drops
+ * its writers' answer once an editor asks for something else, so they can answer again.
+ */
 export const trackFlagStatus: CollectionBeforeChangeHook<ArticleFlag> = async ({
   data,
   operation,
@@ -15,7 +26,12 @@ export const trackFlagStatus: CollectionBeforeChangeHook<ArticleFlag> = async ({
   if (operation === "create") data.flaggedBy = (req.user?.id as number | undefined) ?? null
 
   const status = data.status ?? originalDoc?.status ?? "open"
-  if (status === originalDoc?.status) return data
+  if (status === originalDoc?.status) {
+    if (status === "open" && originalDoc.readyAt && asksAnew(data, originalDoc)) {
+      Object.assign(data, notAnswered)
+    }
+    return data
+  }
 
   if (status === "fixed") {
     data.fixedBy = (req.user?.id as number | undefined) ?? null
@@ -23,8 +39,7 @@ export const trackFlagStatus: CollectionBeforeChangeHook<ArticleFlag> = async ({
     return data
   }
 
-  data.fixedBy = null
-  data.fixedAt = null
+  Object.assign(data, notAnswered, { fixedBy: null, fixedAt: null })
   const { totalDocs } = await req.payload.count({
     collection: ARTICLE_FLAGS_SLUG,
     where: {

@@ -183,10 +183,12 @@ describe("seed outside Next.js", () => {
     expect(await readersSee(WORKFLOW_SLUGS.unpublished)).toBe(false)
     expect((await find(WORKFLOW_SLUGS.trashed, false))?.deletedAt).toBeTruthy()
 
-    const flags = await payload.find({ collection: "article-flags", depth: 1 })
+    const flags = await payload.find({ collection: "article-flags", depth: 1, sort: "createdAt" })
     expect(flags.docs.map((flag) => (flag.article as Article).slug)).toEqual([
       WORKFLOW_SLUGS.flagged,
+      WORKFLOW_SLUGS.flagAnswered,
     ])
+    expect(flags.docs.map((flag) => Boolean(flag.readyAt))).toEqual([false, true])
 
     const scheduled = await find(WORKFLOW_SLUGS.scheduled, true)
     const jobs = await payload.find({

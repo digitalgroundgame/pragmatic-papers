@@ -11,6 +11,9 @@ const saved = {
   note: "Dull",
   createdAt: "2026-12-27T12:00:00.000Z",
   flaggedBy: { id: 2, name: "Sam" },
+  reply: "Done",
+  readyAt: "2026-12-28T12:00:00.000Z",
+  readyBy: { id: 7, name: "Pat" },
 }
 
 const field = (
@@ -41,11 +44,11 @@ const field = (
 }
 
 describe("ArticleFlagField", () => {
-  it("gives an editor the open flag with who raised it", async () => {
+  it("gives an editor the open flag with who raised it and who answered", async () => {
     expect((await field("editor"))?.props).toEqual({
       articleId: 5,
       canManage: true,
-      initialFlag: { ...saved, flaggedBy: "Sam" },
+      initialFlag: { ...saved, flaggedBy: "Sam", readyBy: "Pat" },
     })
   })
 
@@ -60,9 +63,15 @@ describe("ArticleFlagField", () => {
     })
   })
 
+  it("gives its writer the form to ask for help when nothing is open", async () => {
+    expect((await field("writer", { authors: [1], docs: [] }))?.props).toMatchObject({
+      canManage: false,
+      initialFlag: null,
+    })
+  })
+
   it.each([
     ["a writer who isn't on the article", "writer", {}],
-    ["its writer when nothing is open", "writer", { authors: [1], docs: [] }],
     ["its author who left the staff", "member", { authors: [1] }],
     ["an editor with the experiment off", "editor", { on: false }],
     ["its writer on a trashed article", "writer", { authors: [1], deletedAt: "2026-12-27" }],

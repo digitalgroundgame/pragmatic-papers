@@ -105,9 +105,36 @@ describe("ArticleFlagPanel", () => {
     expect(screen.getByRole("button", { name: "Mark fixed" })).toBeEnabled()
   })
 
-  it("leaves closing the flag to editors", () => {
+  it("lets its writer say it's ready once, and leaves closing it to editors", async () => {
+    answer({ doc: { ...flag, reply: "Done", readyAt: "2026-12-28T12:00:00.000Z", readyBy: 1 } })
     render(<ArticleFlagPanel articleId={5} canManage={false} initialFlag={flag} />)
-    expect(screen.getByText("Needs SEO")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Ready for another look" }))
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: " Done " } })
+    fireEvent.click(screen.getByRole("button", { name: "Tell an editor" }))
+
+    expect(await screen.findByText(/^Said by Edith on/)).toBeInTheDocument()
+    expect(screen.getByText("Done")).toBeInTheDocument()
     expect(screen.queryByRole("button")).not.toBeInTheDocument()
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toBe("/api/article-flags/9/ready")
+    expect(init).toMatchObject({ method: "POST", body: JSON.stringify({ reply: "Done" }) })
+  })
+
+  it("goes back from the reply without sending it", () => {
+    render(<ArticleFlagPanel articleId={5} canManage={false} initialFlag={flag} />)
+    fireEvent.click(screen.getByRole("button", { name: "Ready for another look" }))
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(screen.getByRole("button", { name: "Ready for another look" })).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("shows a writer who asked for help their flag, not the reply form", async () => {
+    answer({ doc: { ...flag, flaggedBy: 1 } }, 201)
+    render(<ArticleFlagPanel articleId={5} canManage={false} initialFlag={null} />)
+    fireEvent.click(screen.getByRole("button", { name: "Ask for help" }))
+    fireEvent.click(screen.getByRole("checkbox", { name: "Needs SEO" }))
+    fireEvent.click(screen.getByRole("button", { name: "Ask for help" }))
+    expect(await screen.findByText(/^Flagged by Edith on/)).toBeInTheDocument()
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
   })
 })

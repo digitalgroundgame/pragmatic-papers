@@ -1,29 +1,36 @@
 import type { UIFieldServerProps } from "payload"
 
-import type { User } from "@/payload-types"
+import type { ArticleFlag } from "@/payload-types"
 
-import { canManageArticleFlags, canReadArticleFlags } from "../access"
-import { articlePeople } from "../articlePeople"
+import { canManageArticleFlags, worksOnArticle } from "../access"
 import { ARTICLE_FLAGS_SLUG } from "../reasons"
 import { ArticleFlagPanel } from "./ArticleFlagPanel"
 
-/** In an article's sidebar: its open flag, for its writers too, or an editor's form to flag it. */
+const nameOf = (user: ArticleFlag["flaggedBy"]): string | null =>
+  typeof user === "object" ? (user?.name ?? null) : null
+
+/** In an article's sidebar, for its writers and editors: its open flag, or the form to raise one. */
 export async function ArticleFlagField({
   id,
   data,
   req,
 }: UIFieldServerProps): Promise<React.ReactNode> {
-  // Trashing closes the flag, and `articlePeople` can't find a trashed article.
-  if (id === undefined || data?.deletedAt || !(await canReadArticleFlags({ req }))) return null
+  // Trashing closes the flag, and `worksOnArticle` can't find a trashed article.
+  if (id === undefined || data?.deletedAt) return null
   const canManage = await canManageArticleFlags({ req })
-  if (!canManage) {
-    const { people } = await articlePeople(id, req)
-    if (!people.includes((req.user as User).id)) return null
-  }
+  if (!canManage && !(await worksOnArticle(id, { req }))) return null
   const { docs } = await req.payload.find({
     collection: ARTICLE_FLAGS_SLUG,
     where: { article: { equals: id }, status: { equals: "open" } },
-    select: { reasons: true, note: true, createdAt: true, flaggedBy: true },
+    select: {
+      reasons: true,
+      note: true,
+      createdAt: true,
+      flaggedBy: true,
+      reply: true,
+      readyAt: true,
+      readyBy: true,
+    },
     populate: { users: { name: true } },
     depth: 1,
     limit: 1,
@@ -33,7 +40,6 @@ export async function ArticleFlagField({
     req,
   })
   const flag = docs[0]
-  if (!flag && !canManage) return null
   return (
     <ArticleFlagPanel
       canManage={canManage}
@@ -45,7 +51,10 @@ export async function ArticleFlagField({
               reasons: flag.reasons,
               note: flag.note,
               createdAt: flag.createdAt,
-              flaggedBy: typeof flag.flaggedBy === "object" ? flag.flaggedBy?.name : null,
+              flaggedBy: nameOf(flag.flaggedBy),
+              reply: flag.reply,
+              readyAt: flag.readyAt,
+              readyBy: nameOf(flag.readyBy),
             }
           : null
       }

@@ -8,7 +8,7 @@ heroAlt: An article's sidebar showing it needs a hero and a better title, with a
 audience: [writer, editor]
 ---
 
-A flag is how editors and writers coordinate on an article that could be better. An editor says what it needs, and everyone who can help hears about it.
+A flag is how editors and writers coordinate on an article that could be better. An editor says what it needs, or a writer asks for help, and everyone who can help hears about it.
 
 Flags are switched on per site, with **Article flags** in [Settings](/docs/system/settings).
 
@@ -18,9 +18,19 @@ An article's writers (its authors, and whoever created it) and every editor, chi
 
 ## If your article is flagged
 
-You get a notice in [the bell](/docs/getting-started/notifications) that opens the article. The sidebar shows what it needs. Make the changes in the draft and tell an editor when it's ready, as you would with any edit to a published article ([Publishing and roles](/docs/getting-started/publishing)). An editor closes the flag.
+You get a notice in [the bell](/docs/getting-started/notifications) that opens the article. The sidebar shows what it needs.
+
+1. Make the changes in the draft, as you would with any edit to a published article ([Publishing and roles](/docs/getting-started/publishing)).
+2. Click **Ready for another look** in the sidebar.
+3. Add a reply if there's something to explain, then click **Tell an editor**.
+
+The editor who raised the flag gets a notice with your reply. If a writer raised it, every editor does. An editor then publishes the changes and closes the flag.
 
 Flags on your articles are also listed under **Content → Flags**.
+
+## Asking for help with your article
+
+Writers can flag their own articles, to ask for a hero or a copy edit, for example. Open the article, click **Ask for help** in the sidebar, tick what it needs and add a note. Every editor and the article's other writers get a notice that you want help. You can't flag someone else's article.
 
 ## Flagging an article
 
@@ -33,7 +43,7 @@ Editors, chief editors and admins can flag any article.
 
 Its writers and the other editors get a notice with the title and your reasons. Flagging doesn't change the article or what readers see.
 
-An article has one open flag at a time. To change its reasons or note, open the flag under **Content → Flags**.
+An article has one open flag at a time. To change its reasons or note, open the flag under **Content → Flags**. If its writers had already said it was ready, changing either one clears their answer so they can answer again. The bell doesn't repeat the notice, so let them know.
 
 ## Closing a flag
 

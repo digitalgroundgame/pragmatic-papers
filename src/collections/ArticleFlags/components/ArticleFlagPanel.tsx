@@ -72,6 +72,16 @@ export function ArticleFlagPanel({
     void run(save(`${url}/${flag.id}?depth=0`, "PATCH", { status: "fixed" }), () => null)
   }
 
+  const onReady = (reply: string): void => {
+    if (!flag) return
+    void run(save(`${url}/${flag.id}/ready`, "POST", { reply }), (doc) => ({
+      ...flag,
+      reply: doc.reply,
+      readyAt: doc.readyAt,
+      readyBy: user?.name,
+    }))
+  }
+
   return (
     <FlagNote
       canManage={canManage}
@@ -80,6 +90,7 @@ export function ArticleFlagPanel({
       error={error}
       onFlag={onFlag}
       onFixed={onFixed}
+      onReady={onReady}
     />
   )
 }

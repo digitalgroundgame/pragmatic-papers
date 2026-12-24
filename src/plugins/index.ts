@@ -449,7 +449,7 @@ export const plugins: Plugin[] = [
     sources: [
       docsNotifications({ enabled: pluginSwitch("docs"), tours: pluginSwitch("tours") }),
       inboxSource({ type: ARTICLE_PUBLISHED_TYPE }),
-      articleFlagNotifications(),
+      ...articleFlagNotifications(),
     ],
     enabled: pluginSwitch("notifications"),
   }),

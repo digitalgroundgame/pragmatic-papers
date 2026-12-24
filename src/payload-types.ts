@@ -1308,7 +1308,7 @@ export interface Topic {
   deletedAt?: string | null;
 }
 /**
- * Articles an editor flagged as needing work. Editors flag one from its own page; writers see the flags on theirs.
+ * Articles that need work. Editors flag any article from its own page; writers flag their own to ask for help, and answer the flags on them.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "article-flags".
@@ -1318,8 +1318,14 @@ export interface ArticleFlag {
   article: number | Article;
   reasons: ('hero' | 'title' | 'seo' | 'meta-image' | 'copy-edit' | 'other')[];
   note?: string | null;
+  /**
+   * What its writer said when they called it ready for another look.
+   */
+  reply?: string | null;
   status: 'open' | 'fixed';
   flaggedBy?: (number | null) | User;
+  readyAt?: string | null;
+  readyBy?: (number | null) | User;
   fixedBy?: (number | null) | User;
   fixedAt?: string | null;
   updatedAt: string;
@@ -2281,8 +2287,11 @@ export interface ArticleFlagsSelect<T extends boolean = true> {
   article?: T;
   reasons?: T;
   note?: T;
+  reply?: T;
   status?: T;
   flaggedBy?: T;
+  readyAt?: T;
+  readyBy?: T;
   fixedBy?: T;
   fixedAt?: T;
   updatedAt?: T;
@@ -3144,7 +3153,7 @@ export interface SiteSetting {
      */
     staffDashboard?: boolean | null;
     /**
-     * Editors can flag an article that needs work, with reasons. Its writers and the other editors hear in the bell, when the Notifications plugin is on.
+     * Editors can flag an article that needs work, with reasons. Its writers can answer, and flag their own to ask for help. Both hear in the bell, when the Notifications plugin is on.
      */
     articleFlags?: boolean | null;
     /**

@@ -12,7 +12,7 @@ order: 3
 
 The bell in the top right of the admin, beside your avatar, is where new features are announced. Each one comes with a help doc, like this one, which reaches the bell once it's published.
 
-It also tells you when an article you're credited on goes live, with a link to it. You hear about each article once, the first time it's published. You also hear when an editor [flags one of your articles](/docs/content/flags) as needing work; editors hear about every flagged article.
+It also tells you when an article you're credited on goes live, with a link to it. You hear about each article once, the first time it's published. You also hear when an editor [suggests changes to one of your articles](/docs/content/suggestions); editors hear about every suggestion, and you hear each time someone replies to one you're working on.
 
 ## Reading it
 
@@ -26,7 +26,7 @@ You're only told about features that matter to your role. A doc for editors does
 
 ## Turning it down
 
-Click the gear in the bell's menu to choose what it tells you about. Untick **Docs** and new docs stop counting on the bell; untick **My articles published** and your articles going live stop counting. **Flagged articles** does the same for flags. You can still open the list and the docs whenever you like.
+Click the gear in the bell's menu to choose what it tells you about. Untick **Docs** and new docs stop counting on the bell; untick **My articles published** and your articles going live stop counting. **Suggestions** and **Replies to suggestions** do the same for suggestions. You can still open the list and the docs whenever you like.
 
 What you've read and what you've turned off are saved to your account, so they follow you to another computer.
 

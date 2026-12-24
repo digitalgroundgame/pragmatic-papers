@@ -8,6 +8,7 @@ import type { Interactive } from "@/payload-types"
 
 import { loadWhipCount } from "./load"
 import { WhipCount } from "@/charts/whip-count/WhipCount"
+import { BlockBoundary } from "@/components/BlockBoundary"
 
 /**
  * The body of a whip count interactive's page, under its breadcrumbs: the editor's title,
@@ -36,7 +37,9 @@ export async function WhipCountPage({
       <Separator className="my-6" />
 
       {parsed.success ? (
-        <WhipCount title={interactive.title} data={parsed.value} storageKey={interactive.slug} />
+        <BlockBoundary what="This whip count">
+          <WhipCount title={interactive.title} data={parsed.value} storageKey={interactive.slug} />
+        </BlockBoundary>
       ) : (
         <p
           data-whip-count-empty=""

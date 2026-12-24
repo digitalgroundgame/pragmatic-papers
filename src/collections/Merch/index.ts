@@ -3,6 +3,7 @@ import type { CollectionConfig, FieldAccess, PayloadRequest } from "payload"
 import { admin } from "@/access/collections"
 import { isAdmin, isStaff } from "@/access/roles"
 import { integrationStatus, shopifyStore } from "@/integrations"
+import { syncBlockedReason } from "@/jobs/syncShopifyProducts/logic"
 import {
   revalidateMerchProduct,
   revalidateMerchProductDelete,
@@ -81,7 +82,7 @@ export const Merch: CollectionConfig = {
     // and the title regardless of where it sits.
     defaultColumns: ["imageUrl", "title", "price", "availableForSale", "status", "lastSyncedAt"],
     description:
-      "Synced from Shopify every few hours and stored as Shopify reports it — prices are raw amounts, not formatted strings, and the block decides how they read. Commerce fields are read-only; edit them in Shopify. The presentation fields at the bottom are ours and survive a sync.",
+      "Synced from Shopify once a day and stored as Shopify reports it — prices are raw amounts, not formatted strings, and the block decides how they read. Commerce fields are read-only; edit them in Shopify. The presentation fields at the bottom are ours and survive a sync.",
     group: "Store",
   },
   hooks: {
@@ -95,7 +96,7 @@ export const Merch: CollectionConfig = {
       // routes, so anything under /api/merch is swallowed by this
       // collection's own REST namespace and 404s.
       //
-      // The scheduled sync runs every few hours; this is for the editor who
+      // The scheduled sync runs once a day; this is for the editor who
       // has just pushed a drop to Shopify and wants it on the site now.
       path: "/sync",
       method: "post",
@@ -105,11 +106,11 @@ export const Merch: CollectionConfig = {
         }
         const job = await req.payload.jobs.queue({ task: "syncShopifyProducts", input: {} })
         const result = await req.payload.jobs.run({ queue: "default", limit: 1 })
-        // A run without credentials is a logged no-op, not a failure — say so,
-        // or the admin button reports success over an empty catalogue. The connection
-        // answers that, so this endpoint and a status view can never disagree.
+        // Without credentials, or off a deployed site, the run is a logged no-op. Say so,
+        // or the admin button reports success over an empty catalogue.
         const connection = integrationStatus(shopifyStore)
-        return Response.json({ jobId: job.id, configured: connection.configured, result })
+        const configured = connection.configured && syncBlockedReason() === null
+        return Response.json({ jobId: job.id, configured, result })
       },
     },
   ],

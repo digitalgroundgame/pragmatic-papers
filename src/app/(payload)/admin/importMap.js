@@ -42,6 +42,7 @@ import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloa
 import { TableOfContentsCheckbox as TableOfContentsCheckbox_679ff03e93c2593eb9331b15a9a3e34d } from '@/components/TableOfContents/admin'
 import { SubstackImportUrl as SubstackImportUrl_1c3253008a5f10553f86efb4b10e0c79 } from '@/collections/Articles/components/SubstackImportUrl'
 import { CommentingField as CommentingField_cd230980d2561ccb2b3d3d0510afd51b } from '@/plugins/comments/exports/rsc'
+import { AllowLikesField as AllowLikesField_48ae0a426586e467b7da966fd83aeb2b } from '@/plugins/likes/exports/rsc'
 import { CloneFromProduction as CloneFromProduction_0daa172d9e9e4412dde3157655d5106a } from '@/collections/Articles/components/CloneFromProduction'
 import { ScheduleNewsletterButton as ScheduleNewsletterButton_a66b86b65dab65173a5cdf3751fad59f } from '@/collections/Volumes/components/ScheduleNewsletterButton'
 import { AsideSource as AsideSource_0b8f365c0aedaae472adbc6f12f3a88b } from '@/collections/Topics/components/AsideSource'
@@ -138,6 +139,7 @@ export const importMap = {
   "@/components/TableOfContents/admin#TableOfContentsCheckbox": TableOfContentsCheckbox_679ff03e93c2593eb9331b15a9a3e34d,
   "@/collections/Articles/components/SubstackImportUrl#SubstackImportUrl": SubstackImportUrl_1c3253008a5f10553f86efb4b10e0c79,
   "@/plugins/comments/exports/rsc#CommentingField": CommentingField_cd230980d2561ccb2b3d3d0510afd51b,
+  "@/plugins/likes/exports/rsc#AllowLikesField": AllowLikesField_48ae0a426586e467b7da966fd83aeb2b,
   "@/collections/Articles/components/CloneFromProduction#CloneFromProduction": CloneFromProduction_0daa172d9e9e4412dde3157655d5106a,
   "@/collections/Volumes/components/ScheduleNewsletterButton#ScheduleNewsletterButton": ScheduleNewsletterButton_a66b86b65dab65173a5cdf3751fad59f,
   "@/collections/Topics/components/AsideSource#AsideSource": AsideSource_0b8f365c0aedaae472adbc6f12f3a88b,

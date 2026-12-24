@@ -25,6 +25,12 @@ export const commentsOn = async (payload: Payload): Promise<boolean> => {
   return switches?.comments === true && switches.sso === true
 }
 
+/** Whether likes are on: their switch, and comments, which open sign-ups. */
+export const likesOn = async (payload: Payload): Promise<boolean> => {
+  const { switches } = await payload.findGlobal({ slug: "plugins", depth: 0 })
+  return switches?.likes === true && (await commentsOn(payload))
+}
+
 /**
  * The providers someone can make an account with: those with credentials. Destiny.gg shares
  * no address, so its sign-ups get a placeholder until they link Google or Discord.

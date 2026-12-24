@@ -11,7 +11,10 @@ vi.mock("@/data/globals", () => ({
     copyright: { type: "custom", url: "https://example.com", label: "Digital Ground Game" },
   }),
 }))
-vi.mock("@/components/Join/JoinSignIn", () => ({ JoinSignIn: () => <button>Sign in</button> }))
+vi.mock("@/components/Join/JoinSignIn", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  JoinSignIn: () => <button>Sign in</button>,
+}))
 
 import JoinPage from "../page"
 
@@ -39,13 +42,18 @@ describe("JoinPage", () => {
     expect(screen.getByRole("link", { name: /Digital Ground Game/ })).toBeInTheDocument()
   })
 
-  it.each(["sso", "comments"] as const)("offers only the Discord while %s is off", async (name) => {
-    switches[name] = false
-    await renderPage()
-    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument()
-    expect(
-      screen.getByRole("heading", { level: 1, name: /Defending democracy/ }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Join our Discord" })).toBeInTheDocument()
-  })
+  it.each(["sso", "comments"] as const)(
+    "keeps the staff sign-in and the Discord while %s is off",
+    async (name) => {
+      switches[name] = false
+      await renderPage()
+      expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument()
+      expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument()
+      expect(screen.getByRole("link", { name: "Continue with email" })).toHaveAttribute(
+        "href",
+        "/admin/login",
+      )
+      expect(screen.getByRole("link", { name: "Join our Discord" })).toBeInTheDocument()
+    },
+  )
 })

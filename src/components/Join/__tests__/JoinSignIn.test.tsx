@@ -34,6 +34,32 @@ describe("JoinSignIn", () => {
     })
   })
 
+  it("brings someone who came to like an article back to it", async () => {
+    window.history.replaceState(null, "", "/join?article=an-article")
+    fetchMock.mockResolvedValueOnce(signedOut(discord))
+    fetchMock.mockResolvedValueOnce(Response.json({}, { status: 500 }))
+
+    render(<JoinSignIn />)
+    fireEvent.click(await screen.findByRole("button", { name: "Continue with Discord" }))
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument()
+    expect(JSON.parse(String(fetchMock.mock.calls[1]![1]?.body))).toMatchObject({
+      callbackURL: "/articles/an-article",
+      errorCallbackURL: "/join?article=an-article",
+    })
+  })
+
+  it("links someone already signed in back to the article they came from", async () => {
+    window.history.replaceState(null, "", "/join?article=an-article")
+    fetchMock.mockResolvedValue(Response.json({ name: "Ada" }))
+
+    render(<JoinSignIn />)
+    expect(await screen.findByRole("link", { name: "Back to the article" })).toHaveAttribute(
+      "href",
+      "/articles/an-article",
+    )
+  })
+
   it("says why a provider sent the reader back", async () => {
     window.history.replaceState(null, "", "/join?error=signup_disabled")
     fetchMock.mockResolvedValue(signedOut(discord))

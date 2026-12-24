@@ -13,10 +13,7 @@ import { DISCORD_INVITE_URL } from "./discord"
  * The other half of the Join page: Digital Ground Game, in its own blue (#1144ff) with its
  * wordmark and slogan. Its server is where people join, so Discord is only the button's icon.
  */
-export const DigitalGroundGamePanel: React.FC<{
-  /** `h1` where the panel is all the page has. */
-  heading: "h1" | "h2"
-}> = ({ heading: Heading }) => (
+export const DigitalGroundGamePanel: React.FC = () => (
   <section
     aria-labelledby="join-community"
     className="relative grid min-h-80 place-items-center overflow-hidden bg-[oklch(0.509_0.275_264.6)] px-6 py-12 text-center text-white"
@@ -29,9 +26,9 @@ export const DigitalGroundGamePanel: React.FC<{
     <div className="relative flex max-w-sm flex-col items-center gap-6">
       <DigitalGroundGameLogo className="w-56 lg:w-72" />
       <div className="space-y-2">
-        <Heading id="join-community" className="text-3xl lg:text-4xl">
+        <h2 id="join-community" className="text-3xl lg:text-4xl">
           Defending democracy, one action at a time
-        </Heading>
+        </h2>
         <p className="text-balance">Join the volunteer community behind The Pragmatic Papers.</p>
       </div>
       <LinkButton

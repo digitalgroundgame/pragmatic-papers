@@ -18,7 +18,7 @@ The sidebar groups the docs the way the admin's sidebar does, so a doc sits wher
 - **Interactives**: maps in articles, and interactive pages like whip counts.
 - **Store**: merch from the Shopify store.
 - **System**: settings, plugins and invites.
-- **Community**: signing in, comments and achievements.
+- **Community**: signing in, comments, likes and achievements.
 
 Each doc covers one feature. It has a section for each kind of person it matters to, and only those: **Reading** for readers, **Writing** for writers and narrators, **Editing** for editors, and **Admin** for admins. A doc's address follows where it sits, like `/docs/content/footnotes`.
 

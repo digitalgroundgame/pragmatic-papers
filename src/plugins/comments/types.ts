@@ -132,7 +132,9 @@ export interface CommentsPluginConfig {
    * field), such as the writers of their own articles. Only a plain yes counts. Default none.
    */
   commentingEditors?: FieldAccess
-  /** Who can change the settings global. */
+  /** Whether a user creates documents, so their account offers a default. Default everyone. */
+  writes?: (user: Partial<CommentAuthor>) => boolean
+  /** Who can change the settings global, and anyone's default for new documents. */
   admins: Access
   /** More checks, run after the built-in ones (links and duplicates). */
   checks?: CommentCheck[]

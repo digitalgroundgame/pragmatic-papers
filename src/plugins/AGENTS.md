@@ -21,7 +21,8 @@ Payload's own plugins so it can be lifted out without a rewrite:
   `enabled`, and routes outside the plugin gate on `isPluginEnabled("<slug>")`. A beta's switch
   starts off (`defaultValue: false`), and its manifest says `beta: { info }`: System → Plugins
   badges it, and the site marks what it adds for readers with a flask, `<BetaBadge feature="<slug>" />`
-  (`src/components/BetaBadge`) beside the heading, whose tooltip shows `info`. An experiment
+  (`src/components/BetaBadge`) beside the heading, whose tooltip shows `info` (Likes has no heading,
+  so no flask). An experiment
   does the same with `beta` on its `experimentField`. The layout reads every beta once from the
   config (`getBetaFeatures`, `src/data/betaFeatures.ts`) and hands it to the page, so a flask
   needs no wiring and renders nothing once the feature graduates. When it graduates, delete its

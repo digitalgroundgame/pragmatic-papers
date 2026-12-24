@@ -20,12 +20,12 @@ export interface NotificationItem {
   id: string
   title: string
   summary?: string
-  /** Where its Read more goes; opens in a new tab. */
+  /** Where clicking it goes; opens in a new tab. */
   href: string
   /**
    * A link that shows the reader what the item is about, such as a guided tour of a new admin
-   * feature (`tourHref` from the tours plugin). The bell offers it as Show me, beside Read more,
-   * and opens it in the same tab.
+   * feature (`tourHref` from the tours plugin). The bell offers it as a Show me link,
+   * which opens in the same tab.
    */
   showMe?: string
   /** ISO date-time it happened or was published. */

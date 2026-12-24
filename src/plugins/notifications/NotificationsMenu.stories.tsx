@@ -68,10 +68,11 @@ export const Unread: Story = {
     const bell = canvas.getByRole("button", { name: "Notifications, 1 unread" })
     await userEvent.click(bell)
 
-    const readMore = await screen.findByRole("link", { name: /^Read more: Find a photo/ })
-    await waitFor(() => expect(readMore).toBeVisible())
-    await expect(readMore).toHaveAttribute("href", "/docs/unsplash-photos")
-    await expect(readMore).toHaveAttribute("target", "_blank")
+    const item = await screen.findByRole("link", { name: /Find a photo on Unsplash.*\(unread\)/ })
+    await waitFor(() => expect(item).toBeVisible())
+    await expect(item).toHaveAttribute("href", "/docs/unsplash-photos")
+    const picture = item.closest("li")!.querySelector("img")!
+    await expect(picture).toHaveAttribute("src", "/docs-assets/content/media-hero.webp")
     // Every thumbnail is a picture that exists: a doc that moves takes its pictures along.
     const thumbnails = Array.from(
       document.querySelectorAll<HTMLImageElement>('img[src^="/docs-assets/"]'),
@@ -86,11 +87,11 @@ export const Unread: Story = {
       "/docs/whats-new",
     )
 
-    await userEvent.click(readMore)
+    await userEvent.click(item)
     await expect(args.onRead).toHaveBeenCalledTimes(1)
     await expect(args.onRead).toHaveBeenCalledWith("docs:unsplash-photos")
     // Payload's Popup closes on a click inside it unless told not to.
-    await expect(readMore).toBeVisible()
+    await expect(item).toBeVisible()
     await userEvent.click(screen.getByRole("button", { name: "Mark all as read" }))
     await expect(args.onMarkAllRead).toHaveBeenCalledOnce()
   },
@@ -150,13 +151,12 @@ export const KeyboardFocus: Story = {
     const panel = await screen.findByRole("dialog", { name: "What's new" })
     await waitFor(() => expect(panel).toBeVisible())
 
-    for (const control of [
-      screen.getByRole("button", { name: /^Mark as read: Find a photo/ }),
-      screen.getByRole("link", { name: "See all" }),
-    ]) {
-      for (let i = 0; i < 10 && document.activeElement !== control; i++) await userEvent.tab()
-      await expect(control).toHaveFocus()
-      await expect(getComputedStyle(control).outlineStyle).toBe("solid")
+    for (const name of [/Find a photo on Unsplash/, "See all"]) {
+      const link = screen.getByRole("link", { name })
+      for (let i = 0; i < 10 && document.activeElement !== link; i++) await userEvent.tab()
+      await expect(link).toHaveFocus()
+      const ring = link.closest("li") ? "::after" : undefined
+      await expect(getComputedStyle(link, ring).outlineStyle).toBe("solid")
     }
   },
 }
@@ -182,7 +182,7 @@ export const FocalPoint: Story = {
   },
 }
 
-/** A thumbnail is as tall as the text beside it, however long. */
+/** A short item's thumbnail is square; a longer one's is as tall as its text. */
 export const ThumbnailHeight: Story = {
   args: {
     items: [
@@ -203,65 +203,55 @@ export const ThumbnailHeight: Story = {
         .querySelector(".notifications-menu__text")!
         .getBoundingClientRect(),
     }))
-    await expect(short!.box.height).toBeCloseTo(short!.text.height, 0)
+    await expect(short!.box.height).toBe(short!.box.width)
+    await expect(long!.box.height).toBeGreaterThan(long!.box.width)
     await expect(long!.box.height).toBeCloseTo(long!.text.height, 0)
-    await expect(long!.box.height).toBeGreaterThan(short!.box.height)
   },
 }
 
-/** The dot sits on the thumbnail's corner, or beside the title of an item with no picture. */
+/**
+ * The dot sits on the thumbnail's corner, or beside the title of an item with no picture.
+ * Clicking it marks the item as read without opening it, and it's big enough to tap.
+ */
 export const UnreadDot: Story = {
   args: {
     items: [items[0]!, { ...items[1]!, image: undefined }],
     unread: ["docs:unsplash-photos", "docs:ticker"],
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole("button", { name: "Notifications, 2 unread" }))
     const panel = await screen.findByRole("dialog", { name: "What's new" })
     await waitFor(() => expect(panel).toBeVisible())
-    const dots = [...panel.querySelectorAll(".notifications-menu__unread")]
-    await expect(dots).toHaveLength(2)
-    await expect(dots[0]!.closest(".notifications-menu__thumbnail")).not.toBeNull()
-    await expect(dots[1]!.closest(".notifications-menu__title")).not.toBeNull()
-  },
-}
 
-/** A tap anywhere on an unread item marks it as read, except on its buttons. */
-export const MarkRead: Story = {
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole("button", { name: "Notifications, 1 unread" }))
-    const panel = await screen.findByRole("dialog", { name: "What's new" })
-    await waitFor(() => expect(panel).toBeVisible())
-
-    const markRead = screen.getByRole("button", { name: /^Mark as read: Find a photo/ })
-    const [unread, read] = panel.querySelectorAll("li")
-    const { left, right, top, bottom } = unread!.getBoundingClientRect()
-    const middle = (element: Element): [number, number] => {
-      const box = element.getBoundingClientRect()
-      return [box.left + box.width / 2, box.top + box.height / 2]
+    const [onThumbnail, byTitle] = screen.getAllByRole("button", { name: /^Mark as read: / })
+    const dotBox = (button: Element) => {
+      const { left, top } = button.getBoundingClientRect()
+      const dot = getComputedStyle(button, "::before")
+      return {
+        x: left + parseFloat(dot.left) + parseFloat(dot.width) / 2,
+        y: top + parseFloat(dot.top) + parseFloat(dot.height) / 2,
+      }
     }
-    const points: [number, number][] = [
-      [left + 4, top + 4],
-      [right - 4, top + 4],
-      [left + 4, bottom - 4],
-      [right - 4, bottom - 4],
-      middle(unread!.querySelector("img")!),
-      middle(unread!.querySelector(".notifications-menu__title")!),
-      middle(unread!.querySelector(".notifications-menu__summary")!),
-      middle(unread!.querySelector("time")!),
-    ]
-    for (const point of points) {
-      await expect(document.elementFromPoint(...point)).toBe(markRead)
-    }
-    const readMore = within(unread!).getByRole("link", { name: /^Read more/ })
-    await expect(readMore).toContainElement(
-      document.elementFromPoint(...middle(readMore)) as HTMLElement,
-    )
-    await expect(within(read!).queryByRole("button")).not.toBeInTheDocument()
+    const corner = panel.querySelector(".notifications-menu__thumbnail")!.getBoundingClientRect()
+    await expect(Math.abs(dotBox(onThumbnail!).x - corner.left)).toBeLessThan(2)
+    await expect(Math.abs(dotBox(onThumbnail!).y - corner.top)).toBeLessThan(2)
 
-    await userEvent.click(markRead)
+    const title = panel.querySelectorAll(".notifications-menu__title")[1]!
+    const text = document.createRange()
+    text.selectNodeContents(title)
+    const line = text.getClientRects()[0]!
+    await expect(Math.abs(dotBox(byTitle!).y - (line.top + line.height / 2))).toBeLessThan(1.5)
+    await expect(byTitle!.getBoundingClientRect().right).toBeLessThanOrEqual(line.left + 1)
+
+    // WCAG's smallest target, and no bigger than the dot needs: the picture opens the item.
+    const target = onThumbnail!.getBoundingClientRect()
+    await expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(24)
+    await expect(document.elementFromPoint(target.left + 2, target.top + 2)).toBe(onThumbnail)
+    const link = screen.getByRole("link", { name: /^Find a photo/ })
+    await expect(document.elementFromPoint(corner.left + 20, corner.top + 20)).toBe(link)
+
+    await userEvent.click(onThumbnail!)
     await expect(args.onRead).toHaveBeenCalledTimes(1)
     await expect(args.onRead).toHaveBeenCalledWith("docs:unsplash-photos")
     await expect(panel).toBeVisible()
@@ -325,14 +315,13 @@ export const ShowMe: Story = {
         type: "docs",
         id: "guided-tours",
         title: "Take a guided tour of a feature in the admin",
-        summary:
-          "Show me walks you through a feature on the real screens, one step at a time. Read more opens its doc.",
+        summary: "Show me walks you through a feature on the real screens, one step at a time.",
         href: "/docs/guided-tours",
         showMe: "/admin?tour=articles",
         date: "2026-10-18T00:00:00.000Z",
         image: {
           url: "/docs-assets/getting-started/guided-tours-hero.webp",
-          alt: "A help doc in the bell with two buttons, Show me and Read more",
+          alt: "A help doc in the bell with a Show me link",
         },
       },
       ...items,
@@ -343,17 +332,30 @@ export const ShowMe: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole("button", { name: "Notifications, 1 unread" }))
 
-    // A tour runs in the admin, so Show me stays in this tab; Read more opens the doc beside it.
+    // A tour runs in the admin, so Show me stays in this tab; the rest of the item opens the doc
+    // beside it.
     const showMe = await screen.findByRole("link", { name: /Show me: Take a guided tour/ })
     await waitFor(() => expect(showMe).toBeVisible())
     await expect(showMe).toHaveAttribute("href", "/admin?tour=articles")
     await expect(showMe).not.toHaveAttribute("target")
-    const readMore = screen.getByRole("link", { name: /Read more: Take a guided tour/ })
-    await expect(readMore).toHaveAttribute("href", "/docs/guided-tours")
-    await expect(readMore).toHaveAttribute("target", "_blank")
+    const item = screen.getByRole("link", { name: /^Take a guided tour/ })
+    await expect(item).toHaveAttribute("href", "/docs/guided-tours")
+    await expect(item).toHaveAttribute("target", "_blank")
     await expect(screen.queryByRole("link", { name: /Show me: Find a/ })).not.toBeInTheDocument()
 
-    await userEvent.click(readMore)
+    const at = (element: Element) => {
+      const { left, top, width, height } = element.getBoundingClientRect()
+      return document.elementFromPoint(left + width / 2, top + height / 2)
+    }
+    const row = item.closest("li")!
+    await expect(at(showMe)).toBe(showMe)
+    for (const part of ["img", ".notifications-menu__summary", "time"]) {
+      await expect(at(row.querySelector(part)!)).toBe(item)
+    }
+
+    // Following it would leave the story's page.
+    document.addEventListener("click", (event) => event.preventDefault(), { once: true })
+    await userEvent.click(showMe)
     await expect(args.onRead).toHaveBeenCalledWith("docs:guided-tours")
   },
 }

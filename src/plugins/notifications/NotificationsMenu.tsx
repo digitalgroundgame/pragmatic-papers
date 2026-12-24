@@ -28,7 +28,7 @@ interface NotificationsMenuProps {
   types: NotificationType[]
   muted: string[]
   indexes: NotificationIndex[]
-  /** An item was clicked, or its doc opened. */
+  /** An item was opened, or its dot clicked. */
   onRead: (key: string) => void
   onMarkAllRead: () => void
   onMutedChange: (muted: string[]) => void
@@ -37,7 +37,7 @@ interface NotificationsMenuProps {
 interface NotificationProps {
   item: NotificationItem
   isUnread: boolean
-  onRead: () => void
+  onOpen: () => void
 }
 
 /** Decorative: the byline after it names who it is. Initials when the picture doesn't load. */
@@ -61,23 +61,9 @@ function Avatar({ url, initials }: NonNullable<NotificationItem["avatar"]>): Rea
   )
 }
 
-function Notification({ item, isUnread, onRead }: NotificationProps): React.JSX.Element {
-  const dot = isUnread && <span aria-hidden className="notifications-menu__unread" />
+function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.Element {
   return (
     <div className="notifications-menu__item">
-      {isUnread && (
-        // Covers the whole item, under its buttons, so a tap anywhere else marks it as read.
-        <button
-          type="button"
-          className="notifications-menu__read"
-          aria-label={`Mark as read: ${item.title}`}
-          onClick={(event) => {
-            // The button goes once it's read, and would take keyboard focus with it.
-            event.currentTarget.parentElement?.querySelector("a")?.focus()
-            onRead()
-          }}
-        />
-      )}
       {item.image && (
         <span className="notifications-menu__thumbnail">
           {/* Decorative: the title beside it says what it's about. */}
@@ -90,16 +76,20 @@ function Notification({ item, isUnread, onRead }: NotificationProps): React.JSX.
             height={96}
             style={{ objectPosition: item.image.position }}
           />
-          {dot}
         </span>
       )}
       <span className="notifications-menu__text">
-        {/* Inline, so a long title wraps under the dot rather than beside it. */}
-        <span className="notifications-menu__title">
-          {!item.image && dot}
+        {/* Its ::after covers the item, so a click anywhere but Show me opens it. */}
+        <a
+          className="notifications-menu__title"
+          href={item.href}
+          target="_blank"
+          rel="noopener"
+          onClick={onOpen}
+        >
           {item.title}
           {isUnread && <span className="notifications-bell__label"> (unread)</span>}
-        </span>
+        </a>
         {item.summary && <span className="notifications-menu__summary">{item.summary}</span>}
         <span className="notifications-menu__date">
           <time dateTime={item.date.slice(0, 10)}>{formatNotificationDate(item.date)}</time>
@@ -111,34 +101,17 @@ function Notification({ item, isUnread, onRead }: NotificationProps): React.JSX.
             </>
           )}
         </span>
-        {/* `extraButtonProps`, because Button's own onClick stops a link from opening. */}
-        <span className="notifications-menu__actions">
-          {item.showMe && (
-            // In this tab, because a tour runs in the admin.
-            <Button
-              el="anchor"
-              url={item.showMe}
-              size="small"
-              margin={false}
-              aria-label={`Show me: ${item.title}`}
-              extraButtonProps={{ onClick: onRead }}
-            >
-              Show me
-            </Button>
-          )}
-          <Button
-            el="anchor"
-            url={item.href}
-            newTab
-            buttonStyle="secondary"
-            size="small"
-            margin={false}
-            aria-label={`Read more: ${item.title}`}
-            extraButtonProps={{ onClick: onRead }}
+        {item.showMe && (
+          // In this tab, because a tour runs in the admin.
+          <a
+            className="notifications-menu__show-me"
+            href={item.showMe}
+            aria-label={`Show me: ${item.title}`}
+            onClick={onOpen}
           >
-            Read more
-          </Button>
-        </span>
+            Show me
+          </a>
+        )}
       </span>
     </div>
   )
@@ -243,13 +216,26 @@ export function NotificationsMenu({
             <ul className="notifications-menu__list">
               {items.map((item) => {
                 const key = itemKey(item)
+                const isUnread = unread.includes(key)
                 return (
-                  <li key={key}>
-                    <Notification
-                      item={item}
-                      isUnread={unread.includes(key)}
-                      onRead={() => onRead(key)}
-                    />
+                  <li
+                    key={key}
+                    className={item.image ? undefined : "notifications-menu__no-thumbnail"}
+                  >
+                    {isUnread && (
+                      <button
+                        type="button"
+                        className="notifications-menu__unread"
+                        aria-label={`Mark as read: ${item.title}`}
+                        title="Mark as read"
+                        onClick={(event) => {
+                          // The dot goes once it's read, and would take keyboard focus with it.
+                          event.currentTarget.parentElement?.querySelector("a")?.focus()
+                          onRead(key)
+                        }}
+                      />
+                    )}
+                    <Notification item={item} isUnread={isUnread} onOpen={() => onRead(key)} />
                   </li>
                 )
               })}

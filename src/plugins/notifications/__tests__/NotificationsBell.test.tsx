@@ -121,7 +121,7 @@ describe("NotificationsBell", () => {
     await renderBell(payload)
     openMenu()
     const menu = await screen.findByRole("dialog")
-    expect(within(menu).getByRole("link", { name: "Read more: Alpha" })).toBeInTheDocument()
+    expect(within(menu).getByRole("link", { name: /^Alpha/ })).toBeInTheDocument()
     expect(within(menu).queryByRole("link", { name: "All published" })).not.toBeInTheDocument()
     expect(published.itemsFor).not.toHaveBeenCalled()
   })
@@ -150,10 +150,8 @@ describe("NotificationsBell", () => {
     await renderBell(payload)
     openMenu()
     const menu = await screen.findByRole("dialog")
-    expect(within(menu).getByRole("link", { name: "Read more: Alpha" })).toBeInTheDocument()
-    expect(
-      within(menu).queryByRole("link", { name: "Read more: Published one" }),
-    ).not.toBeInTheDocument()
+    expect(within(menu).getByRole("link", { name: /^Alpha/ })).toBeInTheDocument()
+    expect(within(menu).queryByRole("link", { name: /^Published one/ })).not.toBeInTheDocument()
     expect(within(menu).queryByRole("link", { name: "All published" })).not.toBeInTheDocument()
     expect(within(menu).getByRole("link", { name: "All docs" })).toBeInTheDocument()
   })
@@ -161,7 +159,7 @@ describe("NotificationsBell", () => {
   it("saves an opened item as read", async () => {
     await renderBell(fakePayload([source("docs", ["Alpha", "Beta"])]).payload)
     openMenu()
-    fireEvent.click(await screen.findByRole("link", { name: "Read more: Alpha" }))
+    fireEvent.click(await screen.findByRole("link", { name: /^Alpha/ }))
     expect(setPreference).toHaveBeenCalledWith("notifications", {
       read: ["docs:docs-0"],
       muted: [],
@@ -169,7 +167,7 @@ describe("NotificationsBell", () => {
     expect(screen.getByRole("button", { name: "Notifications, 1 unread" })).toBeInTheDocument()
   })
 
-  it("marks an item as read when it's clicked, without opening it", async () => {
+  it("marks an item as read from its dot, without opening it", async () => {
     await renderBell(fakePayload([source("docs", ["Alpha", "Beta"])]).payload)
     openMenu()
     fireEvent.click(await screen.findByRole("button", { name: "Mark as read: Alpha" }))
@@ -180,11 +178,11 @@ describe("NotificationsBell", () => {
     expect(screen.queryByRole("button", { name: "Mark as read: Alpha" })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Mark as read: Beta" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Notifications, 1 unread" })).toBeInTheDocument()
-    // Focus stays on the item, now that there's nothing left to mark.
-    expect(screen.getByRole("link", { name: "Read more: Alpha" })).toHaveFocus()
+    // Focus stays on the item, now that its dot is gone.
+    expect(screen.getByRole("link", { name: /^Alpha/ })).toHaveFocus()
   })
 
-  it("offers Show me beside Read more on an item with a tour, and saves either as read", async () => {
+  it("offers Show me on an item with a tour, and saves it or the item as read", async () => {
     const tours = source("docs", ["Alpha", "Beta"])
     vi.mocked(tours.itemsFor).mockResolvedValue([
       { id: "a", title: "Alpha", href: "/docs/a", date: "2026-10-18", showMe: "/admin?tour=a" },
@@ -199,9 +197,10 @@ describe("NotificationsBell", () => {
     fireEvent.click(showMe)
     expect(setPreference).toHaveBeenLastCalledWith("notifications", { read: ["docs:a"], muted: [] })
 
-    const readMore = screen.getByRole("link", { name: "Read more: Beta" })
-    expect(readMore).toHaveAttribute("target", "_blank")
-    fireEvent.click(readMore)
+    const beta = screen.getByRole("link", { name: /^Beta/ })
+    expect(beta).toHaveAttribute("href", "/docs/b")
+    expect(beta).toHaveAttribute("target", "_blank")
+    fireEvent.click(beta)
     expect(setPreference).toHaveBeenLastCalledWith("notifications", {
       read: ["docs:a", "docs:b"],
       muted: [],
@@ -248,7 +247,7 @@ describe("NotificationsBell", () => {
     })
     await renderBell(payload)
     openMenu()
-    fireEvent.click(await screen.findByRole("link", { name: "Read more: Alpha" }))
+    fireEvent.click(await screen.findByRole("link", { name: /^Alpha/ }))
     expect(setPreference).not.toHaveBeenCalled()
   })
 

@@ -18,8 +18,8 @@ It also tells you when an article you're credited on goes live, with a link to i
 
 - **The number on the bell** counts what you haven't read.
 - **Click the bell** to see the list, newest first. Each item has a picture, a title, a sentence about the feature and the day it arrived. An orange dot marks the ones you haven't read. The list holds the newest 25 of each kind. It grows to the height of your screen, then scrolls.
-- **Click an item** anywhere to mark it as read. The dot goes, and the list stays open.
-- **Read more** opens its doc or article in a new tab, and marks it as read too.
+- **Click an item** to open its doc or article in a new tab. It counts as read.
+- **Click the dot** to mark an item as read without opening it.
 - **Mark all as read** does the same for everything in the list.
 - **See all** opens [What's new](/docs/whats-new), every doc, newest first.
 

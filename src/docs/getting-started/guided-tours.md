@@ -1,16 +1,16 @@
 ---
 title: Take a guided tour of a feature in the admin
 navTitle: Guided tours
-summary: Show me walks you through a feature on the real screens, one step at a time. Read more opens its doc.
+summary: Show me walks you through a feature on the real screens, one step at a time. It starts from the bell or from the feature's doc.
 publishedAt: 2026-10-18
 heroImage: guided-tours-hero.webp
-heroAlt: A help doc in the bell with two buttons, Show me and Read more
-heroFocus: 33 50
+heroAlt: A help doc in the bell with a Show me link
+heroFocus: 25 50
 tour: articles
 order: 4
 ---
 
-Some features are easier to show than to describe. When a help doc comes with a guided tour, the help bell gives it two buttons: **Show me** starts the tour in the admin, and **Read more** opens the doc. A doc with a tour has the same Show me button at the top.
+Some features are easier to show than to describe. When a help doc comes with a guided tour, it has a **Show me** link in the help bell that starts the tour in the admin. Clicking anywhere else on it opens the doc, which has a Show me button at the top.
 
 ## Taking a tour
 

@@ -4,7 +4,6 @@ import { CheckboxInput } from "@payloadcms/ui"
 import { Button } from "@payloadcms/ui/elements/Button"
 import { Popup } from "@payloadcms/ui/elements/Popup"
 import { GearIcon } from "@payloadcms/ui/icons/Gear"
-import { XIcon } from "@payloadcms/ui/icons/X"
 import { Bell } from "lucide-react"
 import type React from "react"
 import { useId, useState } from "react"
@@ -31,9 +30,8 @@ interface NotificationsMenuProps {
   types: NotificationType[]
   muted: string[]
   indexes: NotificationIndex[]
-  onOpen: (key: string) => void
-  /** Takes an item off this user's list for good. */
-  onClear: (key: string) => void
+  /** An item was opened, or its dot clicked. */
+  onRead: (key: string) => void
   onMarkAllRead: () => void
   onMutedChange: (muted: string[]) => void
 }
@@ -45,7 +43,6 @@ interface NotificationProps {
 }
 
 function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.Element {
-  const dot = isUnread && <span aria-hidden className="notifications-menu__unread" />
   const content = (
     <>
       {item.image && (
@@ -60,13 +57,10 @@ function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.
             height={96}
             style={{ objectPosition: item.image.position }}
           />
-          {dot}
         </span>
       )}
       <span className="notifications-menu__text">
-        {/* Inline, so a long title wraps under the dot rather than beside it. */}
         <span className="notifications-menu__title">
-          {!item.image && dot}
           {item.title}
           {isUnread && <span className="notifications-bell__label"> (unread)</span>}
         </span>
@@ -133,16 +127,6 @@ function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.
   )
 }
 
-/** Before an item goes, moves focus to the next one's X (or the last's), or the panel when none is left. */
-function focusNeighbour(button: Element): void {
-  const item = button.closest("li")
-  const neighbour = item?.nextElementSibling ?? item?.previousElementSibling
-  const target =
-    neighbour?.querySelector<HTMLElement>(".notifications-menu__clear") ??
-    button.closest<HTMLElement>("[role=dialog]")
-  target?.focus()
-}
-
 /** The bell and its dropdown: what's new, or with the gear, which types to show. */
 export function NotificationsMenu({
   items,
@@ -150,8 +134,7 @@ export function NotificationsMenu({
   types,
   muted,
   indexes,
-  onOpen,
-  onClear,
+  onRead,
   onMarkAllRead,
   onMutedChange,
 }: NotificationsMenuProps): React.ReactNode {
@@ -185,7 +168,6 @@ export function NotificationsMenu({
         role="dialog"
         aria-labelledby={`${id}-heading`}
         className="notifications-menu"
-        tabIndex={-1}
         data-popup-prevent-close
       >
         <div className="notifications-menu__header">
@@ -244,25 +226,26 @@ export function NotificationsMenu({
             <ul className="notifications-menu__list">
               {items.map((item) => {
                 const key = itemKey(item)
+                const isUnread = unread.includes(key)
                 return (
-                  <li key={key}>
-                    <Notification
-                      item={item}
-                      isUnread={unread.includes(key)}
-                      onOpen={() => onOpen(key)}
-                    />
-                    <Button
-                      buttonStyle="none"
-                      className="notifications-menu__clear"
-                      margin={false}
-                      aria-label={`Clear: ${item.title}`}
-                      onClick={(event) => {
-                        focusNeighbour(event.currentTarget)
-                        onClear(key)
-                      }}
-                    >
-                      <XIcon />
-                    </Button>
+                  <li
+                    key={key}
+                    className={item.image ? undefined : "notifications-menu__no-thumbnail"}
+                  >
+                    {isUnread && (
+                      <button
+                        type="button"
+                        className="notifications-menu__unread"
+                        aria-label={`Mark as read: ${item.title}`}
+                        title="Mark as read"
+                        onClick={(event) => {
+                          // The dot goes once it's read, and would take keyboard focus with it.
+                          event.currentTarget.parentElement?.querySelector("a")?.focus()
+                          onRead(key)
+                        }}
+                      />
+                    )}
+                    <Notification item={item} isUnread={isUnread} onOpen={() => onRead(key)} />
                   </li>
                 )
               })}

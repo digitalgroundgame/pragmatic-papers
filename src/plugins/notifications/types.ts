@@ -71,6 +71,4 @@ export interface NotificationsPreference {
   read: string[]
   /** Type slugs the user turned off. */
   muted: string[]
-  /** `type:id` of each item the user took off their list. */
-  cleared: string[]
 }

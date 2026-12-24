@@ -140,21 +140,62 @@
   position: relative;
 }
 
-.notifications-menu__clear {
+/* The dot is small, so its button reaches from the item's corner, big enough for a thumb. */
+.notifications-menu__unread {
   position: absolute;
-  top: calc(var(--base) * 0.2);
-  right: calc(var(--base) * 0.4);
-  width: 28px;
-  height: 28px;
-  padding: 4px;
-  border-radius: var(--style-radius-s);
-  color: var(--theme-elevation-650);
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
 }
 
-.notifications-menu__clear:hover {
-  background: var(--theme-elevation-150);
-  color: var(--theme-text);
+/* The dot itself, on the thumbnail's corner. */
+.notifications-menu__unread::before {
+  position: absolute;
+  top: calc(var(--base) * 0.6 - 5px);
+  left: calc(var(--base) * 0.8 - 5px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff401a;
+  /* Keeps it clear of a picture of the same color. */
+  box-shadow: 0 0 0 2px var(--theme-elevation-0);
+  content: "";
+}
+
+.notifications-menu__unread:hover::before,
+.notifications-menu__unread:focus-visible::before {
+  box-shadow:
+    0 0 0 2px var(--theme-elevation-0),
+    0 0 0 4px var(--theme-text);
+}
+
+.notifications-menu__unread:focus-visible {
+  outline: none;
+}
+
+/* Beside the title when there's no thumbnail. Narrower, so it doesn't cover the title. */
+.notifications-menu__no-thumbnail .notifications-menu__unread {
+  width: calc(var(--base) * 0.8 + 14px);
+}
+
+.notifications-menu__no-thumbnail .notifications-menu__unread::before {
+  top: calc(var(--base) * 0.6 + 0.7em - 4px);
+  left: calc(var(--base) * 0.8);
+  width: 8px;
+  height: 8px;
+}
+
+.notifications-menu__no-thumbnail
+  > .notifications-menu__unread
+  + .notifications-menu__item
+  .notifications-menu__title {
+  text-indent: 14px;
 }
 
 .notifications-menu__list > li + li {
@@ -199,17 +240,6 @@ a.notifications-menu__item:focus-visible {
   object-fit: cover;
 }
 
-.notifications-menu__thumbnail .notifications-menu__unread {
-  position: absolute;
-  top: -5px;
-  left: -5px;
-  width: 12px;
-  height: 12px;
-  margin: 0;
-  /* Keeps it clear of a picture of the same color. */
-  box-shadow: 0 0 0 2px var(--theme-elevation-0);
-}
-
 .notifications-menu__text {
   display: flex;
   flex-direction: column;
@@ -219,18 +249,7 @@ a.notifications-menu__item:focus-visible {
 }
 
 .notifications-menu__title {
-  /* Clear of the X. */
-  padding-inline-end: calc(var(--base) * 1.2);
   font-weight: 600;
-}
-
-.notifications-menu__unread {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-inline-end: 6px;
-  border-radius: 50%;
-  background: #ff401a;
 }
 
 .notifications-menu__summary,

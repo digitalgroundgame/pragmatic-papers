@@ -51,8 +51,7 @@ const meta = {
     ],
     muted: [],
     indexes: [{ type: "docs", label: "See all", href: "/docs/whats-new" }],
-    onOpen: fn(),
-    onClear: fn(),
+    onRead: fn(),
     onMarkAllRead: fn(),
     onMutedChange: fn(),
   },
@@ -92,7 +91,8 @@ export const Unread: Story = {
     )
 
     await userEvent.click(item)
-    await expect(args.onOpen).toHaveBeenCalledWith("docs:unsplash-photos")
+    await expect(args.onRead).toHaveBeenCalledTimes(1)
+    await expect(args.onRead).toHaveBeenCalledWith("docs:unsplash-photos")
     // Payload's Popup closes on a click inside it unless told not to.
     await expect(item).toBeVisible()
     await userEvent.click(screen.getByRole("button", { name: "Mark all as read" }))
@@ -211,40 +211,50 @@ export const ThumbnailHeight: Story = {
   },
 }
 
-/** The X beside an item clears it without opening it, by mouse or keyboard, and the panel stays open. */
-export const Clear: Story = {
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole("button", { name: "Notifications, 1 unread" }))
-    const panel = await screen.findByRole("dialog", { name: "What's new" })
-    await waitFor(() => expect(panel).toBeVisible())
-
-    await userEvent.click(screen.getByRole("button", { name: /^Clear: Find a photo/ }))
-    await expect(args.onClear).toHaveBeenLastCalledWith("docs:unsplash-photos")
-    await expect(args.onOpen).not.toHaveBeenCalled()
-    await expect(panel).toBeVisible()
-
-    await expect(screen.getByRole("button", { name: /^Clear: Hide a post/ })).toHaveFocus()
-    await userEvent.keyboard("{Enter}")
-    await expect(args.onClear).toHaveBeenLastCalledWith("docs:ticker")
-  },
-}
-
-/** The dot sits on the thumbnail's corner, or beside the title of an item with no picture. */
+/**
+ * The dot sits on the thumbnail's corner, or beside the title of an item with no picture.
+ * Clicking it marks the item as read without opening it, and it's big enough to tap.
+ */
 export const UnreadDot: Story = {
   args: {
     items: [items[0]!, { ...items[1]!, image: undefined }],
     unread: ["docs:unsplash-photos", "docs:ticker"],
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole("button", { name: "Notifications, 2 unread" }))
     const panel = await screen.findByRole("dialog", { name: "What's new" })
     await waitFor(() => expect(panel).toBeVisible())
-    const dots = [...panel.querySelectorAll(".notifications-menu__unread")]
-    await expect(dots).toHaveLength(2)
-    await expect(dots[0]!.closest(".notifications-menu__thumbnail")).not.toBeNull()
-    await expect(dots[1]!.closest(".notifications-menu__title")).not.toBeNull()
+
+    const [onThumbnail, byTitle] = screen.getAllByRole("button", { name: /^Mark as read: / })
+    const dotBox = (button: Element) => {
+      const { left, top } = button.getBoundingClientRect()
+      const dot = getComputedStyle(button, "::before")
+      return {
+        x: left + parseFloat(dot.left) + parseFloat(dot.width) / 2,
+        y: top + parseFloat(dot.top) + parseFloat(dot.height) / 2,
+      }
+    }
+    const corner = panel.querySelector(".notifications-menu__thumbnail")!.getBoundingClientRect()
+    await expect(Math.abs(dotBox(onThumbnail!).x - corner.left)).toBeLessThan(2)
+    await expect(Math.abs(dotBox(onThumbnail!).y - corner.top)).toBeLessThan(2)
+
+    const title = panel.querySelectorAll(".notifications-menu__title")[1]!
+    const text = document.createRange()
+    text.selectNodeContents(title)
+    const line = text.getClientRects()[0]!
+    await expect(Math.abs(dotBox(byTitle!).y - (line.top + line.height / 2))).toBeLessThan(1.5)
+    await expect(byTitle!.getBoundingClientRect().right).toBeLessThanOrEqual(line.left + 1)
+
+    const target = onThumbnail!.getBoundingClientRect()
+    await expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44)
+    // The far edge of the button, where a thumb may land, not just the dot.
+    await expect(document.elementFromPoint(target.left + 40, target.top + 40)).toBe(onThumbnail)
+
+    await userEvent.click(onThumbnail!)
+    await expect(args.onRead).toHaveBeenCalledTimes(1)
+    await expect(args.onRead).toHaveBeenCalledWith("docs:unsplash-photos")
+    await expect(panel).toBeVisible()
   },
 }
 
@@ -338,6 +348,6 @@ export const ShowMe: Story = {
     )
 
     await userEvent.click(readMore)
-    await expect(args.onOpen).toHaveBeenCalledWith("docs:guided-tours")
+    await expect(args.onRead).toHaveBeenCalledWith("docs:guided-tours")
   },
 }

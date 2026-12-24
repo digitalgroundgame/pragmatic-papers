@@ -5,10 +5,10 @@ import type React from "react"
 
 import { NotificationsBellClient } from "./NotificationsBell.client"
 import type { NotificationItem, NotificationsOptions } from "./types"
-import { itemKey, parsePreference, PER_TYPE, PREFERENCE_KEY } from "./unread"
+import { parsePreference, PREFERENCE_KEY } from "./unread"
 
-/** Sent for each type: what the bell lists, and as many again to move up as items are cleared. */
-const SENT_PER_TYPE = PER_TYPE * 2
+/** The dropdown shows this many of each type. */
+const PER_TYPE = 25
 
 /**
  * The admin header's bell. Who sees what is up to each source, so the same sources can later
@@ -31,7 +31,7 @@ export async function NotificationsBell({ payload, user }: ServerProps): Promise
       sources.map(async (source): Promise<NotificationItem[]> => {
         try {
           const items = await source.itemsFor({ payload, user: user as User })
-          return items.map((item) => ({ ...item, type: source.type.slug }))
+          return items.slice(0, PER_TYPE).map((item) => ({ ...item, type: source.type.slug }))
         } catch (err) {
           payload.logger.error({ err, type: source.type.slug }, "A notification source failed")
           return []
@@ -53,19 +53,14 @@ export async function NotificationsBell({ payload, user }: ServerProps): Promise
     }),
   ])
 
-  const preference = parsePreference(preferences.docs[0]?.value)
-  const items = lists.flatMap((list) =>
-    list.filter((item) => !preference.cleared.includes(itemKey(item))).slice(0, SENT_PER_TYPE),
-  )
-
   return (
     <NotificationsBellClient
       indexes={sources.flatMap((source) =>
         source.index ? [{ type: source.type.slug, ...source.index }] : [],
       )}
-      items={items}
+      items={lists.flat()}
       joinedAt={user.createdAt}
-      preference={preference}
+      preference={parsePreference(preferences.docs[0]?.value)}
       types={sources.map((source) => source.type)}
     />
   )

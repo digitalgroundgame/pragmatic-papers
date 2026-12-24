@@ -177,11 +177,54 @@ export const FocalPoint: Story = {
     const panel = await screen.findByRole("dialog", { name: "What's new" })
     await waitFor(() => expect(panel).toBeVisible())
     const [left, middle] = [...panel.querySelectorAll("img")]
-    const { width, height } = left!.getBoundingClientRect()
-    await expect(width).toBe(height)
     await expect(getComputedStyle(left!).objectFit).toBe("cover")
     await expect(getComputedStyle(left!).objectPosition).toBe("0% 50%")
     await expect(getComputedStyle(middle!).objectPosition).toBe("50% 50%")
+  },
+}
+
+/** A short item's thumbnail is square; a longer one's is as tall as its text. */
+export const ThumbnailHeight: Story = {
+  args: {
+    items: [
+      { ...items[0]!, title: "Short", summary: "One line." },
+      { ...items[1]!, title: "A long title that wraps. ".repeat(6), byline: "By Claude" },
+    ],
+    unread: [],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Notifications" }))
+    const panel = await screen.findByRole("dialog", { name: "What's new" })
+    await waitFor(() => expect(panel).toBeVisible())
+    const [short, long] = [...panel.querySelectorAll("img")].map((image) => ({
+      box: image.getBoundingClientRect(),
+      text: image
+        .closest("li")!
+        .querySelector(".notifications-menu__text")!
+        .getBoundingClientRect(),
+    }))
+    await expect(short!.box.height).toBe(short!.box.width)
+    await expect(long!.box.height).toBeGreaterThan(long!.box.width)
+    await expect(long!.box.height).toBeCloseTo(long!.text.height, 0)
+  },
+}
+
+/** The dot sits on the thumbnail's corner, or beside the title of an item with no picture. */
+export const UnreadDot: Story = {
+  args: {
+    items: [items[0]!, { ...items[1]!, image: undefined }],
+    unread: ["docs:unsplash-photos", "docs:ticker"],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Notifications, 2 unread" }))
+    const panel = await screen.findByRole("dialog", { name: "What's new" })
+    await waitFor(() => expect(panel).toBeVisible())
+    const dots = [...panel.querySelectorAll(".notifications-menu__unread")]
+    await expect(dots).toHaveLength(2)
+    await expect(dots[0]!.closest(".notifications-menu__thumbnail")).not.toBeNull()
+    await expect(dots[1]!.closest(".notifications-menu__title")).not.toBeNull()
   },
 }
 
@@ -200,15 +243,26 @@ export const Short: Story = {
 
 /** A byline sits after the date, outside its `<time>`, which holds only the date. */
 export const Byline: Story = {
-  args: { items: [{ ...items[0]!, byline: "By Claude" }, items[1]!] },
+  args: {
+    items: [
+      {
+        ...items[0]!,
+        byline: "By Claude",
+        avatar: { url: "/storybook-assets/square.svg", initials: "CL" },
+      },
+      { ...items[1]!, byline: "By Sam Writer", avatar: { initials: "SW" } },
+    ],
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole("button", { name: "Notifications, 1 unread" }))
-    const byline = await screen.findByText(/· By Claude/)
+    const byline = await screen.findByText(/By Claude/)
     await waitFor(() => expect(byline).toBeVisible())
     const time = byline.querySelector("time")
     await expect(time).toHaveAttribute("datetime", "2026-10-18")
     await expect(time).not.toHaveTextContent("Claude")
+    await expect(byline.querySelector("img")).toHaveAttribute("src", "/storybook-assets/square.svg")
+    await expect(screen.getByText("SW")).toBeVisible()
   },
 }
 

@@ -8,6 +8,8 @@ import { Bell } from "lucide-react"
 import type React from "react"
 import { useId, useState } from "react"
 
+import { AvatarChain } from "@/collections/Users/components/AdminAvatar/AvatarChain"
+
 import type { NotificationItem, NotificationType } from "./types"
 import { formatNotificationDate, itemKey } from "./unread"
 
@@ -40,32 +42,46 @@ interface NotificationProps {
 }
 
 function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.Element {
+  const dot = isUnread && <span aria-hidden className="notifications-menu__unread" />
   const content = (
     <>
       {item.image && (
-        // Decorative: the title beside it says what it's about.
-        // eslint-disable-next-line @next/next/no-img-element -- already a small size
-        <img
-          src={item.image.url}
-          alt=""
-          loading="lazy"
-          width={72}
-          height={72}
-          style={{ objectPosition: item.image.position }}
-          className="notifications-menu__thumbnail"
-        />
+        <span className="notifications-menu__thumbnail">
+          {/* Decorative: the title beside it says what it's about. */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- already a small size */}
+          <img
+            src={item.image.url}
+            alt=""
+            loading="lazy"
+            width={96}
+            height={96}
+            style={{ objectPosition: item.image.position }}
+          />
+          {dot}
+        </span>
       )}
       <span className="notifications-menu__text">
         {/* Inline, so a long title wraps under the dot rather than beside it. */}
         <span className="notifications-menu__title">
-          {isUnread && <span aria-hidden className="notifications-menu__unread" />}
+          {!item.image && dot}
           {item.title}
           {isUnread && <span className="notifications-bell__label"> (unread)</span>}
         </span>
         {item.summary && <span className="notifications-menu__summary">{item.summary}</span>}
         <span className="notifications-menu__date">
           <time dateTime={item.date.slice(0, 10)}>{formatNotificationDate(item.date)}</time>
-          {item.byline && ` · ${item.byline}`}
+          {item.byline && (
+            <>
+              {" · "}
+              {item.avatar && (
+                <AvatarChain
+                  sources={item.avatar.url ? [item.avatar.url] : []}
+                  initials={item.avatar.initials}
+                />
+              )}
+              {item.byline}
+            </>
+          )}
         </span>
         {item.showMe && (
           // `extraButtonProps`, because Button's own onClick stops a link from opening.

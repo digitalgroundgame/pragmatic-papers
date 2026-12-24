@@ -9,7 +9,8 @@ vi.mock("../queries", () => ({ queryPublishedDocs }))
 import { docsNotifications } from "../notifications"
 import { docThumbnail } from "../thumbnail"
 
-const payload = {} as Payload
+const find = vi.fn()
+const payload = { find } as unknown as Payload
 const user = (roles: User["roles"]) => ({ id: 1, roles }) as User
 
 // Newest first, as queryPublishedDocs returns them.
@@ -40,6 +41,7 @@ const docs = [
 
 beforeEach(() => {
   queryPublishedDocs.mockResolvedValue(docs)
+  find.mockResolvedValue({ docs: [] })
 })
 
 describe("docsNotifications", () => {
@@ -120,9 +122,21 @@ describe("docsNotifications", () => {
       { ...docs[2], id: 4, slug: "theirs", syncedFromRepo: false },
     ])
     const [synced, signed, theirs] = await source.itemsFor({ payload, user: user(["writer"]) })
-    expect(synced).toMatchObject({ byline: "By Claude" })
-    expect(signed).toMatchObject({ byline: "By Sam Writer" })
+    expect(synced).toMatchObject({ byline: "By Claude", avatar: { initials: "CL" } })
+    expect(signed).toMatchObject({ byline: "By Sam Writer", avatar: { initials: "SW" } })
     expect(theirs).not.toHaveProperty("byline")
+    expect(theirs).not.toHaveProperty("avatar")
+  })
+
+  it("shows the docs account's picture on Claude's docs, and on nobody else's", async () => {
+    find.mockResolvedValue({ docs: [{ id: 5, avatarUrl: "/api/media/file/claude.webp" }] })
+    queryPublishedDocs.mockResolvedValue([
+      { ...docs[2], syncedFromRepo: true },
+      { ...docs[2], id: 5, slug: "signed", syncedFromRepo: true, writtenBy: "Sam Writer" },
+    ])
+    const [synced, signed] = await source.itemsFor({ payload, user: user(["writer"]) })
+    expect(synced?.avatar?.url).toBe("/api/media/file/claude.webp")
+    expect(signed?.avatar?.url).toBeUndefined()
   })
 
   it("leaves out Show me while tours are off", async () => {

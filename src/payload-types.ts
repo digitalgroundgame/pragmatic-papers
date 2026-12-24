@@ -3144,6 +3144,10 @@ export interface SiteSetting {
      */
     staffDashboard?: boolean | null;
     /**
+     * Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It waits until they've read for a few seconds, and for the second page of a visit from a search engine. Closing it hides it for 30 days.
+     */
+    newsletterPopup?: boolean | null;
+    /**
      * Editors can flag an article that needs work, with reasons. Its writers and the other editors hear in the bell, when the Notifications plugin is on.
      */
     articleFlags?: boolean | null;
@@ -3423,6 +3427,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         newsreel?: T;
         pageTransitions?: T;
         staffDashboard?: T;
+        newsletterPopup?: T;
         articleFlags?: T;
         interactives?: T;
         docs?: T;

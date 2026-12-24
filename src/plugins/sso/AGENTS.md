@@ -38,7 +38,8 @@ plugin and the account page read too.
   write to the users table (`DISABLED_PATHS`) answer 404.
 - The session cookie is `pp-session`, with no `payload-token` in its name, so members get
   cached pages. Every session also gets `pp-signed-in`, readable by the page's scripts, which
-  tells `ReadingBeacon` someone is signed in and grants nothing. Staff also get `payload-token-sso` (`payloadUserCookie.ts`), which carries no
+  tells `ReadingBeacon` and the newsletter popup someone is signed in (`hasSignedInCookie`) and
+  grants nothing. Staff also get `payload-token-sso` (`payloadUserCookie.ts`), which carries no
   authority: the cache rules that keep signed-in editors off the edge look for it,
   `next.config.ts` and the Worker's cache (`PERSONAL_COOKIES` in `src/cloudflare/edgeCache.ts`)
   by name, and Cloudflare's rule because the name contains `payload-token`. Rename either

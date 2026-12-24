@@ -30,6 +30,10 @@ afterEach(() => {
 function route(handlers: Record<string, () => Response>) {
   fetchMock.mockImplementation(async (input, init) => {
     const key = `${init?.method ?? "GET"} ${String(input)}`
+    // This site has no mailing list, unless a test says so.
+    if (key === "GET /api/newsletter/subscription" && !handlers[key]) {
+      return Response.json({}, { status: 404 })
+    }
     const handler = handlers[key]
     if (!handler) throw new Error(`unexpected ${key}`)
     return handler()
@@ -76,6 +80,19 @@ describe("Account", () => {
     render(<Account />)
     await screen.findByRole("textbox", { name: "Display name" })
     expect(screen.queryByRole("region", { name: "Verify your email" })).not.toBeInTheDocument()
+  })
+
+  it.each([true, false])("shows the newsletter, to staff too (%s)", async (managedInAdmin) => {
+    route({
+      "GET /api/account": () => Response.json({ ...member, managedInAdmin }),
+      "GET /api/auth-links": () => Response.json({ providers: [] }),
+      "GET /api/newsletter/subscription": () =>
+        Response.json({ email: member.email, status: "subscribed" }),
+    })
+
+    render(<Account />)
+    expect(await screen.findByRole("heading", { name: "Newsletter" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Unsubscribe" })).toBeEnabled()
   })
 
   it("renames a member", async () => {
@@ -239,8 +256,8 @@ describe("Account", () => {
 
     render(<Account />)
     expect(await screen.findByRole("button", { name: "Delete account" })).toBeInTheDocument()
-    // The account, then its achievements, reading and sign-ins.
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
+    // The account, then its newsletter, achievements, reading and sign-ins.
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(5))
     expect(screen.queryByRole("heading", { name: "Sign-ins" })).not.toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: "Achievements" })).not.toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: "Your reading" })).not.toBeInTheDocument()
@@ -287,7 +304,7 @@ describe("Account", () => {
 
     render(<Account />)
     expect(await screen.findByRole("button", { name: "Delete account" })).toBeInTheDocument()
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(5))
     expect(screen.queryByRole("heading", { name: "Achievements" })).not.toBeInTheDocument()
   })
 

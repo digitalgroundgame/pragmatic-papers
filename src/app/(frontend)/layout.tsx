@@ -9,6 +9,7 @@ import { DEFAULT_DESCRIPTION, mergeOpenGraph } from "@/utilities/mergeOpenGraph"
 import { GoogleAnalytics } from "@/components/GoogleAnalytics.lazy"
 import { InstantHistoryScroll } from "@/components/InstantHistoryScroll"
 import { pageTransitionsAttributes } from "@/components/PageTransition/attributes"
+import { NewsletterPopup } from "@/components/NewsletterPopup"
 import { ReadingBeacon } from "@/components/ReadingBeacon"
 import { ThemeProvider } from "@wrksz/themes/next"
 import type { Metadata } from "next"
@@ -53,6 +54,7 @@ export default async function RootLayout({
               {children}
             </main>
             <Footer />
+            <NewsletterPopup />
           </BetaFeaturesProvider>
         </ThemeProvider>
         <ReadingBeacon />

@@ -94,6 +94,7 @@ import * as migration_20261218_010248_docs_repo_author from "./20261218_010248_d
 import * as migration_20261219_205104_article_views_unique_index from "./20261219_205104_article_views_unique_index"
 import * as migration_20261220_060749_staff_dashboard_experiment from "./20261220_060749_staff_dashboard_experiment"
 import * as migration_20261223_074443_article_flags from "./20261223_074443_article_flags"
+import * as migration_20261224_021246_newsletter_popup_experiment from "./20261224_021246_newsletter_popup_experiment"
 
 export const migrations = [
   {
@@ -575,5 +576,10 @@ export const migrations = [
     up: migration_20261223_074443_article_flags.up,
     down: migration_20261223_074443_article_flags.down,
     name: "20261223_074443_article_flags",
+  },
+  {
+    up: migration_20261224_021246_newsletter_popup_experiment.up,
+    down: migration_20261224_021246_newsletter_popup_experiment.down,
+    name: "20261224_021246_newsletter_popup_experiment",
   },
 ]

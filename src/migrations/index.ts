@@ -95,6 +95,7 @@ import * as migration_20261219_205104_article_views_unique_index from "./2026121
 import * as migration_20261220_060749_staff_dashboard_experiment from "./20261220_060749_staff_dashboard_experiment"
 import * as migration_20261223_074443_article_flags from "./20261223_074443_article_flags"
 import * as migration_20261224_001817_article_flag_answers from "./20261224_001817_article_flag_answers"
+import * as migration_20261224_013534_article_flag_messages from "./20261224_013534_article_flag_messages"
 
 export const migrations = [
   {
@@ -581,5 +582,10 @@ export const migrations = [
     up: migration_20261224_001817_article_flag_answers.up,
     down: migration_20261224_001817_article_flag_answers.down,
     name: "20261224_001817_article_flag_answers",
+  },
+  {
+    up: migration_20261224_013534_article_flag_messages.up,
+    down: migration_20261224_013534_article_flag_messages.down,
+    name: "20261224_013534_article_flag_messages",
   },
 ]

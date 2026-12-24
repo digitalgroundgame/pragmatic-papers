@@ -6,7 +6,7 @@ import { formatLongDate } from "@/utilities/formatDate"
 
 import type { FlagPerson } from "../people"
 
-/** One side of a flag as a card: who said it and when, then what they said. */
+/** One message on a flag: who said it and when, then what they said. */
 export function FlagEntry({
   person,
   date,
@@ -23,8 +23,8 @@ export function FlagEntry({
   const role = person?.role
   const Icon = role ? ROLE_ICONS[role.key as keyof typeof ROLE_ICONS] : null
   return (
-    <article className="article-flag__card" aria-label={title}>
-      <header className="article-flag__who">
+    <li className="article-flag__entry">
+      <div className="article-flag__who">
         <AvatarChain
           sources={person?.avatarUrl ? [person.avatarUrl] : []}
           initials={person?.initials ?? "?"}
@@ -47,9 +47,9 @@ export function FlagEntry({
             <time dateTime={date}>{formatLongDate(date)}</time>
           </p>
         </div>
-      </header>
-      <h3 className="article-flag__title">{title}</h3>
+      </div>
+      <p className="article-flag__title">{title}</p>
       {children}
-    </article>
+    </li>
   )
 }

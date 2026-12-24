@@ -98,7 +98,7 @@ export const SiteSettings: GlobalConfig = {
           defaultValue: false,
           admin: {
             description:
-              "Editors can flag an article that needs work, with reasons. Its writers can answer, and flag their own to ask for help. Both hear in the bell, when the Notifications plugin is on.",
+              "Editors can flag an article that needs work, with reasons. Its writers can flag their own to ask for help, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.",
           },
         }),
         experimentField({

@@ -1,8 +1,8 @@
 import { createLocalReq, type Payload } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
-import { readyEndpoint } from "@/collections/ArticleFlags/endpoints/ready"
-import { ARTICLE_FLAGGED_TYPE, FLAG_READY_TYPE } from "@/collections/ArticleFlags/notifications"
+import { messagesEndpoint } from "@/collections/ArticleFlags/endpoints/messages"
+import { ARTICLE_FLAGGED_TYPE, FLAG_MESSAGE_TYPE } from "@/collections/ArticleFlags/notifications"
 import type { ArticleFlag, User } from "@/payload-types"
 import { INBOX_SLUG } from "@/plugins/notifications/inbox"
 
@@ -28,7 +28,7 @@ const switchFlags = (articleFlags: boolean) =>
 const raise = (article: number, user: User) =>
   payload.create({
     collection: "article-flags",
-    data: { article, reasons: ["hero"], status: "open" },
+    data: { article, reasons: ["hero"], status: "open", waitingOn: "writers" },
     overrideAccess: false,
     user,
   })
@@ -45,19 +45,19 @@ const noticesOf = async (user: User, flag: ArticleFlag) =>
     })
   ).docs
 
-const answer = async (flag: ArticleFlag, user: User, reply?: string) => {
+const answer = async (flag: ArticleFlag, user: User, body?: string) => {
   const req = await createLocalReq({ user: { ...user, collection: "users" } }, payload)
-  Object.assign(req, { routeParams: { id: String(flag.id) }, json: async () => ({ reply }) })
-  return readyEndpoint.handler(req)
+  Object.assign(req, { routeParams: { id: String(flag.id) }, json: async () => ({ body }) })
+  return messagesEndpoint.handler(req)
 }
 
-/** Who has a notice that this article's flag was answered. */
+/** The notices of what was last said on this article's flag. */
 const toldOfAnswer = async (article: number) =>
   (
     await payload.find({
       collection: INBOX_SLUG,
       where: {
-        type: { equals: FLAG_READY_TYPE.slug },
+        type: { equals: FLAG_MESSAGE_TYPE.slug },
         href: { equals: `/admin/collections/articles/${article}` },
       },
       depth: 0,
@@ -90,7 +90,6 @@ describe("article flags", () => {
       `Your article “${article.title}” needs work`,
     )
     expect(await noticesOf(bystander, flag)).toHaveLength(0)
-    await expect(raise(article.id, editor)).rejects.toThrow(/already flagged/)
 
     const fixed = await payload.update({
       collection: "article-flags",
@@ -129,36 +128,60 @@ describe("article flags", () => {
     expect(totalDocs).toBe(0)
   })
 
-  it("tells the editor who raised it that it's ready, and again after they ask for more", async () => {
+  it("goes back and forth, telling only the other side of the last message", async () => {
     const article = await createArticle({ authors: [writer.id] })
     const flag = await raise(article.id, flagger)
     await expect(answer(flag, bystander)).rejects.toMatchObject({ status: 403 })
-    await answer(flag, writer, "Added one")
+    await expect(answer(flag, editor, "Too soon")).rejects.toMatchObject({ status: 409 })
 
-    const [first, ...others] = await toldOfAnswer(article.id)
-    expect(first).toMatchObject({ user: flagger.id, summary: `From ${writer.name}: Added one` })
-    expect(others).toHaveLength(0)
-    await expect(answer(flag, writer)).rejects.toMatchObject({ status: 409 })
+    const rounds: [User, string, User][] = [
+      [writer, "Added one", flagger],
+      [editor, "A bigger one", writer],
+      [writer, "Done", editor],
+    ]
+    for (const [from, body, to] of rounds) {
+      await answer(flag, from, body)
+      const notices = await toldOfAnswer(article.id)
+      expect(notices.map(({ user, summary }) => [user, summary])).toEqual([
+        [to.id, `From ${from.name}: ${body}`],
+      ])
+    }
 
-    const edit = (data: Partial<ArticleFlag>) =>
-      payload.update({
-        collection: "article-flags",
-        id: flag.id,
-        data,
-        depth: 0,
-        overrideAccess: false,
-        user: flagger,
-      })
-    expect(await edit({ note: "A bigger one" })).toMatchObject({ readyAt: null, reply: null })
+    const { messages } = await payload.findByID({
+      collection: "article-flags",
+      id: flag.id,
+      depth: 0,
+    })
+    expect(messages?.map(({ kind, body, by }) => [kind, body, by])).toEqual([
+      ["ready", "Added one", writer.id],
+      ["not-yet", "A bigger one", editor.id],
+      ["ready", "Done", writer.id],
+    ])
+
+    await payload.update({
+      collection: "article-flags",
+      id: flag.id,
+      data: { status: "fixed" },
+      overrideAccess: false,
+      user: flagger,
+    })
     expect(await toldOfAnswer(article.id)).toHaveLength(0)
+  })
 
-    await answer(flag, writer)
-    // The bell remembers a read notice by its key, so the second answer needs its own.
-    const [second] = await toldOfAnswer(article.id)
-    expect(second?.key).not.toBe(first?.key)
-
-    await edit({ status: "fixed" })
-    expect(await toldOfAnswer(article.id)).toHaveLength(0)
+  it("keeps several open requests on one article apart", async () => {
+    const article = await createArticle({ authors: [writer.id] })
+    const first = await raise(article.id, flagger)
+    const second = await raise(article.id, editor)
+    await answer(first, writer)
+    const { docs } = await payload.find({
+      collection: "article-flags",
+      where: { article: { equals: article.id } },
+      sort: "id",
+    })
+    expect(docs.map(({ id, waitingOn }) => [id, waitingOn])).toEqual([
+      [first.id, "editor"],
+      [second.id, "writers"],
+    ])
   })
 
   it("lets a writer ask for help with their own article, and tells every editor the answer", async () => {

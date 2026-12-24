@@ -1319,13 +1319,20 @@ export interface ArticleFlag {
   reasons: ('hero' | 'title' | 'seo' | 'meta-image' | 'copy-edit' | 'other')[];
   note?: string | null;
   /**
-   * What its writer said when they called it ready for another look.
+   * What its writers and the editors have said since, oldest first.
    */
-  reply?: string | null;
+  messages?:
+    | {
+        kind: 'ready' | 'not-yet' | 'reply';
+        body?: string | null;
+        by?: (number | null) | User;
+        at: string;
+        id?: string | null;
+      }[]
+    | null;
   status: 'open' | 'fixed';
   flaggedBy?: (number | null) | User;
-  readyAt?: string | null;
-  readyBy?: (number | null) | User;
+  waitingOn?: ('writers' | 'editor') | null;
   fixedBy?: (number | null) | User;
   fixedAt?: string | null;
   updatedAt: string;
@@ -2287,11 +2294,18 @@ export interface ArticleFlagsSelect<T extends boolean = true> {
   article?: T;
   reasons?: T;
   note?: T;
-  reply?: T;
+  messages?:
+    | T
+    | {
+        kind?: T;
+        body?: T;
+        by?: T;
+        at?: T;
+        id?: T;
+      };
   status?: T;
   flaggedBy?: T;
-  readyAt?: T;
-  readyBy?: T;
+  waitingOn?: T;
   fixedBy?: T;
   fixedAt?: T;
   updatedAt?: T;
@@ -3153,7 +3167,7 @@ export interface SiteSetting {
      */
     staffDashboard?: boolean | null;
     /**
-     * Editors can flag an article that needs work, with reasons. Its writers can answer, and flag their own to ask for help. Both hear in the bell, when the Notifications plugin is on.
+     * Editors can flag an article that needs work, with reasons. Its writers can flag their own to ask for help, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.
      */
     articleFlags?: boolean | null;
     /**

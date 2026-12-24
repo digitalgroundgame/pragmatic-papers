@@ -23,6 +23,68 @@
   background: var(--theme-elevation-50);
 }
 
+/* Tall enough for a request and its reply; longer histories scroll, so the fields below stay near. */
+.article-flag__list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.5);
+  width: 100%;
+  max-height: calc(var(--base) * 24);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.article-flag__thread {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-flag__entry,
+.article-flag__form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--base) * 0.4);
+  width: 100%;
+}
+
+.article-flag__entry + .article-flag__entry {
+  margin-top: calc(var(--base) * 0.6);
+  padding-top: calc(var(--base) * 0.6);
+  border-top: 1px solid var(--theme-elevation-150);
+}
+
+.article-flag__fixed,
+.article-flag__fixed .article-flag__card {
+  display: block;
+  width: 100%;
+}
+
+.article-flag summary {
+  cursor: pointer;
+}
+
+.article-flag__earlier {
+  width: 100%;
+}
+
+.article-flag__earlier .article-flag__thread {
+  padding-top: calc(var(--base) * 0.6);
+}
+
+.article-flag__fixed .article-flag__card {
+  margin-top: calc(var(--base) * 0.25);
+  padding: calc(var(--base) * 0.3) calc(var(--base) * 0.6);
+}
+
+.article-flag__fixed .article-flag__thread {
+  padding-block: calc(var(--base) * 0.5);
+}
+
 .article-flag__who {
   display: flex;
   align-items: flex-start;

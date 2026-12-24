@@ -5,9 +5,10 @@ import type { User } from "@/payload-types"
 import { canManageArticleFlags, worksOnArticle } from "../access"
 import { FLAG_PERSON_FIELDS, flagPerson } from "../people"
 import { ARTICLE_FLAGS_SLUG } from "../reasons"
+import { flagView } from "../view"
 import { ArticleFlagPanel } from "./ArticleFlagPanel"
 
-/** In an article's sidebar, for its writers and editors: its open flag, or the form to raise one. */
+/** In an article's sidebar, for its writers and editors: its flags, and the form to raise one. */
 export async function ArticleFlagField({
   id,
   data,
@@ -27,44 +28,22 @@ export async function ArticleFlagField({
   })
   const { docs } = await req.payload.find({
     collection: ARTICLE_FLAGS_SLUG,
-    where: { article: { equals: id }, status: { equals: "open" } },
-    select: {
-      reasons: true,
-      note: true,
-      createdAt: true,
-      flaggedBy: true,
-      reply: true,
-      readyAt: true,
-      readyBy: true,
-    },
+    where: { article: { equals: id } },
+    sort: ["status", "-createdAt"],
     populate: { users: FLAG_PERSON_FIELDS },
     depth: 1,
-    limit: 1,
+    limit: 50,
     pagination: false,
     // Checked above against the latest version, which the read rule can't see.
     overrideAccess: true,
     req,
   })
-  const flag = docs[0]
   return (
     <ArticleFlagPanel
       canManage={canManage}
       viewer={flagPerson(viewer)}
       articleId={id}
-      initialFlag={
-        flag
-          ? {
-              id: flag.id,
-              reasons: flag.reasons,
-              note: flag.note,
-              createdAt: flag.createdAt,
-              flaggedBy: flagPerson(flag.flaggedBy),
-              reply: flag.reply,
-              readyAt: flag.readyAt,
-              readyBy: flagPerson(flag.readyBy),
-            }
-          : null
-      }
+      initialFlags={docs.map(flagView)}
     />
   )
 }

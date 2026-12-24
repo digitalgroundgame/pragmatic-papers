@@ -18,14 +18,13 @@ const { trackFlagStatus } = await import("../trackFlagStatus")
 
 const payload = {
   config: { routes: { admin: "/admin" } },
-  count: vi.fn(async () => ({ totalDocs: 0 })),
   find: vi.fn(async () => ({ docs: [{ id: 2 }, { id: 3 }] })),
   findByID: vi.fn(async () => ({ title: "Big news", authors: [3], createdBy: 3 })),
   findGlobal: vi.fn(async () => ({ experiments: { articleFlags: true } })),
   update: vi.fn(),
   delete: vi.fn(),
 }
-const req = { payload, user: { id: 1 } }
+const req = { payload, user: { id: 1, name: "Edith", roles: ["editor"] } }
 
 const flag = (extra: Partial<ArticleFlag> = {}) =>
   ({ id: 9, article: 5, reasons: ["title", "hero"], status: "open", ...extra }) as ArticleFlag
@@ -41,25 +40,42 @@ const people = {
   ],
 }
 const target = { type: "article-flagged", key: "9" }
-const readyAt = "2026-12-28T12:00:00.000Z"
-const readyTarget = { type: "article-flag-ready", key: `9:${Date.parse(readyAt)}` }
+type Message = NonNullable<ArticleFlag["messages"]>[number]
+const message = (kind: Message["kind"], day: number, extra: Partial<Message> = {}): Message => ({
+  kind,
+  at: `2026-12-${day}T12:00:00.000Z`,
+  by: 3,
+  ...extra,
+})
+const messageTarget = ({ at }: Message) => ({
+  type: "article-flag-message",
+  key: `9:${Date.parse(at)}`,
+})
 
 afterEach(() => {
   vi.clearAllMocks()
 })
 
 describe("trackFlagStatus", () => {
-  it("credits whoever raises a flag", async () => {
+  it("credits whoever raises a flag, and waits on its writers when that's an editor", async () => {
     expect(await track({ operation: "create", data: { article: 5 } })).toMatchObject({
       flaggedBy: 1,
       fixedBy: null,
+      waitingOn: "writers",
     })
   })
 
-  it("refuses a second open flag on an article", async () => {
-    payload.count.mockResolvedValueOnce({ totalDocs: 1 })
-    await expect(track({ operation: "create", data: { article: 5 } })).rejects.toMatchObject({
-      status: 409,
+  it("opens a writer's request and waits on an editor, whatever status they send", async () => {
+    const asked = await trackFlagStatus({
+      req: { payload, user: { id: 3, roles: ["writer"] } },
+      operation: "create",
+      data: { article: 5, status: "fixed" },
+    } as never)
+    expect(asked).toMatchObject({
+      flaggedBy: 3,
+      waitingOn: "editor",
+      status: "open",
+      fixedBy: null,
     })
   })
 
@@ -73,7 +89,7 @@ describe("trackFlagStatus", () => {
         data: { status: "open" },
         originalDoc: flag({ status: "fixed" }),
       }),
-    ).toMatchObject({ fixedBy: null, fixedAt: null })
+    ).toMatchObject({ fixedBy: null, fixedAt: null, waitingOn: "writers" })
   })
 
   it("leaves an edit that keeps the status alone", async () => {
@@ -81,25 +97,6 @@ describe("trackFlagStatus", () => {
     expect(await track({ operation: "update", data, originalDoc: flag() })).toEqual({
       note: "More",
     })
-    expect(payload.count).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    ["the note", { note: "Now the ending" }],
-    ["the reasons", { reasons: ["seo"] }],
-  ])("drops the writer's answer when an editor changes %s", async (_what, data) => {
-    const originalDoc = flag({ readyAt, reply: "Done", readyBy: 3 })
-    expect(await track({ operation: "update", data, originalDoc })).toMatchObject({
-      reply: null,
-      readyAt: null,
-      readyBy: null,
-    })
-  })
-
-  it("keeps the answer when a save changes neither", async () => {
-    const data = { note: "", reasons: ["hero", "title"], reply: "Done", readyAt }
-    const originalDoc = flag({ readyAt, reply: "Done", note: null })
-    expect(await track({ operation: "update", data: { ...data }, originalDoc })).toEqual(data)
   })
 
   it("copes with a flag made by code, with no user", async () => {
@@ -109,7 +106,7 @@ describe("trackFlagStatus", () => {
         operation: "create",
         data: { article: 5, status: "fixed" },
       } as never),
-    ).toMatchObject({ flaggedBy: null, fixedBy: null })
+    ).toMatchObject({ flaggedBy: null, fixedBy: null, waitingOn: "writers" })
   })
 })
 
@@ -139,20 +136,27 @@ describe("notifyOfFlag", () => {
     })
   })
 
-  it("says who wants help when one of its writers raised it", async () => {
-    await changed(flag(), undefined, { payload, user: { id: 3, name: "Pat" } })
+  const writer = { payload, user: { id: 3, name: "Pat", roles: ["writer"] } }
+  const say = (messages: Message[], extra: Partial<ArticleFlag> = {}, request: object = req) =>
+    changed(
+      flag({ ...extra, messages }),
+      flag({ ...extra, messages: messages.slice(0, -1) }),
+      request,
+    )
+
+  it("says who wants help when a writer raised it", async () => {
+    await changed(flag(), undefined, writer)
     for (const [, , notice] of vi.mocked(notify).mock.calls) {
       expect(notice.title).toBe("Pat wants help with “Big news”")
     }
     expect(notify).toHaveBeenCalledTimes(2)
   })
 
-  const writer = { payload, user: { id: 3, name: "Pat" } }
-
   it("tells the editor who raised it when its writer answers", async () => {
-    await changed(flag({ flaggedBy: 2, readyAt, reply: "Done" }), flag({ flaggedBy: 2 }), writer)
+    const answer = message("ready", 28, { body: "Done" })
+    await say([answer], { flaggedBy: 2 }, writer)
     expect(notify).toHaveBeenCalledExactlyOnceWith({ payload, req: writer }, [2], {
-      ...readyTarget,
+      ...messageTarget(answer),
       title: "“Big news” is ready for another look",
       summary: "From Pat: Done",
       href: "/admin/collections/articles/5",
@@ -161,12 +165,19 @@ describe("notifyOfFlag", () => {
     expect(updateNotices).not.toHaveBeenCalled()
   })
 
+  it("tells the editor who last sent it back, over the one who raised it", async () => {
+    payload.find.mockResolvedValueOnce({ docs: [{ id: 2 }, { id: 4 }] })
+    const rounds = [message("ready", 27), message("not-yet", 28, { by: 4 }), message("ready", 29)]
+    await say(rounds, { flaggedBy: 2 }, writer)
+    expect(vi.mocked(notify).mock.calls[0]![1]).toEqual([4])
+  })
+
   it.each([
     ["a writer", 7],
     ["an account since deleted", null],
   ])("tells every editor of an answer when %s raised it", async (_who, flaggedBy) => {
     payload.find.mockResolvedValueOnce({ docs: [{ id: 2 }, { id: 4 }] })
-    await changed(flag({ flaggedBy, readyAt }), flag({ flaggedBy }), writer)
+    await say([message("ready", 28)], { flaggedBy }, writer)
     expect(notify).toHaveBeenCalledExactlyOnceWith(
       { payload, req: writer },
       [2, 4],
@@ -174,14 +185,27 @@ describe("notifyOfFlag", () => {
     )
   })
 
-  it("takes the answer's notice back when the answer is dropped, or the flag fixed", async () => {
-    await changed(flag(), flag({ readyAt }))
-    expect(clearNotices).toHaveBeenCalledExactlyOnceWith({ payload, req }, readyTarget)
-    vi.mocked(clearNotices).mockClear()
-    await changed(flag({ readyAt, status: "fixed" }), flag({ readyAt }))
+  it.each([
+    ["not-yet" as const, "“Big news” isn't ready yet"],
+    ["reply" as const, "Edith replied about “Big news”"],
+  ])("tells its writers of a %s, in place of the notice it answers", async (kind, title) => {
+    const answer = message("ready", 28)
+    const back = message(kind, 29, { by: 1, body: "Longer" })
+    await say([answer, back])
+    expect(notify).toHaveBeenCalledExactlyOnceWith(
+      { payload, req },
+      [3],
+      expect.objectContaining({ ...messageTarget(back), title, summary: "From Edith: Longer" }),
+    )
+    expect(clearNotices).toHaveBeenCalledExactlyOnceWith({ payload, req }, messageTarget(answer))
+  })
+
+  it("takes the last message's notice back when the flag is fixed", async () => {
+    const messages = [message("ready", 28)]
+    await changed(flag({ messages, status: "fixed" }), flag({ messages }))
     expect(vi.mocked(clearNotices).mock.calls.map(([, cleared]) => cleared)).toEqual([
       target,
-      readyTarget,
+      messageTarget(messages[0]!),
     ])
   })
 
@@ -239,20 +263,18 @@ describe("article hooks", () => {
 })
 
 describe("articleFlagNotifications", () => {
-  const [flagged, answers] = articleFlagNotifications()
-  const on = (role: string, source = flagged) =>
-    source!.enabled!(payload as unknown as Payload, { roles: [role] } as unknown as User)
+  const on = async (role: string) =>
+    Promise.all(
+      articleFlagNotifications().map(({ enabled }) =>
+        enabled!(payload as unknown as Payload, { roles: [role] } as unknown as User),
+      ),
+    )
 
-  it("is in the bell for staff only, while the experiment is on", async () => {
-    expect(await on("editor")).toBe(true)
-    expect(await on("writer")).toBe(true)
-    expect(await on("member")).toBe(false)
-    payload.findGlobal.mockResolvedValueOnce({ experiments: { articleFlags: false } })
-    expect(await on("editor")).toBe(false)
-  })
-
-  it("lists answers for editors only", async () => {
-    expect(await on("editor", answers)).toBe(true)
-    expect(await on("writer", answers)).toBe(false)
+  it("lists flags and replies for staff only, while the experiment is on", async () => {
+    expect(await on("editor")).toEqual([true, true])
+    expect(await on("writer")).toEqual([true, true])
+    expect(await on("member")).toEqual([false, false])
+    payload.findGlobal.mockResolvedValue({ experiments: { articleFlags: false } })
+    expect(await on("editor")).toEqual([false, false])
   })
 })

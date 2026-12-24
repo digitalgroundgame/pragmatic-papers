@@ -4,6 +4,11 @@ export const ARTICLE_FLAGS_SLUG = "article-flags"
 
 export type FlagReason = ArticleFlag["reasons"][number]
 
+export type FlagMessageKind = NonNullable<ArticleFlag["messages"]>[number]["kind"]
+
+/** The longest note or reply, in characters. */
+export const FLAG_TEXT_MAX = 500
+
 /** What an editor can say an article needs, in the order the form lists them. */
 export const FLAG_REASONS: { value: FlagReason; label: string }[] = [
   { value: "hero", label: "Needs hero" },

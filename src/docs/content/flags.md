@@ -24,13 +24,15 @@ You get a notice in [the bell](/docs/getting-started/notifications) that opens t
 2. Click **Ready for another look** in the sidebar.
 3. Add a reply if there's something to explain, then click **Tell an editor**.
 
-The editor who raised the flag gets a notice with your reply. If a writer raised it, every editor does. An editor then publishes the changes and closes the flag.
+The editor you're working with gets a notice with your reply. If you asked for help and no editor has replied yet, every editor does.
+
+The editor then closes the flag, or answers **Not yet** and says what's still missing. You get a notice, and you can say it's ready again. There's no limit on rounds. The sidebar shows the latest message, with the ones before it under **earlier replies**.
 
 Flags on your articles are also listed under **Content → Flags**.
 
 ## Asking for help with your article
 
-Writers can flag their own articles, to ask for a hero or a copy edit, for example. Open the article, click **Ask for help** in the sidebar, tick what it needs and add a note. Every editor and the article's other writers get a notice that you want help. You can't flag someone else's article.
+Writers can flag their own articles, to ask for a hero or a copy edit, for example. Open the article, click **Ask for help** in the sidebar, tick what it needs and add a note. Every editor and the article's other writers get a notice that you want help. An editor can reply with a question before anything is fixed. You can't flag someone else's article.
 
 ## Flagging an article
 
@@ -43,11 +45,18 @@ Editors, chief editors and admins can flag any article.
 
 Its writers and the other editors get a notice with the title and your reasons. Flagging doesn't change the article or what readers see.
 
-An article has one open flag at a time. To change its reasons or note, open the flag under **Content → Flags**. If its writers had already said it was ready, changing either one clears their answer so they can answer again. The bell doesn't repeat the notice, so let them know.
+An article can have several flags open at once, each with its own replies. Raise one for each thing you want fixed separately. To change a flag's reasons or note, open it under **Content → Flags**. The bell doesn't repeat the notice for that, so say so in a reply if it matters.
+
+## When a writer says it's ready
+
+You get a notice with their reply. Check the article, then either:
+
+- click **Mark fixed** to close the flag, or
+- click **Not yet**, say what it still needs and click **Tell its writers**.
 
 ## Closing a flag
 
-Once it's sorted, an editor clicks **Mark fixed** in the article's sidebar. That takes the notice out of everyone's bell.
+Once it's sorted, an editor clicks **Mark fixed** in the article's sidebar. That takes its notices out of everyone's bell. The flag shrinks to one line under **fixed** at the bottom of the list. Click it to read what was said.
 
 Publishing the article doesn't close its flag, because a change may fix only one of the reasons. Moving the article to the trash does.
 

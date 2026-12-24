@@ -11,9 +11,17 @@ const saved = {
   note: "Dull",
   createdAt: "2026-12-27T12:00:00.000Z",
   flaggedBy: { id: 2, name: "Sam Poe", roles: ["editor"], avatarUrl: "/sam.webp" },
-  reply: "Done",
-  readyAt: "2026-12-28T12:00:00.000Z",
-  readyBy: { id: 7, name: "Pat Lee", roles: ["writer"] },
+  status: "open",
+  waitingOn: "editor",
+  fixedAt: null,
+  messages: [
+    {
+      kind: "ready",
+      body: "Done",
+      at: "2026-12-28T12:00:00.000Z",
+      by: { id: 7, name: "Pat Lee", roles: ["writer"] },
+    },
+  ],
 }
 
 const field = (
@@ -43,49 +51,56 @@ const field = (
   } as unknown as UIFieldServerProps) as Promise<ReactElement<{
     articleId: number
     canManage: boolean
-    initialFlag: object | null
+    initialFlags: object[]
   }> | null>
 }
 
 describe("ArticleFlagField", () => {
-  it("gives an editor the open flag with who raised it and who answered", async () => {
+  it("gives an editor its flags with who raised each and who answered", async () => {
     expect((await field("editor"))?.props).toEqual({
       articleId: 5,
       canManage: true,
       viewer: expect.objectContaining({ name: "Val" }),
-      initialFlag: {
-        ...saved,
-        flaggedBy: {
-          name: "Sam Poe",
-          initials: "SP",
-          avatarUrl: "/sam.webp",
-          role: { key: "editor", label: "Editor", edits: true },
+      initialFlags: [
+        {
+          ...saved,
+          flaggedBy: {
+            name: "Sam Poe",
+            initials: "SP",
+            avatarUrl: "/sam.webp",
+            role: { key: "editor", label: "Editor", edits: true },
+          },
+          messages: [
+            {
+              ...saved.messages[0],
+              by: {
+                name: "Pat Lee",
+                initials: "PL",
+                avatarUrl: null,
+                role: { key: "writer", label: "Staff writer", edits: false },
+              },
+            },
+          ],
         },
-        readyBy: {
-          name: "Pat Lee",
-          initials: "PL",
-          avatarUrl: null,
-          role: { key: "writer", label: "Staff writer", edits: false },
-        },
-      },
+      ],
     })
   })
 
   it("gives an editor the empty form when nothing is open", async () => {
-    expect((await field("editor", { docs: [] }))?.props.initialFlag).toBeNull()
+    expect((await field("editor", { docs: [] }))?.props.initialFlags).toEqual([])
   })
 
   it("shows its writer the flag, with no way to close it", async () => {
     expect((await field("writer", { authors: [1] }))?.props).toMatchObject({
       canManage: false,
-      initialFlag: { note: "Dull" },
+      initialFlags: [{ note: "Dull" }],
     })
   })
 
   it("gives its writer the form to ask for help when nothing is open", async () => {
     expect((await field("writer", { authors: [1], docs: [] }))?.props).toMatchObject({
       canManage: false,
-      initialFlag: null,
+      initialFlags: [],
     })
   })
 

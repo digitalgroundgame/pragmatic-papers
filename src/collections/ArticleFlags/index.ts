@@ -1,16 +1,16 @@
 import type { CollectionConfig, FieldAccess } from "payload"
 
 import { canManageArticleFlags, canRaiseArticleFlag, canReadArticleFlags } from "./access"
-import { readyEndpoint } from "./endpoints/ready"
+import { messagesEndpoint } from "./endpoints/messages"
 import { clearFlagNotices, notifyOfFlag } from "./hooks/notifyOfFlag"
 import { trackFlagStatus } from "./hooks/trackFlagStatus"
-import { ARTICLE_FLAGS_SLUG, FLAG_REASONS } from "./reasons"
+import { ARTICLE_FLAGS_SLUG, FLAG_REASONS, FLAG_TEXT_MAX } from "./reasons"
 
 const setByHooks: FieldAccess = () => false
 
 /**
- * What an article needs, said by an editor or by a writer asking for help, and its writers'
- * answer once they've worked on it. A collection rather than article fields, because anyone can
+ * What an article needs, said by an editor or by a writer asking for help, and what
+ * they've told each other since. A collection rather than article fields, because anyone can
  * read a published article's fields through the API, and changing one on a live article is a
  * live edit.
  */
@@ -19,7 +19,7 @@ export const ArticleFlags: CollectionConfig = {
   labels: { singular: "Flag", plural: "Flags" },
   admin: {
     group: "Content",
-    defaultColumns: ["article", "reasons", "status", "readyAt", "flaggedBy", "createdAt"],
+    defaultColumns: ["article", "reasons", "status", "waitingOn", "flaggedBy", "createdAt"],
     listSearchableFields: ["note"],
     description:
       "Articles that need work. Editors flag any article from its own page; writers flag their own to ask for help, and answer the flags on them.",
@@ -32,7 +32,7 @@ export const ArticleFlags: CollectionConfig = {
     update: canManageArticleFlags,
     delete: canManageArticleFlags,
   },
-  endpoints: [readyEndpoint],
+  endpoints: [messagesEndpoint],
   fields: [
     {
       name: "article",
@@ -49,17 +49,32 @@ export const ArticleFlags: CollectionConfig = {
       required: true,
       options: FLAG_REASONS,
     },
-    { name: "note", type: "textarea", maxLength: 500 },
+    { name: "note", type: "textarea", maxLength: FLAG_TEXT_MAX },
     {
-      name: "reply",
-      type: "textarea",
-      maxLength: 500,
+      name: "messages",
+      type: "array",
+      labels: { singular: "Message", plural: "Messages" },
       access: { create: setByHooks, update: setByHooks },
       admin: {
         readOnly: true,
-        condition: (data) => Boolean(data?.reply),
-        description: "What its writer said when they called it ready for another look.",
+        condition: (data) => Boolean(data?.messages?.length),
+        description: "What its writers and the editors have said since, oldest first.",
       },
+      fields: [
+        {
+          name: "kind",
+          type: "select",
+          required: true,
+          options: [
+            { value: "ready", label: "Ready for another look" },
+            { value: "not-yet", label: "Not yet" },
+            { value: "reply", label: "Reply" },
+          ],
+        },
+        { name: "body", type: "textarea", maxLength: FLAG_TEXT_MAX },
+        { name: "by", type: "relationship", relationTo: "users" },
+        { name: "at", type: "date", required: true },
+      ],
     },
     {
       name: "status",
@@ -81,19 +96,20 @@ export const ArticleFlags: CollectionConfig = {
       admin: { position: "sidebar", readOnly: true },
     },
     {
-      name: "readyAt",
-      type: "date",
-      label: "Ready for another look",
+      name: "waitingOn",
+      type: "select",
+      required: true,
+      defaultValue: "writers",
+      options: [
+        { value: "writers", label: "Its writers" },
+        { value: "editor", label: "An editor" },
+      ],
       access: { create: setByHooks, update: setByHooks },
-      admin: { position: "sidebar", readOnly: true },
-    },
-    {
-      name: "readyBy",
-      type: "relationship",
-      relationTo: "users",
-      label: "Called ready by",
-      access: { create: setByHooks, update: setByHooks },
-      admin: { position: "sidebar", readOnly: true },
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+        condition: (data) => data?.status === "open",
+      },
     },
     {
       name: "fixedBy",

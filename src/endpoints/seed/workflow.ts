@@ -110,24 +110,44 @@ export async function createWorkflowArticles(
     },
   })
 
+  // Two rounds on one request, after another that was fixed.
   const answered = await published("Ready for another look", WORKFLOW_SLUGS.flagAnswered)
-  const flag = await payload.create({
-    collection: "article-flags",
-    context,
-    user: editor,
-    data: { article: answered.id, reasons: ["copy-edit"], status: "open" },
-  })
+  const flag = (reasons: ("hero" | "copy-edit")[]) =>
+    payload.create({
+      collection: "article-flags",
+      context,
+      user: editor,
+      data: { article: answered.id, reasons, status: "open", waitingOn: "writers" },
+    })
+  const hero = await flag(["hero"])
   await payload.update({
     collection: "article-flags",
-    id: flag.id,
+    id: hero.id,
     context,
-    user: writer,
-    data: {
-      reply: "Tightened the middle section and fixed the typos.",
-      readyAt: new Date().toISOString(),
-      readyBy: writer.id,
-    },
+    user: editor,
+    data: { status: "fixed" },
   })
+  const copyEdit = await flag(["copy-edit"])
+  const HOUR = 60 * 60 * 1000
+  const at = (hoursAgo: number) => new Date(Date.now() - hoursAgo * HOUR).toISOString()
+  const said = [
+    { kind: "ready" as const, body: "Fixed the typos.", by: writer.id, at: at(3) },
+    { kind: "not-yet" as const, body: "The middle still drags.", by: editor.id, at: at(2) },
+    { kind: "ready" as const, body: "Cut two paragraphs from it.", by: writer.id, at: at(1) },
+  ]
+  for (const round of said.keys()) {
+    const { by, kind } = said[round]!
+    await payload.update({
+      collection: "article-flags",
+      id: copyEdit.id,
+      context,
+      user: by === writer.id ? writer : editor,
+      data: {
+        messages: said.slice(0, round + 1),
+        waitingOn: kind === "ready" ? "editor" : "writers",
+      },
+    })
+  }
 }
 
 export async function createCommentThread(

@@ -7,7 +7,8 @@ import type { ArticleFlag } from "@/payload-types"
 
 import type { FlagPerson } from "../people"
 import { ARTICLE_FLAGS_SLUG, type FlagReason } from "../reasons"
-import { FlagNote, type OpenFlag } from "./FlagNote"
+import type { FlagView } from "../view"
+import { FlagList } from "./FlagList"
 
 type Saved = { doc: ArticleFlag; error?: undefined } | { doc?: undefined; error: string }
 
@@ -26,74 +27,79 @@ async function save(url: string, method: "POST" | "PATCH", body: object): Promis
   return { error: result?.errors?.[0]?.message ?? "Couldn't save that. Try again." }
 }
 
-/** The flag note, wired to the flags collection's API. */
+/** The article's flags, wired to the flags collection's API. */
 export function ArticleFlagPanel({
   articleId,
   canManage,
   viewer,
-  initialFlag,
+  initialFlags,
 }: {
   articleId: number | string
   canManage: boolean
-  /** Whoever is looking, for the card of what they just said. */
+  /** Whoever is looking, for what they just said. */
   viewer: FlagPerson | null
-  initialFlag: OpenFlag | null
+  initialFlags: FlagView[]
 }): React.ReactNode {
   const {
     config: {
       routes: { api },
     },
   } = useConfig()
-  const [flag, setFlag] = useState(initialFlag)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [flags, setFlags] = useState(initialFlags)
   const url = `${api}/${ARTICLE_FLAGS_SLUG}`
 
-  const run = async (request: Promise<Saved>, next: (doc: ArticleFlag) => OpenFlag | null) => {
-    setBusy(true)
-    setError(null)
-    const saved = await request
-    setBusy(false)
-    if (saved.doc) setFlag(next(saved.doc))
-    else setError(saved.error)
-  }
+  const change = (id: number, next: (flag: FlagView) => FlagView): void =>
+    setFlags((current) => current.map((flag) => (flag.id === id ? next(flag) : flag)))
 
-  const onFlag = (reasons: FlagReason[], note: string): void =>
-    void run(
-      save(`${url}?depth=0`, "POST", { article: articleId, reasons, note: note || null }),
-      (doc) => ({
+  const onFlag = async (reasons: FlagReason[], note: string): Promise<string | null> => {
+    const { doc, error } = await save(`${url}?depth=0`, "POST", {
+      article: articleId,
+      reasons,
+      note: note || null,
+    })
+    if (!doc) return error
+    setFlags((current) => [
+      {
         id: doc.id,
+        status: doc.status,
+        waitingOn: doc.waitingOn,
         reasons: doc.reasons,
         note: doc.note,
         createdAt: doc.createdAt,
         flaggedBy: viewer,
-      }),
-    )
-
-  const onFixed = (): void => {
-    if (!flag) return
-    void run(save(`${url}/${flag.id}?depth=0`, "PATCH", { status: "fixed" }), () => null)
+        messages: [],
+      },
+      ...current,
+    ])
+    return null
   }
 
-  const onReady = (reply: string): void => {
-    if (!flag) return
-    void run(save(`${url}/${flag.id}/ready`, "POST", { reply }), (doc) => ({
+  const onMessage = async (id: number, body: string): Promise<string | null> => {
+    const { doc, error } = await save(`${url}/${id}/messages`, "POST", { body })
+    if (!doc) return error
+    const said = doc.messages?.at(-1)
+    change(id, (flag) => ({
       ...flag,
-      reply: doc.reply,
-      readyAt: doc.readyAt,
-      readyBy: viewer,
+      waitingOn: doc.waitingOn,
+      messages: said ? [...flag.messages, { ...said, by: viewer }] : flag.messages,
     }))
+    return null
+  }
+
+  const onFixed = async (id: number): Promise<string | null> => {
+    const { doc, error } = await save(`${url}/${id}?depth=0`, "PATCH", { status: "fixed" })
+    if (!doc) return error
+    change(id, (flag) => ({ ...flag, status: "fixed", fixedAt: doc.fixedAt }))
+    return null
   }
 
   return (
-    <FlagNote
+    <FlagList
       canManage={canManage}
-      flag={flag}
-      busy={busy}
-      error={error}
+      flags={flags}
       onFlag={onFlag}
+      onMessage={onMessage}
       onFixed={onFixed}
-      onReady={onReady}
     />
   )
 }

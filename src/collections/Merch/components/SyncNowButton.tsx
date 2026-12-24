@@ -10,11 +10,11 @@ import "./SyncNowButton.scss"
 
 interface SyncResponse {
   jobId?: string | number
-  /** False when the Shopify credentials aren't set, so the run was a no-op. */
+  /** False when the run was a no-op: no Shopify credentials, or not a deployed site. */
   configured?: boolean
 }
 
-/** Runs the sync; false when Shopify isn't configured, so it did nothing. */
+/** Runs the sync; false when this site doesn't sync, so it did nothing. */
 async function runSync(): Promise<boolean> {
   const res = await fetch("/api/merch/sync", { method: "POST", credentials: "include" })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -26,7 +26,7 @@ async function runSync(): Promise<boolean> {
  * Runs the Shopify sync on demand, above the products list.
  *
  * The scheduled job covers the ordinary case; this is for the editor who has
- * just pushed a drop and doesn't want to wait up to an hour to see it. Mirrors
+ * just pushed a drop and doesn't want to wait for the next run. Mirrors
  * `RunNowField` on the article-recommendations global.
  */
 export function SyncNowButton(): React.ReactNode {
@@ -42,7 +42,7 @@ export function SyncNowButton(): React.ReactNode {
     } else if (!result.value) {
       // The job logs a warning and skips rather than failing, so without this
       // the button would report success while nothing happened.
-      toast.warning("Shopify isn't configured here, so there was nothing to sync.")
+      toast.warning("This site doesn't sync with Shopify, so nothing changed.")
     } else {
       toast.success("Synced from Shopify.")
       // Pull the refreshed rows in rather than asking the editor to reload.

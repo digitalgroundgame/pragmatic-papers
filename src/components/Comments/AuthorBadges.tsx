@@ -4,21 +4,17 @@ import {
   AwardIcon,
   BadgeCheckIcon,
   CakeIcon,
-  CrownIcon,
   FeatherIcon,
   type LucideIcon,
   MailCheckIcon,
   MedalIcon,
-  MicIcon,
   PartyPopperIcon,
-  PenLineIcon,
-  ShieldCheckIcon,
   SparklesIcon,
   SproutIcon,
-  SquarePenIcon,
 } from "lucide-react"
 import React from "react"
 
+import { ROLE_ICONS } from "@/components/roleIcons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { AuthorDisplay, BadgeInfo } from "@/plugins/comments"
 import { cn } from "@/utilities/utils"
@@ -72,24 +68,24 @@ const NEW_MEMBER: BadgeLook = {
  */
 const BADGES: Record<string, Omit<BadgeLook, "name">> = {
   // Staff roles share the brand color, so staff read as staff at a glance.
-  admin: { icon: ShieldCheckIcon, className: "text-brand-text", description: "Site admin" },
+  admin: { icon: ROLE_ICONS.admin, className: "text-brand-text", description: "Site admin" },
   "chief-editor": {
-    icon: CrownIcon,
+    icon: ROLE_ICONS["chief-editor"],
     className: "text-brand-text",
     description: "Pragmatic Papers' chief editor",
   },
   editor: {
-    icon: SquarePenIcon,
+    icon: ROLE_ICONS.editor,
     className: "text-brand-text",
     description: "Pragmatic Papers editor",
   },
   writer: {
-    icon: PenLineIcon,
+    icon: ROLE_ICONS.writer,
     className: "text-brand-text",
     description: "Writes for Pragmatic Papers",
   },
   narrator: {
-    icon: MicIcon,
+    icon: ROLE_ICONS.narrator,
     className: "text-brand-text",
     description: "Narrates Pragmatic Papers articles",
   },

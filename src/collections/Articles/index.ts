@@ -78,9 +78,9 @@ import {
   notifyAuthorsOnPublish,
 } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
 import {
-  closeFlagsOnTrash,
-  deleteFlagsWithArticle,
-} from "@/collections/ArticleFlags/hooks/articleHooks"
+  closeSuggestionsOnTrash,
+  deleteSuggestionsWithArticle,
+} from "@/collections/Suggestions/hooks/articleHooks"
 import { setCreatedBy } from "@/collections/Articles/hooks/setCreatedBy"
 import { setPublishedAtDefault } from "@/collections/Articles/hooks/setPublishedAtDefault"
 
@@ -265,12 +265,12 @@ export const Articles: CollectionConfig = {
     // END TABS FIELDS
     statsFlagField,
     {
-      name: "flag",
+      name: "suggestions",
       type: "ui",
       admin: {
         position: "sidebar",
         components: {
-          Field: "@/collections/ArticleFlags/components/ArticleFlagField#ArticleFlagField",
+          Field: "@/collections/Suggestions/components/SuggestionsField#SuggestionsField",
         },
       },
     },
@@ -435,9 +435,9 @@ export const Articles: CollectionConfig = {
       revalidateNavLinks,
       grantAuthorsPublicProfile,
       notifyAuthorsOnPublish,
-      closeFlagsOnTrash,
+      closeSuggestionsOnTrash,
     ],
-    beforeDelete: [removeFromRankings, deleteFlagsWithArticle],
+    beforeDelete: [removeFromRankings, deleteSuggestionsWithArticle],
     afterDelete: [revalidateDelete, revalidateNavLinksDelete, clearPublishNotices],
   },
   versions: {

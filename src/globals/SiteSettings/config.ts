@@ -93,12 +93,12 @@ export const SiteSettings: GlobalConfig = {
           },
         }),
         experimentField({
-          name: "articleFlags",
-          label: "Article flags",
+          name: "suggestions",
+          label: "Suggestions",
           defaultValue: false,
           admin: {
             description:
-              "Editors can flag an article that needs work, with reasons. Its writers and the other editors hear in the bell, when the Notifications plugin is on.",
+              "Editors can suggest changes to an article, with reasons. Its writers can ask for help with their own, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.",
           },
         }),
         experimentField({

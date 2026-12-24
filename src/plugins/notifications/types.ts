@@ -20,7 +20,7 @@ export interface NotificationItem {
   id: string
   title: string
   summary?: string
-  /** Where clicking it goes, or its Read more when it has a tour; opens in a new tab. */
+  /** Where its Read more goes; opens in a new tab. */
   href: string
   /**
    * A link that shows the reader what the item is about, such as a guided tour of a new admin

@@ -136,83 +136,35 @@
   list-style: none;
 }
 
-.notifications-menu__list > li {
-  position: relative;
+.notifications-menu__list > li + li {
+  border-top: 1px solid var(--theme-elevation-150);
 }
 
-/* The dot is small, so its button reaches from the item's corner, big enough for a thumb. */
-.notifications-menu__unread {
+.notifications-menu__item {
+  position: relative;
+  display: flex;
+  gap: calc(var(--base) * 0.6);
+  padding: calc(var(--base) * 0.6) calc(var(--base) * 0.8);
+}
+
+.notifications-menu__item:has(> .notifications-menu__read:hover),
+.notifications-menu__item:has(> .notifications-menu__read:focus-visible) {
+  background: var(--theme-elevation-100);
+}
+
+.notifications-menu__read {
   position: absolute;
   z-index: 1;
-  top: 0;
-  left: 0;
-  width: 44px;
-  height: 44px;
+  inset: 0;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
 }
 
-/* The dot itself, on the thumbnail's corner. */
-.notifications-menu__unread::before {
-  position: absolute;
-  top: calc(var(--base) * 0.6 - 5px);
-  left: calc(var(--base) * 0.8 - 5px);
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #ff401a;
-  /* Keeps it clear of a picture of the same color. */
-  box-shadow: 0 0 0 2px var(--theme-elevation-0);
-  content: "";
-}
-
-.notifications-menu__unread:hover::before,
-.notifications-menu__unread:focus-visible::before {
-  box-shadow:
-    0 0 0 2px var(--theme-elevation-0),
-    0 0 0 4px var(--theme-text);
-}
-
-.notifications-menu__unread:focus-visible {
-  outline: none;
-}
-
-/* Beside the title when there's no thumbnail. Narrower, so it doesn't cover the title. */
-.notifications-menu__no-thumbnail .notifications-menu__unread {
-  width: calc(var(--base) * 0.8 + 14px);
-}
-
-.notifications-menu__no-thumbnail .notifications-menu__unread::before {
-  top: calc(var(--base) * 0.6 + 0.7em - 4px);
-  left: calc(var(--base) * 0.8);
-  width: 8px;
-  height: 8px;
-}
-
-.notifications-menu__no-thumbnail
-  > .notifications-menu__unread
-  + .notifications-menu__item
-  .notifications-menu__title {
-  text-indent: 14px;
-}
-
-.notifications-menu__list > li + li {
-  border-top: 1px solid var(--theme-elevation-150);
-}
-
-.notifications-menu__item {
-  display: flex;
-  gap: calc(var(--base) * 0.6);
-  padding: calc(var(--base) * 0.6) calc(var(--base) * 0.8);
-  color: inherit;
-  text-decoration: none;
-}
-
-a.notifications-menu__item:hover,
-a.notifications-menu__item:focus-visible {
-  background: var(--theme-elevation-100);
+.notifications-menu__read:focus-visible {
+  outline: 2px solid var(--theme-text);
+  outline-offset: -2px;
 }
 
 /* Payload's admin drops the outline from every focused link. Inset, or the list would clip it. */
@@ -240,6 +192,17 @@ a.notifications-menu__item:focus-visible {
   object-fit: cover;
 }
 
+.notifications-menu__thumbnail .notifications-menu__unread {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  /* Keeps it clear of a picture of the same color. */
+  box-shadow: 0 0 0 2px var(--theme-elevation-0);
+}
+
 .notifications-menu__text {
   display: flex;
   flex-direction: column;
@@ -250,6 +213,15 @@ a.notifications-menu__item:focus-visible {
 
 .notifications-menu__title {
   font-weight: 600;
+}
+
+.notifications-menu__unread {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: #ff401a;
 }
 
 .notifications-menu__summary,
@@ -290,6 +262,9 @@ a.notifications-menu__item:focus-visible {
 }
 
 .notifications-menu__actions {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
   display: flex;
   gap: calc(var(--base) * 0.4);
   margin-top: 4px;

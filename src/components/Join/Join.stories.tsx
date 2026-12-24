@@ -67,10 +67,15 @@ export const SignedIn: Story = {
   },
 }
 
-export const DiscordOnly: Story = {
+/** While readers can't make accounts, staff still sign in with email. */
+export const StaffOnly: Story = {
   args: { accounts: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    await expect(canvas.getByRole("link", { name: "Continue with email" })).toHaveAttribute(
+      "href",
+      "/admin/login",
+    )
     await expect(canvas.getByRole("link", { name: "Join our Discord" })).toBeInTheDocument()
     await expect(canvas.queryByRole("button", { name: /Continue with/ })).not.toBeInTheDocument()
   },

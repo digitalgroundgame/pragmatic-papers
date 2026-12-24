@@ -25,25 +25,18 @@ async function askWhoIsSignedIn(url: string): Promise<Load> {
 }
 
 /** The admin's sign-in form. Only staff have a password; a reader's account has none. */
-const EmailSignIn: React.FC = () => (
-  <div className="space-y-4">
-    <div className="text-muted-foreground flex items-center gap-3 text-sm">
-      <span className="bg-border h-px flex-1" />
-      or
-      <span className="bg-border h-px flex-1" />
-    </div>
-    <div className="space-y-2">
-      <LinkButton
-        variant="outline"
-        size="lg"
-        className="relative h-10 w-full px-11"
-        href="/admin/login"
-      >
-        <Mail aria-hidden="true" className="absolute left-4 size-5" />
-        Continue with email
-      </LinkButton>
-      <p className="text-muted-foreground text-center text-xs">For staff accounts</p>
-    </div>
+export const EmailSignIn: React.FC = () => (
+  <div className="space-y-2">
+    <LinkButton
+      variant="outline"
+      size="lg"
+      className="relative h-10 w-full px-11"
+      href="/admin/login"
+    >
+      <Mail aria-hidden="true" className="absolute left-4 size-5" />
+      Continue with email
+    </LinkButton>
+    <p className="text-muted-foreground text-center text-xs">For staff accounts</p>
   </div>
 )
 
@@ -82,6 +75,11 @@ export const JoinSignIn: React.FC<{ apiPath?: string }> = ({ apiPath = "/api" })
         ) : (
           <p className="text-muted-foreground text-sm">Sign-in isn&apos;t available right now.</p>
         )}
+        <div className="text-muted-foreground flex items-center gap-3 text-sm">
+          <span className="bg-border h-px flex-1" />
+          or
+          <span className="bg-border h-px flex-1" />
+        </div>
         <EmailSignIn />
       </div>
     )

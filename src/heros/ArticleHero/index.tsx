@@ -64,10 +64,10 @@ export const ArticleHero: React.FC<ArticleHeroProps> = ({
             articleSlug={article.slug}
             className="mr-auto shrink-0"
           />
-          {showTableOfContents && <TableOfContentsButton content={content} />}
           <LikeButton variant="icon" />
           {showComments && <CommentsLink articleId={article.id} />}
           <ReadOnSubstack article={article} variant="icon" />
+          {showTableOfContents && <TableOfContentsButton content={content} />}
           <ShareButtons url={`${getSiteURL()}/articles/${article.slug}`} title={article.title} />
         </div>
       </div>

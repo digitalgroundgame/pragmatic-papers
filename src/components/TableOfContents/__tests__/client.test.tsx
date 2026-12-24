@@ -126,12 +126,14 @@ describe("TableOfContents component", () => {
     expect(nav).toHaveAttribute("id")
     expect(button).toHaveAttribute("aria-controls", nav?.id)
     expect(button).toHaveAttribute("aria-expanded", "true")
+    expect(button.querySelector("svg")).toHaveClass("lucide-list-x")
     expect(getByRole("navigation", { name: /table of contents/i })).toBeVisible()
 
     fireEvent.click(button)
 
     expect(button).toHaveAttribute("aria-expanded", "false")
     expect(button).toHaveAccessibleName(/expand table of contents/i)
+    expect(button.querySelector("svg")).not.toHaveClass("lucide-list-x")
     expect(nav).not.toBeVisible()
   })
 

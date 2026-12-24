@@ -14,7 +14,7 @@ Every published article can have a **Like** button in two places: the row of ico
 
 Tap **Like** to like an article, and tap it again to take it back. You need to be signed in ([Signing in](/docs/community/sign-in)); if you aren't, the button takes you to sign in and brings you back to the article afterwards.
 
-The button shows no number unless an admin turns numbers on. Nobody on the site can see who liked what.
+The button shows no number unless an admin turns numbers on. Other readers can't see who liked what. Admins can, in the admin.
 
 ## Writing
 

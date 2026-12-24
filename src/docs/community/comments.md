@@ -21,7 +21,7 @@ Replies nest under the comment they answer. A comment a moderator removed leaves
 
 ## Writing
 
-**Comments**, in your article's sidebar, sets whether it takes them: **Open**, **Locked** (readers can read the comments but not add any) or **Off**. To start all your new articles with one of these, choose it in **Comments on my new articles** on your account page.
+**Comments**, in your article's sidebar, sets whether it takes them: **Open**, **Locked** (readers can read the comments but not add any) or **Off**. To start all your new articles with one of these, open your account (your picture, at the top right of the admin) and choose it in **Comments on my new articles**.
 
 ## Editing
 

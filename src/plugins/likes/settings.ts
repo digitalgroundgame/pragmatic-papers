@@ -3,7 +3,6 @@ import type { GlobalConfig, GlobalSlug, PayloadRequest } from "payload"
 import { SETTINGS_SLUG } from "./constants"
 import type { ResolvedLikesConfig } from "./types"
 
-/** The admin's settings for likes. */
 export function settingsGlobal(config: ResolvedLikesConfig): GlobalConfig {
   return {
     slug: SETTINGS_SLUG,
@@ -24,7 +23,6 @@ export function settingsGlobal(config: ResolvedLikesConfig): GlobalConfig {
   }
 }
 
-/** Whether readers see how many likes an article has. */
 export async function showsCounts(req: PayloadRequest): Promise<boolean> {
   const saved = (await req.payload.findGlobal({
     slug: SETTINGS_SLUG as GlobalSlug,

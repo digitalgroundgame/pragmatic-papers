@@ -28,7 +28,6 @@ export interface LikesPluginConfig extends SitePluginOptions {
 }
 
 export type ResolvedLikesConfig = Required<Omit<LikesPluginConfig, "disabled" | "enabled">> & {
-  /** Whether likes are on right now. */
   enabled: (payload: Payload) => Promise<boolean>
 }
 

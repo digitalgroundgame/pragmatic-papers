@@ -85,6 +85,8 @@ export const WithTableOfContents: Story = {
     const button = within(canvasElement).getByRole("button", {
       name: "Collapse table of contents",
     })
+    // Open, it's no more filled in than the buttons beside it.
+    await expect(button).toHaveStyle({ backgroundColor: "rgba(0, 0, 0, 0)" })
     await userEvent.click(button)
     await expect(button).toHaveAttribute("aria-expanded", "false")
   },

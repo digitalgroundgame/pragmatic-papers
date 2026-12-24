@@ -48,7 +48,8 @@ export default async function RootLayout({
           <BetaFeaturesProvider features={await getBetaFeatures()}>
             <AdminBar />
             <Header />
-            <main role="main" className="flex-1">
+            {/* A page whose element has data-fill-main is as tall as the space it's given. */}
+            <main role="main" className="flex-1 has-[>[data-fill-main]]:grid">
               {children}
             </main>
             <Footer />

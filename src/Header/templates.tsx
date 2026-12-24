@@ -6,9 +6,10 @@ import type React from "react"
 /**
  * The headers a page can wear: `default` is the site's (main nav, mega menu, ticker, actions,
  * centered logo); `minimal` is a left-aligned logo with a few links and the theme toggle, for
- * pages that bring their own navigation.
+ * pages that bring their own navigation; `none` is no header and no footer, for a page that
+ * fills the screen and carries its own way home.
  */
-export type HeaderTemplate = "default" | "minimal"
+export type HeaderTemplate = "default" | "minimal" | "none"
 
 /**
  * The routes that wear a header other than the default, by path: a route matches its own path
@@ -17,6 +18,7 @@ export type HeaderTemplate = "default" | "minimal"
 export const HEADER_TEMPLATES: readonly { path: string; template: HeaderTemplate }[] = [
   // The docs have their own sidebar, so the site's nav would only compete with it.
   { path: "/docs", template: "minimal" },
+  { path: "/join", template: "none" },
 ]
 
 /** The header the page at `pathname` wears. */
@@ -36,7 +38,13 @@ export function headerTemplateFor(pathname: string | null): HeaderTemplate {
 export function HeaderTemplateSwitch({
   templates,
 }: {
-  templates: Record<HeaderTemplate, React.ReactNode>
+  templates: Record<Exclude<HeaderTemplate, "none">, React.ReactNode>
 }): React.ReactNode {
-  return templates[headerTemplateFor(usePathname())]
+  const template = headerTemplateFor(usePathname())
+  return template === "none" ? null : templates[template]
+}
+
+/** Shows the site's footer, except on a route whose header is `none`. */
+export function FooterTemplateSwitch({ children }: { children: React.ReactNode }): React.ReactNode {
+  return headerTemplateFor(usePathname()) === "none" ? null : children
 }

@@ -122,6 +122,21 @@ export const InArticle: Story = {
   render: (args) => <LightboxMediaBlock containerClassName="-my-8" breakout {...args} />,
 }
 
+/** An upload narrower than the article's column still fills it, edge to edge. */
+export const SmallImageInArticle: Story = {
+  args: { media: smallImage },
+  decorators: [inArticle],
+  render: InArticle.render,
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button")
+    const image = within(trigger).getByRole("img").getBoundingClientRect()
+    const frame = trigger.getBoundingClientRect()
+    await expect(frame.width).toBeGreaterThan(smallImage.width!)
+    await expect(image.width).toBeCloseTo(frame.width, 0)
+    await expect(image.width / image.height).toBeCloseTo(16 / 9, 1)
+  },
+}
+
 /** The image in the feeds: a plain figure with an absolute URL and its caption. */
 export const Feed: Story = {
   args: { media: captioned },

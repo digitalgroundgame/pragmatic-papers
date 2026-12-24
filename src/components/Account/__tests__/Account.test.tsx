@@ -9,7 +9,11 @@ vi.mock("next/navigation", () => ({
 }))
 
 const fetchMock = vi.fn<typeof fetch>()
-const providers = [{ id: "discord", label: "Discord" }]
+const signedOut = () =>
+  Response.json(
+    { message: "Sign in first.", providers: [{ id: "discord", label: "Discord" }] },
+    { status: 401 },
+  )
 const member = { name: "Ada", email: "ada@example.com", managedInAdmin: false }
 
 beforeEach(() => {
@@ -19,6 +23,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  window.history.replaceState(null, "", "/")
 })
 
 /** Answers each request by its URL and method. */
@@ -34,12 +39,12 @@ function route(handlers: Record<string, () => Response>) {
 describe("Account", () => {
   it("offers a sign-in that may make an account, to someone signed out", async () => {
     route({
-      "GET /api/account": () => Response.json({}, { status: 401 }),
+      "GET /api/account": signedOut,
       "POST /api/auth/sign-in/social": () => Response.json({}, { status: 500 }),
     })
 
-    render(<Account providers={providers} />)
-    fireEvent.click(await screen.findByRole("button", { name: "Sign in with Discord" }))
+    render(<Account />)
+    fireEvent.click(await screen.findByRole("button", { name: "Continue with Discord" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in didn't complete")
     expect(JSON.parse(String(fetchMock.mock.calls[1]![1]?.body))).toMatchObject({
@@ -55,7 +60,7 @@ describe("Account", () => {
       "GET /api/auth-links": () => Response.json({ providers: [] }),
     })
 
-    const { unmount } = render(<Account providers={providers} />)
+    const { unmount } = render(<Account />)
     const nudge = await screen.findByRole("region", { name: "Verify your email" })
     expect(nudge).toHaveTextContent("earn the Email verified achievement")
     expect(screen.getByRole("link", { name: "Connect an account" })).toHaveAttribute(
@@ -68,7 +73,7 @@ describe("Account", () => {
       "GET /api/account": () => Response.json(member),
       "GET /api/auth-links": () => Response.json({ providers: [] }),
     })
-    render(<Account providers={providers} />)
+    render(<Account />)
     await screen.findByRole("textbox", { name: "Display name" })
     expect(screen.queryByRole("region", { name: "Verify your email" })).not.toBeInTheDocument()
   })
@@ -80,7 +85,7 @@ describe("Account", () => {
       "PATCH /api/account": () => Response.json({ ...member, name: "Ada L." }),
     })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     const name = await screen.findByRole("textbox", { name: "Display name" })
     fireEvent.change(name, { target: { value: "Ada L." } })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
@@ -96,7 +101,7 @@ describe("Account", () => {
       "PATCH /api/account": () => Response.json({ message: "Too long." }, { status: 400 }),
     })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     const name = await screen.findByRole("textbox", { name: "Display name" })
     fireEvent.change(name, { target: { value: "x".repeat(10) } })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
@@ -111,7 +116,7 @@ describe("Account", () => {
       "DELETE /api/account": () => Response.json({}, { status: 500 }),
     })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     fireEvent.click(await screen.findByRole("button", { name: "Delete account" }))
     expect(fetchMock).not.toHaveBeenCalledWith(
       "/api/account",
@@ -122,17 +127,41 @@ describe("Account", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("wasn't deleted")
   })
 
-  it("signs out", async () => {
+  it("signs out, and offers the ways back in", async () => {
+    let answer = () => Response.json(member)
     route({
-      "GET /api/account": () => Response.json(member),
+      "GET /api/account": () => answer(),
       "GET /api/auth-links": () => Response.json({ providers: [] }),
-      "POST /api/auth/sign-out": () => Response.json({ success: true }),
+      "POST /api/auth/sign-out": () => {
+        answer = signedOut
+        return Response.json({ success: true })
+      },
     })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }))
 
     expect(await screen.findByText(/not signed in/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Continue with Discord" })).toBeEnabled()
+  })
+
+  it("doesn't blame a finished sign-out on an earlier failed connection", async () => {
+    window.history.replaceState(null, "", "/account?error=unable_to_link_account")
+    let answer = () => Response.json(member)
+    route({
+      "GET /api/account": () => answer(),
+      "GET /api/auth-links": () => Response.json({ providers: [] }),
+      "POST /api/auth/sign-out": () => {
+        answer = signedOut
+        return Response.json({ success: true })
+      },
+    })
+
+    render(<Account />)
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }))
+
+    expect(await screen.findByText(/not signed in/)).toBeInTheDocument()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
   it("disconnects a sign-in, refusing the last", async () => {
@@ -149,7 +178,7 @@ describe("Account", () => {
       },
     })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     fireEvent.click(await screen.findByRole("button", { name: "Disconnect Google" }))
 
     expect(await screen.findByRole("button", { name: "Connect Google" })).toBeEnabled()
@@ -167,7 +196,7 @@ describe("Account", () => {
       "POST /api/auth-links/discord": () => answer(),
     })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     fireEvent.click(await screen.findByRole("button", { name: "Connect Discord" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("That didn't work. Try again.")
 
@@ -194,7 +223,7 @@ describe("Account", () => {
       "DELETE /api/auth-links/google": () => answer(),
     })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     fireEvent.click(await screen.findByRole("button", { name: "Disconnect Google" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("That's your last sign-in.")
 
@@ -208,7 +237,7 @@ describe("Account", () => {
   it("leaves sign-ins and achievements out when they can't be read", async () => {
     route({ "GET /api/account": () => Response.json(member) })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     expect(await screen.findByRole("button", { name: "Delete account" })).toBeInTheDocument()
     // The account, then its achievements, reading and sign-ins.
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
@@ -242,7 +271,7 @@ describe("Account", () => {
         }),
     })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     expect(await screen.findByRole("heading", { name: "Achievements" })).toBeInTheDocument()
     const items = screen.getAllByRole("listitem")
     expect(items[0]).toHaveTextContent("Early member")
@@ -256,7 +285,7 @@ describe("Account", () => {
       "GET /api/achievements/mine": () => Response.json({}, { status: 404 }),
     })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     expect(await screen.findByRole("button", { name: "Delete account" })).toBeInTheDocument()
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
     expect(screen.queryByRole("heading", { name: "Achievements" })).not.toBeInTheDocument()
@@ -276,7 +305,7 @@ describe("Account", () => {
         }),
     })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     expect(await screen.findByRole("heading", { name: "Your reading" })).toBeInTheDocument()
     expect(screen.getByText("Articles read").nextElementSibling).toHaveTextContent("12 articles")
     expect(screen.getByText("Volumes read").nextElementSibling).toHaveTextContent("1 volume")
@@ -298,7 +327,7 @@ describe("Account", () => {
         }),
     })
 
-    render(<Account providers={providers} />)
+    render(<Account />)
     expect(await screen.findByText("1 article")).toBeInTheDocument()
     expect(screen.queryByText("Volumes read")).not.toBeInTheDocument()
   })

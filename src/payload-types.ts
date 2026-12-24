@@ -360,7 +360,7 @@ export interface Article {
   enableMathRendering?: boolean | null;
   publishedAt?: string | null;
   /**
-   * When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated".
+   * When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated". Admins can correct it, or clear it to go back to the publish date.
    */
   contentUpdatedAt?: string | null;
   authors?: (number | User)[] | null;

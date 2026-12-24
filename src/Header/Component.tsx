@@ -69,7 +69,7 @@ export async function DefaultHeader(): Promise<React.JSX.Element> {
 
 /**
  * The site's header, in the template the current route wears (`HEADER_TEMPLATES`): the default
- * everywhere, the minimal one where a route asks for it.
+ * everywhere, another where a route asks for it.
  */
 export function Header(): React.JSX.Element {
   return (

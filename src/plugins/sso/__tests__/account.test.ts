@@ -31,6 +31,7 @@ describe("accountEndpoints", () => {
 
   const config = {
     enabled,
+    providers: () => ({ google: { clientId: "g", clientSecret: "g" }, discord: null }),
     baseURL: () => site,
     usersSlug: "users",
     cookieName: "pp-session",
@@ -74,6 +75,21 @@ describe("accountEndpoints", () => {
     expect((await call(get)).status).toBe(401)
     expect((await call(patch, { body: { name: "X" } })).status).toBe(401)
     expect((await call(remove)).status).toBe(401)
+  })
+
+  it("tells someone signed out how to sign in", async () => {
+    signedIn.mockResolvedValue(null)
+    expect(await (await call(get)).json()).toMatchObject({
+      providers: [{ id: "google", label: "Google" }],
+    })
+
+    const [inOrder] = accountEndpoints({
+      ...config,
+      signInProviders: () => [{ id: "destiny", label: "Destiny.gg" }],
+    })
+    expect(await (await call(inOrder!)).json()).toMatchObject({
+      providers: [{ id: "destiny", label: "Destiny.gg" }],
+    })
   })
 
   it("describes the account, hiding a placeholder address", async () => {

@@ -4,21 +4,19 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import React, { Suspense, useEffect, useState } from "react"
 
-import { ProviderSignInButton } from "@/components/ProviderSignInButton"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { goToRedirect } from "@/plugins/sso/components/goToRedirect"
-import type { AccountSummary } from "@/plugins/sso/endpoints/account"
+import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
+import type { SignInProvider } from "@/plugins/sso/types"
 
 import { Achievements } from "./Achievements"
 import { ReadingStats } from "./ReadingStats"
 import { LinkedSignIns } from "./LinkedSignIns"
+import { SignIn } from "./SignIn"
 
 export interface AccountProps {
-  /** The providers someone signed out can sign in (or make an account) with. */
-  providers: Array<{ id: string; label: string }>
   /** Payload's API route. */
   apiPath?: string
 }
@@ -26,52 +24,8 @@ export interface AccountProps {
 type Load =
   | { state: "loading" }
   | { state: "failed" }
-  | { state: "signed-out" }
+  | { state: "signed-out"; providers: SignInProvider[] }
   | { state: "ready"; account: AccountSummary }
-
-const SIGN_IN_FAILED = "Sign-in didn't complete. Try again."
-
-/** Sign-in buttons for someone signed out. A first sign-in makes a member account. */
-const SignIn: React.FC<{ providers: AccountProps["providers"]; apiPath: string }> = ({
-  providers,
-  apiPath,
-}) => {
-  const [error, setError] = useState<string | null>(null)
-  const signIn = async (provider: string) => {
-    setError(null)
-    const redirected = await goToRedirect(`${apiPath}/auth/sign-in/social`, {
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        provider,
-        requestSignUp: true,
-        callbackURL: "/account",
-        errorCallbackURL: "/account",
-      }),
-    })
-    if (!redirected) setError(SIGN_IN_FAILED)
-  }
-  return (
-    <section className="space-y-3">
-      <p>You&apos;re not signed in.</p>
-      {error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
-      ) : null}
-      <div className="grid w-full max-w-xs gap-2">
-        {providers.map(({ id, label }) => (
-          <ProviderSignInButton
-            key={id}
-            provider={id}
-            label={label}
-            onClick={() => void signIn(id)}
-          />
-        ))}
-      </div>
-    </section>
-  )
-}
 
 const NAME_NOT_SAVED = "Your name didn't save. Try again."
 
@@ -228,8 +182,10 @@ const VerifyEmailNudge: React.FC = () => (
  * The account page's content: who is signed in, read from `/api/account` (never cached, so
  * the page around it can be), with their name, sign-ins, sign out and, for members, delete.
  */
-export const Account: React.FC<AccountProps> = ({ providers, apiPath = "/api" }) => {
+export const Account: React.FC<AccountProps> = ({ apiPath = "/api" }) => {
   const [load, setLoad] = useState<Load>({ state: "loading" })
+  // Bumped to ask again after signing out, whose answer has the ways to sign back in.
+  const [reloads, setReloads] = useState(0)
   const url = `${apiPath}/account`
 
   useEffect(() => {
@@ -237,7 +193,10 @@ export const Account: React.FC<AccountProps> = ({ providers, apiPath = "/api" })
     fetch(url, { credentials: "same-origin" })
       .then(async (response) => {
         if (cancelled) return
-        if (response.status === 401) return setLoad({ state: "signed-out" })
+        if (response.status === 401) {
+          const { providers = [] } = (await response.json()) as Partial<SignedOutAccount>
+          return setLoad({ state: "signed-out", providers })
+        }
         if (!response.ok) throw new Error(String(response.status))
         setLoad({ state: "ready", account: (await response.json()) as AccountSummary })
       })
@@ -247,7 +206,7 @@ export const Account: React.FC<AccountProps> = ({ providers, apiPath = "/api" })
     return () => {
       cancelled = true
     }
-  }, [url])
+  }, [url, reloads])
 
   const signOut = async () => {
     await fetch(`${apiPath}/auth/sign-out`, {
@@ -256,7 +215,10 @@ export const Account: React.FC<AccountProps> = ({ providers, apiPath = "/api" })
       headers: { "Content-Type": "application/json" },
       body: "{}",
     }).catch(() => undefined)
-    setLoad({ state: "signed-out" })
+    // The sign-in buttons would show a failed connection's `?error=` as their own.
+    window.history.replaceState(null, "", window.location.pathname)
+    setLoad({ state: "loading" })
+    setReloads((n) => n + 1)
   }
 
   if (load.state === "loading") {
@@ -269,7 +231,14 @@ export const Account: React.FC<AccountProps> = ({ providers, apiPath = "/api" })
   if (load.state === "failed") {
     return <p className="text-muted-foreground text-sm">Your account couldn&apos;t load.</p>
   }
-  if (load.state === "signed-out") return <SignIn providers={providers} apiPath={apiPath} />
+  if (load.state === "signed-out") {
+    return (
+      <section className="space-y-3">
+        <p>You&apos;re not signed in.</p>
+        <SignIn providers={load.providers} apiPath={apiPath} from="/account" />
+      </section>
+    )
+  }
 
   const { account } = load
   return (

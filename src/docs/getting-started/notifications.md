@@ -5,7 +5,7 @@ summary: The bell beside your avatar lists help docs for features you use and te
 publishedAt: 2026-10-09
 revisedAt: 2026-12-27
 heroImage: notifications-hero.webp
-heroAlt: The bell's What's new list with two help docs, one unread
+heroAlt: The bell's What's new list open in the admin, with two unread help docs
 order: 3
 ---
 
@@ -16,7 +16,7 @@ It also tells you when an article you're credited on goes live, with a link to i
 ## Reading it
 
 - **The number on the bell** counts what you haven't read.
-- **Click the bell** to see the list, newest first. Each item has a picture, a title, a sentence about the feature and the day it arrived. A dot marks the ones you haven't opened.
+- **Click the bell** to see the list, newest first. Each item has a picture, a title, a sentence about the feature and the day it arrived. A dot marks the ones you haven't opened. The list grows to the height of your screen, then scrolls.
 - **Click an item** to open its doc in a new tab. It counts as read.
 - **Mark all as read** clears the dot from everything.
 - **See all** opens [What's new](/docs/whats-new), every doc, newest first.

@@ -15,7 +15,7 @@ type Story = StoryObj<typeof meta>
 export const Google: Story = {
   play: async ({ args, canvasElement }) => {
     await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "Sign in with Google" }),
+      within(canvasElement).getByRole("button", { name: "Continue with Google" }),
     )
     await expect(args.onClick).toHaveBeenCalledOnce()
   },
@@ -37,6 +37,20 @@ export const All: Story = {
       <ProviderSignInButton {...args} provider="discord" label="Discord" />
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const middle = (box: DOMRect) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
+    for (const button of within(canvasElement).getAllByRole("button")) {
+      const text = document.createRange()
+      text.selectNodeContents(button)
+      text.setStartAfter(button.firstElementChild!)
+      const center = middle(button.getBoundingClientRect())
+      await expect(middle(text.getBoundingClientRect()).x).toBeCloseTo(center.x, 0)
+      await expect(middle(button.querySelector("svg")!.getBoundingClientRect()).y).toBeCloseTo(
+        center.y,
+        0,
+      )
+    }
+  },
 }
 
 /** Logos only, in a row, as the comment box shows them. */
@@ -51,9 +65,9 @@ export const IconOnly: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole("button", { name: "Sign in with Destiny.gg" })).toHaveAttribute(
+    await expect(canvas.getByRole("button", { name: "Continue with Destiny.gg" })).toHaveAttribute(
       "title",
-      "Sign in with Destiny.gg",
+      "Continue with Destiny.gg",
     )
   },
 }

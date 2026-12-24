@@ -87,7 +87,7 @@ export const SignedOut: Story = {
     await expect(await canvas.findByText(/zoning reform/)).toBeInTheDocument()
     await expect(canvas.getByRole("heading", { name: "Comments (3)" })).toBeInTheDocument()
     await expect(canvas.getByText("This comment was removed.")).toBeInTheDocument()
-    await expect(canvas.getByRole("button", { name: "Sign in with Google" })).toBeEnabled()
+    await expect(canvas.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
     await expect(canvas.queryByRole("button", { name: "Reply" })).not.toBeInTheDocument()
   },
 }

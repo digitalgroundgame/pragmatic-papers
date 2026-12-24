@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test"
 
+import { applyPayloadAdminTheme, withPayloadAdminTheme } from "@/stories/payloadAdminTheme"
+
 import { NotificationsMenu } from "./NotificationsMenu"
 import type { NotificationItem } from "./types"
 
@@ -35,6 +37,8 @@ const items: NotificationItem[] = [
 const meta = {
   title: "Admin/NotificationsMenu",
   component: NotificationsMenu,
+  decorators: [withPayloadAdminTheme],
+  beforeEach: applyPayloadAdminTheme,
   args: {
     items,
     unread: ["docs:unsplash-photos"],
@@ -62,9 +66,6 @@ export const Unread: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     const bell = canvas.getByRole("button", { name: "Notifications, 1 unread" })
-    // The count's red is a token outside the admin's data-theme, so it fills here too.
-    const count = bell.querySelector('[data-slot="badge"]')!
-    await expect(getComputedStyle(count).backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
     await userEvent.click(bell)
 
     const item = await screen.findByRole("link", { name: /Find a photo on Unsplash.*\(unread\)/ })
@@ -91,6 +92,8 @@ export const Unread: Story = {
 
     await userEvent.click(item)
     await expect(args.onOpen).toHaveBeenCalledWith("docs:unsplash-photos")
+    // Payload's Popup closes on a click inside it unless told not to.
+    await expect(item).toBeVisible()
     await userEvent.click(screen.getByRole("button", { name: "Mark all as read" }))
     await expect(args.onMarkAllRead).toHaveBeenCalledOnce()
   },
@@ -115,6 +118,60 @@ export const Empty: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole("button", { name: "Notifications" }))
     await waitFor(() => expect(screen.getByText("Nothing new.")).toBeVisible())
+  },
+}
+
+/** More than fits: the panel stops short of the bottom of the screen, and its list scrolls. */
+export const Long: Story = {
+  args: {
+    items: Array.from({ length: 30 }, (_, i) => ({ ...items[i % 2]!, id: `doc-${i}` })),
+    unread: [],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Notifications" }))
+    const panel = await screen.findByRole("dialog", { name: "What's new" })
+    await waitFor(() => expect(panel).toBeVisible())
+
+    const { top, bottom } = panel.getBoundingClientRect()
+    await expect(top).toBeGreaterThanOrEqual(0)
+    await expect(bottom).toBeLessThanOrEqual(window.innerHeight)
+
+    const list = panel.querySelector(".notifications-menu__body")!
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+    list.scrollTop = list.scrollHeight
+    await expect(screen.getByRole("link", { name: "See all" })).toBeVisible()
+    await expect(list.scrollTop).toBeGreaterThan(0)
+  },
+}
+
+/** Moving through the panel with the keyboard: each link shows where focus is. */
+export const KeyboardFocus: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Notifications, 1 unread" }))
+    const panel = await screen.findByRole("dialog", { name: "What's new" })
+    await waitFor(() => expect(panel).toBeVisible())
+
+    for (const name of [/Find a photo on Unsplash/, "See all"]) {
+      const link = screen.getByRole("link", { name })
+      for (let i = 0; i < 10 && document.activeElement !== link; i++) await userEvent.tab()
+      await expect(link).toHaveFocus()
+      await expect(getComputedStyle(link).outlineStyle).toBe("solid")
+    }
+  },
+}
+
+/** Few enough to fit: the panel is only as tall as they are. */
+export const Short: Story = {
+  args: { items: [items[0]!], unread: [] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Notifications" }))
+    const panel = await screen.findByRole("dialog", { name: "What's new" })
+    await waitFor(() => expect(panel).toBeVisible())
+    const list = panel.querySelector(".notifications-menu__body")!
+    await expect(list.scrollHeight).toBe(list.clientHeight)
   },
 }
 

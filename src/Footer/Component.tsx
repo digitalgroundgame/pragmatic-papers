@@ -4,11 +4,12 @@ import { Menu } from "@/components/Menu"
 import { SocialLinks } from "@/components/SocialLinks"
 import type { Footer } from "@/payload-types"
 import { getGlobal } from "@/data/globals"
+import { FooterTemplateSwitch } from "@/Header/templates"
 import { Copyright } from "./Copyright"
 import { LazyModeToggle } from "@/components/ModeToggleAnalytics.lazy"
 import { PrefetchLink } from "@/components/Link/PrefetchLink"
 
-export async function Footer(): Promise<React.ReactElement> {
+export async function DefaultFooter(): Promise<React.ReactElement> {
   const { id, navItems, socials, copyright, layout }: Footer = await getGlobal("footer", 2)
 
   return (
@@ -35,5 +36,14 @@ export async function Footer(): Promise<React.ReactElement> {
         <Menu menu={navItems} label="Footer" />
       </div>
     </footer>
+  )
+}
+
+/** The site's footer, on every route but those whose header is `none` (`HEADER_TEMPLATES`). */
+export function Footer(): React.JSX.Element {
+  return (
+    <FooterTemplateSwitch>
+      <DefaultFooter />
+    </FooterTemplateSwitch>
   )
 }

@@ -3,6 +3,8 @@ title: Interactive pages and whip counts
 navTitle: Interactive pages
 summary: An interactive page is a page of its own at /interactives, like a map that opens into courts and judges, or a whip count of a leadership vote that readers can play with.
 publishedAt: 2026-12-27
+heroImage: interactive-pages-hero.webp
+heroAlt: A map of the federal courts, each circuit showing its judges as red and blue squares
 audience: [editor]
 ---
 

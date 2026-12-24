@@ -19,7 +19,8 @@ A footnote shows as a small number in the text, like this one<footnote note="An 
 
 The quickest way to add a footnote is to type it where it belongs: `[^` then the note, then `]`. When you type the closing bracket it becomes a footnote.
 
-- Typing `[^` also opens a list of notes you've already written in this article. Pick one to cite the same source again.
+- A footnote sits right against the word before it. If you type a space first, it's removed when the footnote goes in.
+- Typing `[^`, even straight after a word, also opens a list of notes you've already written in this article. Pick one to cite the same source again.
 - To add a source link, open the footnote and tick **Enable Attribution**, then paste the **Attribution Link**.
 - Footnotes are numbered for you when you save, in the order they appear.
 - A reused footnote is read-only. To change it, delete it and add it again.

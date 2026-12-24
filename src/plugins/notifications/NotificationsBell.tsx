@@ -20,7 +20,9 @@ export async function NotificationsBell({ payload, user }: ServerProps): Promise
   const options = payload.config.custom?.notifications as NotificationsOptions | undefined
   if (!(await isPluginOn(options?.enabled, payload))) return null
   const all = options?.sources ?? []
-  const on = await Promise.all(all.map((source) => !source.enabled || source.enabled(payload)))
+  const on = await Promise.all(
+    all.map((source) => !source.enabled || source.enabled(payload, user as User)),
+  )
   const sources = all.filter((_, i) => on[i])
   if (sources.length === 0) return null
 

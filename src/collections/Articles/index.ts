@@ -4,7 +4,7 @@ import {
   isDraftOrEditor,
   readPublishedOrStaff,
 } from "@/access/policies"
-import { editorFieldLevel, shownToEditors } from "@/access/fields"
+import { adminFieldLevel, editorFieldLevel, shownToEditors } from "@/access/fields"
 import { AUTHOR_ROLES } from "@/access/roles"
 import { Banner } from "@/blocks/Banner/config"
 import { Code } from "@/blocks/Code/config"
@@ -77,6 +77,10 @@ import {
   clearPublishNotices,
   notifyAuthorsOnPublish,
 } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
+import {
+  closeFlagsOnTrash,
+  deleteFlagsWithArticle,
+} from "@/collections/ArticleFlags/hooks/articleHooks"
 import { setCreatedBy } from "@/collections/Articles/hooks/setCreatedBy"
 import { setPublishedAtDefault } from "@/collections/Articles/hooks/setPublishedAtDefault"
 
@@ -261,6 +265,16 @@ export const Articles: CollectionConfig = {
     // END TABS FIELDS
     statsFlagField,
     {
+      name: "flag",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        components: {
+          Field: "@/collections/ArticleFlags/components/ArticleFlagField#ArticleFlagField",
+        },
+      },
+    },
+    {
       name: "heroImage",
       type: "upload",
       relationTo: "media",
@@ -300,14 +314,17 @@ export const Articles: CollectionConfig = {
       name: "contentUpdatedAt",
       type: "date",
       label: "Content updated",
+      access: {
+        create: adminFieldLevel,
+        update: adminFieldLevel,
+      },
       admin: {
         position: "sidebar",
-        readOnly: true,
         date: {
           pickerAppearance: "dayAndTime",
         },
         description:
-          'When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated".',
+          'When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated". Admins can correct it, or clear it to go back to the publish date.',
       },
       hooks: {
         beforeChange: [setContentUpdatedAt],
@@ -418,8 +435,9 @@ export const Articles: CollectionConfig = {
       revalidateNavLinks,
       grantAuthorsPublicProfile,
       notifyAuthorsOnPublish,
+      closeFlagsOnTrash,
     ],
-    beforeDelete: [removeFromRankings],
+    beforeDelete: [removeFromRankings, deleteFlagsWithArticle],
     afterDelete: [revalidateDelete, revalidateNavLinksDelete, clearPublishNotices],
   },
   versions: {

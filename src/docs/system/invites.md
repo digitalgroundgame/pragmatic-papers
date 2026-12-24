@@ -3,6 +3,8 @@ title: Invite someone to join the staff
 navTitle: Invites
 summary: An invite link makes an account with a role, like writer or editor. Make one under System → Invites and send it yourself; it works once.
 publishedAt: 2026-12-27
+heroImage: invites-hero.webp
+heroAlt: A new invite made out to a writing intern, with the Writer role picked
 audience: [editor]
 ---
 

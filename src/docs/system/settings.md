@@ -4,6 +4,8 @@ navTitle: Settings
 summary: Settings switches beta features on per site, Integrations picks the accounts the ticker shows, and a few read-only pages report on the site. All under System.
 publishedAt: 2026-10-18
 revisedAt: 2026-12-27
+heroImage: settings-hero.webp
+heroAlt: "Experiments in Settings: Newsreel, Page transitions and Staff dashboard, each with its switch on"
 audience: [admin]
 ---
 
@@ -21,6 +23,7 @@ Open **System → Settings**, which only admins see. The **Experiments** group h
 - **Page transitions**: opening an article or volume fades the page in.
 - **Interactive pages**: the pages at `/interactives` ([Interactive pages](/docs/interactives/interactive-pages)).
 - **Staff dashboard**: the admin dashboard starts each staff member on their role's widgets, such as My articles for writers. A _Switch to classic view_ button above it puts the collection cards back.
+- **Article flags**: editors can tell an article's writers it needs work ([Flags](/docs/content/flags)).
 - **Article table of contents**: on unless someone turns it off ([Table of contents](/docs/content/table-of-contents)).
 
 When an experiment is off, readers can't reach the feature on that site at all: its pages return "not found", its links and buttons don't appear, and any background job it runs skips. Saving Settings takes effect without a redeploy, and readers normally see the change on their next page load. A feature that's a plugin has its switch on **System → Plugins** instead ([Plugins](/docs/system/plugins)).

@@ -3,9 +3,9 @@ import { escapeHTML, type FeedContext } from "@/utilities/feedHTML"
 import { absoluteURL } from "@/utilities/getURL"
 import { isResolved } from "@/utilities/relationships"
 
-import { STATIC_NEUTRAL } from "@/charts/choropleth/colorScale"
-import { drawInteractiveMapSVG } from "@/charts/choropleth/draw"
-import { resolveInlineSvgMap } from "@/charts/choropleth/inlineSvg"
+import { choroplethPicture } from "@/charts/choropleth/data"
+
+import { type MapFields, toChoroplethData } from "./data"
 
 const SITE_NAME = "The Pragmatic Papers"
 
@@ -20,11 +20,6 @@ export const interactiveMapToHTML = (
   const title = widgetTitle ? `“${escapeHTML(widgetTitle)}” ` : ""
   return `<p><a href="${escapeHTML(pageUrl)}">View the interactive map ${title}on ${SITE_NAME} →</a></p>`
 }
-
-type MapFields = Pick<
-  InteractiveMapBlock,
-  "widgetTitle" | "layout" | "colorScale" | "colorBias" | "maps"
->
 
 /** What the image says in words: the widget's title, or else its maps' titles. */
 export const interactiveMapAlt = ({ widgetTitle, maps }: MapFields): string => {
@@ -55,30 +50,6 @@ export const interactiveMapToImage = (
   return `<figure><img src="${src}" alt="${alt}"${size} /><figcaption>${caption}</figcaption></figure>`
 }
 
-/**
- * The block as one standalone SVG: its title, each map shaded as the page shades it
- * (`resolveInlineSvgMap`, the component's own resolver), and the legend, which a picture
- * needs since nobody can hover it. Colors are the light theme's, on white. Null when no map
- * has its SVG loaded. Plain markup with no stylesheet, so an image library can rasterize it.
- */
-export const interactiveMapToSVG = (fields: MapFields): string | null => {
-  const scaleType = fields.colorScale ?? "divergingRedBlue"
-  const maps = (fields.maps ?? []).flatMap((map) => {
-    const svg = isResolved(map.svgAsset) ? map.svgAsset.svgContent : null
-    if (!svg) return []
-    return [
-      resolveInlineSvgMap({
-        title: map.title,
-        svg,
-        dataAttribute: map.dataAttribute,
-        overrides: map.overrides,
-        scaleType,
-        colorBias: fields.colorBias,
-        invertColors: map.invertColors,
-        neutralFill: STATIC_NEUTRAL,
-      }),
-    ]
-  })
-  if (maps.length === 0) return null
-  return drawInteractiveMapSVG({ ...fields, scaleType, maps })
-}
+/** The block as one standalone SVG, or null when no map has its SVG loaded. */
+export const interactiveMapToSVG = (fields: MapFields): string | null =>
+  choroplethPicture(toChoroplethData(fields))

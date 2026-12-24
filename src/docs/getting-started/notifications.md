@@ -5,18 +5,18 @@ summary: The bell beside your avatar lists help docs for features you use and te
 publishedAt: 2026-10-09
 revisedAt: 2026-12-27
 heroImage: notifications-hero.webp
-heroAlt: The bell's What's new list with two help docs, one unread
+heroAlt: The bell's What's new list open in the admin, with two unread help docs
 order: 3
 ---
 
 The bell in the top right of the admin, beside your avatar, is where new features are announced. Each one comes with a help doc, like this one, which reaches the bell once it's published.
 
-It also tells you when an article you're credited on goes live, with a link to it. You hear about each article once, the first time it's published.
+It also tells you when an article you're credited on goes live, with a link to it. You hear about each article once, the first time it's published. You also hear when an editor [flags one of your articles](/docs/content/flags) as needing work; editors hear about every flagged article.
 
 ## Reading it
 
 - **The number on the bell** counts what you haven't read.
-- **Click the bell** to see the list, newest first. Each item has a picture, a title, a sentence about the feature and the day it arrived. A dot marks the ones you haven't opened.
+- **Click the bell** to see the list, newest first. Each item has a picture, a title, a sentence about the feature and the day it arrived. A dot marks the ones you haven't opened. The list grows to the height of your screen, then scrolls.
 - **Click an item** to open its doc in a new tab. It counts as read.
 - **Mark all as read** clears the dot from everything.
 - **See all** opens [What's new](/docs/whats-new), every doc, newest first.
@@ -25,7 +25,7 @@ You're only told about features that matter to your role. A doc for editors does
 
 ## Turning it down
 
-Click the gear in the bell's menu to choose what it tells you about. Untick **Docs** and new docs stop counting on the bell; untick **My articles published** and your articles going live stop counting. You can still open the list and the docs whenever you like.
+Click the gear in the bell's menu to choose what it tells you about. Untick **Docs** and new docs stop counting on the bell; untick **My articles published** and your articles going live stop counting. **Flagged articles** does the same for flags. You can still open the list and the docs whenever you like.
 
 What you've read and what you've turned off are saved to your account, so they follow you to another computer.
 

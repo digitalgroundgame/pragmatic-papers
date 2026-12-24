@@ -4,7 +4,10 @@ import type React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const { setPreference } = vi.hoisted(() => ({ setPreference: vi.fn() }))
-vi.mock("@payloadcms/ui", () => ({ usePreferences: () => ({ setPreference }) }))
+vi.mock("@payloadcms/ui", async () => ({
+  CheckboxInput: (await import("@payloadcms/ui/fields/Checkbox")).CheckboxInput,
+  usePreferences: () => ({ setPreference }),
+}))
 
 import { NotificationsBell } from "../NotificationsBell"
 import type { NotificationSource } from "../types"
@@ -121,6 +124,13 @@ describe("NotificationsBell", () => {
     expect(within(menu).getByRole("link", { name: /^Alpha/ })).toBeInTheDocument()
     expect(within(menu).queryByRole("link", { name: "All published" })).not.toBeInTheDocument()
     expect(published.itemsFor).not.toHaveBeenCalled()
+  })
+
+  it("asks a source whether it's on for this user", async () => {
+    const docs = { ...source("docs", ["Alpha"]), enabled: vi.fn(async () => true) }
+    const { payload } = fakePayload([docs])
+    await renderBell(payload)
+    expect(docs.enabled).toHaveBeenCalledWith(payload, user)
   })
 
   it("renders nothing when every source is switched off", async () => {

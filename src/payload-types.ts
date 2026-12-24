@@ -173,6 +173,7 @@ export interface Config {
     volumes: Volume;
     topics: Topic;
     media: Media;
+    'article-flags': ArticleFlag;
     pages: Page;
     interactives: Interactive;
     'interactive-snapshots': InteractiveSnapshot;
@@ -209,6 +210,7 @@ export interface Config {
     volumes: VolumesSelect<false> | VolumesSelect<true>;
     topics: TopicsSelect<false> | TopicsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'article-flags': ArticleFlagsSelect<false> | ArticleFlagsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     interactives: InteractivesSelect<false> | InteractivesSelect<true>;
     'interactive-snapshots': InteractiveSnapshotsSelect<false> | InteractiveSnapshotsSelect<true>;
@@ -358,7 +360,7 @@ export interface Article {
   enableMathRendering?: boolean | null;
   publishedAt?: string | null;
   /**
-   * When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated".
+   * When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated". Admins can correct it, or clear it to go back to the publish date.
    */
   contentUpdatedAt?: string | null;
   authors?: (number | User)[] | null;
@@ -1306,6 +1308,24 @@ export interface Topic {
   deletedAt?: string | null;
 }
 /**
+ * Articles an editor flagged as needing work. Editors flag one from its own page; writers see the flags on theirs.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-flags".
+ */
+export interface ArticleFlag {
+  id: number;
+  article: number | Article;
+  reasons: ('hero' | 'title' | 'seo' | 'meta-image' | 'copy-edit' | 'other')[];
+  note?: string | null;
+  status: 'open' | 'fixed';
+  flaggedBy?: (number | null) | User;
+  fixedBy?: (number | null) | User;
+  fixedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Interactive pages drawn by a code-owned profile from a researcher's data feed. Editors own the words, the sources and when a data snapshot goes live; the feed owns the numbers.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1921,6 +1941,10 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'article-flags';
+        value: number | ArticleFlag;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
@@ -2248,6 +2272,21 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-flags_select".
+ */
+export interface ArticleFlagsSelect<T extends boolean = true> {
+  article?: T;
+  reasons?: T;
+  note?: T;
+  status?: T;
+  flaggedBy?: T;
+  fixedBy?: T;
+  fixedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3105,6 +3144,10 @@ export interface SiteSetting {
      */
     staffDashboard?: boolean | null;
     /**
+     * Editors can flag an article that needs work, with reasons. Its writers and the other editors hear in the bell, when the Notifications plugin is on.
+     */
+    articleFlags?: boolean | null;
+    /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
     interactives?: boolean | null;
@@ -3380,6 +3423,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         newsreel?: T;
         pageTransitions?: T;
         staffDashboard?: T;
+        articleFlags?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;

@@ -3,6 +3,8 @@ title: Sign in with Google, Discord or Destiny.gg
 navTitle: Signing in
 summary: Readers sign in with Google, Discord or Destiny.gg to comment. Staff can use Google or Discord on the admin's login page once they've linked them.
 publishedAt: 2026-12-27
+heroImage: sign-in-hero.webp
+heroAlt: Sign in with Google and Sign in with Discord buttons above the email and password form
 ---
 
 Nobody needs a password for the site: they sign in with an account they already have elsewhere.

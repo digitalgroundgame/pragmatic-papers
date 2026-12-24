@@ -61,8 +61,8 @@ or two (the bell shows it), `publishedAt` (the day the release reaches
 production; for a feature that shipped earlier, the day it did), `revisedAt`
 when it changes later (shown as "Updated …" beside the date; the bell
 keeps it under `publishedAt`), `heroImage` and `heroAlt` (1200×630, the bell's
-thumbnail, the link preview's image and the banner above the doc's title; optional,
-but give a doc one where a picture helps) and, for a
+thumbnail, the link preview's image and the banner above the doc's title; every doc but the
+home doc and the groups needs one) and, for a
 doc only some roles need, `audience` (e.g. `[editor]`; admins and chief editors
 see every doc), `order`, its place among its siblings, and `writtenBy` when someone other than Claude wrote it. `audience` only decides who the bell tells: every published doc
 is public at /docs, as the repo is. The body is Markdown the docs editor can
@@ -152,8 +152,10 @@ so editors can write docs before it's switched on. With
 `notifications` off there's no bell; with `tours` off, `TourGate` doesn't mount
 the tour provider and no Show me button appears.
 
-The bell is built from the site's shadcn components (`src/components/ui/`).
-Payload 3 has no Tailwind of its own, so `NotificationsMenu.css` brings in
-Tailwind's theme and only the utilities those files use, without preflight, and
-maps the shadcn tokens onto Payload's theme variables under `html[data-theme]`.
-Another admin component on shadcn adds its files to that CSS's `@source` list.
+The bell is built from Payload's own components (Popup, Button, CheckboxInput, the gear), with
+the rest styled in `NotificationsMenu.css` on Payload's theme variables. Its panel is as tall as
+its items until it reaches the bottom of the screen, then they scroll between its heading and
+footer. Payload's Popup closes on any click on a link or button in it; `data-popup-prevent-close`
+keeps the panel open.
+
+The admin's remaining shadcn components get Tailwind from `src/app/(payload)/shadcn.css`.

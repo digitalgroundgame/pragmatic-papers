@@ -5,7 +5,6 @@ import React from "react"
 import { Account } from "@/components/Account"
 import { BetaBadge } from "@/components/BetaBadge"
 import { isPluginEnabled } from "@/globals/Plugins/isPluginEnabled"
-import { signUpProviders } from "@/plugins/signIn"
 
 export const metadata: Metadata = {
   title: "Your account — Pragmatic Papers",
@@ -31,7 +30,7 @@ export default async function AccountPage(): Promise<React.ReactNode> {
           deleting your account.
         </p>
       </header>
-      <Account providers={signUpProviders()} />
+      <Account />
     </article>
   )
 }

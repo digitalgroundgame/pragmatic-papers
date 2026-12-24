@@ -278,11 +278,23 @@ export const Byline: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Notifications, 1 unread" }))
     const byline = await screen.findByText(/By Claude/)
     await waitFor(() => expect(byline).toBeVisible())
-    const time = byline.querySelector("time")
+    const line = byline.closest(".notifications-menu__date")!
+    const time = line.querySelector("time")
     await expect(time).toHaveAttribute("datetime", "2026-10-18")
     await expect(time).not.toHaveTextContent("Claude")
-    await expect(byline.querySelector("img")).toHaveAttribute("src", "/storybook-assets/square.svg")
-    await expect(screen.getByText("SW")).toBeVisible()
+    const picture = line.querySelector("img")!
+    await expect(picture).toHaveAttribute("src", "/storybook-assets/square.svg")
+    const initials = screen.getByText("SW")
+    await expect(initials).toBeVisible()
+
+    const middle = (element: Element) => {
+      const { top, height } = element.getBoundingClientRect()
+      return top + height / 2
+    }
+    await expect(Math.abs(middle(picture) - middle(byline))).toBeLessThan(1)
+    await expect(
+      Math.abs(middle(initials) - middle(screen.getByText("By Sam Writer"))),
+    ).toBeLessThan(1)
   },
 }
 

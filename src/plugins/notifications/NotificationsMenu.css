@@ -249,12 +249,15 @@ a.notifications-menu__item:focus-visible {
 .notifications-menu__date .admin-avatar {
   width: 16px;
   height: 16px;
-  margin-inline-end: 4px;
+  flex-shrink: 0;
   font-size: 7px;
-  vertical-align: text-bottom;
 }
 
 .notifications-menu__date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
   font-size: 0.85em;
 }
 

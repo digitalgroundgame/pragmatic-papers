@@ -97,8 +97,8 @@ import * as migration_20261223_074443_article_flags from "./20261223_074443_arti
 import * as migration_20261224_001817_article_flag_answers from "./20261224_001817_article_flag_answers"
 import * as migration_20261224_013534_article_flag_messages from "./20261224_013534_article_flag_messages"
 import * as migration_20261224_020730_likes from "./20261224_020730_likes"
-import * as migration_20261224_025457_rename_article_flags_to_suggestions from "./20261224_025457_rename_article_flags_to_suggestions"
 import * as migration_20261224_032042_article_likes_choices from "./20261224_032042_article_likes_choices"
+import * as migration_20261224_073401_rename_article_flags_to_suggestions from "./20261224_073401_rename_article_flags_to_suggestions"
 
 export const migrations = [
   {
@@ -597,13 +597,13 @@ export const migrations = [
     name: "20261224_020730_likes",
   },
   {
-    up: migration_20261224_025457_rename_article_flags_to_suggestions.up,
-    down: migration_20261224_025457_rename_article_flags_to_suggestions.down,
-    name: "20261224_025457_rename_article_flags_to_suggestions",
-  },
-  {
     up: migration_20261224_032042_article_likes_choices.up,
     down: migration_20261224_032042_article_likes_choices.down,
     name: "20261224_032042_article_likes_choices",
+  },
+  {
+    up: migration_20261224_073401_rename_article_flags_to_suggestions.up,
+    down: migration_20261224_073401_rename_article_flags_to_suggestions.down,
+    name: "20261224_073401_rename_article_flags_to_suggestions",
   },
 ]

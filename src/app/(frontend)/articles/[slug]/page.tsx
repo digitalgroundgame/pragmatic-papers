@@ -13,6 +13,7 @@ import { Comments } from "@/components/Comments"
 import { CommentsUnpublished } from "@/components/Comments/Unpublished"
 import { FootnoteList, stampCitations } from "@/components/FootnoteList"
 import { JsonLd } from "@/components/JsonLd"
+import { LikesProvider } from "@/components/LikeButton"
 import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
 import { ReadNext } from "@/components/ReadNext"
@@ -34,6 +35,7 @@ import { RenderPanels } from "@/blocks/Panel/Component"
 import { PRERENDER_LIMIT } from "@/utilities/prerender"
 import { queryArticleBySlug, querySitePage, queryVolumesForArticles } from "@/data/queries"
 import { commentingOf } from "@/plugins/comments"
+import { allowsLikes } from "@/plugins/likes"
 import { isResolved } from "@/utilities/relationships"
 import { buildArticleJsonLd, buildBreadcrumbJsonLd } from "@/utilities/structuredData"
 
@@ -98,6 +100,7 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
     newsreelEnabled,
     commentsSwitch,
     ssoSwitch,
+    likesSwitch,
     published,
     articlesPage,
   ] = await Promise.all([
@@ -107,6 +110,7 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
     isPluginEnabled("comments"),
     // Readers sign in to comment, so comments need single sign-on on too.
     isPluginEnabled("sso"),
+    isPluginEnabled("likes"),
     // Preview stays on across pages, so it keeps comments wherever readers have them.
     draft ? isArticlePublished(article.id) : true,
     querySitePage("articles"),
@@ -116,6 +120,9 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
   const endAside = inheritedAside(null, articlesPage?.template, DEFAULT_ASIDES.article)
   // Editors switch an article's comments off in its sidebar; locked ones still show, closed.
   const commentsEnabled = commentsSwitch && ssoSwitch && commentingOf(article) !== "off"
+  // Sign-ups open with comments, so likes need both switches too (`likesOn`).
+  const likesEnabled =
+    likesSwitch && commentsSwitch && ssoSwitch && published && allowsLikes(article)
   const showTableOfContents = tableOfContentsEnabled && article.showTableOfContents === true
 
   return (
@@ -133,46 +140,49 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
 
           {draft && <LivePreviewListener />}
 
-          <TableOfContentsProvider>
-            <ArticleHero
-              article={article}
-              showTableOfContents={showTableOfContents}
-              showComments={commentsEnabled}
-            />
-            <div
-              id="intro"
-              className="lg:toc-open:gap-10 xl:toc-open:gap-20 relative flex flex-col justify-between gap-3 lg:flex-row lg:gap-6"
-            >
-              {showTableOfContents && (
-                <ArticleSidebar>
-                  <TableOfContents content={content} />
-                </ArticleSidebar>
-              )}
-              <div className="mx-auto w-full max-w-2xl min-w-0 space-y-3">
-                <MathJaxProvider enableMathRendering={enableMathRendering}>
-                  <RichText data={content} enableGutter={false} className="drop-cap" />
-                </MathJaxProvider>
-                <EndRule content={content} />
-                {/* Reaching here, signed in, counts the article as read. */}
-                {!draft && <ReadingBeacon articleId={article.id} />}
-                <ArticleFooter>
-                  <FootnoteList footnotes={footnotes} citations={citations} />
-                  <div className="space-y-4">
-                    <Separator />
-                    <TopicsList topics={topics} label="Topics:" />
-                    <ArticleFooterActions article={article} />
-                  </div>
-                  <AuthorList aria-label="Article Authors" authors={populatedAuthors} />
-                  {commentsEnabled &&
-                    (published ? (
-                      <Comments articleId={article.id} slug={article.slug ?? undefined} />
-                    ) : (
-                      <CommentsUnpublished />
-                    ))}
-                </ArticleFooter>
+          <LikesProvider enabled={likesEnabled} articleId={article.id} slug={slug}>
+            <TableOfContentsProvider>
+              <ArticleHero
+                article={article}
+                showTableOfContents={showTableOfContents}
+                showComments={commentsEnabled}
+              />
+              <div
+                id="intro"
+                className="lg:toc-open:gap-0 relative flex flex-col justify-between gap-3 lg:flex-row lg:gap-6"
+              >
+                {showTableOfContents && (
+                  // Narrow beside the text, which then keeps its full width, centered in what's left.
+                  <ArticleSidebar className="lg:toc-open:mx-0 lg:max-w-64 lg:shrink-0">
+                    <TableOfContents content={content} />
+                  </ArticleSidebar>
+                )}
+                <div className="mx-auto w-full max-w-2xl min-w-0 space-y-3">
+                  <MathJaxProvider enableMathRendering={enableMathRendering}>
+                    <RichText data={content} enableGutter={false} className="drop-cap" />
+                  </MathJaxProvider>
+                  <EndRule content={content} />
+                  {/* Reaching here, signed in, counts the article as read. */}
+                  {!draft && <ReadingBeacon articleId={article.id} />}
+                  <ArticleFooter>
+                    <FootnoteList footnotes={footnotes} citations={citations} />
+                    <div className="space-y-4">
+                      <Separator />
+                      <TopicsList topics={topics} label="Topics:" />
+                      <ArticleFooterActions article={article} />
+                    </div>
+                    <AuthorList aria-label="Article Authors" authors={populatedAuthors} />
+                    {commentsEnabled &&
+                      (published ? (
+                        <Comments articleId={article.id} slug={article.slug ?? undefined} />
+                      ) : (
+                        <CommentsUnpublished />
+                      ))}
+                  </ArticleFooter>
+                </div>
               </div>
-            </div>
-          </TableOfContentsProvider>
+            </TableOfContentsProvider>
+          </LikesProvider>
         </article>
       </div>
       <ReadNext

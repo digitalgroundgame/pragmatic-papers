@@ -193,6 +193,7 @@ export interface Config {
     achievements: Achievement;
     awards: Award;
     'articles-read': ArticlesRead;
+    'article-likes': ArticleLike;
     invites: Invite;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -230,6 +231,7 @@ export interface Config {
     achievements: AchievementsSelect<false> | AchievementsSelect<true>;
     awards: AwardsSelect<false> | AwardsSelect<true>;
     'articles-read': ArticlesReadSelect<false> | ArticlesReadSelect<true>;
+    'article-likes': ArticleLikesSelect<false> | ArticleLikesSelect<true>;
     invites: InvitesSelect<false> | InvitesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -250,6 +252,7 @@ export interface Config {
     plugins: Plugin;
     'article-recommendations': ArticleRecommendation;
     'comment-settings': CommentSetting;
+    'like-settings': LikeSetting;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
@@ -261,6 +264,7 @@ export interface Config {
     plugins: PluginsSelect<false> | PluginsSelect<true>;
     'article-recommendations': ArticleRecommendationsSelect<false> | ArticleRecommendationsSelect<true>;
     'comment-settings': CommentSettingsSelect<false> | CommentSettingsSelect<true>;
+    'like-settings': LikeSettingsSelect<false> | LikeSettingsSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
@@ -382,6 +386,10 @@ export interface Article {
    * Locked keeps its comments readable but closes them to new comments and replies. Off hides them. Readers see the change once it's published.
    */
   commenting?: ('open' | 'locked' | 'off') | null;
+  /**
+   * Unticked, the article has no Like button. Readers see the change once it's published.
+   */
+  allowLikes?: boolean | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -642,6 +650,10 @@ export interface User {
    */
   firstCommentedAt?: string | null;
   /**
+   * What the articles you create start with. You can change it on each one, and articles you already have stay as they are.
+   */
+  defaultCommenting?: ('open' | 'locked' | 'off') | null;
+  /**
    * Give an achievement that's given by hand with Add new, or open one to revoke it. Verified isn't listed until it's revoked: add a row for it with Revoked ticked.
    */
   awards?: {
@@ -658,6 +670,10 @@ export interface User {
     currentStreak?: number | null;
     longestStreak?: number | null;
   };
+  /**
+   * What the articles you create start with. You can change it on each one, and articles you already have stay as they are.
+   */
+  defaultAllowLikes?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -1765,6 +1781,16 @@ export interface ArticlesRead {
   readAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-likes".
+ */
+export interface ArticleLike {
+  id: number;
+  user: number | User;
+  article: number | Article;
+  likedAt: string;
+}
+/**
  * Links that create an account with a role. Each works once, until it expires or is revoked. Copy the link and send it yourself.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2021,6 +2047,10 @@ export interface PayloadLockedDocument {
         value: number | ArticlesRead;
       } | null)
     | ({
+        relationTo: 'article-likes';
+        value: number | ArticleLike;
+      } | null)
+    | ({
         relationTo: 'invites';
         value: number | Invite;
       } | null);
@@ -2096,6 +2126,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   substackUrl?: T;
   createdBy?: T;
   commenting?: T;
+  allowLikes?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -2623,6 +2654,7 @@ export interface UsersSelect<T extends boolean = true> {
   avatarUrl?: T;
   ssoConnections?: T;
   firstCommentedAt?: T;
+  defaultCommenting?: T;
   awards?: T;
   reading?:
     | T
@@ -2632,6 +2664,7 @@ export interface UsersSelect<T extends boolean = true> {
         currentStreak?: T;
         longestStreak?: T;
       };
+  defaultAllowLikes?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -2989,6 +3022,15 @@ export interface ArticlesReadSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-likes_select".
+ */
+export interface ArticleLikesSelect<T extends boolean = true> {
+  user?: T;
+  article?: T;
+  likedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "invites_select".
  */
 export interface InvitesSelect<T extends boolean = true> {
@@ -3297,6 +3339,10 @@ export interface Plugin {
      */
     achievements?: boolean | null;
     /**
+     * The Like button under each article. Needs Single sign-on and Comments on too, since readers make their accounts through them.
+     */
+    likes?: boolean | null;
+    /**
      * Invite links and the page they open. Links already sent stop working while it's off.
      */
     invites?: boolean | null;
@@ -3354,6 +3400,19 @@ export interface CommentSetting {
    * Off, anyone signed in can comment. On, only people whose sign-in provider verified their address can, and staff.
    */
   requireVerifiedEmail?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "like-settings".
+ */
+export interface LikeSetting {
+  id: number;
+  /**
+   * Off, readers can still like articles, and only an article's writers and narrator, and the editors, see the number, on its Stats tab. On, the number shows to everyone once 3 people like the article.
+   */
+  showCounts?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3513,6 +3572,7 @@ export interface PluginsSelect<T extends boolean = true> {
         sso?: T;
         comments?: T;
         achievements?: T;
+        likes?: T;
         invites?: T;
       };
   updatedAt?: T;
@@ -3547,6 +3607,16 @@ export interface CommentSettingsSelect<T extends boolean = true> {
   maxLinks?: T;
   blockDuplicates?: T;
   requireVerifiedEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "like-settings_select".
+ */
+export interface LikeSettingsSelect<T extends boolean = true> {
+  showCounts?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

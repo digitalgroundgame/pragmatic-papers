@@ -85,6 +85,7 @@ describe("seed outside Next.js", () => {
       sso: true,
       comments: true,
       achievements: true,
+      likes: true,
       invites: true,
     })
   }, 300_000)

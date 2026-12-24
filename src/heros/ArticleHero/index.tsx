@@ -3,6 +3,7 @@ import React from "react"
 import { CommentsLink } from "@/components/Comments/CommentsLink"
 import { Byline } from "@/components/Authors/Byline"
 import { toBylineAuthor } from "@/components/Authors/BylineAuthor"
+import { LikeButton } from "@/components/LikeButton"
 import { ReadOnSubstack } from "@/components/ReadOnSubstack"
 import { ShareButtons } from "@/components/ShareButtons"
 import { Media } from "@/components/Media"
@@ -63,9 +64,10 @@ export const ArticleHero: React.FC<ArticleHeroProps> = ({
             articleSlug={article.slug}
             className="mr-auto shrink-0"
           />
-          {showTableOfContents && <TableOfContentsButton content={content} />}
-          {showComments && <CommentsLink />}
+          <LikeButton variant="icon" />
+          {showComments && <CommentsLink articleId={article.id} />}
           <ReadOnSubstack article={article} variant="icon" />
+          {showTableOfContents && <TableOfContentsButton content={content} />}
           <ShareButtons url={`${getSiteURL()}/articles/${article.slug}`} title={article.title} />
         </div>
       </div>

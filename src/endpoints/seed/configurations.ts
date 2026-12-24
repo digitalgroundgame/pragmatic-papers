@@ -194,8 +194,8 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
   {
     name: "member-comments",
     path: "/articles/how-a-judicial-nomination-reaches-the-floor",
-    shows: "The comment box signed in as a member, above the thread they started",
-    docs: ["community/comments"],
+    shows: "The Like button and the comment box, signed in as a member who started the thread",
+    docs: ["community/comments", "community/likes"],
     as: "member",
   },
   {

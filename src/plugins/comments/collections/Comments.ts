@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload"
 
 import { COMMENTS_SLUG } from "../constants"
+import { countEndpoint } from "../endpoints/count"
 import { threadEndpoints } from "../endpoints/thread"
 import { deleteReplies } from "../hooks/deleteReplies"
 import { syncFirstCommentedOnChange, syncFirstCommentedOnDelete } from "../hooks/firstCommented"
@@ -29,7 +30,7 @@ export function commentsCollection(config: ResolvedCommentsConfig): CollectionCo
       update: config.moderators,
       delete: config.moderators,
     },
-    endpoints: threadEndpoints(config),
+    endpoints: [...threadEndpoints(config), countEndpoint(config)],
     hooks: {
       afterChange: [recordModeration, syncFirstCommentedOnChange(config)],
       beforeDelete: [deleteReplies],

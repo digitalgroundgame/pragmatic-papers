@@ -1,3 +1,4 @@
+import type { Article } from "@/payload-types"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Payload, Where } from "payload"
 import { seed } from "@/endpoints/seed"
@@ -181,6 +182,11 @@ describe("seed outside Next.js", () => {
     expect((await find(WORKFLOW_SLUGS.editsPending, true))?._status).toBe("draft")
     expect(await readersSee(WORKFLOW_SLUGS.unpublished)).toBe(false)
     expect((await find(WORKFLOW_SLUGS.trashed, false))?.deletedAt).toBeTruthy()
+
+    const flags = await payload.find({ collection: "article-flags", depth: 1 })
+    expect(flags.docs.map((flag) => (flag.article as Article).slug)).toEqual([
+      WORKFLOW_SLUGS.flagged,
+    ])
 
     const scheduled = await find(WORKFLOW_SLUGS.scheduled, true)
     const jobs = await payload.find({

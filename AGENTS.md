@@ -73,6 +73,10 @@ so each has its own switches; PR previews start with staging's. To add one:
    `@/globals/SiteSettings/isExperimentEnabled`: routes call `notFound()`
    (API routes return 404), links and buttons aren't rendered, sitemaps come
    back empty, and jobs skip with a log line.
+   Code the Payload config imports (access rules, hooks, admin components) uses
+   `experimentOn({ payload, req }, "<name>")` from
+   `@/globals/SiteSettings/experimentOn` instead, because `isExperimentEnabled`'s
+   `@/data` import would loop back into the config.
 
 Saving the global clears Next's cache, so the origin answers with the new
 switch on the next request, without a redeploy. Cloudflare's edge copy of

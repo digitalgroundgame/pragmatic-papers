@@ -48,10 +48,11 @@ export interface NotificationSource {
   /** A footer link to everything of this type, e.g. `/docs`. */
   index?: { label: string; href: string }
   /**
-   * Whether this source is in the bell at all, checked on each admin page (e.g. a beta switch).
-   * Off, its items, its index link and its mute switch are left out. Always, when unset.
+   * Whether this source is in the bell at all, checked on each admin page (e.g. a beta switch),
+   * or only for some users. Off, its items, its index link and its mute switch are left out.
+   * Always, when unset.
    */
-  enabled?: (payload: Payload) => boolean | Promise<boolean>
+  enabled?: (payload: Payload, user: User) => boolean | Promise<boolean>
 }
 
 /** `enabled` decides whether the bell shows, checked on each admin page (e.g. a beta switch). */

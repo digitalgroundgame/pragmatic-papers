@@ -341,7 +341,7 @@ export const seed = async (
       fn: async () => {
         await createWorkflowArticles(
           payload,
-          { writer: ctx.writers[0]!, coWriter: ctx.writers[1]! },
+          { writer: ctx.writers[0]!, coWriter: ctx.writers[1]!, editor: ctx.editor },
           context,
         )
       },

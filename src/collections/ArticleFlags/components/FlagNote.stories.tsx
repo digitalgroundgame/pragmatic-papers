@@ -15,12 +15,25 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+const editor = {
+  name: "Edith Redpen",
+  initials: "ER",
+  avatarUrl: null,
+  role: { key: "editor", label: "Editor", edits: true },
+}
+const writer = {
+  name: "Teagan Wordsmith",
+  initials: "TW",
+  avatarUrl: "/square.svg",
+  role: { key: "writer", label: "Staff writer", edits: false },
+}
+
 const flag = {
   id: 1,
   reasons: ["hero" as const, "title" as const],
   note: "The headline doesn't say what the piece argues.",
   createdAt: "2026-12-27T12:00:00.000Z",
-  flaggedBy: "Edith Redpen",
+  flaggedBy: editor,
 }
 
 /** Not flagged: the button opens the form, which needs a reason. */
@@ -44,7 +57,8 @@ export const Flagged: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText("Needs hero")).toBeInTheDocument()
-    await expect(canvas.getByText(/by Edith Redpen on December 27, 2026/)).toBeInTheDocument()
+    const card = canvas.getByRole("article", { name: "Needs work" })
+    await expect(card).toHaveTextContent(/Edith RedpenEditorDecember 27, 2026/)
     await userEvent.click(canvas.getByRole("button", { name: "Mark fixed" }))
     await expect(args.onFixed).toHaveBeenCalledOnce()
   },
@@ -82,13 +96,22 @@ export const Answered: Story = {
       ...flag,
       reply: "New headline, and a hero from the archive.",
       readyAt: "2026-12-28T12:00:00.000Z",
-      readyBy: "Teagan Wordsmith",
+      readyBy: writer,
     },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/by Teagan Wordsmith on December 28, 2026/)).toBeInTheDocument()
+    const answer = canvas.getByRole("article", { name: "Ready for another look" })
+    await expect(answer).toHaveTextContent(/Teagan WordsmithStaff writerDecember 28, 2026/)
     await expect(canvas.getByRole("button", { name: "Mark fixed" })).toBeInTheDocument()
+  },
+}
+
+/** Whoever raised it has since had their account deleted. */
+export const RaisedByNobody: Story = {
+  args: { flag: { ...flag, flaggedBy: null } },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("Deleted account")).toBeInTheDocument()
   },
 }
 

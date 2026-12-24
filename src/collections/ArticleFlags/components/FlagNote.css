@@ -10,8 +10,48 @@
   margin: 0;
 }
 
-.article-flag__title {
+.article-flag__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--base) * 0.4);
+  box-sizing: border-box;
+  width: 100%;
+  padding: calc(var(--base) * 0.6);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-50);
+}
+
+.article-flag__who {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--base) * 0.4);
+}
+
+.article-flag__who .admin-avatar {
+  flex-shrink: 0;
+}
+
+.article-flag__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--base) * 0.25);
   font-weight: 600;
+}
+
+/* Payload spaces an icon pill for its own padded icons; lucide's have no padding. */
+.article-flag__name .pill--has-icon {
+  gap: calc(var(--base) * 0.2);
+  padding-inline: calc(var(--base) * 0.3);
+}
+
+.article-flag .article-flag__title {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .article-flag__pills,
@@ -27,6 +67,7 @@
 }
 
 .article-flag__by {
+  font-size: 0.9em;
   color: var(--theme-elevation-650);
 }
 

@@ -1,13 +1,11 @@
 import type { UIFieldServerProps } from "payload"
 
-import type { ArticleFlag } from "@/payload-types"
+import type { User } from "@/payload-types"
 
 import { canManageArticleFlags, worksOnArticle } from "../access"
+import { FLAG_PERSON_FIELDS, flagPerson } from "../people"
 import { ARTICLE_FLAGS_SLUG } from "../reasons"
 import { ArticleFlagPanel } from "./ArticleFlagPanel"
-
-const nameOf = (user: ArticleFlag["flaggedBy"]): string | null =>
-  typeof user === "object" ? (user?.name ?? null) : null
 
 /** In an article's sidebar, for its writers and editors: its open flag, or the form to raise one. */
 export async function ArticleFlagField({
@@ -19,6 +17,14 @@ export async function ArticleFlagField({
   if (id === undefined || data?.deletedAt) return null
   const canManage = await canManageArticleFlags({ req })
   if (!canManage && !(await worksOnArticle(id, { req }))) return null
+  const viewer = await req.payload.findByID({
+    collection: "users",
+    id: (req.user as User).id,
+    select: FLAG_PERSON_FIELDS,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
   const { docs } = await req.payload.find({
     collection: ARTICLE_FLAGS_SLUG,
     where: { article: { equals: id }, status: { equals: "open" } },
@@ -31,7 +37,7 @@ export async function ArticleFlagField({
       readyAt: true,
       readyBy: true,
     },
-    populate: { users: { name: true } },
+    populate: { users: FLAG_PERSON_FIELDS },
     depth: 1,
     limit: 1,
     pagination: false,
@@ -43,6 +49,7 @@ export async function ArticleFlagField({
   return (
     <ArticleFlagPanel
       canManage={canManage}
+      viewer={flagPerson(viewer)}
       articleId={id}
       initialFlag={
         flag
@@ -51,10 +58,10 @@ export async function ArticleFlagField({
               reasons: flag.reasons,
               note: flag.note,
               createdAt: flag.createdAt,
-              flaggedBy: nameOf(flag.flaggedBy),
+              flaggedBy: flagPerson(flag.flaggedBy),
               reply: flag.reply,
               readyAt: flag.readyAt,
-              readyBy: nameOf(flag.readyBy),
+              readyBy: flagPerson(flag.readyBy),
             }
           : null
       }

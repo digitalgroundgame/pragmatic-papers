@@ -10,10 +10,10 @@ const saved = {
   reasons: ["hero"],
   note: "Dull",
   createdAt: "2026-12-27T12:00:00.000Z",
-  flaggedBy: { id: 2, name: "Sam" },
+  flaggedBy: { id: 2, name: "Sam Poe", roles: ["editor"], avatarUrl: "/sam.webp" },
   reply: "Done",
   readyAt: "2026-12-28T12:00:00.000Z",
-  readyBy: { id: 7, name: "Pat" },
+  readyBy: { id: 7, name: "Pat Lee", roles: ["writer"] },
 }
 
 const field = (
@@ -29,7 +29,11 @@ const field = (
   const payload = {
     findGlobal: vi.fn(async () => ({ experiments: { articleFlags: on } })),
     find: vi.fn(async () => ({ docs })),
-    findByID: vi.fn(async () => ({ title: "Big news", authors, createdBy: 8 })),
+    findByID: vi.fn(async ({ collection }: { collection: string }) =>
+      collection === "users"
+        ? { id: 1, name: "Val", roles: [role] }
+        : { title: "Big news", authors, createdBy: 8 },
+    ),
   }
   const req = { payload, user: { id: 1, roles: [role] } }
   return ArticleFlagField({
@@ -48,7 +52,22 @@ describe("ArticleFlagField", () => {
     expect((await field("editor"))?.props).toEqual({
       articleId: 5,
       canManage: true,
-      initialFlag: { ...saved, flaggedBy: "Sam", readyBy: "Pat" },
+      viewer: expect.objectContaining({ name: "Val" }),
+      initialFlag: {
+        ...saved,
+        flaggedBy: {
+          name: "Sam Poe",
+          initials: "SP",
+          avatarUrl: "/sam.webp",
+          role: { key: "editor", label: "Editor", edits: true },
+        },
+        readyBy: {
+          name: "Pat Lee",
+          initials: "PL",
+          avatarUrl: null,
+          role: { key: "writer", label: "Staff writer", edits: false },
+        },
+      },
     })
   })
 

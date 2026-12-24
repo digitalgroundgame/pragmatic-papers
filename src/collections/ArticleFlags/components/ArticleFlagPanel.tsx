@@ -1,10 +1,11 @@
 "use client"
 
-import { useAuth, useConfig } from "@payloadcms/ui"
+import { useConfig } from "@payloadcms/ui"
 import { useState } from "react"
 
-import type { ArticleFlag, User } from "@/payload-types"
+import type { ArticleFlag } from "@/payload-types"
 
+import type { FlagPerson } from "../people"
 import { ARTICLE_FLAGS_SLUG, type FlagReason } from "../reasons"
 import { FlagNote, type OpenFlag } from "./FlagNote"
 
@@ -29,13 +30,15 @@ async function save(url: string, method: "POST" | "PATCH", body: object): Promis
 export function ArticleFlagPanel({
   articleId,
   canManage,
+  viewer,
   initialFlag,
 }: {
   articleId: number | string
   canManage: boolean
+  /** Whoever is looking, for the card of what they just said. */
+  viewer: FlagPerson | null
   initialFlag: OpenFlag | null
 }): React.ReactNode {
-  const { user } = useAuth<User>()
   const {
     config: {
       routes: { api },
@@ -63,7 +66,7 @@ export function ArticleFlagPanel({
         reasons: doc.reasons,
         note: doc.note,
         createdAt: doc.createdAt,
-        flaggedBy: user?.name,
+        flaggedBy: viewer,
       }),
     )
 
@@ -78,7 +81,7 @@ export function ArticleFlagPanel({
       ...flag,
       reply: doc.reply,
       readyAt: doc.readyAt,
-      readyBy: user?.name,
+      readyBy: viewer,
     }))
   }
 

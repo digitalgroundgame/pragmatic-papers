@@ -4,7 +4,7 @@ navTitle: Flags
 summary: A flag says what an article needs, like a hero or a better title. Its writers and the editors hear about it in the bell and can work it out together.
 publishedAt: 2026-12-27
 heroImage: flags-hero.webp
-heroAlt: An article's sidebar showing it needs a hero and a better title, with a Mark fixed button
+heroAlt: A card in an article's sidebar where an editor says it needs a hero and a better title, above a Mark fixed button
 audience: [writer, editor]
 ---
 
@@ -14,7 +14,7 @@ Flags are switched on per site, with **Article flags** in [Settings](/docs/syste
 
 ## Who sees a flag
 
-An article's writers (its authors, and whoever created it) and every editor, chief editor and admin. They see the reasons, the note and who raised it. Readers and other writers don't.
+An article's writers (its authors, and whoever created it) and every editor, chief editor and admin. They see the reasons, the note and who raised it, with the same role badge comments use, so it's clear who's an editor and who's a writer. Readers and other writers don't.
 
 ## If your article is flagged
 

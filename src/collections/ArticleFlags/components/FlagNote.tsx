@@ -5,9 +5,10 @@ import { Button } from "@payloadcms/ui/elements/Button"
 import { Pill } from "@payloadcms/ui/elements/Pill"
 import { useState } from "react"
 
-import { formatLongDate } from "@/utilities/formatDate"
-
+import type { FlagPerson } from "../people"
 import { FLAG_REASONS, type FlagReason, reasonLabels } from "../reasons"
+
+import { FlagEntry } from "./FlagEntry"
 
 import "./FlagNote.css"
 
@@ -17,13 +18,13 @@ export interface OpenFlag {
   note?: string | null
   /** ISO date-time it was flagged. */
   createdAt: string
-  /** The name of who flagged it; absent once their account is gone. */
-  flaggedBy?: string | null
+  /** Who flagged it; absent once their account is gone. */
+  flaggedBy?: FlagPerson | null
   /** What its writer said when they called it ready for another look. */
   reply?: string | null
   /** ISO date-time a writer called it ready; absent until one does. */
   readyAt?: string | null
-  readyBy?: string | null
+  readyBy?: FlagPerson | null
 }
 
 export interface FlagNoteProps {
@@ -164,27 +165,24 @@ export function FlagNote({
     <section className="article-flag" aria-label="Flag for work">
       {flag ? (
         <>
-          <p className="article-flag__title">Needs work</p>
-          <div className="article-flag__pills">
-            {reasonLabels(flag.reasons).map((label) => (
-              <Pill key={label} pillStyle="warning" size="small">
-                {label}
-              </Pill>
-            ))}
-          </div>
-          {flag.note && <p className="article-flag__text">{flag.note}</p>}
-          <p className="article-flag__by">
-            Flagged {flag.flaggedBy ? `by ${flag.flaggedBy} ` : ""}on{" "}
-            {formatLongDate(flag.createdAt)}
-          </p>
+          <FlagEntry person={flag.flaggedBy ?? null} date={flag.createdAt} title="Needs work">
+            <div className="article-flag__pills">
+              {reasonLabels(flag.reasons).map((label) => (
+                <Pill key={label} pillStyle="warning" size="small">
+                  {label}
+                </Pill>
+              ))}
+            </div>
+            {flag.note && <p className="article-flag__text">{flag.note}</p>}
+          </FlagEntry>
           {flag.readyAt && (
-            <>
-              <p className="article-flag__title">Ready for another look</p>
+            <FlagEntry
+              person={flag.readyBy ?? null}
+              date={flag.readyAt}
+              title="Ready for another look"
+            >
               {flag.reply && <p className="article-flag__text">{flag.reply}</p>}
-              <p className="article-flag__by">
-                Said {flag.readyBy ? `by ${flag.readyBy} ` : ""}on {formatLongDate(flag.readyAt)}
-              </p>
-            </>
+            </FlagEntry>
           )}
           {!canManage && !flag.readyAt && answering && (
             <ReadyForm busy={busy} onReady={onReady} onCancel={() => setAnswering(false)} />

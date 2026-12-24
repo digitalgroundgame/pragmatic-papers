@@ -19,10 +19,12 @@ or member, and staff get a badge.
   one reverses it (`recordModeration`).
 - **Per article**, the plugin adds a `commenting` choice to the target collection's sidebar
   (moderators, and whoever the `commentingEditors` option names: here a writer on their own
-  article, `canChooseArticleCommenting`): `open`, `locked` (the thread stays readable, marked
+  article, `canChooseArticleFeedback`): `open`, `locked` (the thread stays readable, marked
   `closed`, and posts get 403) or `off` (the section is hidden and the thread answers 404). It's
   read from the published version, so a change reaches readers once the article is published
   (`commentingOf`): a writer's choice on a live article waits in their draft for an editor.
+- **New documents** start with their creator's `defaultCommenting`, a field the plugin adds to
+  users (`startWithUsersDefault`). The likes plugin does the same with `defaultAllowLikes`.
 - **Require a verified email address** (off by default) in Comment settings limits posting
   to authors `isVerified` accepts: staff, or a provider-verified `emailVerified`.
 - **Violations** (`comment-violations`) lock commenting once the settings' threshold is active

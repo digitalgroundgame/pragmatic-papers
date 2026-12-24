@@ -4,7 +4,7 @@ import {
   isDraftOrEditor,
   readPublishedOrStaff,
 } from "@/access/policies"
-import { editorFieldLevel, shownToEditors } from "@/access/fields"
+import { adminFieldLevel, editorFieldLevel, shownToEditors } from "@/access/fields"
 import { AUTHOR_ROLES } from "@/access/roles"
 import { Banner } from "@/blocks/Banner/config"
 import { Code } from "@/blocks/Code/config"
@@ -314,14 +314,17 @@ export const Articles: CollectionConfig = {
       name: "contentUpdatedAt",
       type: "date",
       label: "Content updated",
+      access: {
+        create: adminFieldLevel,
+        update: adminFieldLevel,
+      },
       admin: {
         position: "sidebar",
-        readOnly: true,
         date: {
           pickerAppearance: "dayAndTime",
         },
         description:
-          'When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated".',
+          'When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated". Admins can correct it, or clear it to go back to the publish date.',
       },
       hooks: {
         beforeChange: [setContentUpdatedAt],

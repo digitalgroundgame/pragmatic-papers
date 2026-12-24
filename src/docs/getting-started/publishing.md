@@ -26,7 +26,7 @@ Editors, chief editors and admins can edit, publish, schedule and delete any art
 - **Syndicate to Substack**: adds the article to the feed Substack imports from, once it's published.
 - **Substack post URL**: appears once Syndicate to Substack is ticked. After Substack has imported the article, paste the post's address here. The sidebar then shows the article as imported, the bulk import feed leaves it out, and the article gets a Read on Substack link.
 
-The sidebar also shows **Content updated**, which nobody edits. It starts at the publish date and moves only when you publish a change to the title, text, hero image, authors or narration. Readers see it as the "Updated" time beside the date, so publishing a sidebar change like Syndicate to Substack or a topic doesn't mark the article as updated.
+The sidebar also shows **Content updated**. It starts at the publish date and moves only when you publish a change to the title, text, hero image, authors or narration. Readers see it as the "Updated" time beside the date, so publishing a sidebar change like Syndicate to Substack or a topic doesn't mark the article as updated. If a save marked it by mistake, an admin or chief editor can change the date, or clear it to remove the "Updated" time, and publish.
 
 ## Saving and versions
 

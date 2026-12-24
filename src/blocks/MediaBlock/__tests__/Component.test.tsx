@@ -103,6 +103,15 @@ describe("MediaBlockFrame", () => {
 })
 
 describe("MediaBlockImage", () => {
+  it("fills its frame unless the caller sets a width", () => {
+    const { rerender } = render(<MediaBlockImage media={image} />)
+    expect(screen.getByRole("img")).toHaveClass("w-full", "h-auto")
+
+    rerender(<MediaBlockImage media={image} imgClassName="w-auto" />)
+    expect(screen.getByRole("img")).toHaveClass("w-auto")
+    expect(screen.getByRole("img")).not.toHaveClass("w-full")
+  })
+
   it("defaults to article-width sizes", () => {
     render(<MediaBlockImage media={image} />)
     const img = screen.getByRole("img")

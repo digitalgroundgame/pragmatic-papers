@@ -173,7 +173,7 @@ export interface Config {
     volumes: Volume;
     topics: Topic;
     media: Media;
-    'article-flags': ArticleFlag;
+    suggestions: Suggestion;
     pages: Page;
     interactives: Interactive;
     'interactive-snapshots': InteractiveSnapshot;
@@ -210,7 +210,7 @@ export interface Config {
     volumes: VolumesSelect<false> | VolumesSelect<true>;
     topics: TopicsSelect<false> | TopicsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
-    'article-flags': ArticleFlagsSelect<false> | ArticleFlagsSelect<true>;
+    suggestions: SuggestionsSelect<false> | SuggestionsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     interactives: InteractivesSelect<false> | InteractivesSelect<true>;
     'interactive-snapshots': InteractiveSnapshotsSelect<false> | InteractiveSnapshotsSelect<true>;
@@ -1308,12 +1308,12 @@ export interface Topic {
   deletedAt?: string | null;
 }
 /**
- * Articles that need work. Editors flag any article from its own page; writers flag their own to ask for help, and answer the flags on them.
+ * What articles could use. Editors make suggestions on any article from its own page; writers answer the ones on theirs, and can ask for help.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "article-flags".
+ * via the `definition` "suggestions".
  */
-export interface ArticleFlag {
+export interface Suggestion {
   id: number;
   article: number | Article;
   reasons: ('hero' | 'title' | 'seo' | 'meta-image' | 'copy-edit' | 'other')[];
@@ -1331,7 +1331,7 @@ export interface ArticleFlag {
       }[]
     | null;
   status: 'open' | 'fixed';
-  flaggedBy?: (number | null) | User;
+  suggestedBy?: (number | null) | User;
   waitingOn?: ('writers' | 'editor') | null;
   fixedBy?: (number | null) | User;
   fixedAt?: string | null;
@@ -1954,8 +1954,8 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
-        relationTo: 'article-flags';
-        value: number | ArticleFlag;
+        relationTo: 'suggestions';
+        value: number | Suggestion;
       } | null)
     | ({
         relationTo: 'pages';
@@ -2288,9 +2288,9 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "article-flags_select".
+ * via the `definition` "suggestions_select".
  */
-export interface ArticleFlagsSelect<T extends boolean = true> {
+export interface SuggestionsSelect<T extends boolean = true> {
   article?: T;
   reasons?: T;
   note?: T;
@@ -2304,7 +2304,7 @@ export interface ArticleFlagsSelect<T extends boolean = true> {
         id?: T;
       };
   status?: T;
-  flaggedBy?: T;
+  suggestedBy?: T;
   waitingOn?: T;
   fixedBy?: T;
   fixedAt?: T;
@@ -3167,9 +3167,9 @@ export interface SiteSetting {
      */
     staffDashboard?: boolean | null;
     /**
-     * Editors can flag an article that needs work, with reasons. Its writers can flag their own to ask for help, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.
+     * Editors can suggest changes to an article, with reasons. Its writers can ask for help with their own, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.
      */
-    articleFlags?: boolean | null;
+    suggestions?: boolean | null;
     /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
@@ -3446,7 +3446,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         newsreel?: T;
         pageTransitions?: T;
         staffDashboard?: T;
-        articleFlags?: T;
+        suggestions?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;

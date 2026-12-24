@@ -234,12 +234,12 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
     as: "editor",
   },
   {
-    name: "admin-flags",
-    path: "/admin/collections/article-flags",
+    name: "admin-suggestions",
+    path: "/admin/collections/suggestions",
     shows:
-      "Two articles the editor flagged, one after two rounds with writer1; the notices are in the bell",
-    docs: ["content/flags"],
+      "Two articles with the editor's suggestions, one after two rounds with writer1; the notices are in the bell",
+    docs: ["content/suggestions"],
     as: "editor",
-    experiments: ["articleFlags"],
+    experiments: ["suggestions"],
   },
 ]

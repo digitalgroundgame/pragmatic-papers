@@ -11,8 +11,8 @@ export const WORKFLOW_SLUGS = {
   scheduled: "workflow-scheduled-for-next-week",
   unpublished: "workflow-taken-down-by-an-editor",
   trashed: "workflow-moved-to-the-trash",
-  flagged: "workflow-flagged-for-work",
-  flagAnswered: "workflow-ready-for-another-look",
+  suggested: "workflow-has-a-suggestion",
+  suggestionAnswered: "workflow-ready-for-another-look",
 } as const
 
 const WEEK = 7 * 24 * 60 * 60 * 1000
@@ -97,13 +97,13 @@ export async function createWorkflowArticles(
     data: { deletedAt: new Date().toISOString() },
   })
 
-  const flagged = await published("Flagged for work", WORKFLOW_SLUGS.flagged)
+  const suggested = await published("Has a suggestion", WORKFLOW_SLUGS.suggested)
   await payload.create({
-    collection: "article-flags",
+    collection: "suggestions",
     context,
     user: editor,
     data: {
-      article: flagged.id,
+      article: suggested.id,
       reasons: ["hero", "title"],
       note: "The headline doesn't say what the piece argues.",
       status: "open",
@@ -111,23 +111,23 @@ export async function createWorkflowArticles(
   })
 
   // Two rounds on one request, after another that was fixed.
-  const answered = await published("Ready for another look", WORKFLOW_SLUGS.flagAnswered)
-  const flag = (reasons: ("hero" | "copy-edit")[]) =>
+  const answered = await published("Ready for another look", WORKFLOW_SLUGS.suggestionAnswered)
+  const suggestion = (reasons: ("hero" | "copy-edit")[]) =>
     payload.create({
-      collection: "article-flags",
+      collection: "suggestions",
       context,
       user: editor,
       data: { article: answered.id, reasons, status: "open", waitingOn: "writers" },
     })
-  const hero = await flag(["hero"])
+  const hero = await suggestion(["hero"])
   await payload.update({
-    collection: "article-flags",
+    collection: "suggestions",
     id: hero.id,
     context,
     user: editor,
     data: { status: "fixed" },
   })
-  const copyEdit = await flag(["copy-edit"])
+  const copyEdit = await suggestion(["copy-edit"])
   const HOUR = 60 * 60 * 1000
   const at = (hoursAgo: number) => new Date(Date.now() - hoursAgo * HOUR).toISOString()
   const said = [
@@ -138,7 +138,7 @@ export async function createWorkflowArticles(
   for (const round of said.keys()) {
     const { by, kind } = said[round]!
     await payload.update({
-      collection: "article-flags",
+      collection: "suggestions",
       id: copyEdit.id,
       context,
       user: by === writer.id ? writer : editor,

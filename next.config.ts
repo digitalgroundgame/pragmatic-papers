@@ -107,7 +107,7 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   experimental: {
-    // `next dev` only: a timeline of each request, in the overlay and the terminal (AGENTS.md).
+    // `next dev` only: a timeline of each request, in the overlay and the terminal (scripts/AGENTS.md).
     requestInsights: true,
     serverActions: {
       // Payload's admin panel drives its document forms through a Server Action (this

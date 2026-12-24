@@ -1,5 +1,7 @@
 import Link from "next/link"
 
+import { LinkPending } from "./LinkPending"
+
 /**
  * Whether links navigate client-side. Set by the Cloudflare Worker build
  * (`withCloudflare`); the Coolify build keeps plain `<a>` links, because Cloudflare's
@@ -25,12 +27,22 @@ export function isClientRoute(href: string): boolean {
  * destination once it scrolls into view (next/link's default), and is a plain `<a>`
  * otherwise: in the Coolify build, for URLs off the site, for routes the Worker sends to the
  * origin, and for links that open a new tab. A prefetch only downloads the page: nothing on
- * it runs, so the view count (`ReadingBeacon`) and Google Analytics don't see it.
+ * it runs, so the view count (`ReadingBeacon`) and Google Analytics don't see it. A tap that has
+ * to wait for its page dims the link until it arrives (`LinkPending`).
  */
-export const PrefetchLink: React.FC<React.ComponentProps<"a">> = ({ href, ...props }) => {
+export const PrefetchLink: React.FC<React.ComponentProps<"a">> = ({ href, children, ...props }) => {
   if (!CLIENT_NAVIGATION || !href || !isClientRoute(href) || props.target === "_blank") {
-    return <a href={href} {...props} />
+    return (
+      <a href={href} {...props}>
+        {children}
+      </a>
+    )
   }
 
-  return <Link href={href} {...props} />
+  return (
+    <Link href={href} {...props}>
+      {children}
+      <LinkPending />
+    </Link>
+  )
 }

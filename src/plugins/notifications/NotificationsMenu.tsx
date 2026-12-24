@@ -72,14 +72,14 @@ function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.
           <time dateTime={item.date.slice(0, 10)}>{formatNotificationDate(item.date)}</time>
           {item.byline && (
             <>
-              {" · "}
+              <span>·</span>
               {item.avatar && (
                 <AvatarChain
                   sources={item.avatar.url ? [item.avatar.url] : []}
                   initials={item.avatar.initials}
                 />
               )}
-              {item.byline}
+              <span>{item.byline}</span>
             </>
           )}
         </span>

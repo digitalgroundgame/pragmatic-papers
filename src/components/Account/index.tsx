@@ -4,18 +4,17 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import React, { Suspense, useEffect, useState } from "react"
 
-import { ProviderSignInButton } from "@/components/ProviderSignInButton"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { goToRedirect } from "@/plugins/sso/components/goToRedirect"
 import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
 import type { SignInProvider } from "@/plugins/sso/types"
 
 import { Achievements } from "./Achievements"
 import { ReadingStats } from "./ReadingStats"
 import { LinkedSignIns } from "./LinkedSignIns"
+import { SignIn } from "./SignIn"
 
 export interface AccountProps {
   /** Payload's API route. */
@@ -27,50 +26,6 @@ type Load =
   | { state: "failed" }
   | { state: "signed-out"; providers: SignInProvider[] }
   | { state: "ready"; account: AccountSummary }
-
-const SIGN_IN_FAILED = "Sign-in didn't complete. Try again."
-
-/** Sign-in buttons for someone signed out. A first sign-in makes a member account. */
-const SignIn: React.FC<{ providers: SignInProvider[]; apiPath: string }> = ({
-  providers,
-  apiPath,
-}) => {
-  const [error, setError] = useState<string | null>(null)
-  const signIn = async (provider: string) => {
-    setError(null)
-    const redirected = await goToRedirect(`${apiPath}/auth/sign-in/social`, {
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        provider,
-        requestSignUp: true,
-        callbackURL: "/account",
-        errorCallbackURL: "/account",
-      }),
-    })
-    if (!redirected) setError(SIGN_IN_FAILED)
-  }
-  return (
-    <section className="space-y-3">
-      <p>You&apos;re not signed in.</p>
-      {error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
-      ) : null}
-      <div className="grid w-full max-w-xs gap-2">
-        {providers.map(({ id, label }) => (
-          <ProviderSignInButton
-            key={id}
-            provider={id}
-            label={label}
-            onClick={() => void signIn(id)}
-          />
-        ))}
-      </div>
-    </section>
-  )
-}
 
 const NAME_NOT_SAVED = "Your name didn't save. Try again."
 
@@ -260,6 +215,8 @@ export const Account: React.FC<AccountProps> = ({ apiPath = "/api" }) => {
       headers: { "Content-Type": "application/json" },
       body: "{}",
     }).catch(() => undefined)
+    // The sign-in buttons would show a failed connection's `?error=` as their own.
+    window.history.replaceState(null, "", window.location.pathname)
     setLoad({ state: "loading" })
     setReloads((n) => n + 1)
   }
@@ -274,7 +231,14 @@ export const Account: React.FC<AccountProps> = ({ apiPath = "/api" }) => {
   if (load.state === "failed") {
     return <p className="text-muted-foreground text-sm">Your account couldn&apos;t load.</p>
   }
-  if (load.state === "signed-out") return <SignIn providers={load.providers} apiPath={apiPath} />
+  if (load.state === "signed-out") {
+    return (
+      <section className="space-y-3">
+        <p>You&apos;re not signed in.</p>
+        <SignIn providers={load.providers} apiPath={apiPath} from="/account" />
+      </section>
+    )
+  }
 
   const { account } = load
   return (

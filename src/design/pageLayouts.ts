@@ -169,6 +169,20 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     ],
   },
   {
+    route: "/join",
+    name: "Join",
+    source: "src/app/(frontend)/join/page.tsx",
+    wrapper: "<Join",
+    column: "container",
+    desktop: { left: 0, width: 1280 },
+    breadcrumbs: "none",
+    h1: "36 / 48px",
+    bottomGap: 0,
+    deviations: [
+      "On purpose: a sign-in screen in two halves (sign-in, and a Digital Ground Game panel to the edges) with no site header, footer or breadcrumbs.",
+    ],
+  },
+  {
     route: "/account",
     name: "Account",
     source: "src/app/(frontend)/account/page.tsx",

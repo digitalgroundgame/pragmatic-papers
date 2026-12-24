@@ -1,6 +1,7 @@
 import React from "react"
 
 import { Sources } from "@/charts/Sources"
+import { BlockBoundary } from "@/components/BlockBoundary"
 import { cn } from "@/utilities/utils"
 
 import { getDivergingRedBlueLegend } from "./colorScale"
@@ -36,25 +37,27 @@ export function Choropleth({ data, sources, className }: ChoroplethProps): React
       className={cn("not-prose my-8 flex flex-col gap-2 font-serif", className)}
     >
       {title && <figcaption className="text-center text-lg font-semibold">{title}</figcaption>}
-      <InteractiveMapClient
-        layout={layout}
-        maps={maps}
-        download={{
-          widgetTitle: title,
-          scaleType,
-          colorBias,
-          sources: (rows ?? []).flatMap(({ link }) => (link?.label ? [link.label] : [])),
-        }}
-      >
-        <Legend legend={legend} layout={layout} />
-        <Sources
-          sources={rows}
-          colorBias={colorBias}
-          action={
-            <DownloadMapButton className="text-muted-foreground hover:text-foreground -mx-1.5" />
-          }
-        />
-      </InteractiveMapClient>
+      <BlockBoundary what="This map">
+        <InteractiveMapClient
+          layout={layout}
+          maps={maps}
+          download={{
+            widgetTitle: title,
+            scaleType,
+            colorBias,
+            sources: (rows ?? []).flatMap(({ link }) => (link?.label ? [link.label] : [])),
+          }}
+        >
+          <Legend legend={legend} layout={layout} />
+          <Sources
+            sources={rows}
+            colorBias={colorBias}
+            action={
+              <DownloadMapButton className="text-muted-foreground hover:text-foreground -mx-1.5" />
+            }
+          />
+        </InteractiveMapClient>
+      </BlockBoundary>
     </figure>
   )
 }

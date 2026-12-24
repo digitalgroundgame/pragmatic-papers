@@ -16,6 +16,7 @@ above it, Claude Code reads only `CLAUDE.md` files, so a folder's `AGENTS.md` lo
 ### Development
 
 - `pnpm dev` — starts everything in Docker Compose (Postgres + Next.js dev server on port 8000)
+- A page slow in `pnpm dev`? Next's overlay has a **Request Insights** panel (compile, data and render time per request), and `pnpm exec next experimental-request-insights list` prints it, then `get <id>` one request's timeline
 - `pnpm dev:db-nuke` — delete the Postgres volume. Use it after a Postgres major-version bump or when local data is corrupt; the next `pnpm dev` starts empty and Drizzle push re-syncs the schema
 - `pnpm dev:db-fresh` — rebuild the schema by re-running every migration (`payload migrate:fresh`), the path prod uses, so it surfaces migration drift that Drizzle push masks in dev
 - `pnpm dev:db-seed` — seed from the terminal. It first deletes **all** content, not just seeded content, and shares its Postgres container with `pnpm dev`, so stop that first (details in `scripts/AGENTS.md`)

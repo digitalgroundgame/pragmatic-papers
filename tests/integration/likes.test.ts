@@ -111,6 +111,9 @@ const likersOf = async (article: Article) =>
     })
   ).docs.map((row) => row.user)
 
+const showCounts = (shown: boolean) =>
+  payload.updateGlobal({ slug: "like-settings", data: { showCounts: shown } })
+
 const setSwitches = (switches: { likes: boolean }) =>
   payload.updateGlobal({
     slug: "plugins",
@@ -129,6 +132,7 @@ beforeEach(async () => {
   vi.stubEnv("DISCORD_CLIENT_ID", "discord-client")
   vi.stubEnv("DISCORD_CLIENT_SECRET", "discord-secret")
   await setSwitches({ likes: true })
+  await showCounts(false)
 })
 
 afterEach(() => {
@@ -155,13 +159,17 @@ describe("liking articles", () => {
     expect(await likersOf(article)).toEqual([])
   })
 
-  it("shows everyone the count from the third like", async () => {
+  it("hides the count until an admin shows it, then shows it from the third like", async () => {
     const article = await createArticle({ authors: [writer.id] })
     const readers = [await signUp(), await signUp(), await signUp()]
     for (const { cookie } of readers.slice(1)) await like(article, cookie)
+    await showCounts(true)
     expect((await read(article)).body.count).toBeNull()
 
     await like(article, readers[0]!.cookie)
+    await showCounts(false)
+    expect((await read(article)).body.count).toBeNull()
+    await showCounts(true)
     expect((await read(article)).body).toEqual({ count: 3, liked: false, signedIn: false })
   })
 
@@ -176,6 +184,76 @@ describe("liking articles", () => {
     expect((await like(article, cookie)).status).toBe(404)
     expect(await likersOf(article)).toEqual([])
     expect(await likersOf(draft)).toEqual([])
+  })
+
+  it("takes no likes on an article whose writer turned them off, once that's published", async () => {
+    const article = await createArticle({ authors: [writer.id] })
+    const { cookie } = await signUp()
+    const choose = (data: Partial<Article>, draft: boolean, user: User) =>
+      payload.update({
+        collection: "articles",
+        id: article.id,
+        data,
+        draft,
+        user,
+        overrideAccess: false,
+        context: { disableRevalidate: true },
+      })
+
+    const draft = await choose({ allowLikes: false }, true, writer)
+    expect(draft.allowLikes).toBe(false)
+    expect((await like(article, cookie)).status).toBe(200)
+
+    await choose({ allowLikes: false, _status: "published" }, false, await createUser("editor"))
+    expect((await like(article, cookie)).status).toBe(404)
+    expect((await read(article)).status).toBe(404)
+  })
+
+  it("starts a writer's new drafts with their own choices, and leaves their others alone", async () => {
+    const author = await createUser("writer")
+    const start = (data: Partial<Article> = {}) =>
+      payload.create({
+        collection: "articles",
+        data: data as Article,
+        draft: true,
+        user: author,
+        overrideAccess: false,
+        context: { disableRevalidate: true },
+      })
+    const before = await start()
+    expect(before).toMatchObject({ allowLikes: true, commenting: "open" })
+
+    await payload.update({
+      collection: "users",
+      id: author.id,
+      data: { defaultAllowLikes: false, defaultCommenting: "off" },
+      user: author,
+      overrideAccess: false,
+      context: { disableRevalidate: true },
+    })
+    expect(await start()).toMatchObject({ allowLikes: false, commenting: "off" })
+    expect(await start({ allowLikes: true })).toMatchObject({ allowLikes: true, commenting: "off" })
+    const existing = await payload.findByID({ collection: "articles", id: before.id, draft: true })
+    expect(existing).toMatchObject({ allowLikes: true, commenting: "open" })
+
+    const copy = await payload.duplicate({
+      collection: "articles",
+      id: before.id,
+      draft: true,
+      user: author,
+      overrideAccess: false,
+      context: { disableRevalidate: true },
+    })
+    expect(copy).toMatchObject({ allowLikes: true, commenting: "open" })
+  })
+
+  it("keeps a writer's defaults to themselves and admins", async () => {
+    const author = await createUser("writer")
+    const seenBy = async (user: User | null) =>
+      payload.findByID({ collection: "users", id: author.id, user, overrideAccess: false })
+    expect(await seenBy(author)).toHaveProperty("defaultCommenting", "open")
+    expect(await seenBy(writer)).not.toHaveProperty("defaultCommenting")
+    expect(await seenBy(writer)).not.toHaveProperty("defaultAllowLikes")
   })
 
   it("deletes a reader's likes with their account, and an article's with the article", async () => {

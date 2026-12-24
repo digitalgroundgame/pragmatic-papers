@@ -6,7 +6,7 @@ publishedAt: 2026-10-18
 revisedAt: 2026-12-27
 heroImage: comments-hero.webp
 heroAlt: A Comments section with a box to add one and a reader's comment below it
-audience: [editor]
+audience: [writer, editor]
 ---
 
 Under each article, readers can comment and reply to each other.
@@ -18,6 +18,10 @@ Readers sign in with Google, Discord or Destiny.gg to comment ([Signing in](/doc
 The speech bubble under an article's title jumps to its comments and shows how many there are.
 
 Replies nest under the comment they answer. A comment a moderator removed leaves a note in its place, and its replies stay.
+
+## Writing
+
+**Comments**, in your article's sidebar, sets whether it takes them: **Open**, **Locked** (readers can read the comments but not add any) or **Off**. To start all your new articles with one of these, choose it in **Comments on my new articles** on your account page.
 
 ## Editing
 

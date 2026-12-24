@@ -11,13 +11,16 @@ const matches = (doc: Row, where: Where): boolean =>
   Object.entries(where).every(([key, condition]) =>
     key === "and"
       ? (condition as Where[]).every((part) => matches(doc, part))
-      : doc[key] === (condition as { equals: unknown }).equals,
+      : "not_equals" in (condition as Where)
+        ? doc[key] !== (condition as Where).not_equals
+        : doc[key] === (condition as Where).equals,
   )
 
-function makeFake({ articles = [] as Row[], likes = [] as Row[] } = {}) {
+function makeFake({ articles = [] as Row[], likes = [] as Row[], showCounts = true } = {}) {
   const store: Record<string, Row[]> = { articles, [LIKES_SLUG]: likes }
   let nextId = 100
   const payload = {
+    findGlobal: vi.fn(async () => ({ showCounts })),
     count: vi.fn(async ({ collection, where }: { collection: string; where: Where }) => ({
       totalDocs: store[collection]!.filter((doc) => matches(doc, where)).length,
     })),

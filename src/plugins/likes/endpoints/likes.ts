@@ -1,19 +1,19 @@
 import type { Endpoint, PayloadRequest } from "payload"
 
 import { LIKES_PATH } from "../constants"
-import { isPublished, readLikes, setLike } from "../likes"
+import { takesLikes, readLikes, setLike } from "../likes"
 import type { ResolvedLikesConfig } from "../types"
 
 const headers = { "Cache-Control": "private, no-store" }
 
 const answer = (message: string, status: number) => Response.json({ message }, { status, headers })
 
-/** The published article a request names, or null, which also answers while likes are off. */
+/** The article a request names, or null when it, or the whole site, takes no likes. */
 async function likeable(req: PayloadRequest, config: ResolvedLikesConfig): Promise<number | null> {
   const id = Number(req.routeParams?.id)
   if (!Number.isSafeInteger(id) || id <= 0) return null
   if (!(await config.enabled(req.payload))) return null
-  return (await isPublished(id, config, req)) ? id : null
+  return (await takesLikes(id, config, req)) ? id : null
 }
 
 /**

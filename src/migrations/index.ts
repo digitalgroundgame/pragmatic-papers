@@ -95,6 +95,7 @@ import * as migration_20261219_205104_article_views_unique_index from "./2026121
 import * as migration_20261220_060749_staff_dashboard_experiment from "./20261220_060749_staff_dashboard_experiment"
 import * as migration_20261223_074443_article_flags from "./20261223_074443_article_flags"
 import * as migration_20261224_020730_likes from "./20261224_020730_likes"
+import * as migration_20261224_032042_article_likes_choices from "./20261224_032042_article_likes_choices"
 
 export const migrations = [
   {
@@ -581,5 +582,10 @@ export const migrations = [
     up: migration_20261224_020730_likes.up,
     down: migration_20261224_020730_likes.down,
     name: "20261224_020730_likes",
+  },
+  {
+    up: migration_20261224_032042_article_likes_choices.up,
+    down: migration_20261224_032042_article_likes_choices.down,
+    name: "20261224_032042_article_likes_choices",
   },
 ]

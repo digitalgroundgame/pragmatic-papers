@@ -1,6 +1,7 @@
 import type { CollectionSlug, PayloadRequest, Where } from "payload"
 
-import { LIKES_SLUG } from "./constants"
+import { ALLOW_LIKES_FIELD, LIKES_SLUG } from "./constants"
+import { showsCounts } from "./settings"
 import type { Likes, LikesUser, ResolvedLikesConfig } from "./types"
 
 type Id = number | string
@@ -21,18 +22,36 @@ async function likes(user: LikesUser, article: Id, req: PayloadRequest): Promise
   return totalDocs > 0
 }
 
-export async function isPublished(
+/** Whether readers can like it: it's published, and its likes aren't turned off. */
+export async function takesLikes(
   article: Id,
   config: ResolvedLikesConfig,
   req: PayloadRequest,
 ): Promise<boolean> {
   const { totalDocs } = await req.payload.count({
     collection: config.targetSlug,
-    where: { and: [{ id: { equals: article } }, { _status: { equals: "published" } }] },
+    where: {
+      and: [
+        { id: { equals: article } },
+        { _status: { equals: "published" } },
+        { [ALLOW_LIKES_FIELD]: { not_equals: false } },
+      ],
+    },
     overrideAccess: true,
     req,
   })
   return totalDocs > 0
+}
+
+/** How many people like an article, whether or not readers see it. */
+export async function countLikes(article: Id, req: PayloadRequest): Promise<number> {
+  const { totalDocs } = await req.payload.count({
+    collection,
+    where: { article: { equals: article } },
+    overrideAccess: true,
+    req,
+  })
+  return totalDocs
 }
 
 /** An article's likes, as `user` sees them. */
@@ -42,17 +61,13 @@ export async function readLikes(
   config: ResolvedLikesConfig,
   req: PayloadRequest,
 ): Promise<Likes> {
-  const [{ totalDocs }, liked] = await Promise.all([
-    req.payload.count({
-      collection,
-      where: { article: { equals: article } },
-      overrideAccess: true,
-      req,
-    }),
+  const [shown, count, liked] = await Promise.all([
+    showsCounts(req),
+    countLikes(article, req),
     user ? likes(user, article, req) : false,
   ])
   return {
-    count: totalDocs >= config.showCountFrom ? totalDocs : null,
+    count: shown && count >= config.showCountFrom ? count : null,
     liked,
     signedIn: user !== null,
   }

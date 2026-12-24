@@ -1,4 +1,4 @@
-import type { CollectionConfig, Config, PayloadRequest } from "payload"
+import type { CheckboxField, CollectionConfig, Config, PayloadRequest } from "payload"
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { LIKES_SLUG } from "../constants"
@@ -8,7 +8,13 @@ import type { LikesPluginConfig, LikesUser } from "../types"
 import { fakePayload } from "./fakePayload"
 
 const install = async (options: Partial<LikesPluginConfig> = {}) =>
-  likesPlugin({ currentUser: async () => null, readers: () => false, ...options })({
+  likesPlugin({
+    currentUser: async () => null,
+    readers: () => false,
+    admins: () => false,
+    likesEditors: () => false,
+    ...options,
+  })({
     collections: [
       { slug: "users", fields: [] },
       { slug: "articles", fields: [] },
@@ -39,6 +45,29 @@ describe("likesPlugin", () => {
     expect(config.endpoints ?? []).toEqual([])
     expect(collection(config, LIKES_SLUG)).toBeDefined()
     expect(collection(config, "users").hooks?.beforeDelete).toEqual([deleteUsersLikes])
+  })
+
+  it("adds its settings, with counts hidden to start", async () => {
+    const [settings] = (await install()).globals!
+    expect(settings).toMatchObject({ slug: "like-settings" })
+    expect(settings!.fields[0]).toMatchObject({ name: "showCounts", defaultValue: false })
+  })
+
+  it("adds the choice to articles and its default to accounts, for whoever writes", async () => {
+    const likesEditors = () => true
+    const config = await install({ likesEditors, writes: (user) => user.role === "writer" })
+    expect(collection(config, "articles").fields[0]).toMatchObject({
+      name: "allowLikes",
+      defaultValue: true,
+      access: { create: likesEditors, update: likesEditors },
+    })
+    expect(collection(config, "articles").hooks?.beforeOperation).toHaveLength(1)
+
+    const own = collection(config, "users").fields[0] as CheckboxField
+    expect(own).toMatchObject({ name: "defaultAllowLikes", defaultValue: true })
+    const shown = (user: object) => own.admin!.condition!(user, user, {} as never)
+    expect(shown({ role: "writer" })).toBe(true)
+    expect(shown({ role: "member" })).toBe(false)
   })
 
   it("lets nobody write likes through Payload's API, and only `readers` read them", async () => {
@@ -115,6 +144,25 @@ describe("the endpoints", () => {
 
     const { body } = await call("post", "10", { liked: false })
     expect(body).toMatchObject({ liked: false })
+    expect(fake.store[LIKES_SLUG]).toEqual([])
+  })
+
+  it("hides the count from readers unless the settings show it", async () => {
+    fake.payload.findGlobal.mockResolvedValue({ showCounts: false })
+    likedBy(2, 3, 4, 5)
+    expect((await call("get", "10")).body).toEqual({ count: null, liked: false, signedIn: true })
+    expect((await call("post", "10", { liked: true })).body).toEqual({
+      count: null,
+      liked: true,
+      signedIn: true,
+    })
+    expect(fake.store[LIKES_SLUG]).toHaveLength(5)
+  })
+
+  it("answers 404 for an article whose likes are turned off", async () => {
+    fake.store.articles![0]!.allowLikes = false
+    expect((await call("get", "10")).status).toBe(404)
+    expect((await call("post", "10", { liked: true })).status).toBe(404)
     expect(fake.store[LIKES_SLUG]).toEqual([])
   })
 

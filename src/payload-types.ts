@@ -252,6 +252,7 @@ export interface Config {
     plugins: Plugin;
     'article-recommendations': ArticleRecommendation;
     'comment-settings': CommentSetting;
+    'like-settings': LikeSetting;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
@@ -263,6 +264,7 @@ export interface Config {
     plugins: PluginsSelect<false> | PluginsSelect<true>;
     'article-recommendations': ArticleRecommendationsSelect<false> | ArticleRecommendationsSelect<true>;
     'comment-settings': CommentSettingsSelect<false> | CommentSettingsSelect<true>;
+    'like-settings': LikeSettingsSelect<false> | LikeSettingsSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
@@ -384,6 +386,10 @@ export interface Article {
    * Locked keeps its comments readable but closes them to new comments and replies. Off hides them. Readers see the change once it's published.
    */
   commenting?: ('open' | 'locked' | 'off') | null;
+  /**
+   * Unticked, the article has no Like button. Readers see the change once it's published.
+   */
+  allowLikes?: boolean | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -644,6 +650,10 @@ export interface User {
    */
   firstCommentedAt?: string | null;
   /**
+   * What the articles you create start with. You can change it on each one, and articles you already have stay as they are.
+   */
+  defaultCommenting?: ('open' | 'locked' | 'off') | null;
+  /**
    * Give an achievement that's given by hand with Add new, or open one to revoke it. Verified isn't listed until it's revoked: add a row for it with Revoked ticked.
    */
   awards?: {
@@ -660,6 +670,10 @@ export interface User {
     currentStreak?: number | null;
     longestStreak?: number | null;
   };
+  /**
+   * What the articles you create start with. You can change it on each one, and articles you already have stay as they are.
+   */
+  defaultAllowLikes?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -2112,6 +2126,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   substackUrl?: T;
   createdBy?: T;
   commenting?: T;
+  allowLikes?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -2639,6 +2654,7 @@ export interface UsersSelect<T extends boolean = true> {
   avatarUrl?: T;
   ssoConnections?: T;
   firstCommentedAt?: T;
+  defaultCommenting?: T;
   awards?: T;
   reading?:
     | T
@@ -2648,6 +2664,7 @@ export interface UsersSelect<T extends boolean = true> {
         currentStreak?: T;
         longestStreak?: T;
       };
+  defaultAllowLikes?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -3384,6 +3401,19 @@ export interface CommentSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "like-settings".
+ */
+export interface LikeSetting {
+  id: number;
+  /**
+   * Off, readers can still like articles, and only an article's writers and narrator, and the editors, see the number, on its Stats tab. On, the number shows to everyone once 3 people like the article.
+   */
+  showCounts?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats".
  */
 export interface PayloadJobsStat {
@@ -3572,6 +3602,16 @@ export interface CommentSettingsSelect<T extends boolean = true> {
   maxLinks?: T;
   blockDuplicates?: T;
   requireVerifiedEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "like-settings_select".
+ */
+export interface LikeSettingsSelect<T extends boolean = true> {
+  showCounts?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -35,6 +35,7 @@ import { RenderPanels } from "@/blocks/Panel/Component"
 import { PRERENDER_LIMIT } from "@/utilities/prerender"
 import { queryArticleBySlug, querySitePage, queryVolumesForArticles } from "@/data/queries"
 import { commentingOf } from "@/plugins/comments"
+import { allowsLikes } from "@/plugins/likes"
 import { isResolved } from "@/utilities/relationships"
 import { buildArticleJsonLd, buildBreadcrumbJsonLd } from "@/utilities/structuredData"
 
@@ -120,7 +121,8 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
   // Editors switch an article's comments off in its sidebar; locked ones still show, closed.
   const commentsEnabled = commentsSwitch && ssoSwitch && commentingOf(article) !== "off"
   // Sign-ups open with comments, so likes need both switches too (`likesOn`).
-  const likesEnabled = likesSwitch && commentsSwitch && ssoSwitch && published
+  const likesEnabled =
+    likesSwitch && commentsSwitch && ssoSwitch && published && allowsLikes(article)
   const showTableOfContents = tableOfContentsEnabled && article.showTableOfContents === true
 
   return (

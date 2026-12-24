@@ -1,4 +1,4 @@
-import type { Access, CollectionSlug, Payload, PayloadRequest } from "payload"
+import type { Access, CollectionSlug, FieldAccess, Payload, PayloadRequest } from "payload"
 
 import type { SitePluginOptions } from "@/utilities/registerPlugin"
 
@@ -17,7 +17,13 @@ export interface LikesPluginConfig extends SitePluginOptions {
   currentUser: (req: PayloadRequest) => Promise<LikesUser | null>
   /** Who can see in the admin who liked what. */
   readers: Access
-  /** How many likes a document needs before its count shows. Default 3. */
+  /** Who changes the settings, and anyone's default for new documents. */
+  admins: Access
+  /** Who turns a document's likes on or off. */
+  likesEditors: FieldAccess
+  /** Whether a user creates documents, so their account offers a default. Default everyone. */
+  writes?: (user: Partial<LikesUser>) => boolean
+  /** How many likes a document needs before its count shows, where counts do. Default 3. */
   showCountFrom?: number
 }
 
@@ -28,7 +34,7 @@ export type ResolvedLikesConfig = Required<Omit<LikesPluginConfig, "disabled" | 
 
 /** What `GET` and `POST /api/likes/:id` answer. */
 export interface Likes {
-  /** How many people like it, or null while too few do to show. */
+  /** How many people like it, or null while the count is hidden or too low to show. */
   count: number | null
   /** Whether the person asking likes it. */
   liked: boolean

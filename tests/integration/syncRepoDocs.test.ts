@@ -155,6 +155,27 @@ describe("syncRepoDocs", () => {
     expect(doc?._status).toBe("published")
   })
 
+  it("sets the focal point of a picture an earlier deploy uploaded, and leaves the rest of it", async () => {
+    const file = path.join(folder, `${SLUG}.md`)
+    const source = await readFile(file, "utf8")
+    const hero = async () => {
+      const image = (await findDoc())?.heroImage
+      if (!image || typeof image !== "object") throw new Error("The doc has no hero image")
+      return image
+    }
+    const before = await hero()
+    await writeFile(file, source.replace(/^(heroAlt: .*)$/m, "$1\nheroFocus: 0 40"))
+    expect(own(await sync()).updated).toEqual([SLUG])
+    const { focalX, focalY, id, alt, url, sizes } = await hero()
+    expect({ focalX, focalY }).toEqual({ focalX: 0, focalY: 40 })
+    expect({ id, alt, url, sizes }).toEqual({
+      id: before.id,
+      alt: before.alt,
+      url: before.url,
+      sizes: before.sizes,
+    })
+  })
+
   describe("who may change synced docs", () => {
     const users = {} as Record<Role, User>
     beforeAll(async () => {

@@ -6,6 +6,7 @@ publishedAt: 2026-03-04
 revisedAt: 2026-12-27
 heroImage: profile-hero.webp
 heroAlt: A contributor card with a photo, name, role, bio and social links
+heroFocus: 22 50
 audience: [writer, narrator, editor]
 order: 5
 ---

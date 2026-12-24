@@ -6,6 +6,7 @@ publishedAt: 2026-10-25
 revisedAt: 2026-12-27
 heroImage: redirects-hero.webp
 heroAlt: A redirect from an old article address to the Contact page
+heroFocus: 0 50
 audience: [admin]
 ---
 

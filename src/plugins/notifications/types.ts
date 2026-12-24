@@ -32,8 +32,11 @@ export interface NotificationItem {
   date: string
   /** Who it's by, shown after the date, e.g. "By Claude". */
   byline?: string
-  /** A thumbnail shown beside the title. */
-  image?: { url: string; alt: string }
+  /**
+   * A thumbnail shown beside the title, cropped to a square. `position` is the CSS
+   * `object-position` the crop keeps in view (`focalPosition`); its middle, when unset.
+   */
+  image?: { url: string; alt: string; position?: string }
 }
 
 /**

@@ -62,7 +62,8 @@ production; for a feature that shipped earlier, the day it did), `revisedAt`
 when it changes later (shown as "Updated …" beside the date; the bell
 keeps it under `publishedAt`), `heroImage` and `heroAlt` (1200×630, the bell's
 thumbnail, the link preview's image and the banner above the doc's title; every doc but the
-home doc and the groups needs one) and, for a
+home doc and the groups needs one), `heroFocus` when the middle isn't the part to keep (the bell
+crops the hero to a square around it: `0 50` keeps the left side) and, for a
 doc only some roles need, `audience` (e.g. `[editor]`; admins and chief editors
 see every doc), `order`, its place among its siblings, and `writtenBy` when someone other than Claude wrote it. `audience` only decides who the bell tells: every published doc
 is public at /docs, as the repo is. The body is Markdown the docs editor can

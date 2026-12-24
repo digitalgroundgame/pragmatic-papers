@@ -6,6 +6,7 @@ publishedAt: 2025-06-26
 revisedAt: 2026-12-27
 heroImage: pages-hero.webp
 heroAlt: A Call to Action block inviting readers to get every volume in their inbox
+heroFocus: 15 50
 audience: [admin]
 ---
 

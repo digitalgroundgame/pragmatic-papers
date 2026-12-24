@@ -162,9 +162,8 @@ a.notifications-menu__item:focus-visible {
 .notifications-menu__thumbnail {
   flex-shrink: 0;
   box-sizing: border-box;
-  /* Shaped like a link preview (1200×630), so a hero shows whole. */
-  width: 96px;
-  height: 50px;
+  width: 72px;
+  height: 72px;
   margin-top: 2px;
   border: 1px solid var(--theme-elevation-150);
   border-radius: var(--style-radius-s);

@@ -5,6 +5,7 @@ summary: A flag says what an article needs, like a hero or a better title. Its w
 publishedAt: 2026-12-27
 heroImage: flags-hero.webp
 heroAlt: An article's sidebar showing it needs a hero and a better title, with a Mark fixed button
+heroFocus: 22 50
 audience: [writer, editor]
 ---
 

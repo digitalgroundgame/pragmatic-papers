@@ -6,6 +6,7 @@ publishedAt: 2025-06-20
 revisedAt: 2026-12-27
 heroImage: editor-hero.webp
 heroAlt: Article text with a banner and an image block in the rich text
+heroFocus: 8 50
 audience: [writer, editor]
 order: 2
 ---

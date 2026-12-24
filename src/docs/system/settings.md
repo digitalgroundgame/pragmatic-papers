@@ -6,6 +6,7 @@ publishedAt: 2026-10-18
 revisedAt: 2026-12-27
 heroImage: settings-hero.webp
 heroAlt: "Experiments in Settings: Newsreel, Page transitions and Staff dashboard, each with its switch on"
+heroFocus: 0 50
 audience: [admin]
 ---
 

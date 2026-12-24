@@ -92,6 +92,11 @@ describe("docsNotifications", () => {
     expect(docThumbnail(null)).toBeUndefined()
   })
 
+  it("crops the thumbnail around the image's focal point", () => {
+    const image = { id: 7, alt: "A", url: "/api/media/file/a.webp", focalX: 0, focalY: 50 }
+    expect(docThumbnail(image as never)?.position).toBe("0% 50%")
+  })
+
   it("shows a doc with an audience only to those roles, and to admins", async () => {
     expect(await titlesFor(["writer"])).toEqual(["For all staff"])
     expect(await titlesFor(["editor"])).toEqual(["For editors", "For all staff"])

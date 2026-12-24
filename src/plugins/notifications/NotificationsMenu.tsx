@@ -49,8 +49,9 @@ function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.
           src={item.image.url}
           alt=""
           loading="lazy"
-          width={96}
-          height={50}
+          width={72}
+          height={72}
+          style={{ objectPosition: item.image.position }}
           className="notifications-menu__thumbnail"
         />
       )}

@@ -162,6 +162,29 @@ export const KeyboardFocus: Story = {
   },
 }
 
+/** A square around the image's focal point: here the left of a wide picture, not its middle. */
+export const FocalPoint: Story = {
+  args: {
+    items: [
+      { ...items[1]!, image: { ...items[1]!.image!, position: "0% 50%" } },
+      { ...items[0]!, id: "middle" },
+    ],
+    unread: [],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Notifications" }))
+    const panel = await screen.findByRole("dialog", { name: "What's new" })
+    await waitFor(() => expect(panel).toBeVisible())
+    const [left, middle] = [...panel.querySelectorAll("img")]
+    const { width, height } = left!.getBoundingClientRect()
+    await expect(width).toBe(height)
+    await expect(getComputedStyle(left!).objectFit).toBe("cover")
+    await expect(getComputedStyle(left!).objectPosition).toBe("0% 50%")
+    await expect(getComputedStyle(middle!).objectPosition).toBe("50% 50%")
+  },
+}
+
 /** Few enough to fit: the panel is only as tall as they are. */
 export const Short: Story = {
   args: { items: [items[0]!], unread: [] },

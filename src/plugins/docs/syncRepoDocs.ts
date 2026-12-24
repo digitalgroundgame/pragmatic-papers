@@ -251,7 +251,8 @@ export async function syncRepoDocs(
     }
     editorConfig ??= docsEditorConfig(payload.config)
     const { heroAlt, heroFocus, heroImage, ...rest } = meta
-    const focus = heroFocus ? parseFocus(heroFocus) : null
+    // Without the line, the middle, so taking it out undoes it on pictures a site already has.
+    const focus = parseFocus(heroFocus ?? "50 50")
     if (heroImage && focus) await setFocus(payload, mediaIds.get(heroImage)!, focus)
     const repoDoc: RepoDoc = {
       ...rest,

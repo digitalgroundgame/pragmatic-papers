@@ -1,6 +1,6 @@
 "use client"
 import "@/blocks/SocialEmbed/components/URLField.scss"
-import { detectPlatform } from "@/blocks/SocialEmbed/helpers/detectPlatform"
+import { embeddablePlatform } from "@/blocks/SocialEmbed/helpers/embeddableUrl"
 import { useDebounce } from "@/hooks/useDebounce"
 import { TextField, useField } from "@payloadcms/ui"
 import { CheckCircle2, XCircle } from "lucide-react"
@@ -17,7 +17,7 @@ export const URLField: TextFieldClientComponent = ({ path, ...props }) => {
   const debouncedValue = useDebounce(value || "", 500)
 
   const isValid: boolean | null =
-    !debouncedValue || debouncedValue.trim() === "" ? null : detectPlatform(debouncedValue) !== null
+    debouncedValue.trim() === "" ? null : embeddablePlatform(debouncedValue) !== null
 
   return (
     <div className="url-field-wrapper">

@@ -1,7 +1,7 @@
 import { blockImages } from "@/blocks/blockImages"
 import { derivePlatform } from "@/blocks/SocialEmbed/hooks/derivePlatform"
 import { fetchSnapshot } from "@/blocks/SocialEmbed/hooks/fetchSnapshot"
-import { validatePlatform } from "@/blocks/SocialEmbed/hooks/validatePlatform"
+import { validateURL } from "@/blocks/SocialEmbed/hooks/validateURL"
 import type { Block } from "payload"
 
 export const SocialEmbed: Block = {
@@ -18,6 +18,7 @@ export const SocialEmbed: Block = {
       type: "text",
       required: true,
       label: "URL",
+      validate: validateURL,
       admin: {
         description: "Paste a Twitter/X, YouTube, Reddit, BlueSky, or TikTok URL.",
         components: {
@@ -37,7 +38,9 @@ export const SocialEmbed: Block = {
       options: ["bluesky", "reddit", "tiktok", "twitter", "youtube"],
       required: true,
       hasMany: false,
-      validate: validatePlatform,
+      // Derived from the link after validation runs, so what arrives here may be missing or the
+      // last link's. The link's own check covers it.
+      validate: () => true,
       admin: {
         hidden: true,
         readOnly: true,
@@ -61,6 +64,8 @@ export const SocialEmbed: Block = {
             "invalid_oembed_response",
           ],
         },
+        // The link it was taken from: the block's own may have changed since.
+        { name: "url", type: "text", label: "URL" },
         { name: "fetchedAt", type: "date", label: "Fetched At" },
         { name: "providerName", type: "text", label: "Provider Name" },
         { name: "providerURL", type: "text", label: "Provider URL" },

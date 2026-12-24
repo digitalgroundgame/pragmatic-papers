@@ -57,6 +57,20 @@ describe("fetchSnapshot", () => {
     expect(saved.snapshot?.html).toBeUndefined()
   })
 
+  it("drops the last post's snapshot when an autosave brings a new link", async () => {
+    const saved = await save(
+      { query: { autosave: "true" } },
+      {
+        url: "https://x.com/a/status/2",
+        platform: "twitter",
+        snapshot: { url: URL, status: "ok", html: TWEET },
+      },
+    )
+
+    expect(saved.snapshot).toBeUndefined()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it("leaves an autosave without a snapshot alone", async () => {
     const saved = await save({ query: { autosave: "true" } }, { url: URL, platform: "twitter" })
 
@@ -79,7 +93,11 @@ describe("fetchSnapshot", () => {
 
     const saved = await save(
       {},
-      { url: URL, platform: "twitter", snapshot: { status: "ok", html: INJECTED } },
+      {
+        url: URL,
+        platform: "twitter",
+        snapshot: { url: URL, status: "ok", html: INJECTED },
+      },
     )
 
     expect(saved.snapshot).toMatchObject({ status: "forbidden", html: TWEET })

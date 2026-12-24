@@ -15,8 +15,6 @@ const tweetHtml = `<blockquote class="twitter-tweet"><p lang="en" dir="ltr">Turn
 
 const blueskyHtml = `<blockquote class="bluesky-embed"><p lang="en">New volume is up: seven articles on the offices that shape daily life.</p>&mdash; Pragmatic Papers (<a href="https://bsky.app/profile/example">@pragmaticpapers.bsky.social</a>) <a href="https://bsky.app/profile/example/post/1">January 11, 2026</a></blockquote>`
 
-const youtubeHtml = `<iframe width="640" height="360" src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" title="Video" frameborder="0" allowfullscreen></iframe>`
-
 function snapshot(overrides: SocialEmbedSnapshot): SocialEmbedSnapshot {
   return { fetchedAt, ...overrides }
 }
@@ -119,6 +117,6 @@ export const LiveYouTube: Story = {
   args: {
     platform: "youtube",
     url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    snapshot: snapshot({ status: "ok", html: youtubeHtml }),
+    snapshot: snapshot({ status: "ok", title: "Never Gonna Give You Up" }),
   },
 }

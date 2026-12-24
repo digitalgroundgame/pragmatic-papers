@@ -12,6 +12,11 @@ export async function fetchSnapshot({
   // Nothing is fetched on an autosave, or when a caller asks to skip it, but the snapshot
   // sent with the save is still only a writer's word for what the platform returned.
   if (isAutosave(req) || req?.context?.skipSocialEmbedSnapshot) {
+    const capturedFrom = siblingData.snapshot?.url
+    if (capturedFrom && capturedFrom !== value) {
+      siblingData.snapshot = undefined
+      return value
+    }
     const html = siblingData.snapshot?.html
     if (html) {
       const adapter = siblingData.platform ? getAdapter(siblingData.platform) : null

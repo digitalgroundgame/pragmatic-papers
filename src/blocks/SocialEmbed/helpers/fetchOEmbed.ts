@@ -18,6 +18,13 @@ export class OEmbedRequestError extends Error {
   }
 }
 
+/** Only a 401 or 403 and a 404 or 410 say something about the post; the rest may pass. */
+function codeForStatus(status: number): OEmbedRequestErrorCode {
+  if (status === 401 || status === 403) return "forbidden"
+  if (status === 404 || status === 410) return "not_found"
+  return "error"
+}
+
 /**
  * Fetches oEmbed data from a given URL endpoint.
  * This is a protected method available to all adapter implementations.
@@ -38,7 +45,7 @@ export async function fetchOEmbed<T extends OEmbedResponse = OEmbedResponse>(
     if (!res.ok) {
       throw new OEmbedRequestError(`Failed to fetch oEmbed: ${res.statusText}`, {
         status: res.status,
-        code: "forbidden",
+        code: codeForStatus(res.status),
       })
     }
 

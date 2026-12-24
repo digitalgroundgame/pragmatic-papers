@@ -3890,6 +3890,7 @@ export interface SquiggleRuleBlock {
  */
 export interface SocialEmbedSnapshot {
   status?: ('ok' | 'not_found' | 'forbidden' | 'error' | 'timeout' | 'aborted' | 'invalid_oembed_response') | null;
+  url?: string | null;
   fetchedAt?: string | null;
   providerName?: string | null;
   providerURL?: string | null;

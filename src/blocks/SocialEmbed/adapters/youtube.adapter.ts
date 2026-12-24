@@ -1,4 +1,5 @@
 import { SocialAdapter } from "@/blocks/SocialEmbed/adapters/base.adapter"
+import { parseYouTubeVideoId } from "@/blocks/SocialEmbed/helpers/embeddableUrl"
 import { fetchOEmbed } from "@/blocks/SocialEmbed/helpers/fetchOEmbed"
 import type { OEmbedRequestQuery, OEmbedVideo } from "@/blocks/SocialEmbed/helpers/oEmbed"
 import type { Prettify } from "@/utilities/prettify"
@@ -9,31 +10,22 @@ export type YouTubeOEmbedOptions = OEmbedRequestQuery
 
 export type YouTubeOEmbedResponse = Prettify<OEmbedVideo>
 
-/**
- * Extracts a YouTube video ID from common URL patterns.
- * Supports youtube.com/watch?v=, youtu.be/, youtube.com/embed/, youtube.com/v/
- */
-export function parseYouTubeVideoId(input: string): string | null {
-  if (!URL.canParse(input)) return null
-  try {
-    const url = new URL(input)
-    const host = url.hostname.toLowerCase().replace(/^www\./, "")
-    if (host === "youtube.com" || host === "youtu.be") {
-      if (host === "youtu.be") {
-        const id = url.pathname.slice(1).split("/")[0]
-        return id && !id.includes("?") ? id : null
-      }
-      const v = url.searchParams.get("v")
-      if (v) return v
-      const embedMatch = url.pathname.match(/^\/embed\/([^/?#]+)/)
-      if (embedMatch?.[1]) return embedMatch[1]
-      const vMatch = url.pathname.match(/^\/v\/([^/?#]+)/)
-      if (vMatch?.[1]) return vMatch[1]
-    }
-    return null
-  } catch {
-    return null
-  }
+/** Seconds into the video from a link's `t` or `start`: `90`, `90s` or `1h2m3s`. */
+function parseStart(url: URL): number {
+  const value = url.searchParams.get("t") ?? url.searchParams.get("start") ?? ""
+  const [, h = 0, m = 0, s = 0] = value.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/) ?? []
+  return Number(h) * 3600 + Number(m) * 60 + Number(s)
+}
+
+/** The player's address for a video link, or null when the link has no video in it. */
+export function buildYouTubeSrc(url: string): string | null {
+  const id = parseYouTubeVideoId(url)
+  if (!id) return null
+  const src = new URL(`https://www.youtube.com/embed/${encodeURIComponent(id)}`)
+  src.searchParams.set("feature", "oembed")
+  const start = parseStart(new URL(url.trim()))
+  if (start > 0) src.searchParams.set("start", String(start))
+  return src.toString()
 }
 
 class YouTubeAdapter extends SocialAdapter<YouTubeOEmbedOptions, YouTubeOEmbedResponse> {
@@ -95,10 +87,6 @@ export function fetchYouTubeOEmbed(
   init?: RequestInit,
 ): Promise<Result<YouTubeOEmbedResponse, Error>> {
   return youtubeAdapter.getOEmbed(options, init)
-}
-
-export function sanitizeYouTubeHtml(html: string): Promise<string> {
-  return youtubeAdapter.sanitize(html)
 }
 
 export const YOUTUBE_DISPLAY_NAME = youtubeAdapter.displayName

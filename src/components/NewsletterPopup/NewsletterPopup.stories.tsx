@@ -63,3 +63,22 @@ export const Subscribed: Story = {
     await waitFor(() => expect(screen.getByRole("button", { name: "Keep reading" })).toHaveFocus())
   },
 }
+
+/** An error stays readable on the brand fill, where the usual red wouldn't be. */
+export const Rejected: Story = {
+  beforeEach: () => {
+    const fetchSpy = spyOn(window, "fetch").mockImplementation(async () =>
+      Response.json({ error: "Please enter a valid email address." }, { status: 400 }),
+    )
+    return () => fetchSpy.mockRestore()
+  },
+  play: async () => {
+    const email = await screen.findByLabelText("Email address")
+    await userEvent.type(email, "reader@example.com")
+    await userEvent.click(screen.getByRole("button", { name: "Sign Up" }))
+    const error = await screen.findByRole("alert")
+    await expect(getComputedStyle(error).color).toBe("rgb(255, 255, 255)")
+    await expect(getComputedStyle(email).backgroundColor).toBe("rgb(255, 255, 255)")
+    await expect(screen.getByRole("button", { name: "No thanks" })).toBeInTheDocument()
+  },
+}

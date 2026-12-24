@@ -369,6 +369,31 @@ describe("syncRepoDocs", () => {
     expect(await findDocsAccount(payload)).not.toBeNull()
   })
 
+  it("lets an editor delete a synced doc only once the repo has dropped it", async () => {
+    const file = path.join(folder, "retired.md")
+    await writeFile(
+      file,
+      "---\ntitle: Retired\nsummary: Soon gone.\npublishedAt: 2026-10-25\n---\n\nText.\n",
+    )
+    expect(own(await sync()).created).toEqual(["retired"])
+    const editor = await createUser("editor")
+    const remove = async () =>
+      (
+        await payload.delete({
+          collection: "docs",
+          context: ctx,
+          overrideAccess: false,
+          user: editor,
+          where: { slug: { equals: "retired" } },
+        })
+      ).docs.length
+
+    expect(await remove()).toBe(0)
+    await rm(file)
+    expect(own(await sync()).unpublished).toEqual(["retired"])
+    expect(await remove()).toBe(1)
+  })
+
   it("unpublishes synced docs the repo dropped", async () => {
     await writeFile(
       path.join(folder, "dropped.md"),

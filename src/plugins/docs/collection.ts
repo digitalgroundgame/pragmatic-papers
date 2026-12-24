@@ -31,6 +31,7 @@ import type { Block, CollectionConfig } from "payload"
 import {
   creditCreator,
   dismissRepoChangesEndpoint,
+  editorUnlessPublishedSync,
   editorUnlessSynced,
   repoChangesEndpoint,
   repoFieldsLocked,
@@ -75,9 +76,9 @@ export const Docs: CollectionConfig<"docs"> = {
   orderable: true,
   access: {
     create: editor,
-    // Synced docs follow the repo, so they're read-only until an editor takes one over.
-    delete: editorUnlessSynced,
+    delete: editorUnlessPublishedSync,
     read: isPublishedOrStaff,
+    // Synced docs follow the repo, so they're read-only until an editor takes one over.
     update: editorUnlessSynced,
   },
   defaultPopulate: {

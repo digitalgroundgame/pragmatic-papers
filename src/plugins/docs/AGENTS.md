@@ -31,7 +31,7 @@ one signs in as it), republishes a synced doc whose file, pictures or place in t
 a person writes, and a repo doc an editor deleted stays deleted (`seeded:docs:<slug>`).
 A draft an earlier deploy seeded (it has a `sourceHash`) that nobody ever published becomes
 synced. `pnpm dev:db-seed` runs the same sync. Synced docs are read-only in the admin
-(`editorUnlessSynced`): the note atop one offers editors **Take over**
+(`editorUnlessSynced`), though editors can delete one the repo dropped: the note atop one offers editors **Take over**
 (`POST /api/docs/:id/take-over`), which makes them its author and leaves the published copy for
 them to rewrite; deploys leave it alone from then on. Take over keeps the repo's Markdown for the
 doc in Payload's key-value store (`doc-source:docs:<slug>`, `repoChanges.ts`), and each deploy

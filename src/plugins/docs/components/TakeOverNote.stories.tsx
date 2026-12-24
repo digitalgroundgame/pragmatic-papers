@@ -35,6 +35,26 @@ export const Writer: Story = {
   },
 }
 
+/** A doc the repo dropped: unpublished, and an editor's to delete. */
+export const Dropped: Story = {
+  args: { dropped: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText("Removed from the repo")).toBeInTheDocument()
+    await expect(canvas.getByText(/Delete it, or take it over/)).toBeInTheDocument()
+    await expect(canvas.queryByText(/Each release updates/)).not.toBeInTheDocument()
+  },
+}
+
+export const DroppedForWriter: Story = {
+  args: { canTakeOver: false, dropped: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByRole("button")).not.toBeInTheDocument()
+    await expect(canvas.getByText(/An editor can delete it/)).toBeInTheDocument()
+  },
+}
+
 /** While the request is out, and after it fails. */
 export const Failed: Story = {
   args: { busy: false, error: "Only editors can take over a doc." },

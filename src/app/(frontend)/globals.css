@@ -553,8 +553,9 @@ a:has(> [data-link-pending]) {
 
 @media (prefers-reduced-motion: reduce) {
   a:has(> [data-link-pending]) {
-    animation: none;
-    opacity: 0.6;
+    /* One step to dim, kept as an animation for its delay. */
+    animation-duration: 1ms;
+    animation-iteration-count: 1;
   }
 }
 

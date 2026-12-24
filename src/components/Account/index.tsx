@@ -215,6 +215,8 @@ export const Account: React.FC<AccountProps> = ({ apiPath = "/api" }) => {
       headers: { "Content-Type": "application/json" },
       body: "{}",
     }).catch(() => undefined)
+    // The sign-in buttons would show a failed connection's `?error=` as their own.
+    window.history.replaceState(null, "", window.location.pathname)
     setLoad({ state: "loading" })
     setReloads((n) => n + 1)
   }

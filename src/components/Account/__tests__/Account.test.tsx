@@ -23,6 +23,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  window.history.replaceState(null, "", "/")
 })
 
 /** Answers each request by its URL and method. */
@@ -142,6 +143,25 @@ describe("Account", () => {
 
     expect(await screen.findByText(/not signed in/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Continue with Discord" })).toBeEnabled()
+  })
+
+  it("doesn't blame a finished sign-out on an earlier failed connection", async () => {
+    window.history.replaceState(null, "", "/account?error=unable_to_link_account")
+    let answer = () => Response.json(member)
+    route({
+      "GET /api/account": () => answer(),
+      "GET /api/auth-links": () => Response.json({ providers: [] }),
+      "POST /api/auth/sign-out": () => {
+        answer = signedOut
+        return Response.json({ success: true })
+      },
+    })
+
+    render(<Account />)
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }))
+
+    expect(await screen.findByText(/not signed in/)).toBeInTheDocument()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
   it("disconnects a sign-in, refusing the last", async () => {

@@ -6,6 +6,7 @@ import React from "react"
 import { EndRule } from "@/blocks/SquiggleRule/EndRule"
 import { ArticleFooter } from "@/components/ArticleFooter"
 import { ArticleFooterActions } from "@/components/ArticleFooter/ArticleFooterActions"
+import { BlockBoundary } from "@/components/BlockBoundary"
 import { ArticleSidebar } from "@/components/ArticleSidebar"
 import { AuthorList } from "@/components/Authors/AuthorList"
 import { Newsreel } from "@/components/Newsreel"
@@ -174,7 +175,9 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
                     <AuthorList aria-label="Article Authors" authors={populatedAuthors} />
                     {commentsEnabled &&
                       (published ? (
-                        <Comments articleId={article.id} slug={article.slug ?? undefined} />
+                        <BlockBoundary what="The comments">
+                          <Comments articleId={article.id} slug={article.slug ?? undefined} />
+                        </BlockBoundary>
                       ) : (
                         <CommentsUnpublished />
                       ))}

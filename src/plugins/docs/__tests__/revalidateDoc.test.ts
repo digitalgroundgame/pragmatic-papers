@@ -37,11 +37,18 @@ describe("revalidateDoc", () => {
   it("refreshes every docs page and the bell when a published doc is saved", async () => {
     await change({ slug: "a", _status: "published" })
     expect(revalidateTag).toHaveBeenCalledWith("docs", "max")
-    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/docs")
+    expect(revalidatePath.mock.calls).toEqual([
+      ["/docs"],
+      ["/docs/whats-new"],
+      ["/(frontend)/docs/[...path]", "page"],
+    ])
     expect(purgeEdgeCache).toHaveBeenCalledExactlyOnceWith(logger, "doc a", {
-      paths: ["/docs"],
+      paths: ["/docs", "/docs/whats-new"],
       shared: false,
-      revalidated: { paths: ["/docs"], tags: ["docs"] },
+      revalidated: {
+        paths: ["/docs", "/docs/whats-new", "/(frontend)/docs/[...path]"],
+        tags: ["docs"],
+      },
     })
   })
 
@@ -70,9 +77,12 @@ describe("revalidateDocDelete", () => {
     revalidateDocDelete({ doc: { slug: "a" }, req: req() } as unknown as DeleteArgs)
     expect(revalidatePath).toHaveBeenCalledWith("/docs")
     expect(purgeEdgeCache).toHaveBeenCalledExactlyOnceWith(logger, "doc a deleted", {
-      paths: ["/docs"],
+      paths: ["/docs", "/docs/whats-new"],
       shared: false,
-      revalidated: { paths: ["/docs"], tags: ["docs"] },
+      revalidated: {
+        paths: ["/docs", "/docs/whats-new", "/(frontend)/docs/[...path]"],
+        tags: ["docs"],
+      },
     })
   })
 

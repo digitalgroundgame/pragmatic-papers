@@ -45,7 +45,7 @@ Editors, chief editors and admins can make suggestions on any article.
 
 Its writers and the other editors get a notice with the title and your reasons. A suggestion doesn't change the article or what readers see.
 
-An article can have several suggestions open at once, each with its own replies. Make one for each thing you want fixed separately. To change a suggestion's reasons or note, open it under **Content → Suggestions**. The bell doesn't repeat the notice for that, so say so in a reply if it matters.
+An article can have several suggestions open at once, each with its own replies. Make one for each thing you want fixed separately. To change a suggestion's reasons or note, open it under **Content → Suggestions**. The notice already in everyone's bell shows the new reasons, but nobody is told again, so make a new suggestion if they need to know.
 
 ## When a writer says it's ready
 

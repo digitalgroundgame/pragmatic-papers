@@ -152,8 +152,10 @@ so editors can write docs before it's switched on. With
 `notifications` off there's no bell; with `tours` off, `TourGate` doesn't mount
 the tour provider and no Show me button appears.
 
-The bell is built from the site's shadcn components (`src/components/ui/`).
-Payload 3 has no Tailwind of its own, so `NotificationsMenu.css` brings in
-Tailwind's theme and only the utilities those files use, without preflight, and
-maps the shadcn tokens onto Payload's theme variables under `html[data-theme]`.
-Another admin component on shadcn adds its files to that CSS's `@source` list.
+The bell is built from Payload's own components (Popup, Button, CheckboxInput, the gear), with
+the rest styled in `NotificationsMenu.css` on Payload's theme variables. Its panel is as tall as
+its items until it reaches the bottom of the screen, then they scroll between its heading and
+footer. Payload's Popup closes on any click on a link or button in it; `data-popup-prevent-close`
+keeps the panel open.
+
+The admin's remaining shadcn components get Tailwind from `src/app/(payload)/shadcn.css`.

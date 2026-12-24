@@ -4,7 +4,10 @@ import type React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const { setPreference } = vi.hoisted(() => ({ setPreference: vi.fn() }))
-vi.mock("@payloadcms/ui", () => ({ usePreferences: () => ({ setPreference }) }))
+vi.mock("@payloadcms/ui", async () => ({
+  CheckboxInput: (await import("@payloadcms/ui/fields/Checkbox")).CheckboxInput,
+  usePreferences: () => ({ setPreference }),
+}))
 
 import { NotificationsBell } from "../NotificationsBell"
 import type { NotificationSource } from "../types"

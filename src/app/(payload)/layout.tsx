@@ -10,6 +10,7 @@ import { sentryHtmlAttributes } from "@/sentryConfig"
 
 import { importMap } from "./admin/importMap.js"
 import "./custom.scss"
+import "./shadcn.css"
 
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
 type Args = {

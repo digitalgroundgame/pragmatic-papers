@@ -1,0 +1,165 @@
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--base) * 0.5);
+  margin-bottom: var(--base);
+}
+
+.suggestion p {
+  margin: 0;
+}
+
+.suggestion__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--base) * 0.4);
+  box-sizing: border-box;
+  width: 100%;
+  padding: calc(var(--base) * 0.6);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-50);
+}
+
+/* Tall enough for a request and its reply; longer histories scroll, so the fields below stay near. */
+.suggestion__list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.5);
+  width: 100%;
+  max-height: calc(var(--base) * 24);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.suggestion__thread {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion__entry,
+.suggestion__form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--base) * 0.4);
+  width: 100%;
+}
+
+.suggestion__entry + .suggestion__entry {
+  margin-top: calc(var(--base) * 0.6);
+  padding-top: calc(var(--base) * 0.6);
+  border-top: 1px solid var(--theme-elevation-150);
+}
+
+.suggestion__fixed,
+.suggestion__fixed .suggestion__card {
+  display: block;
+  width: 100%;
+}
+
+.suggestion summary {
+  cursor: pointer;
+}
+
+.suggestion__earlier {
+  width: 100%;
+}
+
+.suggestion__earlier .suggestion__thread {
+  padding-top: calc(var(--base) * 0.6);
+}
+
+.suggestion__fixed .suggestion__card {
+  margin-top: calc(var(--base) * 0.25);
+  padding: calc(var(--base) * 0.3) calc(var(--base) * 0.6);
+}
+
+.suggestion__fixed .suggestion__thread {
+  padding-block: calc(var(--base) * 0.5);
+}
+
+.suggestion__who {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--base) * 0.4);
+}
+
+.suggestion__who .admin-avatar {
+  flex-shrink: 0;
+}
+
+.suggestion__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--base) * 0.25);
+  font-weight: 600;
+}
+
+.suggestion__role {
+  position: relative;
+  display: inline-flex;
+  color: var(--theme-elevation-500);
+}
+
+/* Payload hides tooltips on narrow screens; here a tap shows the role. */
+.suggestion__role .tooltip {
+  display: block;
+}
+
+.suggestion__role[data-editor] {
+  color: var(--theme-text);
+}
+
+.suggestion .suggestion__title {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.suggestion__pills,
+.suggestion__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--base) * 0.25);
+}
+
+.suggestion__text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.suggestion__by {
+  font-size: 0.9em;
+  color: var(--theme-elevation-650);
+}
+
+.suggestion__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.25);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.suggestion__reasons legend {
+  margin-bottom: calc(var(--base) * 0.25);
+  padding: 0;
+}
+
+.suggestion .field-type.textarea {
+  width: 100%;
+}
+
+.suggestion__error {
+  color: var(--theme-error-500);
+}

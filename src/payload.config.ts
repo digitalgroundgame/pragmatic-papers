@@ -1,5 +1,5 @@
 import { isAdmin } from "@/access/roles"
-import { ArticleFlags } from "@/collections/ArticleFlags"
+import { Suggestions } from "@/collections/Suggestions"
 import { Articles } from "@/collections/Articles"
 import { Categories } from "@/collections/Categories"
 import { Interactives } from "@/collections/Interactives"
@@ -177,7 +177,7 @@ export default buildConfig({
     Volumes,
     Topics,
     Media,
-    ArticleFlags,
+    Suggestions,
     Pages,
     Interactives,
     InteractiveSnapshots,

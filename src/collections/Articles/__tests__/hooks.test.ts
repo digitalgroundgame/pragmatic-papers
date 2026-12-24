@@ -1,4 +1,4 @@
-import { closeFlagsOnTrash } from "@/collections/ArticleFlags/hooks/articleHooks"
+import { closeSuggestionsOnTrash } from "@/collections/Suggestions/hooks/articleHooks"
 import type { Field } from "payload"
 import { describe, expect, it } from "vitest"
 
@@ -29,14 +29,14 @@ describe("Articles hooks", () => {
     ])
   })
 
-  it("draws the feed's block images before revalidating, then grants public profiles, tells the authors and closes flags", () => {
+  it("draws the feed's block images before revalidating, then grants public profiles, tells the authors and closes suggestions", () => {
     expect(Articles.hooks?.afterChange).toEqual([
       generateBlockImages,
       revalidateArticle,
       revalidateNavLinks,
       grantAuthorsPublicProfile,
       notifyAuthorsOnPublish,
-      closeFlagsOnTrash,
+      closeSuggestionsOnTrash,
     ])
   })
 

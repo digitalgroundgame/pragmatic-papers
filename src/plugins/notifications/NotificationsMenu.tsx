@@ -28,7 +28,8 @@ interface NotificationsMenuProps {
   types: NotificationType[]
   muted: string[]
   indexes: NotificationIndex[]
-  onOpen: (key: string) => void
+  /** An item was clicked, or its doc opened. */
+  onRead: (key: string) => void
   onMarkAllRead: () => void
   onMutedChange: (muted: string[]) => void
 }
@@ -36,7 +37,7 @@ interface NotificationsMenuProps {
 interface NotificationProps {
   item: NotificationItem
   isUnread: boolean
-  onOpen: () => void
+  onRead: () => void
 }
 
 /** Decorative: the byline after it names who it is. Initials when the picture doesn't load. */
@@ -60,10 +61,23 @@ function Avatar({ url, initials }: NonNullable<NotificationItem["avatar"]>): Rea
   )
 }
 
-function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.Element {
+function Notification({ item, isUnread, onRead }: NotificationProps): React.JSX.Element {
   const dot = isUnread && <span aria-hidden className="notifications-menu__unread" />
-  const content = (
-    <>
+  return (
+    <div className="notifications-menu__item">
+      {isUnread && (
+        // Covers the whole item, under its buttons, so a tap anywhere else marks it as read.
+        <button
+          type="button"
+          className="notifications-menu__read"
+          aria-label={`Mark as read: ${item.title}`}
+          onClick={(event) => {
+            // The button goes once it's read, and would take keyboard focus with it.
+            event.currentTarget.parentElement?.querySelector("a")?.focus()
+            onRead()
+          }}
+        />
+      )}
       {item.image && (
         <span className="notifications-menu__thumbnail">
           {/* Decorative: the title beside it says what it's about. */}
@@ -97,50 +111,36 @@ function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.
             </>
           )}
         </span>
-        {item.showMe && (
-          // `extraButtonProps`, because Button's own onClick stops a link from opening.
-          <span className="notifications-menu__actions">
+        {/* `extraButtonProps`, because Button's own onClick stops a link from opening. */}
+        <span className="notifications-menu__actions">
+          {item.showMe && (
+            // In this tab, because a tour runs in the admin.
             <Button
               el="anchor"
               url={item.showMe}
               size="small"
               margin={false}
               aria-label={`Show me: ${item.title}`}
-              extraButtonProps={{ onClick: onOpen }}
+              extraButtonProps={{ onClick: onRead }}
             >
               Show me
             </Button>
-            <Button
-              el="anchor"
-              url={item.href}
-              newTab
-              buttonStyle="secondary"
-              size="small"
-              margin={false}
-              aria-label={`Read more: ${item.title}`}
-              extraButtonProps={{ onClick: onOpen }}
-            >
-              Read more
-            </Button>
-          </span>
-        )}
+          )}
+          <Button
+            el="anchor"
+            url={item.href}
+            newTab
+            buttonStyle="secondary"
+            size="small"
+            margin={false}
+            aria-label={`Read more: ${item.title}`}
+            extraButtonProps={{ onClick: onRead }}
+          >
+            Read more
+          </Button>
+        </span>
       </span>
-    </>
-  )
-  // Two things to do with it, so an item with a tour isn't one link: Show me stays in this tab
-  // (a tour runs in the admin), Read more opens a new one like other items.
-  return item.showMe ? (
-    <div className="notifications-menu__item">{content}</div>
-  ) : (
-    <a
-      className="notifications-menu__item"
-      href={item.href}
-      target="_blank"
-      rel="noopener"
-      onClick={onOpen}
-    >
-      {content}
-    </a>
+    </div>
   )
 }
 
@@ -151,7 +151,7 @@ export function NotificationsMenu({
   types,
   muted,
   indexes,
-  onOpen,
+  onRead,
   onMarkAllRead,
   onMutedChange,
 }: NotificationsMenuProps): React.ReactNode {
@@ -248,7 +248,7 @@ export function NotificationsMenu({
                     <Notification
                       item={item}
                       isUnread={unread.includes(key)}
-                      onOpen={() => onOpen(key)}
+                      onRead={() => onRead(key)}
                     />
                   </li>
                 )

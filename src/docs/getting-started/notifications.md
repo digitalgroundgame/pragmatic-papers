@@ -17,9 +17,10 @@ It also tells you when an article you're credited on goes live, with a link to i
 ## Reading it
 
 - **The number on the bell** counts what you haven't read.
-- **Click the bell** to see the list, newest first. Each item has a picture, a title, a sentence about the feature and the day it arrived. A dot on the picture marks the ones you haven't opened. The list grows to the height of your screen, then scrolls.
-- **Click an item** to open its doc in a new tab. It counts as read.
-- **Mark all as read** clears the dot from everything.
+- **Click the bell** to see the list, newest first. Each item has a picture, a title, a sentence about the feature and the day it arrived. An orange dot marks the ones you haven't read. The list holds the newest 25 of each kind. It grows to the height of your screen, then scrolls.
+- **Click an item** anywhere to mark it as read. The dot goes, and the list stays open.
+- **Read more** opens its doc or article in a new tab, and marks it as read too.
+- **Mark all as read** does the same for everything in the list.
 - **See all** opens [What's new](/docs/whats-new), every doc, newest first.
 
 You're only told about features that matter to your role. A doc for editors doesn't reach writers, for example, but every doc is still on /docs for anyone who wants it. Docs dated before your account was made don't count as unread.

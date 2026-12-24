@@ -20,6 +20,7 @@ const SERVER_TRANSFORM = [
   "src/__tests__/nextConfigHeaders.test.ts",
   "src/__tests__/nextConfigImages.test.ts",
   "src/__tests__/nextConfigRedirects.test.ts",
+  "src/__tests__/nextConfigRequestInsights.test.ts",
   "src/__tests__/nextConfigServerActions.test.ts",
   "src/__tests__/nextConfigTracing.test.ts",
   "src/cloudflare/__tests__/withCloudflare.test.ts",

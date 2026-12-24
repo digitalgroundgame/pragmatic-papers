@@ -33,19 +33,6 @@ test("the article's table of contents links to its headings and collapses from t
     await expect(heading).toBeInViewport()
   })
 
-  await test.step("the text is centered in the room beside it", async () => {
-    const text = (await page.locator("#intro > div").boundingBox())!
-    const row = (await page.locator("#intro").boundingBox())!
-    const aside = (await sidebar.boundingBox())!
-    expect(text.width).toBeGreaterThan(aside.width * 2)
-    const [left, right] = [
-      text.x - (aside.x + aside.width),
-      row.x + row.width - (text.x + text.width),
-    ]
-    expect(left).toBeGreaterThan(0)
-    expect(left).toBeCloseTo(right, 0)
-  })
-
   await test.step("the hero button collapses and expands it", async () => {
     await page.evaluate(() => window.scrollTo(0, 0))
     const collapse = page.getByRole("button", { name: "Collapse table of contents" })

@@ -113,6 +113,12 @@ describe("twitterAdapter", () => {
     )
   })
 
+  it("keeps the attributes that hide a post's media and thread", async () => {
+    const html =
+      '<blockquote class="twitter-tweet" data-conversation="none" data-cards="hidden"><p>Hi</p></blockquote>'
+    expect(await twitterAdapter.sanitize(html)).toBe(html)
+  })
+
   it("drops javascript: links", async () => {
     expect(await twitterAdapter.sanitize('<a href="javascript:alert(1)">x</a>')).toBe("<a>x</a>")
   })

@@ -28,7 +28,8 @@ interface NotificationsMenuProps {
   types: NotificationType[]
   muted: string[]
   indexes: NotificationIndex[]
-  onOpen: (key: string) => void
+  /** An item was opened, or its dot clicked. */
+  onRead: (key: string) => void
   onMarkAllRead: () => void
   onMutedChange: (muted: string[]) => void
 }
@@ -39,77 +40,80 @@ interface NotificationProps {
   onOpen: () => void
 }
 
+/** Decorative: the byline after it names who it is. Initials when the picture doesn't load. */
+function Avatar({ url, initials }: NonNullable<NotificationItem["avatar"]>): React.JSX.Element {
+  const [failed, setFailed] = useState(false)
+  return url && !failed ? (
+    // eslint-disable-next-line @next/next/no-img-element -- a remote picture, 16px wide
+    <img
+      className="notifications-menu__avatar"
+      src={url}
+      alt=""
+      width={16}
+      height={16}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+    />
+  ) : (
+    <span aria-hidden className="notifications-menu__avatar">
+      {initials}
+    </span>
+  )
+}
+
 function Notification({ item, isUnread, onOpen }: NotificationProps): React.JSX.Element {
-  const content = (
-    <>
+  return (
+    <div className="notifications-menu__item">
       {item.image && (
-        // Decorative: the title beside it says what it's about.
-        // eslint-disable-next-line @next/next/no-img-element -- already a small size
-        <img
-          src={item.image.url}
-          alt=""
-          loading="lazy"
-          width={96}
-          height={50}
-          className="notifications-menu__thumbnail"
-        />
+        <span className="notifications-menu__thumbnail">
+          {/* Decorative: the title beside it says what it's about. */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- already a small size */}
+          <img
+            src={item.image.url}
+            alt=""
+            loading="lazy"
+            width={96}
+            height={96}
+            style={{ objectPosition: item.image.position }}
+          />
+        </span>
       )}
       <span className="notifications-menu__text">
-        {/* Inline, so a long title wraps under the dot rather than beside it. */}
-        <span className="notifications-menu__title">
-          {isUnread && <span aria-hidden className="notifications-menu__unread" />}
+        {/* Its ::after covers the item, so a click anywhere but Show me opens it. */}
+        <a
+          className="notifications-menu__title"
+          href={item.href}
+          target="_blank"
+          rel="noopener"
+          onClick={onOpen}
+        >
           {item.title}
           {isUnread && <span className="notifications-bell__label"> (unread)</span>}
-        </span>
+        </a>
         {item.summary && <span className="notifications-menu__summary">{item.summary}</span>}
         <span className="notifications-menu__date">
           <time dateTime={item.date.slice(0, 10)}>{formatNotificationDate(item.date)}</time>
-          {item.byline && ` · ${item.byline}`}
+          {item.byline && (
+            <>
+              <span>·</span>
+              {item.avatar && <Avatar {...item.avatar} />}
+              <span>{item.byline}</span>
+            </>
+          )}
         </span>
         {item.showMe && (
-          // `extraButtonProps`, because Button's own onClick stops a link from opening.
-          <span className="notifications-menu__actions">
-            <Button
-              el="anchor"
-              url={item.showMe}
-              size="small"
-              margin={false}
-              aria-label={`Show me: ${item.title}`}
-              extraButtonProps={{ onClick: onOpen }}
-            >
-              Show me
-            </Button>
-            <Button
-              el="anchor"
-              url={item.href}
-              newTab
-              buttonStyle="secondary"
-              size="small"
-              margin={false}
-              aria-label={`Read more: ${item.title}`}
-              extraButtonProps={{ onClick: onOpen }}
-            >
-              Read more
-            </Button>
-          </span>
+          // In this tab, because a tour runs in the admin.
+          <a
+            className="notifications-menu__show-me"
+            href={item.showMe}
+            aria-label={`Show me: ${item.title}`}
+            onClick={onOpen}
+          >
+            Show me
+          </a>
         )}
       </span>
-    </>
-  )
-  // Two things to do with it, so an item with a tour isn't one link: Show me stays in this tab
-  // (a tour runs in the admin), Read more opens a new one like other items.
-  return item.showMe ? (
-    <div className="notifications-menu__item">{content}</div>
-  ) : (
-    <a
-      className="notifications-menu__item"
-      href={item.href}
-      target="_blank"
-      rel="noopener"
-      onClick={onOpen}
-    >
-      {content}
-    </a>
+    </div>
   )
 }
 
@@ -120,7 +124,7 @@ export function NotificationsMenu({
   types,
   muted,
   indexes,
-  onOpen,
+  onRead,
   onMarkAllRead,
   onMutedChange,
 }: NotificationsMenuProps): React.ReactNode {
@@ -212,13 +216,26 @@ export function NotificationsMenu({
             <ul className="notifications-menu__list">
               {items.map((item) => {
                 const key = itemKey(item)
+                const isUnread = unread.includes(key)
                 return (
-                  <li key={key}>
-                    <Notification
-                      item={item}
-                      isUnread={unread.includes(key)}
-                      onOpen={() => onOpen(key)}
-                    />
+                  <li
+                    key={key}
+                    className={item.image ? undefined : "notifications-menu__no-thumbnail"}
+                  >
+                    {isUnread && (
+                      <button
+                        type="button"
+                        className="notifications-menu__unread"
+                        aria-label={`Mark as read: ${item.title}`}
+                        title="Mark as read"
+                        onClick={(event) => {
+                          // The dot goes once it's read, and would take keyboard focus with it.
+                          event.currentTarget.parentElement?.querySelector("a")?.focus()
+                          onRead(key)
+                        }}
+                      />
+                    )}
+                    <Notification item={item} isUnread={isUnread} onOpen={() => onRead(key)} />
                   </li>
                 )
               })}

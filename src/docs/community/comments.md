@@ -6,6 +6,7 @@ publishedAt: 2026-10-18
 revisedAt: 2026-12-27
 heroImage: comments-hero.webp
 heroAlt: A Comments section with a box to add one and a reader's comment below it
+heroFocus: 0 50
 audience: [writer, editor]
 ---
 

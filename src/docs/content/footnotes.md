@@ -6,6 +6,7 @@ publishedAt: 2026-04-27
 revisedAt: 2026-12-27
 heroImage: footnotes-hero.webp
 heroAlt: A Sources list of numbered footnotes with links
+heroFocus: 10 50
 audience: [writer, editor]
 ---
 

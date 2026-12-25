@@ -47,7 +47,7 @@ export function NotificationsBellClient({
       muted={preference.muted}
       types={types}
       unread={unread}
-      onOpen={(key) => markRead([key])}
+      onRead={(key) => markRead([key])}
       onMarkAllRead={() => markRead(unread)}
       onMutedChange={(muted) => save({ ...preference, muted })}
     />

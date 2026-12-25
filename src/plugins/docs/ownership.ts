@@ -12,8 +12,8 @@ import type {
 import { dismissRepoChanges, readBaseline, saveBaseline } from "./repoChanges"
 
 /**
- * Docs a person writes. Synced docs follow the repo on each deploy, so nobody edits or
- * deletes them in the admin until an editor takes one over (`takeOverEndpoint`).
+ * Docs a person writes. Synced docs follow the repo on each deploy, so nobody edits them in the
+ * admin until an editor takes one over (`takeOverEndpoint`).
  */
 export const PEOPLES_DOCS: Where = {
   or: [{ syncedFromRepo: { equals: false } }, { syncedFromRepo: { exists: false } }],
@@ -26,9 +26,16 @@ export const PEOPLES_DOCS: Where = {
  */
 export const repoFieldsLocked: FieldAccess = () => false
 
-/** Editors change and delete the docs people write; synced ones are read-only. */
+/** Editors change the docs people write; synced ones are read-only. */
 export const editorUnlessSynced: Access = ({ req: { user } }) =>
   isEditor(user) ? PEOPLES_DOCS : false
+
+/**
+ * Editors also delete the synced docs the repo dropped. The sync leaves those as drafts, and
+ * publishes every synced doc it still has, so a synced draft is one it no longer has.
+ */
+export const editorUnlessPublishedSync: Access = ({ req: { user } }) =>
+  isEditor(user) ? { or: [PEOPLES_DOCS, { _status: { equals: "draft" } }] } : false
 
 /**
  * A doc an editor makes in the admin is theirs, a duplicate of a synced doc included: the sync

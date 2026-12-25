@@ -5,6 +5,7 @@ summary: Signed-in readers can like an article, from the icons under its title o
 publishedAt: 2026-12-27
 heroImage: likes-hero.webp
 heroAlt: The Like button under an article, pressed, with a count beside it
+heroFocus: 0 50
 audience: [writer, editor, admin]
 ---
 

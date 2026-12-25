@@ -6,7 +6,6 @@ const { revalidateForReaders, collectMediaReferences } = vi.hoisted(() => ({
 }))
 vi.mock("@/hooks/revalidateForReaders", () => ({ revalidateForReaders }))
 vi.mock("../../references/collectMediaReferences", () => ({ collectMediaReferences }))
-vi.mock("@/plugins/docs/revalidateDoc", () => ({ DOCS_CACHE_TAG: "docs" }))
 
 const { revalidateMediaUsers } = await import("../revalidateMediaUsers")
 
@@ -51,15 +50,17 @@ describe("revalidateMediaUsers", () => {
 
     expect(collectMediaReferences).toHaveBeenCalledWith(expect.anything(), 9)
     expect(revalidateForReaders).toHaveBeenCalledExactlyOnceWith(logger, "media 9", {
-      // A doc renders per request, so it's only purged from the edge.
       paths: [
         "/articles/the-case",
         "/about",
+        "/docs",
+        "/docs/whats-new",
         "/contributors",
         "/articles/by-jane",
         "/volumes/vol-1",
       ],
-      purgeOnly: ["/docs/guide"],
+      routes: ["/(frontend)/docs/[...path]"],
+      purgeOnly: [],
       tags: ["docs"],
       shared: true,
     })
@@ -72,6 +73,7 @@ describe("revalidateMediaUsers", () => {
 
     expect(revalidateForReaders).toHaveBeenCalledExactlyOnceWith(logger, "media 9", {
       paths: ["/"],
+      routes: [],
       purgeOnly: [],
       tags: [],
       shared: true,

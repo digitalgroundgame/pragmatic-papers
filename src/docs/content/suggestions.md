@@ -5,6 +5,7 @@ summary: A suggestion says what an article could use, like a hero or a better ti
 publishedAt: 2026-12-27
 heroImage: suggestions-hero.webp
 heroAlt: A card in an article's sidebar where an editor suggests a hero and a better title, above a Mark fixed button
+heroFocus: 28 50
 audience: [writer, editor]
 ---
 

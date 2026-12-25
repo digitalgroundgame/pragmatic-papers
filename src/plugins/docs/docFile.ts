@@ -21,6 +21,11 @@ export interface DocFrontMatter {
   heroImage?: string
   /** Needed with a hero image. */
   heroAlt?: string
+  /**
+   * The part of the hero image a crop keeps, such as the bell's square: `x y` in percent from
+   * its top left, e.g. `0 50` for its left side. Left out, its middle.
+   */
+  heroFocus?: string
   audience?: Role[]
   /** Left out means shown. */
   showTableOfContents?: boolean
@@ -49,6 +54,7 @@ const KEYS = [
   "revisedAt",
   "heroImage",
   "heroAlt",
+  "heroFocus",
   "audience",
   "showTableOfContents",
   "tour",
@@ -79,6 +85,14 @@ export const formatImageLine = ({ alt, file }: ImageLine): string =>
 /** Every picture the body shows on a line of its own. */
 export const imagesIn = (body: string): ImageLine[] =>
   body.split("\n").flatMap((line) => parseImageLine(line) ?? [])
+
+/** A `heroFocus` as Media stores a focal point; null when it isn't one. */
+export const parseFocus = (value: string): { focalX: number; focalY: number } | null => {
+  const match = /^(\d{1,3}) (\d{1,3})$/.exec(value)
+  if (!match) return null
+  const [focalX, focalY] = [Number(match[1]), Number(match[2])]
+  return focalX <= 100 && focalY <= 100 ? { focalX, focalY } : null
+}
 
 const parseValue = (raw: string): unknown => {
   if (raw.startsWith('"')) return JSON.parse(raw) as string
@@ -120,6 +134,14 @@ export function parseDocFile(source: string, name: string): DocFile {
   }
   if (meta.heroImage !== undefined && !String(meta.heroAlt ?? "").trim()) {
     throw new Error(`${name}: front matter needs "heroAlt" to describe the hero image`)
+  }
+  if (meta.heroFocus !== undefined) {
+    if (meta.heroImage === undefined) {
+      throw new Error(`${name}: "heroFocus" needs a hero image`)
+    }
+    if (!parseFocus(String(meta.heroFocus))) {
+      throw new Error(`${name}: "heroFocus" should be two percentages, across then down, e.g. 0 50`)
+    }
   }
   for (const key of ["publishedAt", "revisedAt"] as const) {
     if (meta[key] !== undefined && !DAY.test(String(meta[key]))) {

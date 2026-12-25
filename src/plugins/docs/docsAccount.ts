@@ -27,6 +27,21 @@ export async function findDocsAccount(payload: Payload): Promise<number | string
   return docs[0]?.id ?? null
 }
 
+/** The picture an admin gave the docs account, if any. */
+export async function findDocsAvatar(payload: Payload): Promise<string | undefined> {
+  const { docs } = await payload.find({
+    collection: "users",
+    depth: 0,
+    limit: 1,
+    // `avatarUrl` is hidden from the API, and members from most staff.
+    overrideAccess: true,
+    pagination: false,
+    select: { avatarUrl: true },
+    where: { email: { equals: DOCS_ACCOUNT.email } },
+  })
+  return (docs[0] as { avatarUrl?: string | null } | undefined)?.avatarUrl || undefined
+}
+
 /** The docs account, made the first time a site syncs the docs. */
 export async function ensureDocsAccount(payload: Payload): Promise<number | string> {
   const existing = await findDocsAccount(payload)

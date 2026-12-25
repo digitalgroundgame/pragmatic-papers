@@ -6,6 +6,7 @@ publishedAt: 2025-07-01
 revisedAt: 2026-12-27
 heroImage: publishing-hero.webp
 heroAlt: An article title with its published and updated dates
+heroFocus: 0 50
 audience: [writer, editor]
 order: 1
 ---

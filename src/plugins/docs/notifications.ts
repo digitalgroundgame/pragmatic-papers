@@ -2,8 +2,10 @@ import type { Payload } from "payload"
 import { hasRoleOrAdmin, isStaff, type Role } from "@/access/roles"
 import type { NotificationSource } from "@/plugins/notifications"
 import { findTour, tourHref } from "@/plugins/tours"
+import { getInitials } from "@/utilities/getInitials"
 
 import { repoDocByline } from "./byline"
+import { DOCS_ACCOUNT, findDocsAvatar } from "./docsAccount"
 import { docPaths, docsTree, HOME_DOC_SLUG, parentIds, WHATS_NEW_PATH } from "./sections"
 import { docThumbnail } from "./thumbnail"
 
@@ -39,7 +41,7 @@ export const docsNotifications = ({
     const showTours = !tours || (await tours(payload))
     // Imported here: the queries reach the Payload config, which imports this file.
     const { queryPublishedDocs } = await import("./queries")
-    const docs = await queryPublishedDocs()
+    const [docs, claudeAvatar] = await Promise.all([queryPublishedDocs(), findDocsAvatar(payload)])
     const tree = docsTree(docs)
     const paths = docPaths(tree)
     const parents = parentIds(tree)
@@ -53,7 +55,15 @@ export const docsNotifications = ({
         href: paths.get(doc.slug ?? "") ?? `/docs/${doc.slug}`,
         date: doc.publishedAt,
         image: docThumbnail(doc.heroImage),
-        ...(doc.syncedFromRepo ? { byline: repoDocByline(doc.writtenBy) } : {}),
+        ...(doc.syncedFromRepo
+          ? {
+              byline: repoDocByline(doc.writtenBy),
+              avatar: {
+                url: doc.writtenBy ? undefined : claudeAvatar,
+                initials: getInitials(doc.writtenBy || DOCS_ACCOUNT.name),
+              },
+            }
+          : {}),
         ...(showTours && findTour(doc.tour) ? { showMe: tourHref(doc.tour!) } : {}),
       }))
   },

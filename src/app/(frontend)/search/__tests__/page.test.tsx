@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import type React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -80,6 +80,19 @@ describe("SearchPage", () => {
     const submit = screen.getByRole("button", { name: "Search" })
     expect(submit).toHaveAttribute("data-slot", "button")
     expect(submit).toHaveAttribute("type", "submit")
+  })
+
+  it("shows the search its URL names, whatever was typed before", async () => {
+    ranks([])
+    const search = async (q: string) =>
+      (await SearchPage({ searchParams: Promise.resolve({ q }) })) as React.ReactElement
+    const { rerender } = render(await search("senate"))
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "house" } })
+    rerender(await search("house"))
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "courts" } })
+
+    rerender(await search("senate"))
+    expect(screen.getByRole("searchbox")).toHaveValue("senate")
   })
 
   it("lists the top results by priority with no query, and no result count", async () => {

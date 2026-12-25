@@ -2,7 +2,13 @@ import type { User } from "@/payload-types"
 import type { AccessArgs, PayloadRequest } from "payload"
 import { describe, expect, it, vi } from "vitest"
 
-import { creditCreator, editorUnlessSynced, PEOPLES_DOCS, takeOverEndpoint } from "../ownership"
+import {
+  creditCreator,
+  editorUnlessPublishedSync,
+  editorUnlessSynced,
+  PEOPLES_DOCS,
+  takeOverEndpoint,
+} from "../ownership"
 
 const user = (...roles: string[]) => ({ id: 4, collection: "users", roles }) as unknown as User
 const args = (u: User | null) => ({ req: { user: u } }) as unknown as AccessArgs
@@ -21,6 +27,18 @@ describe("editorUnlessSynced", () => {
 
   it("refuses a reader who isn't signed in", () => {
     expect(editorUnlessSynced(args(null))).toBe(false)
+  })
+})
+
+describe("editorUnlessPublishedSync", () => {
+  it("lets an editor delete the docs people write and the drafts", () => {
+    expect(editorUnlessPublishedSync(args(user("editor")))).toEqual({
+      or: [PEOPLES_DOCS, { _status: { equals: "draft" } }],
+    })
+  })
+
+  it("refuses a writer", () => {
+    expect(editorUnlessPublishedSync(args(user("writer")))).toBe(false)
   })
 })
 

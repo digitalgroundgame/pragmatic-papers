@@ -6,6 +6,7 @@ publishedAt: 2026-10-18
 revisedAt: 2026-12-27
 heroImage: achievements-hero.webp
 heroAlt: A reader's comment with badges beside their name
+heroFocus: 45 50
 audience: [editor]
 ---
 

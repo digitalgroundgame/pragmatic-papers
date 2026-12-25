@@ -5,6 +5,7 @@ summary: Deleting an article, volume, page, topic or media item moves it to the 
 publishedAt: 2026-12-20
 heroImage: trash-hero.webp
 heroAlt: The Articles trash with one article selected
+heroFocus: 0 50
 audience: [editor]
 ---
 

@@ -33,6 +33,9 @@
     // The Worker reads staging's database, which staging's own deploy seeds (help docs, starter
     // pages, achievements): one seeder per database. It has no src/docs/ to read either.
     "DEPLOY_SEED": "false",
+    // Staging's admin is at staging.pragmaticpapers.com, its SERVER_URL: opened here, it
+    // couldn't save. Production's is at the Worker's own hostname, so it doesn't set this.
+    "ADMIN_AT_ORIGIN": "true",
   },
   "services": [
     {

@@ -24,6 +24,11 @@ export interface WorkerEnv {
   HYPERDRIVE?: { connectionString: string }
   /** Where the admin panel and Payload's API are served: the Coolify deployment. */
   ORIGIN_URL?: string
+  /**
+   * "true" where people sign in to the admin at `ORIGIN_URL` rather than at the Worker's own
+   * hostname, as on staging.
+   */
+  ADMIN_AT_ORIGIN?: string
 }
 
 export interface WorkerHandler<Env extends WorkerEnv = WorkerEnv> {
@@ -67,6 +72,27 @@ export function toOrigin(request: Request, origin: string): Request {
   return new Request(forwarded, { redirect: "manual" })
 }
 
+/**
+ * Sends someone opening the admin to the origin's own, where `ADMIN_AT_ORIGIN` says it lives.
+ * Payload accepts a session's writes only from its `SERVER_URL`, so an admin opened on another
+ * hostname signs in and then refuses every save. Null for anything else, and when the origin
+ * is the hostname they're already on. The sign-in page stays: a session is for one hostname,
+ * and the Worker's admin bar and draft preview can only be tried with one of its own.
+ */
+export function adminRedirect(request: Request, env: WorkerEnv): Response | null {
+  if (env.ADMIN_AT_ORIGIN !== "true" || !env.ORIGIN_URL) return null
+  if (request.method !== "GET" && request.method !== "HEAD") return null
+  const url = new URL(request.url)
+  if (url.pathname !== "/admin" && !url.pathname.startsWith("/admin/")) return null
+  if (url.pathname === "/admin/login") return null
+  const target = new URL(url.pathname + url.search, env.ORIGIN_URL)
+  if (target.host === url.host) return null
+  return new Response(null, {
+    status: 307,
+    headers: { Location: target.href, "Cache-Control": "no-store" },
+  })
+}
+
 /** Next's default `images.minimumCacheTTL`, which its image optimizer on Coolify sends. */
 const IMAGE_MAX_AGE = 14400
 
@@ -95,6 +121,8 @@ export function withOrigin<Env extends WorkerEnv>(handler: WorkerHandler<Env>): 
       const origin = env.ORIGIN_URL
       if (!origin) return withImageCaching(pathname, await handler.fetch(request, env, ctx))
 
+      const redirect = adminRedirect(request, env)
+      if (redirect) return redirect
       if (isOriginPath(url)) return fetch(toOrigin(request, origin))
 
       const assets = env.ASSETS

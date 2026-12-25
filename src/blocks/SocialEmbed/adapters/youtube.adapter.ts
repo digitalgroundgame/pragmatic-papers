@@ -37,7 +37,10 @@ class YouTubeAdapter extends SocialAdapter<YouTubeOEmbedOptions, YouTubeOEmbedRe
   }
 
   buildUrl(options: YouTubeOEmbedOptions): URL {
-    const { url, maxwidth = this.maxWidth, maxheight } = options
+    const { maxwidth = this.maxWidth, maxheight } = options
+    // Shorts, live and mobile links are asked for as the video they show.
+    const id = parseYouTubeVideoId(options.url)
+    const url = id ? `https://www.youtube.com/watch?v=${encodeURIComponent(id)}` : options.url
     const endpoint = new URL("https://www.youtube.com/oembed")
     endpoint.searchParams.set("url", url)
     endpoint.searchParams.set("format", "json")

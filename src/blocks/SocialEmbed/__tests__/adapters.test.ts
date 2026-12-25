@@ -155,16 +155,27 @@ describe("youtubeAdapter", () => {
     expect(buildYouTubeSrc("https://www.youtube.com/@channel")).toBeNull()
   })
 
+  it.each([
+    "https://www.youtube.com/shorts/abc?feature=share",
+    "https://www.youtube.com/live/abc",
+    "https://m.youtube.com/watch?v=abc&t=42s",
+  ])("asks for %s as the video it shows", (url) => {
+    expect(youtubeAdapter.buildUrl({ url }).searchParams.get("url")).toBe(
+      "https://www.youtube.com/watch?v=abc",
+    )
+  })
+
   it("builds the oEmbed URL, adding maxheight only when given", () => {
     const url = "https://youtu.be/abc"
+    const watch = "https://www.youtube.com/watch?v=abc"
 
     expect(params(youtubeAdapter.buildUrl({ url }))).toEqual({
-      url,
+      url: watch,
       format: "json",
       maxwidth: "640",
     })
     expect(params(youtubeAdapter.buildUrl({ url, maxwidth: 320, maxheight: 180 }))).toEqual({
-      url,
+      url: watch,
       format: "json",
       maxwidth: "320",
       maxheight: "180",

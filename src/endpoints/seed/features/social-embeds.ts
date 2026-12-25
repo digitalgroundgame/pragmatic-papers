@@ -115,7 +115,7 @@ export function createSocialEmbedBlock(
       url: item.url,
       platform: item.platform,
       id: item.id,
-      snapshot: item.snapshot,
+      snapshot: { ...item.snapshot, url: item.url },
       ...(item.platform === "twitter" && {
         hideMedia: false,
         hideThread: true,

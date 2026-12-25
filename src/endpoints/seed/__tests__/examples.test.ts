@@ -1,6 +1,7 @@
 import type { Media, User } from "@/payload-types"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { createSocialEmbedBlock, SOCIAL_MEDIA_URLS } from "../features/social-embeds"
 import { createImportedLegacyExample } from "../examples/importedLegacy"
 import { createLongFormExample } from "../examples/longForm"
 import { createNewsBriefExample } from "../examples/newsBrief"
@@ -93,6 +94,14 @@ describe("the news brief", () => {
     expect(String(data.publishedAt).slice(0, 10)).toBe(new Date().toISOString().slice(0, 10))
     expect(blockTypes(data.content)).toEqual(["banner", "socialEmbed", "socialEmbed", "timeline"])
   })
+
+  it.each(SOCIAL_MEDIA_URLS)(
+    "says which link its $platform snapshot is from, so a failed fetch keeps it",
+    (item) => {
+      const { fields } = createSocialEmbedBlock(item)
+      expect(fields.snapshot?.url).toBe(fields.url)
+    },
+  )
 })
 
 describe("the technical note", () => {

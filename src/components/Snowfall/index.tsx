@@ -46,7 +46,7 @@ function SnowPile(): React.ReactNode {
     <svg
       aria-hidden="true"
       data-slot="snow-pile"
-      className="pointer-events-none relative z-50 -mt-2 h-9 w-full shrink-0 text-sky-100 drop-shadow-[0_-1px_0_var(--color-sky-300)] motion-reduce:hidden dark:text-white dark:drop-shadow-none print:hidden"
+      className="pointer-events-none sticky bottom-0 z-50 -mt-2 h-9 w-full shrink-0 text-sky-100 drop-shadow-[0_-1px_0_var(--color-sky-300)] motion-reduce:hidden dark:text-white dark:drop-shadow-none print:hidden"
     >
       <pattern id="snow-drift" width="1200" height="36" patternUnits="userSpaceOnUse">
         <path d={DRIFT} fill="currentColor" />
@@ -62,8 +62,9 @@ interface SnowfallProps {
 }
 
 /**
- * Holiday snow in front of the page, clicks passing through it, and the pile it lands in, which
- * is the last thing on the page. They share the header's z-index and come after it in the page,
+ * Holiday snow in front of the page, clicks passing through it, and the pile it lands in. The
+ * pile sticks to the bottom of the screen and, as the last thing on the page, comes to rest below
+ * the footer rather than over it. They share the header's z-index and come after it in the page,
  * so the flakes fall over the header but behind the pile, and menus and sheets, which open at the
  * end of the body, cover both. Only transforms move, so the compositor runs it. `SnowToggle`
  * stops it, and reduced motion hides it.

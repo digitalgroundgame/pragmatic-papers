@@ -598,3 +598,8 @@
 .snowflake {
   animation: snow-fall linear infinite;
 }
+
+/* Keeps a link that keyboard focus scrolls to from landing behind the pile. */
+html:has([data-slot="snow-pile"]) {
+  scroll-padding-bottom: 2.5rem;
+}

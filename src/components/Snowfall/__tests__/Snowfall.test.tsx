@@ -45,6 +45,11 @@ describe("Snowfall", () => {
     expect(snowfall()).toHaveClass("z-50", "pointer-events-none", "motion-reduce:hidden")
   })
 
+  it("keeps the pile at the bottom of the screen, clicks passing through it", () => {
+    render(page(christmas))
+    expect(pile()).toHaveClass("sticky", "bottom-0", "pointer-events-none")
+  })
+
   it("renders nothing out of season, the button included", () => {
     const { container } = render(page(summer))
     expect(container).toBeEmptyDOMElement()

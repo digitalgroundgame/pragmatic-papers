@@ -8,6 +8,8 @@ import { setSnowStopped } from "./snow"
 import { SnowToggle } from "./SnowToggle"
 
 const snowfall = () => document.querySelector("[data-slot=snowfall]")
+const pileBottom = () =>
+  Math.round(document.querySelector("[data-slot=snow-pile]")!.getBoundingClientRect().bottom)
 
 const meta = {
   title: "Components/Snowfall",
@@ -32,6 +34,30 @@ type Story = StoryObj<typeof meta>
 export const Falling: Story = {
   play: async () => {
     await expect(snowfall()).toBeInTheDocument()
+  },
+}
+
+/** On a page taller than the screen, the pile stays in view and rests below the last content. */
+export const LongPage: Story = {
+  render: (args) => (
+    <div>
+      <div className="flex h-[200vh] flex-col justify-between p-4">
+        <p>The pile stays at the bottom of the screen while this page scrolls.</p>
+        <p data-testid="last-line" className="pb-4">
+          At the end of the page, it sits below this line.
+        </p>
+      </div>
+      <Snowfall {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    window.scrollTo({ top: 0, behavior: "instant" })
+    await expect(pileBottom()).toBe(window.innerHeight)
+
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" })
+    const lastLine = within(canvasElement).getByTestId("last-line").getBoundingClientRect()
+    const pile = document.querySelector("[data-slot=snow-pile]")!.getBoundingClientRect()
+    await expect(pile.top).toBeGreaterThanOrEqual(lastLine.bottom - 16)
   },
 }
 

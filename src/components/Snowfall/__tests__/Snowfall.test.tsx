@@ -38,10 +38,10 @@ describe("isSnowSeason", () => {
 })
 
 describe("Snowfall", () => {
-  it("falls in season, hidden from screen readers and clicks", () => {
+  it("falls in season, in front of the page, hidden from screen readers and clicks", () => {
     render(page(christmas))
     expect(snowfall()).toHaveAttribute("aria-hidden", "true")
-    expect(snowfall()).toHaveClass("pointer-events-none", "motion-reduce:hidden")
+    expect(snowfall()).toHaveClass("z-30", "pointer-events-none", "motion-reduce:hidden")
   })
 
   it("renders nothing out of season, the button included", () => {

@@ -17,7 +17,7 @@ const meta = {
   beforeEach: () => setSnowStopped(false),
   render: (args) => (
     <div className="mx-auto flex max-w-xl items-center justify-between p-4">
-      <p>The snow falls behind the page, and this button stops it.</p>
+      <p>The snow falls in front of the page, and this button stops it.</p>
       <Snowfall {...args} />
       <SnowToggle {...args} />
     </div>

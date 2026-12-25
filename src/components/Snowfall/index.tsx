@@ -15,18 +15,25 @@ function scatter(index: number, salt: number): number {
   return value - Math.floor(value)
 }
 
+/** Uneven corners, so each flake is a lopsided clump rather than a dot. */
+function lopsided(index: number): string {
+  const corner = (salt: number) => `${20 + scatter(index, salt) * 60}%`
+  return `${[7, 8, 9, 10].map(corner).join(" ")} / ${[11, 12, 13, 14].map(corner).join(" ")}`
+}
+
 const flakes = Array.from({ length: FLAKES }, (_, index) => {
-  const size = 3 + scatter(index, 1) * 5
-  const seconds = 14 + scatter(index, 2) * 14
+  const size = 2.5 + scatter(index, 1) * 3.5
+  const seconds = 9 + scatter(index, 2) * 9
   return {
     left: `${scatter(index, 3) * 100}%`,
     width: size,
-    height: size,
-    opacity: 0.4 + scatter(index, 4) * 0.6,
+    height: size * (0.55 + scatter(index, 4) * 0.3),
+    borderRadius: lopsided(index),
     animationDuration: `${seconds}s`,
     // Negative, so the flakes start spread down the screen.
     animationDelay: `${-scatter(index, 5) * seconds}s`,
     "--snow-drift": `${(scatter(index, 6) - 0.5) * 12}rem`,
+    "--snow-spin": `${(scatter(index, 15) - 0.5) * 1440}deg`,
   } as React.CSSProperties
 })
 
@@ -36,9 +43,9 @@ interface SnowfallProps {
 }
 
 /**
- * Holiday snow behind the page. The negative z-index keeps it above the body's background and
- * under everything else, so it never covers text. Only transforms move, so the compositor
- * runs it. `SnowToggle` stops it, and reduced motion hides it.
+ * Holiday snow in front of the page, under the header, the ticker and anything that opens
+ * over them. Clicks pass through it. Only transforms move, so the compositor runs it.
+ * `SnowToggle` stops it, and reduced motion hides it.
  */
 export function Snowfall({ today }: SnowfallProps): React.ReactNode {
   if (useSnow(today) !== "falling") return null
@@ -46,14 +53,14 @@ export function Snowfall({ today }: SnowfallProps): React.ReactNode {
     <div
       aria-hidden="true"
       data-slot="snowfall"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden motion-reduce:hidden print:hidden"
+      className="pointer-events-none fixed inset-0 z-30 overflow-hidden motion-reduce:hidden print:hidden"
     >
       {flakes.map((style, index) => (
         <span
           key={index}
           style={style}
           className={cn(
-            "snowflake absolute -top-2 rounded-full bg-sky-300 dark:bg-white/70",
+            "snowflake absolute -top-2 bg-sky-300 dark:bg-white",
             index >= FLAKES_ON_PHONES && "hidden md:block",
           )}
         />

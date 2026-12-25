@@ -123,7 +123,16 @@ class TwitterAdapter extends SocialAdapter<TwitterOEmbedOptions, TwitterOEmbedRe
     return sanitizeHtml(html, {
       allowedTags: ["blockquote", "p", "a"],
       allowedAttributes: {
-        blockquote: ["class", "data-dnt", "data-theme", "data-lang", "data-width"],
+        blockquote: [
+          "class",
+          // Hide Media and Hide Thread, as X's oEmbed passes them to its script.
+          "data-cards",
+          "data-conversation",
+          "data-dnt",
+          "data-theme",
+          "data-lang",
+          "data-width",
+        ],
         p: ["lang", "dir"],
         a: ["href"],
       },

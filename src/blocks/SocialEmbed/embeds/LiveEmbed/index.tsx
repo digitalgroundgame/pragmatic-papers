@@ -23,6 +23,18 @@ function withoutHooks(html: string): string {
 }
 
 /**
+ * Fixed positioning takes the stage out of its column, so give it the column's width. Some
+ * browsers fix it to the article's size container rather than the window, where a frame may
+ * never be drawn: there it waits at the embed itself, and loads once that's on screen.
+ */
+function placeStage(stage: HTMLElement): void {
+  stage.style.width = `${stage.parentElement?.clientWidth ?? 0}px`
+  if (Math.round(stage.getBoundingClientRect().top) === 0) return
+  stage.style.position = "absolute"
+  stage.style.inset = "auto"
+}
+
+/**
  * The post's saved text, swapped for the platform's live card once that card has loaded.
  * The card loads out of sight in a second element, so a blocked script or a deleted post
  * leaves the text as it was, and the page moves at most once.
@@ -30,19 +42,20 @@ function withoutHooks(html: string): string {
 export function LiveEmbed({ id, platform, html, enhance }: LiveEmbedProps): React.ReactNode {
   const { ref, inView } = useInView<HTMLDivElement>({ rootMargin: NEARBY })
   const stageRef = useRef<HTMLDivElement>(null)
-  const [live, setLive] = useState(false)
+  const [loadedHtml, setLoadedHtml] = useState<string | null>(null)
+  // The live preview can swap the post under a mounted embed, whose old card doesn't count.
+  const live = enhance && loadedHtml === html
 
   useEffect(() => {
     const stage = stageRef.current
     if (!enhance || !inView || !stage) return
-    // Fixed positioning takes the stage out of its column, so give it the column's width.
-    stage.style.width = `${stage.parentElement?.clientWidth ?? 0}px`
+    placeStage(stage)
     return startLiveCard(platform, {
       stage,
       html,
       onLoaded: () => {
-        stage.style.width = ""
-        setLive(true)
+        stage.removeAttribute("style")
+        setLoadedHtml(html)
       },
     })
   }, [enhance, inView, platform, html])

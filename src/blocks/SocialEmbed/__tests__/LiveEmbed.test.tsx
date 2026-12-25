@@ -200,6 +200,39 @@ describe("LiveEmbed", () => {
     expect(stage()).toBeEmptyDOMElement()
   })
 
+  it.each([
+    ["with a card of its own to load", true],
+    ["that isn't to be enhanced", false],
+  ])("shows the saved text of a post swapped in %s", async (_, enhance) => {
+    const { LiveEmbed } = await import("../embeds/LiveEmbed")
+    const { rerender } = await renderEmbed("twitter")
+    await act(async () => reachReader())
+    stubX((root, rendered) => {
+      const card = document.createElement("div")
+      root.replaceChildren(card)
+      rendered({ target: card })
+    })
+    await loadScript()
+    expect(screen.queryByText("Saved text")).not.toBeInTheDocument()
+
+    // The new post's card never loads.
+    stubX(() => undefined)
+    const html = SAVED.twitter.replace("Saved text", "Next post")
+    await act(async () =>
+      rerender(<LiveEmbed id="embed" platform="twitter" html={html} enhance={enhance} />),
+    )
+    const saved = screen.getAllByText("Next post").filter((element) => !element.closest("[inert]"))
+    expect(saved).toHaveLength(1)
+    expect(stage() !== null).toBe(enhance)
+  })
+
+  it("loads the card at the embed where the window can't hold it", async () => {
+    await renderEmbed("twitter")
+    vi.spyOn(stage(), "getBoundingClientRect").mockReturnValue(new DOMRect(0, -900))
+    await act(async () => reachReader())
+    expect(stage()).toHaveStyle({ position: "absolute" })
+  })
+
   it("abandons the card when the reader leaves the page", async () => {
     const { unmount } = await renderEmbed("twitter")
     await act(async () => reachReader())

@@ -3,8 +3,8 @@ import {
   fetchBlueskyOEmbed,
   sanitizeBlueskyHtml,
 } from "@/blocks/SocialEmbed/adapters/bluesky.adapter"
-import { BlueskyEmbedClient } from "@/blocks/SocialEmbed/embeds/BlueskyEmbed/client"
 import { EmbedError } from "@/blocks/SocialEmbed/embeds/EmbedError"
+import { LiveEmbed } from "@/blocks/SocialEmbed/embeds/LiveEmbed"
 import { shouldEnhance } from "@/blocks/SocialEmbed/helpers/snapshotFreshness"
 import type { SocialEmbedBlock } from "@/payload-types"
 import { isFailure } from "@/utilities/result"
@@ -33,15 +33,5 @@ export async function BlueskyEmbedBlock(props: SocialEmbedBlock): Promise<React.
     html = await sanitizeBlueskyHtml(result.value.html)
   }
 
-  return (
-    <div className="my-8 flex min-h-[240px] items-center justify-center">
-      <div
-        id={id}
-        className="w-full max-w-[550px] [&>div]:my-0!"
-        // eslint-disable-next-line react/no-danger
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-      {shouldEnhance(snapshot) && <BlueskyEmbedClient targetId={id} />}
-    </div>
-  )
+  return <LiveEmbed id={id} platform="bluesky" html={html} enhance={shouldEnhance(snapshot)} />
 }

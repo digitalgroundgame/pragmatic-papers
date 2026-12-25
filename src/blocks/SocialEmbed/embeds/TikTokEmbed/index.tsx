@@ -1,9 +1,10 @@
 import {
   TIKTOK_DISPLAY_NAME,
   buildTikTokSrc,
-  parseTikTokPostId,
   sanitizeTikTokHtml,
 } from "@/blocks/SocialEmbed/adapters/tiktok.adapter"
+import { parseTikTokPostId } from "@/blocks/SocialEmbed/helpers/embeddableUrl"
+import { isGone } from "@/blocks/SocialEmbed/helpers/snapshotFreshness"
 import type { SocialEmbedBlock } from "@/payload-types"
 import { EmbedError } from "@/blocks/SocialEmbed/embeds/EmbedError"
 
@@ -11,7 +12,7 @@ export async function TikTokEmbedBlock({
   url,
   snapshot,
 }: SocialEmbedBlock): Promise<React.ReactNode> {
-  if (snapshot?.status && snapshot.status !== "ok") {
+  if (snapshot && isGone(snapshot)) {
     // Sanitized again here: the snapshot is a stored field the API accepts from any writer.
     const html = snapshot.html ? await sanitizeTikTokHtml(snapshot.html) : ""
     if (html) {

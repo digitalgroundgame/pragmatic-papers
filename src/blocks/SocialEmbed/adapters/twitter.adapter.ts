@@ -1,4 +1,5 @@
 import { SocialAdapter } from "@/blocks/SocialEmbed/adapters/base.adapter"
+import { embeddablePlatform } from "@/blocks/SocialEmbed/helpers/embeddableUrl"
 import { fetchOEmbed } from "@/blocks/SocialEmbed/helpers/fetchOEmbed"
 import type { OEmbedRequestQuery } from "@/blocks/SocialEmbed/helpers/oEmbed"
 import { type OEmbedRich } from "@/blocks/SocialEmbed/helpers/oEmbed"
@@ -61,6 +62,13 @@ export interface TwitterOEmbedOptions extends OEmbedRequestQuery {
 
 export type TwitterOEmbedResponse = Prettify<OEmbedRich & { url: string }>
 
+/** Drops `www.` and `mobile.`, which lead to the same post. */
+function withBareHost(url: string): string {
+  const bare = new URL(url)
+  bare.hostname = bare.hostname.replace(/^(?:www|mobile)\./, "")
+  return bare.toString()
+}
+
 /**
  * Twitter adapter extending SocialAdapter with Twitter/X-specific options and response types.
  */
@@ -69,16 +77,7 @@ class TwitterAdapter extends SocialAdapter<TwitterOEmbedOptions, TwitterOEmbedRe
   readonly displayName = "Twitter"
 
   isValidUrl(url: string): boolean {
-    try {
-      const urlObj = new URL(url)
-      const host = urlObj.hostname.toLowerCase()
-      if (host !== "twitter.com" && host !== "x.com") return false
-      // Supported pattern: /username/status/123456789
-      const statusMatch = /^\/\w+\/status\/\d+/.test(urlObj.pathname)
-      return statusMatch
-    } catch {
-      return false
-    }
+    return embeddablePlatform(url) === "twitter"
   }
 
   /**
@@ -98,7 +97,7 @@ class TwitterAdapter extends SocialAdapter<TwitterOEmbedOptions, TwitterOEmbedRe
     } = options
 
     const endpoint = new URL("https://publish.twitter.com/oembed")
-    endpoint.searchParams.set("url", url)
+    endpoint.searchParams.set("url", withBareHost(url))
     endpoint.searchParams.set("maxwidth", String(maxwidth))
     endpoint.searchParams.set("hide_media", String(hideMedia))
     endpoint.searchParams.set("hide_thread", String(hideThread))

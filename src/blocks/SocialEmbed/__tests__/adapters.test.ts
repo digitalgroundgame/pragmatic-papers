@@ -3,18 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { getAdapter } from "../adapters"
 import { blueskyAdapter, fetchBlueskyOEmbed } from "../adapters/bluesky.adapter"
 import { fetchRedditOEmbed, redditAdapter } from "../adapters/reddit.adapter"
-import {
-  buildTikTokSrc,
-  fetchTikTokOEmbed,
-  parseTikTokPostId,
-  tiktokAdapter,
-} from "../adapters/tiktok.adapter"
+import { buildTikTokSrc, fetchTikTokOEmbed, tiktokAdapter } from "../adapters/tiktok.adapter"
 import { fetchTwitterOEmbed, twitterAdapter } from "../adapters/twitter.adapter"
-import {
-  fetchYouTubeOEmbed,
-  parseYouTubeVideoId,
-  youtubeAdapter,
-} from "../adapters/youtube.adapter"
+import { buildYouTubeSrc, fetchYouTubeOEmbed, youtubeAdapter } from "../adapters/youtube.adapter"
+import { parseTikTokPostId, parseYouTubeVideoId } from "../helpers/embeddableUrl"
 
 const fetchMock = vi.fn()
 vi.stubGlobal("fetch", fetchMock)
@@ -47,6 +39,9 @@ describe("twitterAdapter", () => {
     "https://x.com/NASA/status/1790000000000000000",
     "https://x.com/some_user/status/123?s=20&t=abc",
     "https://X.COM/user/status/1/photo/1",
+    "https://www.x.com/jack/status/20",
+    "https://www.twitter.com/jack/status/20",
+    "https://mobile.twitter.com/jack/status/20",
   ])("accepts the post URL %s", (url) => {
     expect(twitterAdapter.isValidUrl(url)).toBe(true)
   })
@@ -54,8 +49,6 @@ describe("twitterAdapter", () => {
   it.each([
     "https://x.com/NASA",
     "https://x.com/NASA/status/not-a-number",
-    "https://www.twitter.com/jack/status/20",
-    "https://mobile.twitter.com/jack/status/20",
     "https://example.com/jack/status/20",
     "not a url",
     "",
@@ -78,6 +71,13 @@ describe("twitterAdapter", () => {
       theme: "light",
       dnt: "true",
     })
+  })
+
+  it.each([
+    ["https://www.x.com/jack/status/20", "https://x.com/jack/status/20"],
+    ["https://mobile.twitter.com/jack/status/20", "https://twitter.com/jack/status/20"],
+  ])("asks for %s as %s", (url, asked) => {
+    expect(twitterAdapter.buildUrl({ url }).searchParams.get("url")).toBe(asked)
   })
 
   it("passes options through to the oEmbed URL", () => {
@@ -122,7 +122,9 @@ describe("youtubeAdapter", () => {
   it.each([
     ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ"],
     ["https://youtube.com/watch?v=dQw4w9WgXcQ&t=42s", "dQw4w9WgXcQ"],
-    ["https://m.youtube.com/watch?v=dQw4w9WgXcQ", null],
+    ["https://m.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ"],
+    ["https://www.youtube.com/shorts/dQw4w9WgXcQ?feature=share", "dQw4w9WgXcQ"],
+    ["https://www.youtube.com/live/dQw4w9WgXcQ", "dQw4w9WgXcQ"],
     ["https://youtu.be/dQw4w9WgXcQ", "dQw4w9WgXcQ"],
     ["https://youtu.be/dQw4w9WgXcQ?si=abc", "dQw4w9WgXcQ"],
     ["https://www.youtube.com/embed/dQw4w9WgXcQ", "dQw4w9WgXcQ"],
@@ -136,16 +138,44 @@ describe("youtubeAdapter", () => {
     expect(youtubeAdapter.isValidUrl(url)).toBe(id !== null)
   })
 
+  it.each([
+    ["https://youtu.be/abc", null],
+    ["https://youtu.be/abc?t=90", "90"],
+    ["https://www.youtube.com/watch?v=abc&t=42s", "42"],
+    ["https://www.youtube.com/watch?v=abc&t=1h2m3s", "3723"],
+    ["https://www.youtube.com/embed/abc?start=30", "30"],
+    ["https://youtu.be/abc?t=soon", null],
+  ])("starts the player for %s at %s", (url, start) => {
+    const src = new URL(buildYouTubeSrc(url)!)
+    expect(src.origin + src.pathname).toBe("https://www.youtube.com/embed/abc")
+    expect(src.searchParams.get("start")).toBe(start)
+  })
+
+  it("has no player for a link without a video", () => {
+    expect(buildYouTubeSrc("https://www.youtube.com/@channel")).toBeNull()
+  })
+
+  it.each([
+    "https://www.youtube.com/shorts/abc?feature=share",
+    "https://www.youtube.com/live/abc",
+    "https://m.youtube.com/watch?v=abc&t=42s",
+  ])("asks for %s as the video it shows", (url) => {
+    expect(youtubeAdapter.buildUrl({ url }).searchParams.get("url")).toBe(
+      "https://www.youtube.com/watch?v=abc",
+    )
+  })
+
   it("builds the oEmbed URL, adding maxheight only when given", () => {
     const url = "https://youtu.be/abc"
+    const watch = "https://www.youtube.com/watch?v=abc"
 
     expect(params(youtubeAdapter.buildUrl({ url }))).toEqual({
-      url,
+      url: watch,
       format: "json",
       maxwidth: "640",
     })
     expect(params(youtubeAdapter.buildUrl({ url, maxwidth: 320, maxheight: 180 }))).toEqual({
-      url,
+      url: watch,
       format: "json",
       maxwidth: "320",
       maxheight: "180",
@@ -189,14 +219,15 @@ describe("redditAdapter", () => {
     "https://np.reddit.com/r/news/comments/1",
     "https://new.reddit.com/r/news/comments/1",
     "https://amp.reddit.com/r/news/comments/1",
-    "https://www.reddit.com/r/politics",
-    "https://www.reddit.com/r/politics/",
   ])("accepts %s", (url) => {
     expect(redditAdapter.isValidUrl(url)).toBe(true)
   })
 
   it.each([
     "https://www.reddit.com/user/spez",
+    // Reddit's oEmbed answers 400 for a community.
+    "https://www.reddit.com/r/politics/",
+    "https://www.reddit.com/r/politics/s/AbC123",
     "https://www.reddit.com/r/politics/top",
     "https://redd.it/abc123",
     "https://evilreddit.com/r/politics",

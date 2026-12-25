@@ -47,6 +47,10 @@ describe("TikTokEmbedBlock", () => {
     expect(html).not.toContain("<iframe")
   })
 
+  it("still plays when the platform only failed to answer", async () => {
+    expect(await render({ snapshot: { status: "timeout" } })).toContain("<iframe")
+  })
+
   it("rejects a URL with no video id", async () => {
     const html = await render({ url: "https://www.tiktok.com/@pragmatic" })
     expect(html).toContain("Invalid URL")

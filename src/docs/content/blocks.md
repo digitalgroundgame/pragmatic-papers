@@ -67,11 +67,11 @@ When one picture isn't enough, the **Media Collage** block shows a set of them t
 The **Social Embed** block shows a post, video or thread from another platform the way that platform displays it.
 
 1. Insert **Social Embed** (type `/social`).
-2. Paste the post's link into **URL**. A green tick means we recognise it; a red cross means the link isn't from a platform we support or isn't a post.
+2. Paste the post's link into **URL**. A green tick means we can embed it; a red cross means the link isn't from a platform we support or isn't a post, and the article can't be published with it.
 
-Supported: **X (Twitter)**, **YouTube**, **Reddit**, **Bluesky** and **TikTok**. Copy the link from the post itself (its share button or the address bar), not from a profile or search page. For X posts, **Hide Media** leaves out the post's photos or video, and **Hide Thread** shows just that post without the one it replied to.
+Supported: **X (Twitter)**, **YouTube**, **Reddit**, **Bluesky** and **TikTok**. Copy the link from the post itself (open it and copy the address bar), not from a profile or search page. Short share links, such as Reddit's `/s/` links or TikTok's `vm.tiktok.com`, only redirect to the post, so open them first. YouTube videos, Shorts and live streams all work, and a link with a start time plays from there. For X posts, **Hide Media** leaves out the post's photos or video, and **Hide Thread** shows just that post without the one it replied to.
 
-When you save, we fetch the post and keep a copy with the article. While the post is live, readers get the platform's own version. We check back about once a month, and if the post has since been deleted or made private, readers see our saved copy instead of a blank space. If we couldn't fetch the post at all when you saved (a typo, a private account, the platform was down), readers get a small notice with a link to view it on the platform, so check the preview and save again once the link works.
+When you save, we fetch the post and keep a copy with the article. While the post is live, readers get the platform's own version. We check it again each time the article is saved: if an X, Reddit or Bluesky post has been deleted or made private by then, readers see our saved copy, and a deleted YouTube video shows a small notice with a link. If the platform doesn't answer, the copy we already had stays. If we never managed to fetch a post, readers may get that notice too, so check the preview and save again once the link works.
 
 ![A Social Embed block showing a quoted post](blocks-social-embed.webp)
 

@@ -4,7 +4,6 @@ import { renderToString } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { Snowfall } from ".."
-import { SnowPile } from "../SnowPile"
 import { isSnowSeason, setSnowStopped } from "../snow"
 import { SnowToggle } from "../SnowToggle"
 
@@ -14,7 +13,6 @@ const summer = new Date(2026, 6, 4)
 const page = (today: Date) => (
   <>
     <Snowfall today={today} />
-    <SnowPile today={today} />
     <SnowToggle today={today} />
   </>
 )

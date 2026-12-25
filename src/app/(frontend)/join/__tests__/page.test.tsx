@@ -2,7 +2,11 @@ import { render, screen } from "@testing-library/react"
 import type React from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { switches } = vi.hoisted(() => ({ switches: { sso: true, comments: true } }))
+const { switches, policies } = vi.hoisted(() => ({
+  switches: { sso: true, comments: true },
+  policies: [] as { title: string; slug: string }[],
+}))
+vi.mock("@/data/queries", () => ({ queryPolicyPages: async () => policies }))
 vi.mock("@/globals/Plugins/isPluginEnabled", () => ({
   isPluginEnabled: async (name: keyof typeof switches) => switches[name],
 }))
@@ -40,6 +44,20 @@ describe("JoinPage", () => {
     await renderPage()
     expect(screen.getByRole("link", { name: "Link to Home" })).toHaveAttribute("href", "/")
     expect(screen.getByRole("link", { name: /Digital Ground Game/ })).toBeInTheDocument()
+  })
+
+  it("links the policies once they're published", async () => {
+    const { unmount } = await renderPage()
+    expect(screen.queryByRole("link", { name: "Privacy Policy" })).not.toBeInTheDocument()
+    unmount()
+
+    policies.push({ title: "Privacy Policy", slug: "privacy-policy" })
+    await renderPage()
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
+      "href",
+      "/privacy-policy",
+    )
+    policies.length = 0
   })
 
   it.each(["sso", "comments"] as const)(

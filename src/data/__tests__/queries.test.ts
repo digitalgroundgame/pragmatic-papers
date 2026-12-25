@@ -18,7 +18,8 @@ vi.mock("@/data/payload", () => ({
   getPayloadClient: vi.fn(async () => ({ find })),
 }))
 
-const { querySitePage, queryUserBySlug, queryVolumesForArticles } = await import("../queries")
+const { queryPolicyPages, querySitePage, queryUserBySlug, queryVolumesForArticles } =
+  await import("../queries")
 
 describe("queryUserBySlug", () => {
   beforeEach(() => {
@@ -50,6 +51,26 @@ describe("queryUserBySlug", () => {
     find.mockResolvedValue({ docs: [] })
 
     expect(await queryUserBySlug("nobody")).toBeNull()
+  })
+})
+
+describe("queryPolicyPages", () => {
+  it("lists published policies only, privacy first, whatever order they come in", async () => {
+    find.mockReset()
+    find.mockResolvedValue({
+      docs: [
+        { title: "Terms", slug: "terms-of-use" },
+        { title: "Privacy", slug: "privacy-policy" },
+      ],
+    })
+
+    await expect(queryPolicyPages()).resolves.toEqual([
+      { title: "Privacy", slug: "privacy-policy" },
+      { title: "Terms", slug: "terms-of-use" },
+    ])
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: "pages", draft: false, overrideAccess: false }),
+    )
   })
 })
 

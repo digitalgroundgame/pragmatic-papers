@@ -36,6 +36,10 @@ const meta = {
       url: "https://digitalgroundgame.org",
       label: "Digital Ground Game",
     },
+    policies: [
+      { title: "Privacy Policy", slug: "privacy-policy" },
+      { title: "Terms of Use", slug: "terms-of-use" },
+    ],
   },
 } satisfies Meta<typeof Join>
 
@@ -70,6 +74,14 @@ export const SignedOut: Story = {
     await expect(canvas.getByRole("link", { name: "Join our Discord" })).toHaveAttribute(
       "href",
       "https://discord.gg/digitalgroundgame",
+    )
+    await expect(canvas.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
+      "href",
+      "/privacy-policy",
+    )
+    await expect(canvas.getByRole("link", { name: "Terms of Use" })).toHaveAttribute(
+      "href",
+      "/terms-of-use",
     )
   },
 }

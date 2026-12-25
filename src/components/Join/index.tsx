@@ -5,7 +5,8 @@ import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Logo } from "@/components/Logo"
 import { LazyModeToggle } from "@/components/ModeToggleAnalytics.lazy"
 import { Copyright } from "@/Footer/Copyright"
-import type { Footer } from "@/payload-types"
+import type { Footer, Page } from "@/payload-types"
+import { docPath } from "@/utilities/routes"
 
 import { DigitalGroundGamePanel } from "./DigitalGroundGamePanel"
 import { EmailSignIn, JoinSignIn } from "./JoinSignIn"
@@ -19,7 +20,9 @@ export const Join: React.FC<{
   /** Whether readers can make an account. Staff can sign in with email either way. */
   accounts: boolean
   copyright?: Footer["copyright"]
-}> = ({ accounts, copyright }) => (
+  /** The published policies. */
+  policies?: Pick<Page, "title" | "slug">[]
+}> = ({ accounts, copyright, policies = [] }) => (
   <div data-fill-main className="grid lg:grid-cols-2">
     <div className="border-brand flex flex-col items-center border-t-8 px-4 py-6">
       <PrefetchLink href="/" aria-label="Link to Home" className="inline-flex">
@@ -47,8 +50,17 @@ export const Join: React.FC<{
         </div>
         {accounts ? <JoinSignIn /> : <EmailSignIn />}
       </section>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
         <Copyright copyright={copyright} />
+        {policies.map(({ title, slug }) => (
+          <PrefetchLink
+            key={slug}
+            href={docPath("pages", slug)}
+            className="text-sm underline-offset-4 hover:underline"
+          >
+            {title}
+          </PrefetchLink>
+        ))}
         <LazyModeToggle location="footer" />
       </div>
     </div>

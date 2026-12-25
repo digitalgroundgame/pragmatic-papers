@@ -7,6 +7,7 @@ import { purgeEdgeCache } from "@/hooks/purgeEdgeCache"
 import { PAGE_LISTING_ROUTES, revalidateForReaders } from "@/hooks/revalidateForReaders"
 import type { Page } from "../../../payload-types"
 import { readersChange } from "@/utilities/readersCopy"
+import { pathsLinkingPolicy } from "../policyPages"
 import { sitePageChildren, sitePagePath } from "../sitePages"
 
 interface PageAddress {
@@ -21,7 +22,7 @@ const pagePath = ({ slug, key }: PageAddress): string =>
 
 const revalidatePagePath = (page: PageAddress, payload: Payload, why: string) => {
   revalidateForReaders(payload.logger, `page ${page.slug}${why}`, {
-    paths: [pagePath(page)],
+    paths: [pagePath(page), ...pathsLinkingPolicy(page.slug)],
     // The later pages of its lists.
     routes: PAGE_LISTING_ROUTES,
     tags: ["pages-sitemap"],

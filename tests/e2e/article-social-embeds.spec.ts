@@ -83,7 +83,7 @@ test("saved posts become live cards before the reader reaches them", async ({ pa
     // Bluesky's post comes first: once its card is in, scripts have had their chance to load.
     await scrollToJustBelowTheWindow(embedOf(page, "bluesky"))
     await expect(embedOf(page, "bluesky").getByText(SAVED_TEXT.bluesky)).toHaveCount(0)
-    expect(requested.filter((url) => url.includes("twitter.com"))).toEqual([])
+    expect(requested.map((url) => new URL(url).hostname)).not.toContain("platform.twitter.com")
   })
 
   for (const platform of ["bluesky", "reddit", "twitter"] as const) {

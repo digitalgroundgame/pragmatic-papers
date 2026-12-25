@@ -63,7 +63,9 @@ the R2 bucket and D1 database by name if they're missing. The rest is set up by 
 5. **Repo secret** `STAGING_PAYLOAD_SECRET` (staging's `PAYLOAD_SECRET`), and **variables**
    `WORKER_STAGING_URL` (`https://staging-worker.pragmaticpapers.com`) and
    `SHOWCASE_STAGING_URL` (staging's Coolify URL, which the Worker sends `/admin` and
-   `/api` to; the deploy passes it as `ORIGIN_URL`).
+   `/api` to; the deploy passes it as `ORIGIN_URL`). Payload trusts only `SERVER_URL`'s host,
+   so staging's admin can't save from the Worker's hostname: `ADMIN_AT_ORIGIN` in
+   `wrangler.jsonc` redirects `/admin` there to staging's own.
 6. **Coolify staging**: the runtime variable `WORKER_URL` (the same URL).
    With it, every save that purges Cloudflare's edge clears the Worker's cache first,
    through `/next/revalidate-all` with staging's `PAYLOAD_SECRET`

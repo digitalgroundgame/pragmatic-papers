@@ -3209,6 +3209,10 @@ export interface SiteSetting {
      */
     staffDashboard?: boolean | null;
     /**
+     * Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It shows after five seconds or a full screen of scrolling, whichever comes first, but not on the first page of a visit from a search engine. Closing it hides it for 30 days.
+     */
+    newsletterPopup?: boolean | null;
+    /**
      * Editors can suggest changes to an article, with reasons. Its writers can ask for help with their own, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.
      */
     suggestions?: boolean | null;
@@ -3505,6 +3509,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         newsreel?: T;
         pageTransitions?: T;
         staffDashboard?: T;
+        newsletterPopup?: T;
         suggestions?: T;
         interactives?: T;
         docs?: T;

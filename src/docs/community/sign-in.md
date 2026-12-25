@@ -13,7 +13,7 @@ Nobody needs a password for the site: they sign in with an account they already 
 
 Readers sign in from the comment box under an article, from the [Join page](/join) or from [/account](/account), with **Google**, **Discord** or **Destiny.gg**. The first sign-in makes them an account with the **Member** role, which can comment and manage its own account, and nothing else. Members never see the admin.
 
-At /account, a member can change the name they comment under, connect another way to sign in, sign out, and delete their account. Destiny.gg doesn't share an email address, so an account made with it has none until its member connects Google or Discord, which adds the address that provider verified.
+At /account, a member can change the name they comment under, subscribe to the newsletter or unsubscribe, connect another way to sign in, sign out, and delete their account. Destiny.gg doesn't share an email address, so an account made with it has none until its member connects Google or Discord, which adds the address that provider verified.
 
 ## Writing
 

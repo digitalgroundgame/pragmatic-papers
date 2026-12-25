@@ -55,7 +55,7 @@ The **Newsletter Signup** block is a small form where readers enter their email 
 - **Button Label**: _Subscribe_ unless you change it.
 - **Notice**: small print under the form, such as a link to the privacy policy.
 
-Readers see a confirmation once they're subscribed, or a message to try again if something went wrong. Admins see subscriber counts, the newest sign-ups and the latest campaigns under **System → Newsletter**.
+Readers see a confirmation once they're subscribed, or a message to try again if something went wrong. Signed-in readers can also subscribe and unsubscribe at [/account](/account). Admins see subscriber counts, the newest sign-ups and the latest campaigns under **System → Newsletter**.
 
 ![A Newsletter Signup block with an email field and Sign Up button](pages-newsletter-signup-block.webp)
 

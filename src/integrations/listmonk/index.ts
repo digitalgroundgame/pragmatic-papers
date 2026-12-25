@@ -273,6 +273,104 @@ export async function subscribeMember(input: SubscribeMemberInput): Promise<void
   }
 }
 
+/** The account page waits for Listmonk no longer than this. */
+const SUBSCRIPTION_TIMEOUT_MS = 5000
+
+/**
+ * Whether an address gets the newsletter. `pending` hasn't clicked the opt-in link yet;
+ * `blocked` is blocklisted (it bounced, complained, or opted out of all email), so Listmonk won't
+ * email it at all.
+ */
+export type NewsletterStatus = "subscribed" | "pending" | "none" | "blocked"
+
+/**
+ * The part of an address to search Listmonk for. Some versions read the search as a regular
+ * expression and others as plain text, so this is its longest run that means the same in both.
+ */
+const searchTerm = (email: string): string =>
+  email
+    .split(/[^\w.@-]+/)
+    .reduce((longest, part) => (part.length > longest.length ? part : longest), "")
+
+/** The subscriber with exactly this address. Needs `subscribers:get_all`. */
+async function findSubscriber(email: string): Promise<ListmonkSubscriber | null> {
+  const wanted = email.toLowerCase()
+  const { results, total } = await listmonkFetch<{
+    results: ListmonkSubscriber[] | null
+    total: number
+  }>("/subscribers", {
+    searchParams: { search: searchTerm(wanted), per_page: "100" },
+    signal: AbortSignal.timeout(SUBSCRIPTION_TIMEOUT_MS),
+  })
+  const found = (results ?? []).find((subscriber) => subscriber.email.toLowerCase() === wanted)
+  // Listmonk before v5 ignores `search`, so a miss in one page of many says nothing.
+  if (!found && total > (results?.length ?? 0)) {
+    throw new Error(`Listmonk's subscriber search matched ${total}, too many to look through`)
+  }
+  return found ?? null
+}
+
+function newsletterStatus(subscriber: ListmonkSubscriber | null): NewsletterStatus {
+  if (!subscriber) return "none"
+  if (subscriber.status === "blocklisted") return "blocked"
+  const { newsletterListId } = readConfig()
+  const list = subscriber.lists?.find(({ id }) => id === newsletterListId)
+  if (list?.subscription_status === "confirmed") return "subscribed"
+  if (list?.subscription_status === "unconfirmed") return "pending"
+  return "none"
+}
+
+export const getNewsletterStatus = async (email: string): Promise<NewsletterStatus> =>
+  newsletterStatus(await findSubscriber(email))
+
+async function changeSubscription(
+  subscriberId: number,
+  change: { action: "add"; status: "confirmed" } | { action: "unsubscribe" },
+): Promise<void> {
+  await listmonkFetch<boolean>("/subscribers/lists", {
+    method: "PUT",
+    body: JSON.stringify({
+      ids: [subscriberId],
+      target_list_ids: [readConfig().newsletterListId],
+      ...change,
+    }),
+    signal: AbortSignal.timeout(SUBSCRIPTION_TIMEOUT_MS),
+  })
+}
+
+/**
+ * Subscribes an address without the opt-in email, so only for one its owner has proved is
+ * theirs. Needs `subscribers:manage`, and Manage on the newsletter list.
+ */
+export async function subscribeVerifiedMember(
+  input: SubscribeMemberInput,
+): Promise<NewsletterStatus> {
+  const subscriber = await findSubscriber(input.email)
+  if (subscriber) {
+    if (subscriber.status === "blocklisted") return "blocked"
+    await changeSubscription(subscriber.id, { action: "add", status: "confirmed" })
+    return "subscribed"
+  }
+  await listmonkFetch<ListmonkSubscriber>("/subscribers", {
+    method: "POST",
+    body: JSON.stringify({
+      email: input.email,
+      name: input.name || input.email.split("@")[0],
+      status: "enabled",
+      lists: [readConfig().newsletterListId],
+      preconfirm_subscriptions: true,
+    }),
+    signal: AbortSignal.timeout(SUBSCRIPTION_TIMEOUT_MS),
+  })
+  return "subscribed"
+}
+
+/** Takes an address off the newsletter. The same permissions as `subscribeVerifiedMember`. */
+export async function unsubscribeMember(email: string): Promise<void> {
+  const subscriber = await findSubscriber(email)
+  if (subscriber) await changeSubscription(subscriber.id, { action: "unsubscribe" })
+}
+
 /** Where the newsletter list stands, from Listmonk's own counts. */
 export interface NewsletterListStats {
   name: string

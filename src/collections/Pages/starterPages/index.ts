@@ -4,6 +4,7 @@ import type { Page } from "@/payload-types"
 import { seedOnce } from "@/utilities/seedOnce"
 
 import { articlesPage } from "./articles"
+import { privacyPolicyPage } from "./privacyPolicy"
 import { topicsPage } from "./topics"
 
 type PageData = RequiredDataFromCollectionSlug<"pages">
@@ -14,6 +15,9 @@ type PageData = RequiredDataFromCollectionSlug<"pages">
  * to change from then on, or delete, unless it's a site page (`SITE_PAGES`), which can't be.
  */
 export const STARTER_PAGES: readonly PageData[] = [topicsPage, articlesPage]
+
+/** Makes a page whose first draft depends on the site, such as which plugins are on. */
+type PageBuilder = (payload: Payload) => Promise<PageData>
 
 export interface SeedPageOptions {
   /** A deploy's pages are drafts, for an editor to publish; the local seed's are published. */
@@ -108,11 +112,12 @@ export async function seedPage(
  */
 export async function createMissingStarterPages(
   payload: Payload,
-  pages: readonly PageData[] = STARTER_PAGES,
+  pages: readonly (PageData | PageBuilder)[] = [...STARTER_PAGES, privacyPolicyPage],
 ): Promise<string[]> {
   const created: string[] = []
-  for (const page of pages) {
+  for (const entry of pages) {
     try {
+      const page = typeof entry === "function" ? await entry(payload) : entry
       const made = await seedPage(payload, page, {
         status: "draft",
         existing: "keep",
@@ -121,7 +126,8 @@ export async function createMissingStarterPages(
       })
       if (made) created.push(page.slug)
     } catch (err) {
-      payload.logger.error({ err, slug: page.slug }, "Creating a starter page failed")
+      const slug = typeof entry === "function" ? entry.name : entry.slug
+      payload.logger.error({ err, slug }, "Creating a starter page failed")
     }
   }
   if (created.length) payload.logger.info({ created }, "Created starter pages as drafts")

@@ -10,7 +10,7 @@ import { DEFAULT_SIGNED_IN_COOKIE } from "@/plugins/sso/constants"
 export const READ_AFTER_MS = 2 * 60 * 1000
 
 /** The day this browser last reported a visit, so it reports one a day. */
-const VISIT_KEY = "pp-visit-day"
+export const VISIT_KEY = "pp-visit-day"
 
 export interface ReadingBeaconProps {
   /** On an article: report it read once the reader reaches its end or stays a while. */

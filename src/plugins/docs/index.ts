@@ -1,4 +1,5 @@
 import { registerPlugin, type SitePluginOptions } from "@/utilities/registerPlugin"
+import { NO_PERSONAL_DATA } from "@/utilities/privacy"
 import { nestedDocsPlugin } from "@payloadcms/plugin-nested-docs"
 
 import { Docs, DOCS_SLUG } from "./collection"
@@ -31,6 +32,7 @@ export const docsPlugin = registerPlugin<SitePluginOptions>({
         "The help docs at /docs, their sitemap, and their items in the notifications bell. Staff can write docs in the admin either way.",
       defaultValue: false,
     },
+    privacy: NO_PERSONAL_DATA,
   },
   // `enabled` is the plugin's switch, which the pages and the bell check; the collection is
   // always there. Docs nest with the nested docs plugin, applied here so it finds the

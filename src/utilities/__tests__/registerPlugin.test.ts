@@ -30,7 +30,12 @@ const run = async (config: Config, list: Plugin[]): Promise<Config> => {
   return config
 }
 
-const manifest = (name: string) => ({ name, source: name.toLowerCase(), description: "" })
+const manifest = (name: string) => ({
+  name,
+  source: name.toLowerCase(),
+  description: "",
+  privacy: {},
+})
 
 describe("registerPlugin", () => {
   it("makes a plugin the way Payload's definePlugin does, carrying its manifest", () => {

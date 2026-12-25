@@ -67,6 +67,20 @@ describe("createMissingStarterPages", () => {
     expect(kv.set).toHaveBeenCalledWith("seeded:pages:b", expect.any(Object))
   })
 
+  it("builds a page that depends on the site, and carries on when that fails", async () => {
+    const works = async () => page("privacy-policy")
+    const breaks = async () => {
+      throw new Error("no database")
+    }
+    await expect(createMissingStarterPages(payload, [breaks, works])).resolves.toEqual([
+      "privacy-policy",
+    ])
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: "breaks" }),
+      "Creating a starter page failed",
+    )
+  })
+
   it("doesn't ship /feeds: editors write their own", () => {
     expect(STARTER_PAGES.map((p) => p.slug)).not.toContain("feeds")
   })

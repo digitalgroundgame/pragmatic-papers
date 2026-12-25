@@ -220,6 +220,19 @@ export default buildConfig({
         source: "@payloadcms/plugin-sentry",
         description:
           "Reports the errors Payload answers with a 5xx to Sentry, with the signed-in user.",
+        privacy: {
+          staff: [
+            {
+              data: "Who hit an error in the admin",
+              purpose:
+                "Your account's ID, email address and IP address, sent with a report of the error so we can fix it.",
+              stored:
+                "Kept by Sentry, the service we use to track errors. Our developers can see it.",
+              kept: "Until Sentry deletes the report, which it does on its own schedule.",
+              control: "Ask an admin to delete it.",
+            },
+          ],
+        },
       },
     }),
     pluginSwitches(),

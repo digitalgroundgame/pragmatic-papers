@@ -52,10 +52,10 @@ export default async function RootLayout({
             <main role="main" className="flex-1">
               {children}
             </main>
+            <Snowfall />
             <Footer />
           </BetaFeaturesProvider>
         </ThemeProvider>
-        <Snowfall />
         <ReadingBeacon />
         <InstantHistoryScroll />
       </body>

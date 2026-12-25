@@ -43,9 +43,10 @@ interface SnowfallProps {
 }
 
 /**
- * Holiday snow in front of the page, clicks passing through it. It shares the header's z-index
- * and comes after it in the page, so it falls over the header but under menus and sheets, which
- * open at the end of the body. Only transforms move, so the compositor runs it.
+ * Holiday snow in front of the page, clicks passing through it. It shares its z-index with the
+ * header, the footer and menus, so its place in the page decides: after the header, which it
+ * falls over, and before the footer, where it lands (`SnowPile`). Menus and sheets open at the
+ * end of the body, in front of it. Only transforms move, so the compositor runs it.
  * `SnowToggle` stops it, and reduced motion hides it.
  */
 export function Snowfall({ today }: SnowfallProps): React.ReactNode {

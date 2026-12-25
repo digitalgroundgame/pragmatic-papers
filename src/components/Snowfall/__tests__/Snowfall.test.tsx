@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { Snowfall } from ".."
+import { SnowPile } from "../SnowPile"
 import { isSnowSeason, setSnowStopped } from "../snow"
 import { SnowToggle } from "../SnowToggle"
 
@@ -13,10 +14,12 @@ const summer = new Date(2026, 6, 4)
 const page = (today: Date) => (
   <>
     <Snowfall today={today} />
+    <SnowPile today={today} />
     <SnowToggle today={today} />
   </>
 )
 const snowfall = () => document.querySelector("[data-slot=snowfall]")
+const pile = () => document.querySelector("[data-slot=snow-pile]")
 
 beforeEach(() => setSnowStopped(false))
 afterEach(() => {
@@ -53,12 +56,15 @@ describe("Snowfall", () => {
     expect(renderToString(page(christmas))).toBe("")
   })
 
-  it("stops and starts again from the button", () => {
+  it("stops and starts again from the button, the pile with it", () => {
     render(page(christmas))
+    expect(pile()).toHaveAttribute("aria-hidden", "true")
     fireEvent.click(screen.getByRole("button", { name: "Stop the snow" }))
     expect(snowfall()).not.toBeInTheDocument()
+    expect(pile()).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Let it snow" }))
     expect(snowfall()).toBeInTheDocument()
+    expect(pile()).toBeInTheDocument()
   })
 
   it("remembers on the next visit that the reader stopped it", async () => {

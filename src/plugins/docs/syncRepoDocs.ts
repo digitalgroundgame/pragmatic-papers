@@ -8,7 +8,7 @@ import type { Payload } from "payload"
 
 import { ensureDocsAccount } from "./docsAccount"
 import { DOCS_SLUG } from "./collection"
-import { imagesIn, parseDocFile } from "./docFile"
+import { imagesIn, parseDocFile, parseFocus } from "./docFile"
 import { docsEditorConfig, markdownToContent } from "./markdown"
 import { mediaFilename, mediaRefsIn, type RepoDoc, unpackMedia } from "./repoDoc"
 import { trackRepoChanges } from "./repoChanges"
@@ -141,6 +141,20 @@ async function uploadOnce(
   return media.id
 }
 
+/**
+ * Gives a hero image its focal point, whether it was uploaded now or on an earlier deploy. It
+ * writes straight to the database: through `payload.update`, Payload fetches the file back from
+ * storage and uploads every size again. The sizes stay cropped at the middle, so a crop of a hero
+ * uses `focalPosition`, not a stored square.
+ */
+async function setFocus(
+  payload: Payload,
+  id: number | string,
+  focus: { focalX: number; focalY: number },
+): Promise<void> {
+  await payload.db.updateOne({ collection: "media", id, data: focus, returning: false })
+}
+
 /** Whether any version of the doc was ever published, even if it's been unpublished since. */
 async function wasEverPublished(payload: Payload, id: number | string): Promise<boolean> {
   const { totalDocs } = await payload.countVersions({
@@ -236,7 +250,10 @@ export async function syncRepoDocs(
       mediaIds.set(ref.$media, await uploadOnce(payload, ref.$media, files[i]!, ref))
     }
     editorConfig ??= docsEditorConfig(payload.config)
-    const { heroAlt, heroImage, ...rest } = meta
+    const { heroAlt, heroFocus, heroImage, ...rest } = meta
+    // Without the line, the middle, so taking it out undoes it on pictures a site already has.
+    const focus = parseFocus(heroFocus ?? "50 50")
+    if (heroImage && focus) await setFocus(payload, mediaIds.get(heroImage)!, focus)
     const repoDoc: RepoDoc = {
       ...rest,
       ...(heroImage ? { heroImage: { $media: heroImage, alt: heroAlt } } : {}),

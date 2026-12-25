@@ -84,6 +84,7 @@ function createRecordingPayload() {
     })),
     findVersions: vi.fn(async () => ({ docs: [] })),
     jobs: { queue: vi.fn(async () => ({ id: nextId++ })) },
+    db: { updateOne: vi.fn(async () => null) },
     kv: {
       get: vi.fn(async () => null),
       has: vi.fn(async () => false),

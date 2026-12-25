@@ -5,6 +5,7 @@ summary: A volume collects published articles in the order you choose, with an e
 publishedAt: 2025-06-26
 heroImage: volumes-hero.webp
 heroAlt: A Volumes block listing volumes with their articles
+heroFocus: 25 50
 audience: [editor]
 ---
 

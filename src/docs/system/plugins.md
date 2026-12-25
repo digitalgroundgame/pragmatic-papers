@@ -5,6 +5,7 @@ summary: System → Plugins lists the plugins the admin is built from, ours and 
 publishedAt: 2026-12-27
 heroImage: plugins-hero.webp
 heroAlt: The Plugins page listing Guided tours and SSO, each with a Beta badge and its switch on
+heroFocus: 0 50
 audience: [admin]
 ---
 

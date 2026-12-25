@@ -1,7 +1,12 @@
+import { readFile } from "node:fs/promises"
+import path from "node:path"
+
 import type { Payload } from "payload"
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Doc } from "@/payload-types"
+import { DOCS_DIR } from "@/plugins/docs/repoDocFiles"
+import { docThumbnail } from "@/plugins/docs/thumbnail"
 
 import { ARTICLE_CONTENT } from "./fixtures/content"
 import { getPayload } from "./helpers/testUsers"
@@ -76,6 +81,32 @@ describe("queryPublishedDocs", () => {
     expect(ours.map((doc) => doc.slug)).toEqual([newer.slug, older.slug])
     expect(ours[0]).toMatchObject({ title: "newer doc", summary: "What newer is about" })
     expect(ours[0]).not.toHaveProperty("content")
+  })
+
+  it("loads each hero image's thumbnail with its focal point, which the bell crops around", async () => {
+    const file = "notifications-hero.webp"
+    const data = await readFile(path.join(DOCS_DIR, "getting-started", file))
+    const hero = await payload.create({
+      collection: "media",
+      overrideAccess: true,
+      context: { disableRevalidate: true },
+      data: { alt: "The bell", focalX: 20, focalY: 60 },
+      file: { data, mimetype: "image/webp", name: `${run}-${file}`, size: data.length },
+    })
+    await payload.update({
+      collection: "docs",
+      id: older.id,
+      overrideAccess: true,
+      context: { disableRevalidate: true },
+      data: { heroImage: hero.id },
+    })
+
+    const doc = (await queryPublishedDocs()).find(({ id }) => id === older.id)
+    expect(docThumbnail(doc?.heroImage)).toEqual({
+      url: expect.stringContaining("300x"),
+      alt: "The bell",
+      position: "20% 60%",
+    })
   })
 })
 

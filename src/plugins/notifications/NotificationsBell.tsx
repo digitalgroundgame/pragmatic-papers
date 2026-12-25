@@ -8,7 +8,7 @@ import type { NotificationItem, NotificationsOptions } from "./types"
 import { parsePreference, PREFERENCE_KEY } from "./unread"
 
 /** The dropdown shows this many of each type. */
-const PER_TYPE = 8
+const PER_TYPE = 25
 
 /**
  * The admin header's bell. Who sees what is up to each source, so the same sources can later

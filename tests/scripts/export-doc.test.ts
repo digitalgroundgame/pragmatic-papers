@@ -133,6 +133,21 @@ heroAlt: The search drawer
     expect(file).toContain("\nshowTableOfContents: false\n")
   })
 
+  it("keeps a hero image's focal point, unless it's the middle", async () => {
+    await mkdir(path.join(dir.cwd, "public/media"), { recursive: true })
+    await writeFile(path.join(dir.cwd, "public/media/search.webp"), "local bytes")
+    const withFocus = (focalX: number, focalY: number) => ({
+      docs: [{ ...doc, heroImage: { ...image, focalX, focalY } }],
+    })
+    find.mockResolvedValue(withFocus(0, 49.6))
+    await main("photos")
+    expect(await exported()).toContain("\nheroFocus: 0 50\n")
+
+    find.mockResolvedValue(withFocus(50, 50))
+    await main("photos")
+    expect(await exported()).not.toContain("heroFocus")
+  })
+
   it("names other files for the doc, and moves a doc whose place changed, keeping its order", async () => {
     await repoDoc(
       "writing/site/photos.md",

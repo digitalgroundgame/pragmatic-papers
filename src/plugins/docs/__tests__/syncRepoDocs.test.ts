@@ -100,6 +100,7 @@ const fakePayload = ({
     })),
     update: vi.fn(async () => ({})),
     delete: vi.fn(async () => ({})),
+    db: { updateOne: vi.fn(async () => null) },
     kv: {
       get: vi.fn(async (key: string) => store.get(key) ?? null),
       has: vi.fn(
@@ -285,6 +286,30 @@ describe("syncRepoDocs", () => {
     })
     expect(payload.create.mock.calls.map(([args]) => args.collection)).toEqual(["docs"])
   })
+
+  it.each([
+    ["uploads", [], 41],
+    ["uploaded before", [{ id: 9 }], 9],
+  ])(
+    "sets the focal point of a hero image it %s, the middle unless the file gives one",
+    async (_, media, id) => {
+      const plain = fakePayload({ media })
+      await syncRepoDocs(plain, { dir })
+      expect(plain.db.updateOne).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ collection: "media", id, data: { focalX: 50, focalY: 50 } }),
+      )
+
+      await writeFile(
+        path.join(dir, "experiments.md"),
+        source.replace("heroAlt: Switches\n", "heroAlt: Switches\nheroFocus: 0 50\n"),
+      )
+      const payload = fakePayload({ media })
+      await syncRepoDocs(payload, { dir })
+      expect(payload.db.updateOne).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ collection: "media", id, data: { focalX: 0, focalY: 50 } }),
+      )
+    },
+  )
 
   it("keeps who wrote a doc when its file names them", async () => {
     await writeFile(

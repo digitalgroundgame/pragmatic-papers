@@ -43,8 +43,9 @@ interface SnowfallProps {
 }
 
 /**
- * Holiday snow in front of the page, under the header, the ticker and anything that opens
- * over them. Clicks pass through it. Only transforms move, so the compositor runs it.
+ * Holiday snow in front of the page, clicks passing through it. It shares the header's z-index
+ * and comes after it in the page, so it falls over the header but under menus and sheets, which
+ * open at the end of the body. Only transforms move, so the compositor runs it.
  * `SnowToggle` stops it, and reduced motion hides it.
  */
 export function Snowfall({ today }: SnowfallProps): React.ReactNode {
@@ -53,7 +54,7 @@ export function Snowfall({ today }: SnowfallProps): React.ReactNode {
     <div
       aria-hidden="true"
       data-slot="snowfall"
-      className="pointer-events-none fixed inset-0 z-30 overflow-hidden motion-reduce:hidden print:hidden"
+      className="pointer-events-none fixed inset-0 z-50 overflow-hidden motion-reduce:hidden print:hidden"
     >
       {flakes.map((style, index) => (
         <span

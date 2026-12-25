@@ -10,6 +10,7 @@ import { GoogleAnalytics } from "@/components/GoogleAnalytics.lazy"
 import { InstantHistoryScroll } from "@/components/InstantHistoryScroll"
 import { pageTransitionsAttributes } from "@/components/PageTransition/attributes"
 import { ReadingBeacon } from "@/components/ReadingBeacon"
+import { Snowfall } from "@/components/Snowfall"
 import { ThemeProvider } from "@wrksz/themes/next"
 import type { Metadata } from "next"
 import React from "react"
@@ -55,6 +56,7 @@ export default async function RootLayout({
             <Footer />
           </BetaFeaturesProvider>
         </ThemeProvider>
+        <Snowfall />
         <ReadingBeacon />
         <InstantHistoryScroll />
       </body>

@@ -29,6 +29,8 @@ Admins only. **Site → Footer** holds:
 - **Social Links**: up to 10 links to our accounts.
 - **Copyright**: the line at the bottom. The © and the current year are added for you, so write only the name.
 
+In December and on New Year's Day, snow falls over the public site and a snowflake button appears in the footer, which lets a reader stop it. Neither is set here: they come and go by the date.
+
 The ticker under the header has its own tab on **Header**: see [Ticker](/docs/site/ticker). The settings under **System** are in [Settings](/docs/system/settings).
 
 ## Staging and the live site

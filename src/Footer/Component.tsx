@@ -7,6 +7,7 @@ import { getGlobal } from "@/data/globals"
 import { FooterTemplateSwitch } from "@/Header/templates"
 import { Copyright } from "./Copyright"
 import { LazyModeToggle } from "@/components/ModeToggleAnalytics.lazy"
+import { SnowToggle } from "@/components/Snowfall/SnowToggle"
 import { PrefetchLink } from "@/components/Link/PrefetchLink"
 
 export async function DefaultFooter(): Promise<React.ReactElement> {
@@ -29,6 +30,7 @@ export async function DefaultFooter(): Promise<React.ReactElement> {
         <div className="flex flex-row items-center gap-2">
           <SocialLinks parentId={id} socials={socials} aria-label="Footer Social Links" />
           <LazyModeToggle location="footer" />
+          <SnowToggle />
         </div>
       </div>
       <div className="flex flex-col-reverse items-start gap-1 md:flex-row md:items-center md:justify-between md:gap-2">

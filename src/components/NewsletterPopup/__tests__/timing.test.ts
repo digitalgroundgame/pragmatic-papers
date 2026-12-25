@@ -107,36 +107,63 @@ describe("whenReading", () => {
   })
   afterEach(() => stop())
 
-  it("waits for both the delay and half a screen of scrolling, then fires once", () => {
-    scrollTo(far)
+  it("fires once after the delay, without any scrolling", () => {
+    vi.advanceTimersByTime(DELAY_MS - 1)
     expect(onReady).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    scrollTo(far)
     vi.advanceTimersByTime(DELAY_MS)
-    scrollTo(10)
+    expect(onReady).toHaveBeenCalledTimes(1)
+  })
+
+  it("fires before the delay once the reader scrolls a screen", () => {
+    vi.advanceTimersByTime(1000)
+    scrollTo(far - 1)
     expect(onReady).not.toHaveBeenCalled()
     scrollTo(far)
-    scrollTo(far + 1)
+    expect(onReady).toHaveBeenCalledTimes(1)
+  })
+
+  it("doesn't count where the page opened as scrolling", () => {
+    scrollTo(far * 3)
+    vi.advanceTimersByTime(1000)
+    scrollTo(far * 3 + 10)
+    expect(onReady).not.toHaveBeenCalled()
+    scrollTo(far * 2)
+    expect(onReady).toHaveBeenCalledTimes(1)
+  })
+
+  it("doesn't count time in a background tab", () => {
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
+    vi.advanceTimersByTime(DELAY_MS * 2)
+    expect(onReady).not.toHaveBeenCalled()
+    visibility.mockReturnValue("visible")
+    vi.advanceTimersByTime(DELAY_MS)
     expect(onReady).toHaveBeenCalledTimes(1)
   })
 
   it("holds off while the reader is typing or in another dialog", () => {
-    vi.advanceTimersByTime(DELAY_MS)
     document.body.innerHTML = "<input />"
     document.querySelector("input")!.focus()
-    scrollTo(far)
+    vi.advanceTimersByTime(DELAY_MS)
     document.body.innerHTML = '<div role="dialog"></div>'
     scrollTo(far)
     expect(onReady).not.toHaveBeenCalled()
     document.body.innerHTML = ""
-    scrollTo(far)
+    vi.advanceTimersByTime(1000)
     expect(onReady).toHaveBeenCalledTimes(1)
   })
 
-  it("doesn't fire once the reader has answered in another tab, or after it's cancelled", () => {
-    vi.advanceTimersByTime(DELAY_MS)
+  it("doesn't fire once the reader has answered in another tab", () => {
     rememberDismissed()
+    vi.advanceTimersByTime(DELAY_MS)
     scrollTo(far)
-    localStorage.clear()
+    expect(onReady).not.toHaveBeenCalled()
+  })
+
+  it("doesn't fire after it's cancelled", () => {
     stop()
+    vi.advanceTimersByTime(DELAY_MS)
     scrollTo(far)
     expect(onReady).not.toHaveBeenCalled()
   })

@@ -98,7 +98,7 @@ export const SiteSettings: GlobalConfig = {
           defaultValue: false,
           admin: {
             description:
-              "Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It waits for ten seconds and half a screen of scrolling, and for the second page of a visit from a search engine. Closing it hides it for 30 days.",
+              "Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It shows after five seconds or a full screen of scrolling, whichever comes first, but not on the first page of a visit from a search engine. Closing it hides it for 30 days.",
           },
         }),
         experimentField({

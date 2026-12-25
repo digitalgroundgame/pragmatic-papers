@@ -3,8 +3,10 @@ import { hasSignedInCookie } from "@/plugins/sso/signedInCookie"
 
 import { isAnswered } from "./memory"
 
-/** How long a reader is on a page before the popup may show. */
-export const DELAY_MS = 10_000
+/** How long a reader looks at a page before the popup shows, unless they scroll a screen first. */
+export const DELAY_MS = 5_000
+
+const TICK_MS = 1_000
 
 const READING_PAGE = /^\/(?:$|(?:articles|volumes|topics|contributors)(?:\/|$))/
 
@@ -38,24 +40,32 @@ const isBusy = (): boolean =>
   document.querySelector("[role=dialog], [role=menu], [role=listbox]") !== null
 
 /**
- * Calls `onReady` once, at the first scroll after `DELAY_MS` that finds the reader at least half
- * a screen down the page and not busy. Returns what cancels it.
+ * Calls `onReady` once, when the reader has had the page in view for `DELAY_MS` or scrolled a
+ * screen, whichever comes first. If they're busy then, it waits until they aren't. Returns what
+ * cancels it.
  */
 export function whenReading(onReady: () => void): () => void {
-  let waited = false
-  const timer = setTimeout(() => {
-    waited = true
-  }, DELAY_MS)
+  let viewed = 0
+  // Unset for the first tick: a page can open already scrolled, from the back button or a link
+  // to a heading, and that isn't the reader scrolling.
+  let start: number | null = null
   const cancelled = new AbortController()
-  const stop = (): void => {
-    clearTimeout(timer)
-    cancelled.abort()
-  }
+  const stop = (): void => cancelled.abort()
+
   const check = (): void => {
-    if (!waited || window.scrollY < window.innerHeight / 2 || isBusy() || !mayAsk()) return
+    const scrolled = start !== null && Math.abs(window.scrollY - start) >= window.innerHeight
+    if (viewed < DELAY_MS && !scrolled) return
+    if (!mayAsk()) return stop()
+    if (isBusy()) return
     stop()
     onReady()
   }
+  const timer = setInterval(() => {
+    start ??= window.scrollY
+    if (document.visibilityState === "visible") viewed += TICK_MS
+    check()
+  }, TICK_MS)
+  cancelled.signal.addEventListener("abort", () => clearInterval(timer))
   window.addEventListener("scroll", check, { passive: true, signal: cancelled.signal })
   return stop
 }

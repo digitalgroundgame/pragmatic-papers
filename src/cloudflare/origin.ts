@@ -76,13 +76,15 @@ export function toOrigin(request: Request, origin: string): Request {
  * Sends someone opening the admin to the origin's own, where `ADMIN_AT_ORIGIN` says it lives.
  * Payload accepts a session's writes only from its `SERVER_URL`, so an admin opened on another
  * hostname signs in and then refuses every save. Null for anything else, and when the origin
- * is the hostname they're already on.
+ * is the hostname they're already on. The sign-in page stays: a session is for one hostname,
+ * and the Worker's admin bar and draft preview can only be tried with one of its own.
  */
 export function adminRedirect(request: Request, env: WorkerEnv): Response | null {
   if (env.ADMIN_AT_ORIGIN !== "true" || !env.ORIGIN_URL) return null
   if (request.method !== "GET" && request.method !== "HEAD") return null
   const url = new URL(request.url)
   if (url.pathname !== "/admin" && !url.pathname.startsWith("/admin/")) return null
+  if (url.pathname === "/admin/login") return null
   const target = new URL(url.pathname + url.search, env.ORIGIN_URL)
   if (target.host === url.host) return null
   return new Response(null, {

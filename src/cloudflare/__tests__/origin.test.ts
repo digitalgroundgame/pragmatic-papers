@@ -104,15 +104,18 @@ describe("withOrigin", () => {
       },
     )
 
-    it.each(["/api/users/me", "/_next/static/a.js"])("still proxies %s", async (path) => {
-      const response = await worker.fetch(new Request(`https://w.dev${path}`), staging, {})
-      expect(await response.text()).toBe(`origin ${ORIGIN}${path}`)
-    })
+    it.each(["/api/users/me", "/_next/static/a.js", "/admin/login?redirect=%2F"])(
+      "still proxies %s",
+      async (path) => {
+        const response = await worker.fetch(new Request(`https://w.dev${path}`), staging, {})
+        expect(await response.text()).toBe(`origin ${ORIGIN}${path}`)
+      },
+    )
 
     it("still proxies a post to the admin", async () => {
-      const request = new Request("https://w.dev/admin/login", { method: "POST" })
+      const request = new Request("https://w.dev/admin/account", { method: "POST" })
       const response = await worker.fetch(request, staging, {})
-      expect(await response.text()).toBe(`origin ${ORIGIN}/admin/login`)
+      expect(await response.text()).toBe(`origin ${ORIGIN}/admin/account`)
     })
 
     it("doesn't redirect to the hostname it's already on", async () => {

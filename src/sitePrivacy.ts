@@ -46,7 +46,15 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
           stored:
             "Kept in Listmonk, the mailing list software we run. Our admins can see who subscribes.",
           kept: "Until you ask us to delete it. Unsubscribing stops the emails.",
-          control: "Use the unsubscribe link in any newsletter.",
+          control:
+            "Use the unsubscribe link in any newsletter, or your account page if you're signed in.",
+        },
+      ],
+      storage: [
+        {
+          name: "pp:newsletter:popup",
+          purpose: "Remembers that you closed the newsletter popup or already subscribe.",
+          lasts: "Until you clear your browser's data",
         },
       ],
     },
@@ -89,7 +97,17 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
     privacy: {
       storage: [
         {
-          name: "pp:ticker-paused",
+          name: "theme",
+          purpose: "Remembers whether you chose light or dark.",
+          lasts: "Until you clear your browser's data",
+        },
+        {
+          name: "pp:snow:stopped",
+          purpose: "Keeps the holiday snow off once you turn it off.",
+          lasts: "Until you turn it back on or clear your browser's data",
+        },
+        {
+          name: "pp:ticker:paused",
           purpose: "Keeps the ticker paused once you pause it.",
           lasts: "Until you play it again or clear your browser's data",
         },
@@ -99,12 +117,12 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
           lasts: "Until you clear your browser's data",
         },
         {
-          name: "whip-count-draft:*",
+          name: "pp:whip-count:*",
           purpose: "Keeps the picks you make on a whip count.",
           lasts: "Until you reset them or clear your browser's data",
         },
         {
-          name: "pp:admin-bar",
+          name: "pp:admin-bar:shown",
           purpose: "Makes room for the staff toolbar while you're logged in as staff.",
           lasts: "Until you log out",
         },

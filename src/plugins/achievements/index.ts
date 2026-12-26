@@ -109,7 +109,7 @@ export const achievementsPlugin = registerPlugin<AchievementsPluginConfig>({
       ],
       storage: [
         {
-          name: "pp-visit-day",
+          name: "pp:reading:visit-day",
           purpose: "Remembers that today's visit was counted.",
           lasts: "Until you clear it",
         },

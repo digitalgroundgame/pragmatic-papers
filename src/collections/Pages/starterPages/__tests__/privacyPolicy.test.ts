@@ -8,6 +8,7 @@ import { plugins } from "@/plugins"
 import { createRichText } from "@/utilities/lexical"
 import { type DeclaredPrivacy, declaredPrivacy } from "@/utilities/privacy"
 
+import { SITE_PRIVACY } from "@/sitePrivacy"
 import { privacyPolicyBody, privacyPolicyPage } from "../privacyPolicy"
 
 const text = (declared: DeclaredPrivacy[]): string =>
@@ -102,6 +103,17 @@ describe("the site's plugins", () => {
       "likes",
       "invites",
     ])
+  })
+
+  it("name every key of ours pp:feature:setting", () => {
+    // Cookie names can't hold a colon, and libraries choose their own keys.
+    const others = ["theme", "_ga, _ga_*", "pp-session", "pp-signed-in", "payload-token-sso"]
+    const names = [...declared, ...SITE_PRIVACY]
+      .flatMap(({ privacy }) => privacy.storage ?? [])
+      .map(({ name }) => name)
+      .filter((name) => !others.includes(name))
+    expect(names).toContain("pp:comments:sort")
+    for (const name of names) expect(name).toMatch(/^pp:[a-z-]+:([a-z-]+|\*)$/)
   })
 
   it("name the localStorage keys the components really use", () => {

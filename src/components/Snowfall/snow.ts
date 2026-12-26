@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react"
 
-const STOPPED_KEY = "pp-snow-stopped"
+export const STOPPED_KEY = "pp:snow:stopped"
 
 export type SnowState = "off-season" | "falling" | "stopped"
 

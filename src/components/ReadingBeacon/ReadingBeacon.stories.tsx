@@ -23,7 +23,7 @@ const views = (): string[] =>
 function setUp(signedIn: boolean) {
   return () => {
     try {
-      localStorage.removeItem("pp-visit-day")
+      localStorage.removeItem("pp:reading:visit-day")
     } catch {
       // Storage blocked: the beacon reports anyway.
     }

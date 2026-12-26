@@ -1,5 +1,6 @@
 import { registerPlugin } from "@/utilities/registerPlugin"
 
+import { PROGRESS_KEY } from "./steps"
 import type { ToursOptions } from "./types"
 
 export { findTour, TOUR_PARAM, TOURS, tourHref } from "./registry"
@@ -23,6 +24,15 @@ export const toursPlugin = registerPlugin<ToursOptions>({
       description:
         "Guided tours of the admin, and the Show me buttons that start them in the bell and on help docs.",
       defaultValue: false,
+    },
+    privacy: {
+      storage: [
+        {
+          name: PROGRESS_KEY,
+          purpose: "Keeps your place in a guided tour of the admin.",
+          lasts: "Until you finish the tour or close the tab",
+        },
+      ],
     },
   },
   plugin: ({ config, plugins: _plugins, ...options }) => ({

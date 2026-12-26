@@ -1,6 +1,9 @@
 import type { Config, Payload } from "payload"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { storageName } from "@/charts/whip-count/WhipCount"
+import { POPUP_KEY } from "@/components/NewsletterPopup/memory"
+import { STOPPED_KEY } from "@/components/Snowfall/snow"
 import { TICKER_PAUSED_KEY } from "@/components/Ticker/pause"
 import { ADMIN_BAR_HINT_KEY } from "@/components/AdminBar/hint"
 import { SEEN_KEY_PREFIX } from "@/components/Fresh/store"
@@ -47,7 +50,14 @@ describe("sitePrivacy", () => {
   it("names the localStorage keys the components really use", () => {
     const names = SITE_PRIVACY.flatMap(({ privacy }) => privacy.storage ?? []).map((s) => s.name)
     expect(names).toEqual(
-      expect.arrayContaining([TICKER_PAUSED_KEY, `${SEEN_KEY_PREFIX}*`, ADMIN_BAR_HINT_KEY]),
+      expect.arrayContaining([
+        TICKER_PAUSED_KEY,
+        `${SEEN_KEY_PREFIX}*`,
+        ADMIN_BAR_HINT_KEY,
+        POPUP_KEY,
+        STOPPED_KEY,
+        storageName("*"),
+      ]),
     )
   })
 })

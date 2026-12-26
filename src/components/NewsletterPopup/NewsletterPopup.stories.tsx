@@ -11,7 +11,7 @@ const meta = {
   parameters: { layout: "fullscreen", ...isolatedDocs("640px") },
   args: { open: true, accounts: true, onClose: fn() },
   beforeEach: () => {
-    localStorage.removeItem("pp:newsletter-popup")
+    localStorage.removeItem("pp:newsletter:popup")
   },
   render: (args) => (
     <div className="h-[200vh] p-8">

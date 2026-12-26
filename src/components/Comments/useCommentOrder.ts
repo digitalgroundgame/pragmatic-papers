@@ -4,8 +4,8 @@ import { useEffect, useState } from "react"
 
 import { type CommentSort, DEFAULT_SORT, isCommentSort } from "./tree"
 
-export const SORT_KEY = "pp-comments-sort"
-export const SEED_KEY = "pp-comments-seed"
+export const SORT_KEY = "pp:comments:sort"
+export const SEED_KEY = "pp:comments:seed"
 
 function read(key: string): string | null {
   try {

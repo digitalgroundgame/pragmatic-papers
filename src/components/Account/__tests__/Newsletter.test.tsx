@@ -24,7 +24,7 @@ describe("Newsletter", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Subscribe" }))
 
     const stop = await screen.findByRole("button", { name: "Unsubscribe" })
-    expect(localStorage.getItem("pp:newsletter-popup")).toBe("subscribed")
+    expect(localStorage.getItem("pp:newsletter:popup")).toBe("subscribed")
     answer({ email, status: "none" })
     fireEvent.click(stop)
     expect(await screen.findByRole("button", { name: "Subscribe" })).toBeEnabled()

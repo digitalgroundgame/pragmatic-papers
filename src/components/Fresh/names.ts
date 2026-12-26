@@ -1,6 +1,6 @@
 /**
  * Everything the site can mark fresh, by name. A name is also its storage key
- * (`pp:seen:<name>`), so renaming one marks it fresh again for readers who had
+ * (`pp-seen-<name>`), so renaming one marks it fresh again for readers who had
  * already seen it.
  * A plain module (not `"use client"`) so server components can import it too.
  */

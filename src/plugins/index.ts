@@ -406,6 +406,18 @@ export const plugins: Plugin[] = [
         name: "Form builder",
         source: "@payloadcms/plugin-form-builder",
         description: "Forms and their submissions. Hidden in the admin until it's set up.",
+        privacy: {
+          title: "Forms",
+          readers: [
+            {
+              data: "Forms you send us",
+              purpose: "What you write in a form on the site, so we can answer it.",
+              stored: "Kept in our database. Only our editors can read it.",
+              kept: "Until we delete it.",
+              control: "Ask us to show you or delete what you sent.",
+            },
+          ],
+        },
       },
     },
   ),

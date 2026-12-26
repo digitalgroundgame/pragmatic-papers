@@ -33,6 +33,18 @@ export const likesPlugin = registerPlugin<LikesPluginConfig>({
         "The Like button under each article. Needs Single sign-on and Comments on too, since readers make their accounts through them.",
       defaultValue: false,
     },
+    privacy: {
+      readers: [
+        {
+          data: "Your likes",
+          purpose: "Which articles you like and when, to count them and show you yours.",
+          stored:
+            "Kept in our database. Readers only ever see the number. Our admins can see who liked what.",
+          kept: "Until you take the like back or delete your account.",
+          control: "Press Like again to take it back.",
+        },
+      ],
+    },
   },
   plugin: ({ config, plugins: _plugins, ...options }) => {
     const likes: ResolvedLikesConfig = {

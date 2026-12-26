@@ -118,7 +118,7 @@ describe("WhipCount", () => {
     expect(result()).toHaveTextContent("2 Hale")
     fireEvent.click(screen.getByRole("button", { name: "Start over" }))
     expect(result()).toHaveTextContent("3 Hale")
-    expect(window.localStorage.getItem("whip-count-draft:test")).toBeNull()
+    expect(window.localStorage.getItem("pp-whip-count-test")).toBeNull()
   })
 
   it("leaves outgoing members out at first, even when the data counts them", () => {
@@ -230,11 +230,11 @@ describe("WhipCount", () => {
   })
 
   it("starts over from a saved count it can't read", () => {
-    window.localStorage.setItem("whip-count-draft:test", "{not json")
+    window.localStorage.setItem("pp-whip-count-test", "{not json")
     render(<WhipCount title="Who leads?" data={whipCountData} storageKey="test" />)
     expect(result()).toHaveTextContent("3 Hale")
     cleanup()
-    window.localStorage.setItem("whip-count-draft:test", JSON.stringify({ picks: 4, cleared: 4 }))
+    window.localStorage.setItem("pp-whip-count-test", JSON.stringify({ picks: 4, cleared: 4 }))
     render(<WhipCount title="Who leads?" data={whipCountData} storageKey="test" />)
     expect(result()).toHaveTextContent("4 unassigned")
   })

@@ -30,6 +30,18 @@ export const notificationsPlugin = registerPlugin<NotificationsOptions>({
       description: "The bell beside the avatar in the admin header.",
       defaultValue: false,
     },
+    privacy: {
+      staff: [
+        {
+          data: "What you've read in the bell",
+          purpose:
+            "Which notifications you've read and which kinds you've muted, to show the rest.",
+          stored: "Kept in our database, with your admin preferences.",
+          kept: "Until your account is deleted.",
+          control: "Change what's muted in the bell.",
+        },
+      ],
+    },
   },
   plugin: ({ config, plugins: _plugins, ...options }) => ({
     ...config,

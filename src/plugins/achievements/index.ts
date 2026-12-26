@@ -95,7 +95,7 @@ export const achievementsPlugin = registerPlugin<AchievementsPluginConfig>({
           purpose:
             "Which achievements you've earned and when, to show them on your account page and beside your comments.",
           stored: "Kept in our database. Anyone can see the badge beside your comments.",
-          kept: "Until you delete your account. Some have a limited number, so we keep a record that one was given, without your name.",
+          kept: "Until you delete your account.",
           control: "They're deleted with your account.",
         },
         {
@@ -105,13 +105,6 @@ export const achievementsPlugin = registerPlugin<AchievementsPluginConfig>({
           stored: "Kept in our database. Only you and our admins can see it.",
           kept: "Until you delete your account.",
           control: "Your account page shows the totals. The list is deleted with your account.",
-        },
-      ],
-      storage: [
-        {
-          name: "pp-visit-day",
-          purpose: "Remembers that today's visit was counted.",
-          lasts: "Until you clear it",
         },
       ],
     },

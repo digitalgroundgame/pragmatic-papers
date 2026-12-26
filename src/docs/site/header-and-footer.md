@@ -25,7 +25,7 @@ Each link either points at a page, volume, article or topic on the site (**Inter
 Admins only. **Site → Footer** holds:
 
 - **Layout**: text blocks shown above the links.
-- **Navigation Items**: up to 6 links.
+- **Navigation Items**: up to 6 links. The [Join page](/join) has no footer, so it shows this menu's links to the Privacy Policy and Terms of Use pages once they're published. Add them as an **Internal link**.
 - **Social Links**: up to 10 links to our accounts.
 - **Copyright**: the line at the bottom. The © and the current year are added for you, so write only the name.
 

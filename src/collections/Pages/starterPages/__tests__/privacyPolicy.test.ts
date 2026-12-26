@@ -3,8 +3,8 @@ import { convertLexicalToPlaintext } from "@payloadcms/richtext-lexical/plaintex
 import { beforeAll, describe, expect, it } from "vitest"
 
 import { SEED_KEY, SORT_KEY } from "@/components/Comments/useCommentOrder"
-import { VISIT_KEY } from "@/components/ReadingBeacon"
 import { plugins } from "@/plugins"
+import { ssoOptions } from "@/plugins/signIn"
 import { createRichText } from "@/utilities/lexical"
 import { type DeclaredPrivacy, declaredPrivacy } from "@/utilities/privacy"
 
@@ -108,17 +108,24 @@ describe("the site's plugins", () => {
 
   it("name every key and cookie of ours pp-feature-setting", () => {
     // Payload, Google and the theme choose their own.
-    const others = ["theme", "_ga, _ga_*", "payload-token-sso"]
+    const others = /^(theme|_ga|payload-|__prerender)/
     const names = [...declared, ...SITE_PRIVACY]
       .flatMap(({ privacy }) => privacy.storage ?? [])
       .map(({ name }) => name)
-      .filter((name) => !others.includes(name))
+      .filter((name) => !others.test(name))
     expect(names).toContain("pp-comments-sort")
     for (const name of names) expect(name).toMatch(/^pp-[a-z]+(-[a-z]+)*(-\*)?$/)
   })
 
+  it("say how long a sign-in really lasts", () => {
+    const days = `${(ssoOptions.sessionSeconds ?? 0) / 86400} days`
+    const sso = declared.find(({ slug }) => slug === "sso")
+    expect(sso?.privacy.storage?.map(({ lasts }) => lasts)).toEqual([days, days, days])
+    expect(JSON.stringify(sso?.privacy.readers)).toContain(`A sign-in lasts ${days}.`)
+  })
+
   it("name the localStorage keys the components really use", () => {
     const names = declared.flatMap(({ privacy }) => privacy.storage ?? []).map(({ name }) => name)
-    expect(names).toEqual(expect.arrayContaining([SORT_KEY, SEED_KEY, VISIT_KEY]))
+    expect(names).toEqual(expect.arrayContaining([SORT_KEY, SEED_KEY]))
   })
 })

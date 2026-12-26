@@ -1,6 +1,7 @@
 import type { Config } from "payload"
 
 import { integrationStatus, listmonkServer } from "@/integrations"
+import { ssoOptions } from "@/plugins/signIn"
 import { type DeclaredPrivacy, declarePrivacy } from "@/utilities/privacy"
 
 /**
@@ -29,6 +30,31 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
           name: "_ga, _ga_*",
           purpose: "Google Analytics cookies that tell one visitor from another.",
           lasts: "2 years",
+        },
+      ],
+    },
+  },
+  {
+    // Written for every member, whatever the Achievements switch says.
+    slug: "memberships",
+    name: "Early members",
+    enabled: ssoOptions.enabled,
+    privacy: {
+      readers: [
+        {
+          data: "Whether you joined early",
+          purpose:
+            "We note the first members to make an account, in order, for an achievement they can be given.",
+          stored: "Kept in our database.",
+          kept: "For good, so nobody later takes the place. When you delete your account, the record stays without your name.",
+          control: "Deleting your account takes your name off it.",
+        },
+      ],
+      storage: [
+        {
+          name: "pp-visit-day",
+          purpose: "Remembers that today's visit was sent, while you're signed in.",
+          lasts: "Until you clear your browser's data",
         },
       ],
     },
@@ -120,6 +146,21 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
           name: "pp-whip-count-*",
           purpose: "Keeps the picks you make on a whip count.",
           lasts: "Until you reset them or clear your browser's data",
+        },
+        {
+          name: "payload-token",
+          purpose: "Keeps staff logged in to the admin, after an email and password login.",
+          lasts: "2 hours after you were last active",
+        },
+        {
+          name: "payload-theme, payload-lng",
+          purpose: "Remember the admin's light or dark mode and language.",
+          lasts: "Up to a year",
+        },
+        {
+          name: "__prerender_bypass",
+          purpose: "Shows staff drafts while they preview a page.",
+          lasts: "Until you leave the preview or close the browser",
         },
         {
           name: "pp-admin-bar-shown",

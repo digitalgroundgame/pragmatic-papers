@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { storageName } from "@/charts/whip-count/WhipCount"
 import { POPUP_KEY } from "@/components/NewsletterPopup/memory"
+import { VISIT_KEY } from "@/components/ReadingBeacon"
 import { STOPPED_KEY } from "@/components/Snowfall/snow"
 import { TICKER_PAUSED_KEY } from "@/components/Ticker/pause"
 import { ADMIN_BAR_HINT_KEY } from "@/components/AdminBar/hint"
@@ -14,9 +15,11 @@ import { declaredPrivacy, declarePrivacy } from "@/utilities/privacy"
 
 const polls = { slug: "polls", name: "Polls", privacy: {} }
 
-const draft = async (): Promise<string> => {
+/** The draft on a site whose Achievements switch is off. */
+const draft = async (sso = false): Promise<string> => {
   const config = sitePrivacy({} as Config)
-  return JSON.stringify(await privacyPolicyPage({ config } as unknown as Payload))
+  const findGlobal = async () => ({ switches: { sso, achievements: false } })
+  return JSON.stringify(await privacyPolicyPage({ config, findGlobal } as unknown as Payload))
 }
 
 describe("sitePrivacy", () => {
@@ -47,6 +50,13 @@ describe("sitePrivacy", () => {
     expect(page).toContain("Listmonk")
   })
 
+  it("covers what's kept about every member while Achievements is off", async () => {
+    expect(await draft(false)).not.toContain(VISIT_KEY)
+    const page = await draft(true)
+    expect(page).toContain(VISIT_KEY)
+    expect(page).toContain("Whether you joined early")
+  })
+
   it("names the localStorage keys the components really use", () => {
     const names = SITE_PRIVACY.flatMap(({ privacy }) => privacy.storage ?? []).map((s) => s.name)
     expect(names).toEqual(
@@ -56,6 +66,7 @@ describe("sitePrivacy", () => {
         ADMIN_BAR_HINT_KEY,
         POPUP_KEY,
         STOPPED_KEY,
+        VISIT_KEY,
         storageName("*"),
       ]),
     )

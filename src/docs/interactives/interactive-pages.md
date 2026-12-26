@@ -28,7 +28,7 @@ Interactive pages are under **Interactives → Interactives**. Editors own the w
 - **Profile**: which kind of page it is. Profiles are added in code, so pick the one a developer set up.
 - An **SEO** tab, like an article's. A whip count draws its own link preview card, which replaces the meta image. A drilldown map draws a card of its map too, but a meta image picked here wins over it.
 
-The data lives in **Interactives → Snapshots**, one snapshot per interactive.
+The data lives on the **Snapshots** tab of **Interactives**, one snapshot per interactive.
 
 ### Drilldown data
 

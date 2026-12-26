@@ -49,7 +49,7 @@ Nobody can change what someone wrote: a comment is shown, held, hidden or delete
 
 An account with too many recent violations can't comment until enough of them expire or are reversed. The comment box tells them when they can comment again. Admins set how many violations, and how long each one lasts, in **System → Comment settings**: three in 30 days to start.
 
-To stop someone at once, open **System → Violations**, create one with their account as **Author** and **Block** as **Source**, and give a reason. A block lasts until someone ticks **Reversed** on it.
+To stop someone at once, open **Content → Comments**, go to the **Violations** tab, create one with their account as **Author** and **Block** as **Source**, and give a reason. A block lasts until someone ticks **Reversed** on it.
 
 To lift a violation early, open it and tick **Reversed**.
 

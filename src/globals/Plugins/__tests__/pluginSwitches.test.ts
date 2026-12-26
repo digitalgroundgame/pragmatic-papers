@@ -18,6 +18,7 @@ const manifest = (withSwitch: boolean) => ({
   name: "Plugin",
   source: "src/plugins/x",
   description: "",
+  privacy: {},
   ...(withSwitch && {
     switch: { label: "Help docs", description: "The docs.", defaultValue: false },
   }),

@@ -28,6 +28,18 @@ export const invitesPlugin = registerPlugin<InvitesPluginConfig>({
         "Invite links and the page they open. Links already sent stop working while it's off.",
       defaultValue: false,
     },
+    privacy: {
+      staff: [
+        {
+          data: "Your invite",
+          purpose:
+            "The name and any email address written on the invite, who sent it and when it was accepted, so only the right person can use it.",
+          stored: "Kept in our database. Whoever sent the invite and our admins can see it.",
+          kept: "Until the invite is deleted.",
+          control: "Ask an admin to delete it.",
+        },
+      ],
+    },
   },
   plugin: ({ config, plugins: _plugins, ...options }) => {
     const invites = resolveInvitesConfig(options)

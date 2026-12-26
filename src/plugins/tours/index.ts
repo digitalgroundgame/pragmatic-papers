@@ -1,4 +1,5 @@
 import { registerPlugin } from "@/utilities/registerPlugin"
+import { NO_PERSONAL_DATA } from "@/utilities/privacy"
 
 import type { ToursOptions } from "./types"
 
@@ -24,6 +25,7 @@ export const toursPlugin = registerPlugin<ToursOptions>({
         "Guided tours of the admin, and the Show me buttons that start them in the bell and on help docs.",
       defaultValue: false,
     },
+    privacy: NO_PERSONAL_DATA,
   },
   plugin: ({ config, plugins: _plugins, ...options }) => ({
     ...config,

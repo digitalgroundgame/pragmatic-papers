@@ -15,6 +15,7 @@ import { getSiteURL } from "@/utilities/getURL"
 import { relationshipId } from "@/utilities/relationships"
 import { DEFAULT_DESCRIPTION } from "@/utilities/mergeOpenGraph"
 import { COLLECTION_PATHS, docPath, type RoutedCollection } from "@/utilities/routes"
+import { NO_PERSONAL_DATA } from "@/utilities/privacy"
 import { describePlugin } from "@/utilities/registerPlugin"
 import { SITE_NAME } from "@/utilities/structuredData"
 import { truncate } from "@/utilities/truncate"
@@ -294,6 +295,7 @@ export const plugins: Plugin[] = [
         source: "@payloadcms/plugin-search",
         description:
           "Keeps a search index of articles, pages, volumes and topics, which the site's search reads.",
+        privacy: NO_PERSONAL_DATA,
       },
     },
   ),
@@ -337,6 +339,7 @@ export const plugins: Plugin[] = [
         source: "@payloadcms/plugin-redirects",
         description:
           "Redirects from old URLs to any document with a public page. Changing a published document's slug adds one from its old URL.",
+        privacy: NO_PERSONAL_DATA,
       },
     },
   ),
@@ -351,6 +354,7 @@ export const plugins: Plugin[] = [
         name: "Nested docs",
         source: "@payloadcms/plugin-nested-docs",
         description: "Parents and breadcrumb URLs for categories.",
+        privacy: NO_PERSONAL_DATA,
       },
     },
   ),
@@ -361,6 +365,7 @@ export const plugins: Plugin[] = [
       source: "@payloadcms/plugin-seo",
       description:
         "The Auto-generate buttons in the SEO tab of articles, pages, volumes, topics and interactives.",
+      privacy: NO_PERSONAL_DATA,
     },
   }),
   describePlugin(
@@ -406,6 +411,18 @@ export const plugins: Plugin[] = [
         name: "Form builder",
         source: "@payloadcms/plugin-form-builder",
         description: "Forms and their submissions. Hidden in the admin until it's set up.",
+        privacy: {
+          title: "Forms",
+          readers: [
+            {
+              data: "Forms you send us",
+              purpose: "What you write in a form on the site, so we can answer it.",
+              stored: "Kept in our database. Only our editors can read it.",
+              kept: "Until we delete it.",
+              control: "Ask us to show you or delete what you sent.",
+            },
+          ],
+        },
       },
     },
   ),
@@ -445,6 +462,7 @@ export const plugins: Plugin[] = [
         source: "@payloadcms/storage-s3",
         description:
           "Keeps media and map uploads in the S3 bucket. Off where USE_LOCAL_STORAGE=true, which keeps them on disk.",
+        privacy: NO_PERSONAL_DATA,
       },
       enabled: process.env.USE_LOCAL_STORAGE !== "true",
     },
@@ -533,6 +551,7 @@ export const plugins: Plugin[] = [
       source: "src/plugins/slugRedirects.ts",
       description:
         "Adds a redirect from a published document's old URL when its slug changes, and removes any redirect from the URL it moves to.",
+      privacy: NO_PERSONAL_DATA,
     },
   }),
   // Last, so it sees every other plugin's collections.
@@ -543,6 +562,7 @@ export const plugins: Plugin[] = [
       source: "src/plugins/staffByDefault.ts",
       description:
         "Gives every access rule a collection or plugin leaves unset to staff, where Payload's default is anyone signed in, so members never get more than readers.",
+      privacy: NO_PERSONAL_DATA,
     },
   }),
 ]

@@ -3,6 +3,11 @@ import type { CollectionConfig, Condition, Field, TabsField } from "payload"
 import { registerPlugin } from "@/utilities/registerPlugin"
 
 import { configuredProviders } from "./auth"
+import {
+  DEFAULT_COOKIE_NAME,
+  DEFAULT_PAYLOAD_USER_COOKIE,
+  DEFAULT_SIGNED_IN_COOKIE,
+} from "./constants"
 import { accountEndpoints } from "./endpoints/account"
 import { authEndpoints } from "./endpoints/auth"
 import { linkEndpoints } from "./endpoints/links"
@@ -154,6 +159,42 @@ export const ssoPlugin = registerPlugin<SsoPluginConfig>({
       description:
         "“Sign in with Google”, “Sign in with Discord” and “Sign in with Destiny.gg” on the admin's login page, for people who already have an account here, the Connections tab that links them, and members' sign-ins on the site. Each provider also needs its credentials (System → Integrations).",
       defaultValue: false,
+    },
+    privacy: {
+      title: "Accounts",
+      readers: [
+        {
+          data: "Your account",
+          purpose:
+            "When you sign in with Google, Discord or Destiny.gg, they send us your name, your picture, your ID there and, except from Destiny.gg, your email address. We use them to know it's you and to show who wrote a comment.",
+          stored:
+            "Kept in our database, with the access keys the service gives us, encrypted. We never use those keys to read anything else from your account there.",
+          kept: "Until you delete your account.",
+          control:
+            "Change your name, disconnect a service or delete your account on your account page.",
+        },
+        {
+          data: "Your sign-ins",
+          purpose:
+            "Your IP address and which browser you use, recorded with each sign-in to keep you signed in.",
+          stored: "Kept in our database.",
+          kept: "A sign-in lasts 30 days. Its record goes when you delete your account, if not before.",
+          control: "Sign out or delete your account on your account page.",
+        },
+      ],
+      storage: [
+        { name: DEFAULT_COOKIE_NAME, purpose: "Keeps you signed in.", lasts: "30 days" },
+        {
+          name: DEFAULT_SIGNED_IN_COOKIE,
+          purpose: "Tells the page that someone is signed in, without saying who.",
+          lasts: "30 days",
+        },
+        {
+          name: DEFAULT_PAYLOAD_USER_COOKIE,
+          purpose: "Shows staff the newest copy of each page.",
+          lasts: "30 days",
+        },
+      ],
     },
   },
   plugin: ({ config, plugins: _plugins, ...options }) => {

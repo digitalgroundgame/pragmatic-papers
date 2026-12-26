@@ -1,5 +1,7 @@
 import { type Config, definePlugin, type Payload, type Plugin, type PluginsMap } from "payload"
 
+import { declarePrivacy, type PrivacyDeclaration } from "./privacy"
+
 /**
  * An on/off switch an admin can flip without a deploy, which a plugin offers when it checks
  * `enabled` on each request. The host decides where the switch lives and passes its reading in
@@ -31,6 +33,11 @@ export interface PluginManifest {
    * a flask (`BetaBadge`). Delete it when the plugin graduates.
    */
   beta?: BetaNote
+  /**
+   * What it collects about people, which the privacy policy's first draft is built from.
+   * `NO_PERSONAL_DATA` when it collects nothing.
+   */
+  privacy: PrivacyDeclaration
 }
 
 /** Whether a plugin says it's still a beta. */
@@ -87,7 +94,11 @@ const recording = (
       collections: slugs(next.collections).filter((s) => !before.collections.includes(s)),
       globals: slugs(next.globals).filter((s) => !before.globals.includes(s)),
     }
-    return { ...next, custom: { ...next.custom, [KEY]: [...registeredPlugins(next), registered] } }
+    const { slug, name, privacy, enabled } = entry
+    return declarePrivacy(
+      { ...next, custom: { ...next.custom, [KEY]: [...registeredPlugins(next), registered] } },
+      { slug, name, privacy, enabled },
+    )
   }
   // A plugin that returns its config at once still does, so callers needn't await it.
   const next = run(config)

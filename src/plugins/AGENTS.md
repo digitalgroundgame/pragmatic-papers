@@ -13,6 +13,14 @@ Payload's own plugins so it can be lifted out without a rewrite:
   that key. The manifest is fixed facts about the plugin; what a site decides goes in options.
   It lists the plugin on the admin's **System → Plugins** page. A package that doesn't describe
   itself is wrapped with `describePlugin` where `src/plugins/index.ts` installs it.
+- The manifest's `privacy` says what the plugin collects about readers and staff, and what it
+  stores in their browser (`src/utilities/privacy.ts`), in sentences readers will see; one that
+  collects nothing says `NO_PERSONAL_DATA`. The privacy policy's first draft is built from what's
+  switched on (`privacyPolicyPage`, `src/collections/Pages/starterPages/`), so change the entry
+  with the code that changes what's collected. A plugin made with Payload's own `definePlugin`
+  declares the same thing by returning `declarePrivacy(config, {...})`. What isn't a plugin
+  (Google Analytics, the newsletter, embeds, the site's own `localStorage`) is declared in
+  `src/sitePrivacy.ts` until it becomes one.
 - Every plugin takes `enabled` (checked at runtime; `isPluginOn` reads it) and `disabled`
   (`SitePluginOptions`). Switching a plugin off stops its behavior; its schema stays.
 - A plugin that checks `enabled` on each request offers a `switch` in its manifest:

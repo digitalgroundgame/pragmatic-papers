@@ -61,6 +61,39 @@ export const commentsPlugin = registerPlugin<CommentsPluginConfig>({
         "The Comments section under each article, and sign-ups: readers make an account by signing in to comment. Needs Single sign-on on too.",
       defaultValue: false,
     },
+    privacy: {
+      readers: [
+        {
+          data: "Your comments",
+          purpose: "What you write under articles, and when.",
+          stored:
+            "Kept in our database. Anyone can read a published comment, with your name and picture.",
+          kept: "Until you delete your account, or the article is deleted.",
+          control:
+            "Deleting your account removes the words of your comments and your name from them. Replies stay.",
+        },
+        {
+          data: "Moderation",
+          purpose:
+            "Why a comment of yours was held or hidden, and any block on commenting, to keep the discussion civil.",
+          stored: "Kept in our database. Only our moderators see it.",
+          kept: "Until you delete your account.",
+          control: "It's deleted with your account.",
+        },
+      ],
+      storage: [
+        {
+          name: "pp-comments-sort",
+          purpose: "Remembers how you sort comments.",
+          lasts: "Until you clear it",
+        },
+        {
+          name: "pp-comments-seed",
+          purpose: "Keeps shuffled comments in the same order while you read.",
+          lasts: "Until you clear it",
+        },
+      ],
+    },
   },
   plugin: ({ config, plugins: _plugins, ...options }) => {
     const comments: ResolvedCommentsConfig = {

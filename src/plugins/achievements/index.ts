@@ -88,6 +88,33 @@ export const achievementsPlugin = registerPlugin<AchievementsPluginConfig>({
         "Badges beside readers' names on comments, achievements and reading totals on their account page, and recording what signed-in readers read. First-members achievements are still awarded while it's off.",
       defaultValue: false,
     },
+    privacy: {
+      readers: [
+        {
+          data: "Your achievements",
+          purpose:
+            "Which achievements you've earned and when, to show them on your account page and beside your comments.",
+          stored: "Kept in our database. Anyone can see the badge beside your comments.",
+          kept: "Until you delete your account. Some have a limited number, so we keep a record that one was given, without your name.",
+          control: "They're deleted with your account.",
+        },
+        {
+          data: "What you read while signed in",
+          purpose:
+            "Which articles you read to the end and the days you visit, to count towards achievements.",
+          stored: "Kept in our database. Only you and our admins can see it.",
+          kept: "Until you delete your account.",
+          control: "Your account page shows the totals. The list is deleted with your account.",
+        },
+      ],
+      storage: [
+        {
+          name: "pp-visit-day",
+          purpose: "Remembers that today's visit was counted.",
+          lasts: "Until you clear it",
+        },
+      ],
+    },
   },
   plugin: ({ config, plugins: _plugins, ...options }) => {
     const achievements = resolveAchievementsConfig(options)

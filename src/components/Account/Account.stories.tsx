@@ -48,13 +48,16 @@ const reading: MyReading = {
 }
 
 /**
- * Answers `/api/account` with `account` (401 when null), `/api/auth-links` with `links` and
+ * Answers `/api/newsletter/subscription` as subscribed, `/api/account` with `account` (401 when null), `/api/auth-links` with `links` and
  * `/api/achievements/mine` with `achievements` and `/api/reading/mine` with `reading`.
  */
 function serve(account: AccountSummary | null) {
   return () => {
     const fetchSpy = spyOn(window, "fetch").mockImplementation(async (input, init) => {
       const url = String(input)
+      if (url.endsWith("/newsletter/subscription")) {
+        return Response.json({ email: member.email, status: "subscribed" })
+      }
       if (url.endsWith("/auth-links")) return Response.json({ providers: links })
       if (url.endsWith("/achievements/mine")) return Response.json({ achievements })
       if (url.endsWith("/reading/mine")) return Response.json(reading)

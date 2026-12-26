@@ -3,11 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   createScheduledCampaign,
   getNewsletterListStats,
+  getNewsletterStatus,
   ListmonkError,
   listRecentCampaigns,
   listRecentSignups,
   listScheduledCampaigns,
   subscribeMember,
+  subscribeVerifiedMember,
+  unsubscribeMember,
 } from "@/integrations/listmonk"
 
 const ENV_DEFAULTS = {
@@ -345,5 +348,92 @@ describe("System → Newsletter reads", () => {
       clicks: 5,
     })
     expect(new URL(String(spy.mock.calls[0]![0])).searchParams.get("no_body")).toBe("true")
+  })
+})
+
+describe("a reader's own subscription", () => {
+  beforeEach(stubEnv)
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  const email = "ada+news@example.com"
+  const subscriber = (subscription?: string, status = "enabled") => ({
+    id: 7,
+    email,
+    status,
+    lists: subscription ? [{ id: 42, subscription_status: subscription }] : [],
+  })
+  const page = (...results: unknown[]) => ({ results, total: results.length })
+  const request = (spy: ReturnType<typeof mockListmonkFetch>, call: number) => {
+    const [url, init] = spy.mock.calls[call]!
+    return { url: String(url), method: init?.method, body: JSON.parse(String(init?.body)) }
+  }
+
+  it.each([
+    [subscriber("confirmed"), "subscribed"],
+    [subscriber("unconfirmed"), "pending"],
+    [subscriber("unsubscribed"), "none"],
+    [subscriber(), "none"],
+    [subscriber("confirmed", "blocklisted"), "blocked"],
+  ])("reads %j as %s", async (found, status) => {
+    mockListmonkFetch(page(found))
+    expect(await getNewsletterStatus("Ada+News@example.com")).toBe(status)
+  })
+
+  it("takes only the exact address from the search, which matches parts of others", async () => {
+    const spy = mockListmonkFetch(page({ ...subscriber("confirmed"), email: "x" + email }))
+    expect(await getNewsletterStatus(email)).toBe("none")
+    // No "+", which some versions read as a regular expression.
+    expect(new URL(String(spy.mock.calls[0]![0])).searchParams.get("search")).toBe(
+      "news@example.com",
+    )
+  })
+
+  it("doesn't call someone unsubscribed when the search had more than it returned", async () => {
+    mockListmonkFetch({ results: [], total: 500 })
+    await expect(getNewsletterStatus(email)).rejects.toThrow("500")
+  })
+
+  it("confirms an existing subscriber", async () => {
+    mockListmonkFetch(page(subscriber("unsubscribed")))
+    const spy = mockListmonkFetch(true)
+    expect(await subscribeVerifiedMember({ email })).toBe("subscribed")
+    expect(request(spy, 1)).toEqual({
+      url: "https://listmonk.example.com/api/subscribers/lists",
+      method: "PUT",
+      body: { ids: [7], target_list_ids: [42], action: "add", status: "confirmed" },
+    })
+  })
+
+  it("adds a new subscriber already confirmed", async () => {
+    mockListmonkFetch(page())
+    const spy = mockListmonkFetch(subscriber("confirmed"))
+    expect(await subscribeVerifiedMember({ email, name: "Ada" })).toBe("subscribed")
+    expect(request(spy, 1)).toMatchObject({
+      method: "POST",
+      body: { email, name: "Ada", lists: [42], preconfirm_subscriptions: true },
+    })
+  })
+
+  it("leaves a blocklisted address alone", async () => {
+    const spy = mockListmonkFetch(page(subscriber("unsubscribed", "blocklisted")))
+    expect(await subscribeVerifiedMember({ email })).toBe("blocked")
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
+  it("unsubscribes a subscriber, and does nothing for an address it doesn't know", async () => {
+    mockListmonkFetch(page(subscriber("confirmed")))
+    const spy = mockListmonkFetch(true)
+    await unsubscribeMember(email)
+    expect(request(spy, 1).body).toEqual({
+      ids: [7],
+      target_list_ids: [42],
+      action: "unsubscribe",
+    })
+    mockListmonkFetch(page())
+    await unsubscribeMember("nobody@example.com")
+    expect(spy).toHaveBeenCalledTimes(3)
   })
 })

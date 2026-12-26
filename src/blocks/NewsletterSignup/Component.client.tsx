@@ -6,6 +6,7 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { rememberSubscribed } from "@/components/NewsletterPopup/memory"
 import type { NewsletterSignupBlock as NewsletterSignupTypes } from "@/payload-types"
 
 // Payload `defaultValue` only fills in DB rows when an editor creates the
@@ -89,8 +90,22 @@ async function subscribe(email: string, turnstileToken: string | null): Promise<
  * it ("Verifying…") and then sends, or gives up after `VERIFY_TIMEOUT_MS`.
  */
 export const NewsletterSignupForm: React.FC<
-  Omit<NewsletterSignupBlockProps, "notice"> & { notice?: React.ReactNode }
-> = ({ heading, description, buttonLabel, notice, id: blockId, turnstileSiteKey }) => {
+  Omit<NewsletterSignupBlockProps, "notice"> & {
+    notice?: React.ReactNode
+    /** Leaves out the heading and description, inside a dialog whose title says it already. */
+    hideHeading?: boolean
+    onSubscribed?: () => void
+  }
+> = ({
+  heading,
+  description,
+  buttonLabel,
+  notice,
+  id: blockId,
+  turnstileSiteKey,
+  hideHeading,
+  onSubscribed,
+}) => {
   const [email, setEmail] = React.useState("")
   const [status, setStatus] = React.useState<Status>("idle")
   const [message, setMessage] = React.useState<string | null>(null)
@@ -136,6 +151,8 @@ export const NewsletterSignupForm: React.FC<
       setStatus("success")
       setMessage("Check your inbox to confirm your subscription.")
       setEmail("")
+      rememberSubscribed()
+      onSubscribed?.()
       return
     }
     setStatus("error")
@@ -224,8 +241,12 @@ export const NewsletterSignupForm: React.FC<
           }}
         />
       )}
-      <h3 className="mt-0!">{headingText}</h3>
-      {description && <p className="font-serif">{description}</p>}
+      {hideHeading ? null : (
+        <>
+          <h3 className="mt-0!">{headingText}</h3>
+          {description && <p className="font-serif">{description}</p>}
+        </>
+      )}
       <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <Field className="flex-1">
           <FieldLabel htmlFor={currentId}>Email address</FieldLabel>
@@ -254,7 +275,9 @@ export const NewsletterSignupForm: React.FC<
       {status === "error" && message ? (
         <FieldError className="mt-3">{message}</FieldError>
       ) : status === "success" && message ? (
-        <FieldDescription className="mt-3">{message}</FieldDescription>
+        <FieldDescription role="status" className="mt-3">
+          {message}
+        </FieldDescription>
       ) : null}
       {notice}
       <div ref={widgetContainerRef} className="mt-3 flex justify-center" />

@@ -5,6 +5,7 @@ import React, { useEffect, useRef } from "react"
 import { READING_PATH } from "@/plugins/achievements/reading/constants"
 import { localDay } from "@/plugins/achievements/reading/days"
 import { DEFAULT_SIGNED_IN_COOKIE } from "@/plugins/sso/constants"
+import { hasSignedInCookie } from "@/plugins/sso/signedInCookie"
 
 /** How long a reader has to stay on an article, visible, for it to count as read. */
 export const READ_AFTER_MS = 2 * 60 * 1000
@@ -20,9 +21,6 @@ export interface ReadingBeaconProps {
   /** The cookie sign-in sets for the page to read. */
   signedInCookie?: string
 }
-
-const signedIn = (cookie: string): boolean =>
-  document.cookie.split(";").some((pair) => pair.trim().startsWith(`${cookie}=`))
 
 function storedDay(): string | null {
   try {
@@ -75,7 +73,7 @@ export const ReadingBeacon: React.FC<ReadingBeaconProps> = ({
   }, [articleId, apiPath])
 
   useEffect(() => {
-    if (!signedIn(signedInCookie)) return
+    if (!hasSignedInCookie(signedInCookie)) return
 
     const send = (body: { article?: number }): void => {
       const day = localDay()

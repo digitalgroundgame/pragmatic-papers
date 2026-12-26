@@ -21,6 +21,7 @@ import { Panel } from "@/blocks/Panel/config"
 import { Newsletter } from "@/globals/Newsletter/config"
 import { Plugins } from "@/globals/Plugins/config"
 import { pluginSwitches } from "@/globals/Plugins/pluginSwitches"
+import { newsletterSubscriptionEndpoints } from "@/endpoints/newsletter/subscription"
 import { SiteSettings } from "@/globals/SiteSettings/config"
 import { Header } from "@/Header/config"
 import { integrationStatus, siteEmail } from "@/integrations"
@@ -230,6 +231,7 @@ export default buildConfig({
     outputFile: path.resolve(dirname, "payload-types.ts"),
   },
   endpoints: [
+    ...newsletterSubscriptionEndpoints,
     {
       path: "/health",
       method: "get",

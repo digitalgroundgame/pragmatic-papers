@@ -3,13 +3,26 @@ import React from "react"
 import { BetaBadge } from "@/components/BetaBadge"
 import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Logo } from "@/components/Logo"
+import { Menu } from "@/components/Menu"
 import { LazyModeToggle } from "@/components/ModeToggleAnalytics.lazy"
 import { Copyright } from "@/Footer/Copyright"
-import type { Footer, Page } from "@/payload-types"
-import { docPath } from "@/utilities/routes"
+import type { Footer, MenuField } from "@/payload-types"
+import { linkHref, linksToUnpublished } from "@/utilities/linkField"
 
 import { DigitalGroundGamePanel } from "./DigitalGroundGamePanel"
 import { EmailSignIn, JoinSignIn } from "./JoinSignIn"
+
+const POLICY_PATHS = ["/privacy-policy", "/terms-of-use"]
+
+/** The site footer's links to the policies, without the rest of its menu. */
+const PolicyLinks: React.FC<{ menu?: MenuField }> = ({ menu }) => {
+  const policies = (menu ?? []).filter(
+    ({ link }) => POLICY_PATHS.includes(linkHref(link) ?? "") && !linksToUnpublished(link),
+  )
+  return policies.length > 0 ? (
+    <Menu menu={policies} label="Policies" layout="inline" className="gap-4" />
+  ) : null
+}
 
 /**
  * The Join screen, filling a page with no site header or footer: signing in, beside a Digital
@@ -19,10 +32,9 @@ import { EmailSignIn, JoinSignIn } from "./JoinSignIn"
 export const Join: React.FC<{
   /** Whether readers can make an account. Staff can sign in with email either way. */
   accounts: boolean
-  copyright?: Footer["copyright"]
-  /** The published policies. */
-  policies?: Pick<Page, "title" | "slug">[]
-}> = ({ accounts, copyright, policies = [] }) => (
+  /** The site footer, for its copyright and its links to the policies. */
+  footer: Pick<Footer, "copyright" | "navItems">
+}> = ({ accounts, footer }) => (
   <div data-fill-main className="grid lg:grid-cols-2">
     <div className="border-brand flex flex-col items-center border-t-8 px-4 py-6">
       <PrefetchLink href="/" aria-label="Link to Home" className="inline-flex">
@@ -52,22 +64,10 @@ export const Join: React.FC<{
       </section>
       <div className="flex flex-col items-center gap-x-4 gap-y-2 sm:flex-row">
         <div className="flex items-center gap-2">
-          <Copyright copyright={copyright} />
+          <Copyright copyright={footer.copyright} />
           <LazyModeToggle location="footer" />
         </div>
-        {policies.length > 0 && (
-          <div className="flex items-center gap-4">
-            {policies.map(({ title, slug }) => (
-              <PrefetchLink
-                key={slug}
-                href={docPath("pages", slug)}
-                className="text-sm underline-offset-4 hover:underline"
-              >
-                {title}
-              </PrefetchLink>
-            ))}
-          </div>
-        )}
+        <PolicyLinks menu={footer.navItems} />
       </div>
     </div>
     <DigitalGroundGamePanel />

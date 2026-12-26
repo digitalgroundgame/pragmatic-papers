@@ -2,17 +2,23 @@ import { render, screen } from "@testing-library/react"
 import type React from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { switches, policies } = vi.hoisted(() => ({
+import type { MenuField, Page } from "@/payload-types"
+
+const { switches, navItems } = vi.hoisted(() => ({
   switches: { sso: true, comments: true },
-  policies: [] as { title: string; slug: string }[],
+  navItems: [] as MenuField & object,
 }))
-vi.mock("@/data/queries", () => ({ queryPolicyPages: async () => policies }))
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  usePathname: () => "/join",
+}))
 vi.mock("@/globals/Plugins/isPluginEnabled", () => ({
   isPluginEnabled: async (name: keyof typeof switches) => switches[name],
 }))
 vi.mock("@/data/globals", () => ({
   getGlobal: async () => ({
     copyright: { type: "custom", url: "https://example.com", label: "Digital Ground Game" },
+    navItems,
   }),
 }))
 vi.mock("@/components/Join/JoinSignIn", async (importOriginal) => ({
@@ -24,9 +30,19 @@ import JoinPage from "../page"
 
 const renderPage = async () => render((await JoinPage()) as React.ReactElement)
 
+/** A footer link to a page, as the global holds it with its document populated. */
+const linkTo = (label: string, slug: string, _status: Page["_status"] = "published") => ({
+  link: {
+    type: "reference" as const,
+    label,
+    reference: { relationTo: "pages" as const, value: { slug, _status } as Page },
+  },
+})
+
 describe("JoinPage", () => {
   beforeEach(() => {
     Object.assign(switches, { sso: true, comments: true })
+    navItems.length = 0
   })
 
   it("offers both paths", async () => {
@@ -46,18 +62,22 @@ describe("JoinPage", () => {
     expect(screen.getByRole("link", { name: /Digital Ground Game/ })).toBeInTheDocument()
   })
 
-  it("links the policies once they're published", async () => {
-    const { unmount } = await renderPage()
-    expect(screen.queryByRole("link", { name: "Privacy Policy" })).not.toBeInTheDocument()
-    unmount()
-
-    policies.push({ title: "Privacy Policy", slug: "privacy-policy" })
-    await renderPage()
-    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
-      "href",
-      "/privacy-policy",
+  it("keeps the footer's links to published policies, and no others", async () => {
+    navItems.push(
+      linkTo("About", "about"),
+      linkTo("Terms", "terms-of-use", "draft"),
+      linkTo("Privacy", "privacy-policy"),
     )
-    policies.length = 0
+    await renderPage()
+    expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy-policy")
+    expect(screen.queryByRole("link", { name: "Terms" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "About" })).not.toBeInTheDocument()
+  })
+
+  it("has no policy menu when the footer links none", async () => {
+    navItems.push(linkTo("About", "about"))
+    await renderPage()
+    expect(screen.queryByRole("navigation", { name: "Policies" })).not.toBeInTheDocument()
   })
 
   it.each(["sso", "comments"] as const)(

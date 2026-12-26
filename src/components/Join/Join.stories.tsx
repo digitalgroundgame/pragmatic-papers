@@ -31,15 +31,18 @@ const meta = {
   parameters: { ...isolatedDocs("640px"), layout: "fullscreen" },
   args: {
     accounts: true,
-    copyright: {
-      type: "custom",
-      url: "https://digitalgroundgame.org",
-      label: "Digital Ground Game",
+    footer: {
+      copyright: {
+        type: "custom",
+        url: "https://digitalgroundgame.org",
+        label: "Digital Ground Game",
+      },
+      navItems: [
+        { link: { type: "custom", url: "/about", label: "About" } },
+        { link: { type: "custom", url: "/privacy-policy", label: "Privacy Policy" } },
+        { link: { type: "custom", url: "/terms-of-use", label: "Terms of Use" } },
+      ],
     },
-    policies: [
-      { title: "Privacy Policy", slug: "privacy-policy" },
-      { title: "Terms of Use", slug: "terms-of-use" },
-    ],
   },
 } satisfies Meta<typeof Join>
 
@@ -83,6 +86,7 @@ export const SignedOut: Story = {
       "href",
       "/terms-of-use",
     )
+    await expect(canvas.queryByRole("link", { name: "About" })).not.toBeInTheDocument()
   },
 }
 

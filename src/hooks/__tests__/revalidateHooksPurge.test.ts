@@ -62,22 +62,6 @@ describe("hooks that purge the edge", () => {
       },
     ],
     [
-      "a published policy, which /join links",
-      () =>
-        revalidatePage(
-          args({ doc: published("privacy-policy"), previousDoc: draft("privacy-policy") }),
-        ),
-      "page privacy-policy",
-      {
-        paths: ["/privacy-policy", "/join", "/sitemap.xml"],
-        shared: false,
-        revalidated: {
-          paths: ["/privacy-policy", "/join", ...PAGE_LISTING_ROUTES],
-          tags: ["pages-sitemap"],
-        },
-      },
-    ],
-    [
       // A site page is served at its route, whatever its slug (or, nested, its title path).
       "a published site page",
       () =>

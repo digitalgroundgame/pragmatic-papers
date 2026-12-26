@@ -1,7 +1,6 @@
 import type { Page, Topic, User, Volume } from "@/payload-types"
 import { draftMode } from "next/headers"
 import { cache } from "react"
-import { POLICY_PAGE_SLUGS } from "@/collections/Pages/policyPages"
 import { getPayloadClient } from "@/data/payload"
 
 export const queryUserBySlug = cache(async (slug: string): Promise<User | null> => {
@@ -160,20 +159,4 @@ export const querySitePage = cache(async (key: NonNullable<Page["key"]>) => {
     depth: 1,
   })
   return docs[0] ?? null
-})
-
-/** The policies an editor has published, to link where the site footer isn't. */
-export const queryPolicyPages = cache(async (): Promise<Pick<Page, "title" | "slug">[]> => {
-  const payload = await getPayloadClient()
-  const { docs } = await payload.find({
-    collection: "pages",
-    draft: false,
-    limit: POLICY_PAGE_SLUGS.length,
-    pagination: false,
-    overrideAccess: false,
-    where: { slug: { in: [...POLICY_PAGE_SLUGS] } },
-    depth: 0,
-    select: { title: true, slug: true },
-  })
-  return POLICY_PAGE_SLUGS.flatMap((slug) => docs.filter((page) => page.slug === slug))
 })

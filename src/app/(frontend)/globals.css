@@ -612,3 +612,14 @@ a:has(> [data-link-pending]) {
     animation: none !important;
   }
 }
+
+/* Holiday snow (src/components/Snowfall). */
+@keyframes snow-fall {
+  to {
+    transform: translate3d(var(--snow-drift), calc(100vh + 1rem), 0) rotate(var(--snow-spin));
+  }
+}
+
+.snowflake {
+  animation: snow-fall linear infinite;
+}

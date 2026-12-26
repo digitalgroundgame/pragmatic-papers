@@ -140,7 +140,7 @@ export function threadEndpoints(config: ResolvedCommentsConfig): Endpoint[] {
         req,
       }),
       config.currentUser(req),
-      readSettings(req.payload),
+      readSettings(config, req.payload),
     ])
 
     // Comments switched off on this document show nothing, as if there were none.
@@ -194,7 +194,7 @@ export function threadEndpoints(config: ResolvedCommentsConfig): Endpoint[] {
     if (!author) {
       return Response.json({ message: "Sign in to comment." }, { status: 401, headers: noStore })
     }
-    const settings = await readSettings(req.payload)
+    const settings = await readSettings(config, req.payload)
     const lock = await authorLock(req.payload, author.id, settings)
     if (lock) {
       return Response.json(

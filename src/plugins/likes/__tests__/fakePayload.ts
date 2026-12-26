@@ -20,7 +20,7 @@ function makeFake({ articles = [] as Row[], likes = [] as Row[], showCounts = tr
   const store: Record<string, Row[]> = { articles, [LIKES_SLUG]: likes }
   let nextId = 100
   const payload = {
-    findGlobal: vi.fn(async () => ({ showCounts })),
+    findGlobal: vi.fn(async () => ({ likes: { showCounts } })),
     count: vi.fn(async ({ collection, where }: { collection: string; where: Where }) => ({
       totalDocs: store[collection]!.filter((doc) => matches(doc, where)).length,
     })),

@@ -1,8 +1,10 @@
 export const COMMENTS_SLUG = "comments"
 export const VIOLATIONS_SLUG = "comment-violations"
-export const SETTINGS_SLUG = "comment-settings"
 
-/** What the settings global holds until an admin saves it. */
+/** The group on the settings global that holds the plugin's settings. */
+export const SETTINGS_GROUP = "comments"
+
+/** What the settings hold until an admin saves it. */
 export const DEFAULT_SETTINGS = {
   maxDepth: 5,
   violationThreshold: 3,

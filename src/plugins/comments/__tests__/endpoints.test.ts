@@ -5,7 +5,6 @@ import {
   COMMENTS_SLUG,
   DEFAULT_SETTINGS,
   FIRST_COMMENTED_FIELD,
-  SETTINGS_SLUG,
   VIOLATIONS_SLUG,
 } from "../constants"
 import { countEndpoint } from "../endpoints/count"
@@ -35,6 +34,7 @@ const config = {
   isVerified,
   targetSlug: "articles",
   authorsSlug: "users",
+  settingsSlug: "site-settings",
   authorFields: ["name"],
   describeAuthor: (author: Record<string, unknown>) => ({
     name: String(author.name),
@@ -76,7 +76,7 @@ const payload = {
   find: vi.fn(async ({ collection }: { collection: string }) => ({
     docs: collection === VIOLATIONS_SLUG ? db.violations : db.comments,
   })),
-  findGlobal: vi.fn(async () => db.settings),
+  findGlobal: vi.fn(async () => ({ comments: db.settings })),
   findByID: vi.fn(async ({ collection }: { collection: string }) =>
     collection === COMMENTS_SLUG ? db.parent : db.target,
   ),
@@ -686,10 +686,10 @@ describe("readSettings", () => {
     db.settings = { maxDepth: 3, blockDuplicates: false, maxLinks: "x" }
     await call(get)
     expect(payload.findGlobal).toHaveBeenCalledWith(
-      expect.objectContaining({ slug: SETTINGS_SLUG, overrideAccess: true }),
+      expect.objectContaining({ slug: "site-settings", overrideAccess: true }),
     )
     const { readSettings } = await import("../settings")
-    expect(await readSettings(payload as never)).toEqual({
+    expect(await readSettings({ settingsSlug: "site-settings" }, payload as never)).toEqual({
       ...DEFAULT_SETTINGS,
       maxDepth: 3,
       blockDuplicates: false,

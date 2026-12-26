@@ -1,5 +1,6 @@
 import type { CollectionBeforeDeleteHook, CollectionConfig } from "payload"
 
+import { addSettingsTab } from "@/utilities/addSettingsTab"
 import { isPluginOn, registerPlugin } from "@/utilities/registerPlugin"
 import { startWithUsersDefault } from "@/utilities/startWithUsersDefault"
 
@@ -8,7 +9,7 @@ import { likesCollection } from "./collection"
 import { ALLOW_LIKES_FIELD, DEFAULT_ALLOW_LIKES_FIELD, DEFAULT_SHOW_COUNT_FROM } from "./constants"
 import { likesEndpoints } from "./endpoints/likes"
 import { deleteArticlesLikes, deleteUsersLikes } from "./hooks/deleteLikes"
-import { settingsGlobal } from "./settings"
+import { settingsTab } from "./settings"
 import type { LikesPluginConfig, ResolvedLikesConfig } from "./types"
 
 export { allowsLikes } from "./allowLikes"
@@ -25,7 +26,7 @@ export const likesPlugin = registerPlugin<LikesPluginConfig>({
     name: "Likes",
     source: "src/plugins/likes",
     description:
-      "A Like button under each article for signed-in readers. Writers can turn it off on their own articles; admins choose in System → Like settings whether readers see the number.",
+      "A Like button under each article for signed-in readers. Writers can turn it off on their own articles; admins choose in System → Settings whether readers see the number.",
     beta: { info: "Likes are in beta: we're still trying them out, so they may change." },
     switch: {
       label: "Likes",
@@ -38,6 +39,7 @@ export const likesPlugin = registerPlugin<LikesPluginConfig>({
     const likes: ResolvedLikesConfig = {
       targetSlug: "articles",
       usersSlug: "users",
+      settingsSlug: "site-settings",
       writes: () => true,
       showCountFrom: DEFAULT_SHOW_COUNT_FROM,
       ...options,
@@ -51,7 +53,7 @@ export const likesPlugin = registerPlugin<LikesPluginConfig>({
       hooks: { ...existing.hooks, beforeDelete: [...(existing.hooks?.beforeDelete ?? []), hook] },
     })
     return {
-      ...config,
+      ...addSettingsTab(config, likes.settingsSlug, settingsTab(likes)),
       collections: [
         ...(config.collections ?? []).map((existing) => {
           if (existing.slug === likes.targetSlug) {
@@ -78,7 +80,6 @@ export const likesPlugin = registerPlugin<LikesPluginConfig>({
         }),
         likesCollection(likes),
       ],
-      globals: [...(config.globals ?? []), settingsGlobal(likes)],
       endpoints: options.disabled
         ? config.endpoints
         : [...(config.endpoints ?? []), ...likesEndpoints(likes)],

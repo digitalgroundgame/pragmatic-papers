@@ -10,7 +10,7 @@ describe("the site's plugins", () => {
       collections: ["articles", "pages", "volumes", "topics", "interactives", "categories"].map(
         (slug) => ({ slug, fields: [] }),
       ),
-      globals: [],
+      globals: [{ slug: "site-settings", fields: [{ type: "tabs", tabs: [] }] }],
     } as unknown as Config
     for (const plugin of plugins) config = await plugin(config)
     const listed = registeredPlugins(config)

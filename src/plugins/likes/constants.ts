@@ -1,7 +1,8 @@
 /** One row per signed-in reader per document they like. */
 export const LIKES_SLUG = "article-likes"
 
-export const SETTINGS_SLUG = "like-settings"
+/** The group on the settings global that holds the plugin's settings. */
+export const SETTINGS_GROUP = "likes"
 
 /** The field the plugin adds to each document that can be liked. */
 export const ALLOW_LIKES_FIELD = "allowLikes"

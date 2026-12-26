@@ -17,7 +17,7 @@ export function violationsCollection(config: ResolvedCommentsConfig): Collection
       useAsTitle: "reason",
       defaultColumns: ["author", "reason", "source", "reversed", "createdAt"],
       description:
-        "Too many recent violations stop an account commenting (Comment settings says how many). Tick Reversed to lift one. Add a Block to stop someone at once, until it's reversed.",
+        "Too many recent violations stop an account commenting (the Comments tab in Settings says how many). Tick Reversed to lift one. Add a Block to stop someone at once, until it's reversed.",
     },
     access: {
       read: config.moderators,

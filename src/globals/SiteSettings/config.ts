@@ -55,108 +55,120 @@ export const SiteSettings: GlobalConfig = {
   },
   fields: [
     {
-      name: "experiments",
-      type: "group",
-      admin: {
-        description:
-          "Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.",
-      },
-      fields: [
-        retired({ name: "feed", defaultValue: false }),
-        experimentField({
-          name: "newsreel",
-          label: "Newsreel",
-          defaultValue: false,
-          beta: {
-            info: "Newsreel is in beta: we're still trying it out, so it may change.",
-          },
-          admin: {
-            description: "A reel of other articles at the end of every article, above Recommended.",
-          },
-        }),
-        experimentField({
-          name: "pageTransitions",
-          label: "Page transitions",
-          defaultValue: false,
-          admin: {
-            description:
-              "Opening an article or volume fades the page in. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion. Off stills the animation; the browser still runs an instant view transition, which only a deploy removes.",
-          },
-        }),
-        experimentField({
-          name: "staffDashboard",
-          label: "Staff dashboard",
-          defaultValue: false,
-          admin: {
-            description:
-              "The admin dashboard starts each staff member on what their role works with, such as their own articles for writers. Someone who has rearranged their dashboard keeps their own layout.",
-          },
-        }),
-        experimentField({
-          name: "suggestions",
-          label: "Suggestions",
-          defaultValue: false,
-          admin: {
-            description:
-              "Editors can suggest changes to an article, with reasons. Its writers can ask for help with their own, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.",
-          },
-        }),
-        experimentField({
-          name: "interactives",
-          label: "Interactive pages",
-          defaultValue: false,
-          beta: {
-            info: "Interactive pages are in beta: we're still trying them out, so they may change.",
-          },
-          admin: {
-            description:
-              "Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.",
-          },
-        }),
-        movedToPlugins({
-          name: "docs",
-          label: "Help docs",
-          defaultValue: false,
-          admin: {
-            description:
-              "The help docs at /docs, their sitemap, and their items in the notifications bell. Staff can write docs in the admin either way.",
-          },
-        }),
-        movedToPlugins({
-          name: "notifications",
-          label: "Notifications bell",
-          defaultValue: false,
-          admin: { description: "The bell beside the avatar in the admin header." },
-        }),
-        movedToPlugins({
-          name: "tours",
-          label: "Guided tours",
-          defaultValue: false,
-          admin: {
-            description:
-              "Guided tours of the admin, and the Show me buttons that start them in the bell and on help docs.",
-          },
-        }),
-        movedToPlugins({
-          name: "sso",
-          label: "Single sign-on",
-          defaultValue: false,
-          admin: {
-            description:
-              "“Sign in with Google” and “Sign in with Discord” on the admin's login page, for people who already have an account here. Each provider also needs its credentials (System → Integrations).",
-          },
-        }),
-        experimentField({
-          name: "tableOfContents",
-          label: "Article table of contents",
-          // On by default, unlike the other experiments: readers get it unless
-          // an environment switches it off.
-          defaultValue: true,
-          admin: {
-            description:
-              "The table of contents in an article's sidebar and its hero button, on articles with “Show table of contents” ticked.",
-          },
-        }),
+      type: "tabs",
+      // Plugins add theirs after these (`addSettingsTab`).
+      tabs: [
+        {
+          label: "Experiments",
+          fields: [
+            {
+              name: "experiments",
+              type: "group",
+              admin: {
+                description:
+                  "Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.",
+              },
+              fields: [
+                retired({ name: "feed", defaultValue: false }),
+                experimentField({
+                  name: "newsreel",
+                  label: "Newsreel",
+                  defaultValue: false,
+                  beta: {
+                    info: "Newsreel is in beta: we're still trying it out, so it may change.",
+                  },
+                  admin: {
+                    description:
+                      "A reel of other articles at the end of every article, above Recommended.",
+                  },
+                }),
+                experimentField({
+                  name: "pageTransitions",
+                  label: "Page transitions",
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      "Opening an article or volume fades the page in. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion. Off stills the animation; the browser still runs an instant view transition, which only a deploy removes.",
+                  },
+                }),
+                experimentField({
+                  name: "staffDashboard",
+                  label: "Staff dashboard",
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      "The admin dashboard starts each staff member on what their role works with, such as their own articles for writers. Someone who has rearranged their dashboard keeps their own layout.",
+                  },
+                }),
+                experimentField({
+                  name: "suggestions",
+                  label: "Suggestions",
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      "Editors can suggest changes to an article, with reasons. Its writers can ask for help with their own, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.",
+                  },
+                }),
+                experimentField({
+                  name: "interactives",
+                  label: "Interactive pages",
+                  defaultValue: false,
+                  beta: {
+                    info: "Interactive pages are in beta: we're still trying them out, so they may change.",
+                  },
+                  admin: {
+                    description:
+                      "Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.",
+                  },
+                }),
+                movedToPlugins({
+                  name: "docs",
+                  label: "Help docs",
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      "The help docs at /docs, their sitemap, and their items in the notifications bell. Staff can write docs in the admin either way.",
+                  },
+                }),
+                movedToPlugins({
+                  name: "notifications",
+                  label: "Notifications bell",
+                  defaultValue: false,
+                  admin: { description: "The bell beside the avatar in the admin header." },
+                }),
+                movedToPlugins({
+                  name: "tours",
+                  label: "Guided tours",
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      "Guided tours of the admin, and the Show me buttons that start them in the bell and on help docs.",
+                  },
+                }),
+                movedToPlugins({
+                  name: "sso",
+                  label: "Single sign-on",
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      "“Sign in with Google” and “Sign in with Discord” on the admin's login page, for people who already have an account here. Each provider also needs its credentials (System → Integrations).",
+                  },
+                }),
+                experimentField({
+                  name: "tableOfContents",
+                  label: "Article table of contents",
+                  // On by default, unlike the other experiments: readers get it unless
+                  // an environment switches it off.
+                  defaultValue: true,
+                  admin: {
+                    description:
+                      "The table of contents in an article's sidebar and its hero button, on articles with “Show table of contents” ticked.",
+                  },
+                }),
+              ],
+            },
+          ],
+        },
       ],
     },
   ],

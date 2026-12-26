@@ -18,7 +18,7 @@ The pages under **System** run the site rather than fill it. Most are for admins
 
 Some new features arrive switched off. They're **experiments**: finished enough to try, but we want to see them working on staging before readers on the live site get them.
 
-Open **System → Settings**, which only admins see. The **Experiments** group has one checkbox per feature, with a line saying what it covers:
+Open **System → Settings**, which only admins see. The **Experiments** tab has one checkbox per feature, with a line saying what it covers:
 
 - **Newsreel**: a reel of other articles at the end of every article.
 - **Page transitions**: opening an article or volume fades the page in.
@@ -30,6 +30,13 @@ Open **System → Settings**, which only admins see. The **Experiments** group h
 When an experiment is off, readers can't reach the feature on that site at all: its pages return "not found", its links and buttons don't appear, and any background job it runs skips. Saving Settings takes effect without a redeploy, and readers normally see the change on their next page load. A feature that's a plugin has its switch on **System → Plugins** instead ([Plugins](/docs/system/plugins)).
 
 Once a feature has proved itself, its checkbox is removed in a later release and the feature is simply on.
+
+### Comments and likes
+
+The other tabs in **System → Settings** hold the rules for one feature each:
+
+- **Comments**: how deep replies go, how many violations lock an account and for how long, how many links a comment can have, and whether commenting needs a verified email address ([Comments](/docs/community/comments)).
+- **Likes**: whether readers see how many likes an article has ([Likes](/docs/community/likes)).
 
 ### Integrations
 

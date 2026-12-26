@@ -1,4 +1,11 @@
-import type { Access, CollectionSlug, FieldAccess, Payload, PayloadRequest } from "payload"
+import type {
+  Access,
+  CollectionSlug,
+  FieldAccess,
+  GlobalSlug,
+  Payload,
+  PayloadRequest,
+} from "payload"
 
 import type { SitePluginOptions } from "@/utilities/registerPlugin"
 
@@ -10,6 +17,8 @@ export interface LikesPluginConfig extends SitePluginOptions {
   targetSlug?: CollectionSlug
   /** The collection the people who like are in. Default `users`. */
   usersSlug?: CollectionSlug
+  /** The global the settings are a tab on. Default `site-settings`. */
+  settingsSlug?: GlobalSlug
   /**
    * Who is asking: a row of `usersSlug`, or null when nobody is signed in. Readers needn't be
    * Payload's `req.user`.
@@ -17,7 +26,7 @@ export interface LikesPluginConfig extends SitePluginOptions {
   currentUser: (req: PayloadRequest) => Promise<LikesUser | null>
   /** Who can see in the admin who liked what. */
   readers: Access
-  /** Who changes the settings, and anyone's default for new documents. */
+  /** Who sees and changes the settings, and anyone's default for new documents. */
   admins: Access
   /** Who turns a document's likes on or off. */
   likesEditors: FieldAccess

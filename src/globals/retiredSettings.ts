@@ -1,6 +1,6 @@
 import type { GlobalConfig } from "payload"
 
-const nobody = () => false
+const nobody = (): boolean => false
 
 /**
  * Globals whose settings moved to tabs on Settings. Hidden and read by nothing, but kept one

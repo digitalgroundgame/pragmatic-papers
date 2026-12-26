@@ -37,7 +37,13 @@ describe("addSettingsTab", () => {
     ["a no", false, false],
     ["a filter, which a field can't apply", { id: { equals: 1 } }, false],
   ])("opens the tab only on a plain yes: %s", async (_case, answer, expected) => {
-    const { access } = groupOf(addSettingsTab(config, "site-settings", tab(() => answer)))
+    const { access } = groupOf(
+      addSettingsTab(
+        config,
+        "site-settings",
+        tab(() => answer),
+      ),
+    )
     const args = { req: {} } as never
     expect(await access!.read!(args)).toBe(expected)
     expect(await access!.update!(args)).toBe(expected)

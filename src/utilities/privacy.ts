@@ -37,14 +37,14 @@ export interface PrivacyDeclaration {
 /** For a plugin that collects nothing about anyone. */
 export const NO_PERSONAL_DATA: PrivacyDeclaration = {}
 
-/** A declaration, with the plugin that made it. */
+/** A declaration, with the plugin or service it's about. */
 export interface DeclaredPrivacy {
-  /** The plugin's slug. */
+  /** The plugin's slug, or the service's. */
   slug: string
-  /** The plugin's name. */
+  /** Its name. */
   name: string
   privacy: PrivacyDeclaration
-  /** Whether the plugin is on: it collects nothing while it's off. Always on, when unset. */
+  /** Whether it's on: it collects nothing while it's off. Always on, when unset. */
   enabled?: boolean | ((payload: Payload) => boolean | Promise<boolean>)
 }
 

@@ -17,9 +17,9 @@ const TITLE = "Privacy Policy"
 const DESCRIPTION =
   "What The Pragmatic Papers collects about you, why, and what you can do about it."
 
-/** What no plugin declares, for the editor who finishes the page. */
+/** What the code can't know, for the editor who finishes the page. */
 const TO_WRITE =
-  "[Write this before publishing, and delete this note. Cover: Google Analytics, the newsletter, Sentry's error reports, Cloudflare, embedded posts and videos, and how to contact us about your data.]"
+  "[Write this before publishing, and delete this note. Say how to contact us about your data. Then check what the code can't know: how long Google Analytics and Sentry are set to keep reports, whether the newsletter tracks opens and clicks, and which measurements are on in Cloudflare.]"
 
 const bold = (text: string) => createTextNode(text, TextFormat.Bold)
 
@@ -33,7 +33,7 @@ const dataUse = ({ data, purpose, stored, kept, control }: DataUse): SerializedL
   ]),
 ]
 
-/** A section per plugin that collects something about `who`, under its own heading. */
+/** A section per plugin or service that collects something about `who`, under its own heading. */
 const sections = (declared: DeclaredPrivacy[], who: "readers" | "staff"): SerializedLexicalNode[] =>
   declared.flatMap(({ name, privacy }) => {
     const uses = privacy[who] ?? []
@@ -45,7 +45,7 @@ const sections = (declared: DeclaredPrivacy[], who: "readers" | "staff"): Serial
 const under = (heading: string, body: SerializedLexicalNode[]): SerializedLexicalNode[] =>
   body.length ? [createHeadingNode(heading, "h2"), ...body] : []
 
-/** The policy's text, from what each plugin declares. */
+/** The policy's text, from what the site and its plugins declare. */
 export function privacyPolicyBody(declared: DeclaredPrivacy[]): SerializedLexicalNode[] {
   const storage = declared.flatMap(({ privacy }) => privacy.storage ?? [])
   return [
@@ -66,14 +66,14 @@ export function privacyPolicyBody(declared: DeclaredPrivacy[]): SerializedLexica
         : [],
     ),
     ...under("If you work on The Pragmatic Papers", sections(declared, "staff")),
-    ...under("The rest of the site", [createParagraph(TO_WRITE)]),
+    ...under("Contact us about your data", [createParagraph(TO_WRITE)]),
   ]
 }
 
 /**
- * The privacy policy's first draft, for an editor to finish and publish: what the plugins
- * switched on here declare. A deploy creates it once, so a plugin switched on or changed later
- * doesn't change it.
+ * The privacy policy's first draft, for an editor to finish and publish: what the site
+ * and the plugins switched on here declare. A deploy creates it once, so a plugin switched on or
+ * changed later doesn't change it.
  */
 export async function privacyPolicyPage(
   payload: Payload,

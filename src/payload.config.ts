@@ -34,6 +34,7 @@ import { searchVectorAfterSchemaInit } from "@/plugins/searchVector"
 import { ssoAfterSchemaInit } from "@/plugins/sso"
 import { articleViewsAfterSchemaInit } from "@/collections/Articles/stats/views/schema"
 import { sentryPayloadPlugin, skipPluginErrorsInPino } from "@/sentryPayload"
+import { sitePrivacy } from "@/sitePrivacy"
 import { getSiteURL } from "@/utilities/getURL"
 import { describePlugin } from "@/utilities/registerPlugin"
 import { migrations } from "@/migrations"
@@ -221,6 +222,18 @@ export default buildConfig({
         description:
           "Reports the errors Payload answers with a 5xx to Sentry, with the signed-in user.",
         privacy: {
+          title: "Error reports",
+          readers: [
+            {
+              data: "Errors you run into, and how fast pages load",
+              purpose:
+                "The page's address, your browser and device, what went wrong and sometimes your IP address, so we can fix it.",
+              stored:
+                "Kept by Sentry, the service we use to track errors. Our developers can see it.",
+              kept: "Until Sentry deletes the report, which it does on its own schedule.",
+              control: "Ask us to delete it.",
+            },
+          ],
           staff: [
             {
               data: "Who hit an error in the admin",
@@ -235,6 +248,7 @@ export default buildConfig({
         },
       },
     }),
+    sitePrivacy,
     pluginSwitches(),
   ],
   secret: process.env.PAYLOAD_SECRET,

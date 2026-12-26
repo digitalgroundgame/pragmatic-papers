@@ -35,9 +35,9 @@ export interface PluginManifest {
   beta?: BetaNote
   /**
    * What it collects about people, which the privacy policy's first draft is built from.
-   * `NO_PERSONAL_DATA` when it collects nothing.
+   * Leave it out when it collects nothing.
    */
-  privacy: PrivacyDeclaration
+  privacy?: PrivacyDeclaration
 }
 
 /** Whether a plugin says it's still a beta. */
@@ -95,10 +95,11 @@ const recording = (
       globals: slugs(next.globals).filter((s) => !before.globals.includes(s)),
     }
     const { slug, name, privacy, enabled } = entry
-    return declarePrivacy(
-      { ...next, custom: { ...next.custom, [KEY]: [...registeredPlugins(next), registered] } },
-      { slug, name, privacy, enabled },
-    )
+    const recorded = {
+      ...next,
+      custom: { ...next.custom, [KEY]: [...registeredPlugins(next), registered] },
+    }
+    return privacy ? declarePrivacy(recorded, { slug, name, privacy, enabled }) : recorded
   }
   // A plugin that returns its config at once still does, so callers needn't await it.
   const next = run(config)

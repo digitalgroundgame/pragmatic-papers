@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest"
 
 import type { User } from "@/payload-types"
 
-import { NO_PERSONAL_DATA } from "@/utilities/privacy"
 import type { RegisteredPlugin } from "@/utilities/registerPlugin"
 
 import { loadPlugins } from "../load"
@@ -17,7 +16,6 @@ const plugin = (overrides: Partial<RegisteredPlugin>): RegisteredPlugin => ({
   description: "Does a thing.",
   collections: [],
   globals: [],
-  privacy: NO_PERSONAL_DATA,
   ...overrides,
 })
 

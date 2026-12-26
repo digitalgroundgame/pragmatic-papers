@@ -92,10 +92,8 @@ describe("the site's plugins", () => {
     declared = declaredPrivacy(config)
   })
 
-  it("all declare what they collect", () => {
-    expect(declared.map(({ slug }) => slug)).toEqual(plugins.map(({ slug }) => slug))
-    const collecting = declared.filter(({ privacy }) => privacy.readers || privacy.staff)
-    expect(collecting.map(({ slug }) => slug)).toEqual([
+  it("that collect something declare it", () => {
+    expect(declared.map(({ slug }) => slug)).toEqual([
       "plugin-form-builder",
       "notifications",
       "sso",

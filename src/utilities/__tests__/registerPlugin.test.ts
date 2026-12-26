@@ -34,7 +34,6 @@ const manifest = (name: string) => ({
   name,
   source: name.toLowerCase(),
   description: "",
-  privacy: {},
 })
 
 describe("registerPlugin", () => {

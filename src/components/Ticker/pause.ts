@@ -1,5 +1,5 @@
 /** Set in localStorage while a reader has the ticker paused, so it stays paused on the next page. */
-export const TICKER_PAUSED_KEY = "pp:ticker-paused"
+export const TICKER_PAUSED_KEY = "pp-ticker-paused"
 
 /**
  * Ticks the pause switch when the reader paused the ticker last time, and records each change.

@@ -12,6 +12,7 @@ import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/a
 import type { SignInProvider } from "@/plugins/sso/types"
 
 import { Achievements } from "./Achievements"
+import { Newsletter } from "./Newsletter"
 import { ReadingStats } from "./ReadingStats"
 import { LinkedSignIns } from "./LinkedSignIns"
 import { SignIn } from "./SignIn"
@@ -252,6 +253,7 @@ export const Account: React.FC<AccountProps> = ({ apiPath = "/api" }) => {
           Sign out
         </Button>
       </p>
+      <Newsletter apiPath={apiPath} />
       {account.managedInAdmin ? (
         <p className="text-sm">
           Staff accounts are managed in the admin:{" "}

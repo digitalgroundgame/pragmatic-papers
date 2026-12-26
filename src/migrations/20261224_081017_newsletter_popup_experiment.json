@@ -20163,6 +20163,13 @@
           "notNull": false,
           "default": false
         },
+        "experiments_newsletter_popup": {
+          "name": "experiments_newsletter_popup",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "experiments_suggestions": {
           "name": "experiments_suggestions",
           "type": "boolean",
@@ -20211,55 +20218,6 @@
           "primaryKey": false,
           "notNull": false,
           "default": true
-        },
-        "comments_max_depth": {
-          "name": "comments_max_depth",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 5
-        },
-        "comments_violation_threshold": {
-          "name": "comments_violation_threshold",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 3
-        },
-        "comments_violation_window_days": {
-          "name": "comments_violation_window_days",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 30
-        },
-        "comments_max_links": {
-          "name": "comments_max_links",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 2
-        },
-        "comments_block_duplicates": {
-          "name": "comments_block_duplicates",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": true
-        },
-        "comments_require_verified_email": {
-          "name": "comments_require_verified_email",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "likes_show_counts": {
-          "name": "likes_show_counts",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -22042,6 +22000,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "a63f226c-cd17-4715-bcd3-b2d1b1526cfb",
+  "id": "dce62609-1610-4b67-9ded-c565442c3aab",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

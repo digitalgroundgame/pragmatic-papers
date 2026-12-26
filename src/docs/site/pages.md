@@ -55,7 +55,7 @@ The **Newsletter Signup** block is a small form where readers enter their email 
 - **Button Label**: _Subscribe_ unless you change it.
 - **Notice**: small print under the form, such as a link to the privacy policy.
 
-Readers see a confirmation once they're subscribed, or a message to try again if something went wrong. Admins see subscriber counts, the newest sign-ups and the latest campaigns under **System → Newsletter**.
+Readers see a confirmation once they're subscribed, or a message to try again if something went wrong. Signed-in readers can also subscribe and unsubscribe at [/account](/account). Admins see subscriber counts, the newest sign-ups and the latest campaigns under **System → Newsletter**.
 
 ![A Newsletter Signup block with an email field and Sign Up button](pages-newsletter-signup-block.webp)
 
@@ -65,6 +65,12 @@ The **Topics** and **Articles** pages belong to routes of the site, which find t
 
 - **Aside** (Topics page): the panels beside the list of topics, like Most read or Latest volume. Add a Panel for each, drag them into order, and give one a heading of your own if you like. Leave it empty for none.
 - **Template** (both): what every page in the section shows. On the Topics page, the panels beside each topic's articles, unless a topic has its own ([more](/docs/content/topics)); leave it empty for none. On the Articles page, the panels at the end of every article, beside the recommended articles. A deploy creates the Articles page as an unpublished draft whose template holds Most read this week, Latest volume and Browse topics, and articles end with those until it is published.
+
+## The Privacy Policy page
+
+A deploy creates a **Privacy Policy** page once, at `/privacy-policy`, as an unpublished draft. Its text covers what the site and the plugins switched on at that moment collect about readers and staff. A site that already has a page at that address keeps its own.
+
+Before you publish it, read it through and replace the note at the end: say how to contact us, and check what the code can't know, such as how long Google Analytics and Sentry keep reports. After that the page is yours to edit. Switching a plugin on or off later doesn't change it, so update the page when you do.
 
 ## Before publishing
 

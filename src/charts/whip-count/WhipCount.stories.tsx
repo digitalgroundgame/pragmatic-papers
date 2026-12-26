@@ -10,7 +10,7 @@ const meta = {
   component: WhipCount,
   args: { title: "Who will lead the caucus?", data: whipCountData, storageKey: "storybook" },
   beforeEach: () => {
-    window.localStorage.removeItem("whip-count-draft:storybook")
+    window.localStorage.removeItem("pp-whip-count-storybook")
   },
 } satisfies Meta<typeof WhipCount>
 

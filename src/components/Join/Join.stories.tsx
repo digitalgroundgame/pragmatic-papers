@@ -31,10 +31,17 @@ const meta = {
   parameters: { ...isolatedDocs("640px"), layout: "fullscreen" },
   args: {
     accounts: true,
-    copyright: {
-      type: "custom",
-      url: "https://digitalgroundgame.org",
-      label: "Digital Ground Game",
+    footer: {
+      copyright: {
+        type: "custom",
+        url: "https://digitalgroundgame.org",
+        label: "Digital Ground Game",
+      },
+      navItems: [
+        { link: { type: "custom", url: "/about", label: "About" } },
+        { link: { type: "custom", url: "/privacy-policy", label: "Privacy Policy" } },
+        { link: { type: "custom", url: "/terms-of-use", label: "Terms of Use" } },
+      ],
     },
   },
 } satisfies Meta<typeof Join>
@@ -71,6 +78,15 @@ export const SignedOut: Story = {
       "href",
       "https://discord.gg/digitalgroundgame",
     )
+    await expect(canvas.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
+      "href",
+      "/privacy-policy",
+    )
+    await expect(canvas.getByRole("link", { name: "Terms of Use" })).toHaveAttribute(
+      "href",
+      "/terms-of-use",
+    )
+    await expect(canvas.queryByRole("link", { name: "About" })).not.toBeInTheDocument()
   },
 }
 
@@ -97,5 +113,23 @@ export const StaffOnly: Story = {
     )
     await expect(canvas.getByRole("link", { name: "Join our Discord" })).toBeInTheDocument()
     await expect(canvas.queryByRole("button", { name: /Continue with/ })).not.toBeInTheDocument()
+  },
+}
+
+/** On a phone, the policies go on their own line under the copyright and the theme toggle. */
+export const Phone: Story = {
+  args: { accounts: false },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const box = (element: HTMLElement) => element.getBoundingClientRect()
+    const copyright = box(canvas.getByRole("link", { name: /Digital Ground Game/ }))
+    const toggle = box(canvas.getByRole("button", { name: /theme/i }))
+    const privacy = box(canvas.getByRole("link", { name: "Privacy Policy" }))
+    const terms = box(canvas.getByRole("link", { name: "Terms of Use" }))
+    await expect(toggle.left).toBeGreaterThanOrEqual(copyright.right)
+    await expect(toggle.top).toBeLessThan(copyright.bottom)
+    await expect(privacy.top).toBeGreaterThanOrEqual(toggle.bottom)
+    await expect(terms.top).toBe(privacy.top)
   },
 }

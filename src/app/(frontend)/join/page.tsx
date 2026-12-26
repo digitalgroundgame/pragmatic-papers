@@ -14,11 +14,11 @@ export const metadata: Metadata = {
 /** Where the header's Join Us button leads: sign in, or join the Discord. */
 export default async function JoinPage(): Promise<React.ReactNode> {
   // Sign-ups open with comments (`ssoOptions.signUp`).
-  const [sso, comments, { copyright }] = await Promise.all([
+  const [sso, comments, footer] = await Promise.all([
     isPluginEnabled("sso"),
     isPluginEnabled("comments"),
     getGlobal("footer", 2),
   ])
 
-  return <Join accounts={sso && comments} copyright={copyright} />
+  return <Join accounts={sso && comments} footer={footer} />
 }

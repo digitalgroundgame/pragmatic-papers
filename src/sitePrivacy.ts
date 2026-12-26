@@ -52,7 +52,7 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
       ],
       storage: [
         {
-          name: "pp:newsletter:popup",
+          name: "pp-newsletter-popup",
           purpose: "Remembers that you closed the newsletter popup or already subscribe.",
           lasts: "Until you clear your browser's data",
         },
@@ -102,27 +102,27 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
           lasts: "Until you clear your browser's data",
         },
         {
-          name: "pp:snow:stopped",
+          name: "pp-snow-stopped",
           purpose: "Keeps the holiday snow off once you turn it off.",
           lasts: "Until you turn it back on or clear your browser's data",
         },
         {
-          name: "pp:ticker:paused",
+          name: "pp-ticker-paused",
           purpose: "Keeps the ticker paused once you pause it.",
           lasts: "Until you play it again or clear your browser's data",
         },
         {
-          name: "pp:seen:*",
+          name: "pp-seen-*",
           purpose: "Remembers which new features you've seen, so their dots go away.",
           lasts: "Until you clear your browser's data",
         },
         {
-          name: "pp:whip-count:*",
+          name: "pp-whip-count-*",
           purpose: "Keeps the picks you make on a whip count.",
           lasts: "Until you reset them or clear your browser's data",
         },
         {
-          name: "pp:admin-bar:shown",
+          name: "pp-admin-bar-shown",
           purpose: "Makes room for the staff toolbar while you're logged in as staff.",
           lasts: "Until you log out",
         },

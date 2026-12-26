@@ -106,15 +106,15 @@ describe("the site's plugins", () => {
     ])
   })
 
-  it("name every key of ours pp:feature:setting", () => {
-    // Cookie names can't hold a colon, and libraries choose their own keys.
-    const others = ["theme", "_ga, _ga_*", "pp-session", "pp-signed-in", "payload-token-sso"]
+  it("name every key and cookie of ours pp-feature-setting", () => {
+    // Payload, Google and the theme choose their own.
+    const others = ["theme", "_ga, _ga_*", "payload-token-sso"]
     const names = [...declared, ...SITE_PRIVACY]
       .flatMap(({ privacy }) => privacy.storage ?? [])
       .map(({ name }) => name)
       .filter((name) => !others.includes(name))
-    expect(names).toContain("pp:comments:sort")
-    for (const name of names) expect(name).toMatch(/^pp:[a-z-]+:([a-z-]+|\*)$/)
+    expect(names).toContain("pp-comments-sort")
+    for (const name of names) expect(name).toMatch(/^pp-[a-z]+(-[a-z]+)*(-\*)?$/)
   })
 
   it("name the localStorage keys the components really use", () => {

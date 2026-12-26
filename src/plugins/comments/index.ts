@@ -83,12 +83,12 @@ export const commentsPlugin = registerPlugin<CommentsPluginConfig>({
       ],
       storage: [
         {
-          name: "pp:comments:sort",
+          name: "pp-comments-sort",
           purpose: "Remembers how you sort comments.",
           lasts: "Until you clear it",
         },
         {
-          name: "pp:comments:seed",
+          name: "pp-comments-seed",
           purpose: "Keeps shuffled comments in the same order while you read.",
           lasts: "Until you clear it",
         },

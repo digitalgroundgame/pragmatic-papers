@@ -2,9 +2,9 @@
  * Set in localStorage while someone is logged in to Payload, so the next page can make room for
  * the admin bar before it paints rather than shifting everything down once the bar loads. Their
  * session cookie is httpOnly and the layout is prerendered, so nothing else can tell that early.
- * `pp:` keeps the site's own keys apart from the ones libraries write.
+ * `pp-` keeps the site's own keys apart from the ones libraries write.
  */
-export const ADMIN_BAR_HINT_KEY = "pp:admin-bar:shown"
+export const ADMIN_BAR_HINT_KEY = "pp-admin-bar-shown"
 
 /** On `<html>` while the hint is set: the admin bar's slot is shown, and holds its height. */
 export const ADMIN_BAR_ATTRIBUTE = "data-admin-bar"

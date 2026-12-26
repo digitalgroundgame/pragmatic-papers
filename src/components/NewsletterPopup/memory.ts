@@ -1,5 +1,5 @@
 /** What the reader last answered: when they closed the popup, or that they're subscribed. */
-export const POPUP_KEY = "pp:newsletter:popup"
+export const POPUP_KEY = "pp-newsletter-popup"
 
 const SUBSCRIBED = "subscribed"
 export const COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000

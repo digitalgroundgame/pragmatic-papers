@@ -62,7 +62,7 @@ interface Props {
   showBlocs?: boolean
 }
 
-export const storageName = (key: string): string => `pp:whip-count:${key}`
+export const storageName = (key: string): string => `pp-whip-count-${key}`
 
 interface StoredDraft {
   /** The candidate the reader chose for a member, by name. */

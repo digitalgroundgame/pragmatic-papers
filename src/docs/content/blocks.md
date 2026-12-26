@@ -71,11 +71,11 @@ The **Social Embed** block shows a post, video or thread from another platform t
 
 Supported: **X (Twitter)**, **YouTube**, **Reddit**, **Bluesky** and **TikTok**. Copy the link from the post itself (open it and copy the address bar), not from a profile or search page. Short share links, such as Reddit's `/s/` links or TikTok's `vm.tiktok.com`, only redirect to the post, so open them first. YouTube videos, Shorts and live streams all work, and a link with a start time plays from there. For X posts, **Hide Media** leaves out the post's photos or video, and **Hide Thread** shows just that post without the one it replied to.
 
-When you save, we fetch the post and keep a copy with the article. While the post is live, readers get the platform's own version. We check it again each time the article is saved: if an X, Reddit or Bluesky post has been deleted or made private by then, readers see our saved copy, and a deleted YouTube video shows a small notice with a link. If the platform doesn't answer, the copy we already had stays. If we never managed to fetch a post, readers may get that notice too, so check the preview and save again once the link works.
+When you save, we fetch the post and keep a copy with the article. While the post is live, readers get the platform's own version: the saved copy shows first, and the platform's card replaces it once it has loaded. If the card never loads, the copy stays. We check it again each time the article is saved: if an X, Reddit or Bluesky post has been deleted or made private by then, readers see our saved copy, and a deleted YouTube video shows a small notice with a link. If the platform doesn't answer, the copy we already had stays. If we never managed to fetch a post, readers may get that notice too, so check the preview and save again once the link works.
 
 ![A Social Embed block showing a quoted post](blocks-social-embed.webp)
 
-Embeds load the platform's own script, which can be slow. One or two per article is plenty.
+Embeds load the platform's own script as the reader gets near them, which can be slow. One or two per article is plenty.
 
 ## Timeline
 

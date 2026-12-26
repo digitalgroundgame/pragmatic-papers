@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import type { CommentThread, PublicComment } from "@/plugins/comments"
 import { getSiteURL } from "@/utilities/getURL"
-import type { Article, Media } from "@/payload-types"
+import type { Article, Media, User } from "@/payload-types"
 import { testFile } from "./fixtures/media"
 import { createArticle } from "./helpers/content"
 import { createUser, getPayload } from "./helpers/testUsers"
@@ -129,7 +129,11 @@ const setSwitch = (comments: boolean) =>
   })
 
 const setSettings = (data: Record<string, unknown>) =>
-  payload.updateGlobal({ slug: "comment-settings", data })
+  payload.updateGlobal({
+    slug: "site-settings",
+    data: { comments: data },
+    context: { disableRevalidate: true },
+  })
 
 // Discord's default picture, which Better Auth gives a profile with no avatar of its own.
 const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png"
@@ -729,20 +733,31 @@ describe("comments", () => {
     ).rejects.toThrow()
     await expect(
       payload.updateGlobal({
-        slug: "comment-settings",
+        slug: "site-settings",
         user: editor,
         overrideAccess: false,
-        data: { maxDepth: 9 },
+        data: { comments: { maxDepth: 9 } },
+        context: { disableRevalidate: true },
       }),
     ).rejects.toThrow()
     await expect(
       payload.updateGlobal({
-        slug: "comment-settings",
+        slug: "site-settings",
         user: admin,
         overrideAccess: false,
-        data: { maxDepth: 4 },
+        data: { comments: { maxDepth: 4 } },
+        context: { disableRevalidate: true },
       }),
-    ).resolves.toMatchObject({ maxDepth: 4 })
+    ).resolves.toMatchObject({ comments: { maxDepth: 4 } })
+    const asRead = (user?: User) =>
+      payload.findGlobal({ slug: "site-settings", user, overrideAccess: false })
+    expect(await asRead(admin)).toHaveProperty("comments.maxDepth", 4)
+    for (const user of [editor, undefined]) {
+      const settings = await asRead(user)
+      expect(settings).toHaveProperty("experiments")
+      expect(settings).not.toHaveProperty("comments")
+      expect(settings).not.toHaveProperty("likes")
+    }
   })
 
   it("is switched off on System → Plugins, sign-ups included", async () => {

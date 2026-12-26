@@ -112,7 +112,11 @@ const likersOf = async (article: Article) =>
   ).docs.map((row) => row.user)
 
 const showCounts = (shown: boolean) =>
-  payload.updateGlobal({ slug: "like-settings", data: { showCounts: shown } })
+  payload.updateGlobal({
+    slug: "site-settings",
+    data: { likes: { showCounts: shown } },
+    context: { disableRevalidate: true },
+  })
 
 const setSwitches = (switches: { likes: boolean }) =>
   payload.updateGlobal({

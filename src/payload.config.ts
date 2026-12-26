@@ -19,6 +19,7 @@ import { ArticleRecommendations } from "@/globals/ArticleRecommendations/config"
 import { Integrations } from "@/globals/Integrations/config"
 import { Panel } from "@/blocks/Panel/config"
 import { Newsletter } from "@/globals/Newsletter/config"
+import { retiredSettings } from "@/globals/retiredSettings"
 import { Plugins } from "@/globals/Plugins/config"
 import { pluginSwitches } from "@/globals/Plugins/pluginSwitches"
 import { SiteSettings } from "@/globals/SiteSettings/config"
@@ -203,6 +204,7 @@ export default buildConfig({
     Newsletter,
     Plugins,
     ArticleRecommendations,
+    ...retiredSettings,
   ],
   // Blocks used in more than one place, defined once and referenced by slug
   // (`blockReferences`): the panels of every aside.

@@ -20,6 +20,7 @@ const install = async (options: Partial<LikesPluginConfig> = {}) =>
       { slug: "articles", fields: [] },
       { slug: "pages", fields: [] },
     ],
+    globals: [{ slug: "site-settings", fields: [{ type: "tabs", tabs: [] }] }],
   } as unknown as Config)
 
 const collection = (config: Config, slug: string): CollectionConfig =>
@@ -49,8 +50,19 @@ describe("likesPlugin", () => {
 
   it("adds its settings, with counts hidden to start", async () => {
     const [settings] = (await install()).globals!
-    expect(settings).toMatchObject({ slug: "like-settings" })
-    expect(settings!.fields[0]).toMatchObject({ name: "showCounts", defaultValue: false })
+    expect(settings).toMatchObject({
+      slug: "site-settings",
+      fields: [
+        {
+          tabs: [
+            {
+              label: "Likes",
+              fields: [{ name: "likes", fields: [{ name: "showCounts", defaultValue: false }] }],
+            },
+          ],
+        },
+      ],
+    })
   })
 
   it("adds the choice to articles and its default to accounts, for whoever writes", async () => {
@@ -148,7 +160,7 @@ describe("the endpoints", () => {
   })
 
   it("hides the count from readers unless the settings show it", async () => {
-    fake.payload.findGlobal.mockResolvedValue({ showCounts: false })
+    fake.payload.findGlobal.mockResolvedValue({ likes: { showCounts: false } })
     likedBy(2, 3, 4, 5)
     expect((await call("get", "10")).body).toEqual({ count: null, liked: false, signedIn: true })
     expect((await call("post", "10", { liked: true })).body).toEqual({

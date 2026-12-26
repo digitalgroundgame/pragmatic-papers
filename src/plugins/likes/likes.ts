@@ -62,7 +62,7 @@ export async function readLikes(
   req: PayloadRequest,
 ): Promise<Likes> {
   const [shown, count, liked] = await Promise.all([
-    showsCounts(req),
+    showsCounts(config, req),
     countLikes(article, req),
     user ? likes(user, article, req) : false,
   ])

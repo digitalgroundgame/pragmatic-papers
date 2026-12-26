@@ -1,14 +1,15 @@
-import type { GlobalConfig, GlobalSlug, PayloadRequest } from "payload"
+import type { PayloadRequest } from "payload"
 
-import { SETTINGS_SLUG } from "./constants"
+import type { SettingsTab } from "@/utilities/addSettingsTab"
+
+import { SETTINGS_GROUP } from "./constants"
 import type { ResolvedLikesConfig } from "./types"
 
-export function settingsGlobal(config: ResolvedLikesConfig): GlobalConfig {
+export function settingsTab(config: ResolvedLikesConfig): SettingsTab {
   return {
-    slug: SETTINGS_SLUG,
-    label: "Like settings",
-    admin: { group: "System" },
-    access: { read: config.admins, update: config.admins },
+    name: SETTINGS_GROUP,
+    label: "Likes",
+    access: config.admins,
     fields: [
       {
         name: "showCounts",
@@ -23,12 +24,15 @@ export function settingsGlobal(config: ResolvedLikesConfig): GlobalConfig {
   }
 }
 
-export async function showsCounts(req: PayloadRequest): Promise<boolean> {
+export async function showsCounts(
+  config: Pick<ResolvedLikesConfig, "settingsSlug">,
+  req: PayloadRequest,
+): Promise<boolean> {
   const saved = (await req.payload.findGlobal({
-    slug: SETTINGS_SLUG as GlobalSlug,
+    slug: config.settingsSlug,
     depth: 0,
     overrideAccess: true,
     req,
-  })) as { showCounts?: unknown }
-  return saved.showCounts === true
+  })) as { [SETTINGS_GROUP]?: { showCounts?: unknown } }
+  return saved[SETTINGS_GROUP]?.showCounts === true
 }

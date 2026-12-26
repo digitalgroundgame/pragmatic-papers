@@ -1,5 +1,6 @@
-import type { Config, Field } from "payload"
+import type { Config } from "payload"
 
+import { experimentsGroup } from "@/globals/SiteSettings/experimentsGroup"
 import { isBeta, registeredPlugins } from "@/utilities/registerPlugin"
 
 /**
@@ -35,12 +36,7 @@ export interface SeedSwitches {
 
 /** The Settings global's experiment switches, leaving out the hidden ones nothing reads. */
 export function experimentSwitches(config: Pick<Config, "globals">): Switch[] {
-  const settings = config.globals?.find((global) => global.slug === "site-settings")
-  const group = settings?.fields.find(
-    (field): field is Extract<Field, { type: "group" }> =>
-      field.type === "group" && "name" in field && field.name === "experiments",
-  )
-  return (group?.fields ?? []).flatMap((field) =>
+  return (experimentsGroup(config)?.fields ?? []).flatMap((field) =>
     field.type === "checkbox" && !field.admin?.hidden
       ? [
           {

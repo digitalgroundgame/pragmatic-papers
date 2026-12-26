@@ -29,6 +29,6 @@ To start all your new articles without likes, open your account (your picture, a
 
 Likes are a beta feature. Admins switch them on in **System → Plugins** under **Likes**; staging and the live site each have their own switch. Readers make their accounts through **Single sign-on** and **Comments**, so both of those need to be on too.
 
-Admins also choose whether readers see how many likes an article has, in **System → Like settings**. It's off to start. Turned on, the number shows over the icon under the title and beside the button at the end, once three people like the article.
+Admins also choose whether readers see how many likes an article has, in **System → Settings → Likes**. It's off to start. Turned on, the number shows over the icon under the title and beside the button at the end, once three people like the article.
 
 While likes are off, both buttons are hidden and the likes already given are kept. Deleting an account, or deleting an article for good, deletes its likes.

@@ -1,15 +1,16 @@
-import type { GlobalConfig, GlobalSlug, Payload } from "payload"
+import type { Payload } from "payload"
 
-import { DEFAULT_SETTINGS, SETTINGS_SLUG } from "./constants"
+import type { SettingsTab } from "@/utilities/addSettingsTab"
+
+import { DEFAULT_SETTINGS, SETTINGS_GROUP } from "./constants"
 import type { CommentSettings, ResolvedCommentsConfig } from "./types"
 
 /** The admin's settings for comments: replies, the checks, and when violations lock. */
-export function settingsGlobal(config: ResolvedCommentsConfig): GlobalConfig {
+export function settingsTab(config: ResolvedCommentsConfig): SettingsTab {
   return {
-    slug: SETTINGS_SLUG,
-    label: "Comment settings",
-    admin: { group: config.adminGroups.settings },
-    access: { read: config.moderators, update: config.admins },
+    name: SETTINGS_GROUP,
+    label: "Comments",
+    access: config.admins,
     fields: [
       {
         name: "maxDepth",
@@ -82,12 +83,16 @@ export function settingsGlobal(config: ResolvedCommentsConfig): GlobalConfig {
 }
 
 /** The settings, with defaults for any an admin hasn't saved. */
-export async function readSettings(payload: Payload): Promise<CommentSettings> {
-  const saved = (await payload.findGlobal({
-    slug: SETTINGS_SLUG as GlobalSlug,
+export async function readSettings(
+  config: Pick<ResolvedCommentsConfig, "settingsSlug">,
+  payload: Payload,
+): Promise<CommentSettings> {
+  const global = (await payload.findGlobal({
+    slug: config.settingsSlug,
     depth: 0,
     overrideAccess: true,
-  })) as Partial<Record<keyof CommentSettings, unknown>>
+  })) as { [SETTINGS_GROUP]?: Partial<Record<keyof CommentSettings, unknown>> }
+  const saved = global[SETTINGS_GROUP] ?? {}
   const number = (key: keyof CommentSettings) =>
     typeof saved[key] === "number" ? (saved[key] as number) : (DEFAULT_SETTINGS[key] as number)
   return {

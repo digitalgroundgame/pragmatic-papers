@@ -1,4 +1,11 @@
-import type { Access, CollectionSlug, FieldAccess, Payload, PayloadRequest } from "payload"
+import type {
+  Access,
+  CollectionSlug,
+  FieldAccess,
+  GlobalSlug,
+  Payload,
+  PayloadRequest,
+} from "payload"
 
 import type { PluginEnabled } from "@/utilities/registerPlugin"
 
@@ -93,6 +100,8 @@ export interface CommentsPluginConfig {
   targetSlug?: CollectionSlug
   /** The collection commenters are in. Default `users`. */
   authorsSlug?: CollectionSlug
+  /** The global the settings are a tab on. Default `site-settings`. */
+  settingsSlug?: GlobalSlug
   /**
    * Who is asking: a row of `authorsSlug`, or null when nobody is signed in. Commenters needn't
    * be Payload's `req.user`; the site decides how it knows them.
@@ -134,13 +143,13 @@ export interface CommentsPluginConfig {
   commentingEditors?: FieldAccess
   /** Whether a user creates documents, so their account offers a default. Default everyone. */
   writes?: (user: Partial<CommentAuthor>) => boolean
-  /** Who can change the settings global, and anyone's default for new documents. */
+  /** Who can see and change the settings, and anyone's default for new documents. */
   admins: Access
   /** More checks, run after the built-in ones (links and duplicates). */
   checks?: CommentCheck[]
   /**
    * The admin sidebar group of each part. Defaults: comments in `Content`, beside what they're
-   * on; violations and the settings global in `System`, beside the site's other rules.
+   * on; violations in `System`.
    */
   adminGroups?: Partial<CommentsAdminGroups>
   /** The longest comment, in characters. Default 2000. */
@@ -163,7 +172,6 @@ export interface CommentsPluginConfig {
 export interface CommentsAdminGroups {
   comments: string
   violations: string
-  settings: string
 }
 
 export type ResolvedCommentsConfig = Required<

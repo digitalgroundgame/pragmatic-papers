@@ -1,5 +1,6 @@
 import type { CollectionBeforeDeleteHook, CollectionConfig } from "payload"
 
+import { addSettingsTab } from "@/utilities/addSettingsTab"
 import { isPluginOn, registerPlugin } from "@/utilities/registerPlugin"
 import { startWithUsersDefault } from "@/utilities/startWithUsersDefault"
 
@@ -13,7 +14,7 @@ import { commentsCollection } from "./collections/Comments"
 import { violationsCollection } from "./collections/Violations"
 import { deleteAuthorsComments, deleteCommentsOnTarget } from "./hooks/deleteCommentsOn"
 import { firstCommentedField } from "./hooks/firstCommented"
-import { settingsGlobal } from "./settings"
+import { settingsTab } from "./settings"
 import type { CommentAuthor, CommentsPluginConfig, ResolvedCommentsConfig } from "./types"
 
 export { countLinks } from "./checks"
@@ -53,7 +54,7 @@ export const commentsPlugin = registerPlugin<CommentsPluginConfig>({
     name: "Comments",
     source: "src/plugins/comments",
     description:
-      "Comments under articles, with replies, checks that hold suspect comments back and violations that stop repeat offenders. Moderators work in Content → Comments and System → Violations; admins set the rules in System → Comment settings.",
+      "Comments under articles, with replies, checks that hold suspect comments back and violations that stop repeat offenders. Moderators work in Content → Comments and System → Violations; admins set the rules in System → Settings.",
     beta: { info: "Comments are in beta: we're still trying them out, so they may change." },
     switch: {
       label: "Comments",
@@ -66,6 +67,7 @@ export const commentsPlugin = registerPlugin<CommentsPluginConfig>({
     const comments: ResolvedCommentsConfig = {
       targetSlug: "articles",
       authorsSlug: "users",
+      settingsSlug: "site-settings",
       authorFields: ["name"],
       describeAuthor: defaultDescribeAuthor,
       authorBadges: async () => new Map(),
@@ -83,7 +85,6 @@ export const commentsPlugin = registerPlugin<CommentsPluginConfig>({
       adminGroups: {
         comments: "Content",
         violations: "System",
-        settings: "System",
         ...options.adminGroups,
       },
       enabled: ({ payload }) => isPluginOn(options.enabled, payload),
@@ -126,9 +127,8 @@ export const commentsPlugin = registerPlugin<CommentsPluginConfig>({
     ]
 
     return {
-      ...config,
+      ...addSettingsTab(config, comments.settingsSlug, settingsTab(comments)),
       collections,
-      globals: [...(config.globals ?? []), settingsGlobal(comments)],
     }
   },
 })

@@ -50,18 +50,24 @@ export const Join: React.FC<{
         </div>
         {accounts ? <JoinSignIn /> : <EmailSignIn />}
       </section>
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-        <Copyright copyright={copyright} />
-        {policies.map(({ title, slug }) => (
-          <PrefetchLink
-            key={slug}
-            href={docPath("pages", slug)}
-            className="text-sm underline-offset-4 hover:underline"
-          >
-            {title}
-          </PrefetchLink>
-        ))}
-        <LazyModeToggle location="footer" />
+      <div className="flex flex-col items-center gap-x-4 gap-y-2 sm:flex-row">
+        <div className="flex items-center gap-2">
+          <Copyright copyright={copyright} />
+          <LazyModeToggle location="footer" />
+        </div>
+        {policies.length > 0 && (
+          <div className="flex items-center gap-4">
+            {policies.map(({ title, slug }) => (
+              <PrefetchLink
+                key={slug}
+                href={docPath("pages", slug)}
+                className="text-sm underline-offset-4 hover:underline"
+              >
+                {title}
+              </PrefetchLink>
+            ))}
+          </div>
+        )}
       </div>
     </div>
     <DigitalGroundGamePanel />

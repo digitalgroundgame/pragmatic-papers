@@ -20,7 +20,8 @@ Payload's own plugins so it can be lifted out without a rewrite:
   with the code that changes what's collected. A plugin made with Payload's own `definePlugin`
   declares the same thing by returning `declarePrivacy(config, {...})`. What isn't a plugin
   (Google Analytics, the newsletter, embeds, the site's own `localStorage`) is declared in
-  `src/sitePrivacy.ts` until it becomes one.
+  `src/sitePrivacy.ts` until it becomes one. A cookie's name can't hold a
+  colon, so ours are `pp-session` and `pp-signed-in`, outside the `pp:<feature>:<setting>` style.
 - Every plugin takes `enabled` (checked at runtime; `isPluginOn` reads it) and `disabled`
   (`SitePluginOptions`). Switching a plugin off stops its behavior; its schema stays.
 - A plugin that checks `enabled` on each request offers a `switch` in its manifest:

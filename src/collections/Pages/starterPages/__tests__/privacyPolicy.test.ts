@@ -97,6 +97,7 @@ describe("the site's plugins", () => {
     expect(declared.map(({ slug }) => slug)).toEqual([
       "plugin-form-builder",
       "notifications",
+      "tours",
       "sso",
       "comments",
       "achievements",

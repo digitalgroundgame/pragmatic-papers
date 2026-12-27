@@ -7,7 +7,9 @@ import {
   ListmonkError,
   listRecentCampaigns,
   listRecentSignups,
+  listCampaignsByTags,
   listScheduledCampaigns,
+  scheduleCampaign,
   subscribeMember,
   subscribeVerifiedMember,
   unsubscribeMember,
@@ -435,5 +437,72 @@ describe("a reader's own subscription", () => {
     mockListmonkFetch(page())
     await unsubscribeMember("nobody@example.com")
     expect(spy).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe("listCampaignsByTags", () => {
+  beforeEach(stubEnv)
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  const campaign = (id: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    name: `Campaign ${id}`,
+    status: "finished",
+    send_at: "2026-01-15T12:00:00Z",
+    started_at: "2026-01-15T12:00:01Z",
+    tags: ["newsletter", "vol-7"],
+    ...extra,
+  })
+
+  it("asks for every status by tag, so sent campaigns are found", async () => {
+    const spy = mockListmonkFetch({ results: [campaign(1)], total: 1 })
+
+    expect(await listCampaignsByTags(["newsletter", "vol-7"])).toEqual([
+      {
+        id: 1,
+        status: "finished",
+        sendAt: new Date("2026-01-15T12:00:00Z"),
+        started: true,
+        tags: ["newsletter", "vol-7"],
+      },
+    ])
+    const { searchParams } = new URL(String(spy.mock.calls[0]![0]))
+    expect(searchParams.getAll("tag")).toEqual(["newsletter", "vol-7"])
+    expect(searchParams.has("status")).toBe(false)
+  })
+
+  it("reads every page, and drops campaigns without all the tags", async () => {
+    mockListmonkFetch({ results: [campaign(1), campaign(2, { tags: ["newsletter"] })], total: 3 })
+    mockListmonkFetch({ results: [campaign(3, { send_at: null, started_at: null })], total: 3 })
+
+    const found = await listCampaignsByTags(["newsletter", "vol-7"])
+
+    expect(found.map(({ id }) => id)).toEqual([1, 3])
+    expect(found[1]).toMatchObject({ sendAt: null, started: false })
+  })
+
+  it("stops when Listmonk answers an empty page", async () => {
+    const spy = mockListmonkFetch({ results: [], total: 0 })
+    expect(await listCampaignsByTags(["newsletter"])).toEqual([])
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("scheduleCampaign", () => {
+  beforeEach(stubEnv)
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  it("moves the campaign to scheduled", async () => {
+    const spy = mockListmonkFetch({})
+    await scheduleCampaign(9)
+    const [url, init] = spy.mock.calls[0]!
+    expect(String(url)).toBe("https://listmonk.example.com/api/campaigns/9/status")
+    expect(init).toMatchObject({ method: "PUT", body: JSON.stringify({ status: "scheduled" }) })
   })
 })

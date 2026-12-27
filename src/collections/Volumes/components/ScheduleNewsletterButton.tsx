@@ -14,6 +14,7 @@ async function scheduleNewsletter(id: number | string): Promise<string> {
   const data = (await res.json().catch(() => ({}))) as {
     created?: number
     updated?: number
+    alreadySent?: number
     error?: string
   }
   if (!res.ok) {
@@ -24,7 +25,8 @@ async function scheduleNewsletter(id: number | string): Promise<string> {
   const parts: string[] = []
   if (created > 0) parts.push(`scheduled ${created} new`)
   if (updated > 0) parts.push(`updated ${updated}`)
-  return parts.length > 0 ? parts.join(" and ") : "no changes — all campaigns are up to date"
+  if (data.alreadySent) parts.push(`left ${data.alreadySent} already sent or sending`)
+  return parts.length > 0 ? parts.join(", ") : "no changes — all campaigns are up to date"
 }
 
 export function ScheduleNewsletterButton(): React.ReactNode {

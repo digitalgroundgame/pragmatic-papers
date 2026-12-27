@@ -8,9 +8,11 @@ import { volumeShortLabel } from "../../volumeTitle"
 import { isResolved } from "@/utilities/relationships"
 import {
   createScheduledCampaign,
+  listCampaignsByTags,
   listScheduledCampaigns,
+  scheduleCampaign,
   updateScheduledCampaign,
-  type ScheduledCampaignSummary,
+  type TaggedCampaign,
 } from "@/integrations/listmonk"
 import {
   articleTag,
@@ -22,6 +24,23 @@ import {
   volumeTag,
 } from "./helpers"
 
+export interface ScheduleResult {
+  created: number
+  updated: number
+  alreadySent: number
+}
+
+/**
+ * How firmly a campaign claims its article, for one with several: sent (or part sent) first,
+ * so it never goes out twice. Null for one cancelled before it sent anything.
+ */
+function claim({ status, started }: TaggedCampaign): number | null {
+  if (status === "cancelled" && !started) return null
+  if (status === "draft") return 1
+  if (status === "scheduled") return 2
+  return 3
+}
+
 /**
  * Schedules one Listmonk campaign per published article in a Volume.
  *
@@ -30,8 +49,9 @@ import {
  *     "art-<id>") has its existing campaign's content (subject + body)
  *     refreshed in place, keeping its send_at — so editing an article and
  *     clicking again pushes the new content. New articles are created.
- *     A campaign that has already started sending (status no longer
- *     `scheduled`) is left untouched, since Listmonk forbids editing it.
+ *     A campaign that is sending, sent or paused is left untouched, and its
+ *     article isn't scheduled again. One left as a draft, by a run that failed
+ *     partway, is refreshed and scheduled.
  *   - Append-only: new articles always get send_at values after any existing
  *     scheduled campaigns on the list (queue-overlap policy).
  *   - 7am ET, weekdays only.
@@ -45,12 +65,13 @@ import {
  * isn't found / has no published articles. The endpoint caller surfaces
  * the error to the editor's toast.
  *
- * @returns counts of newly-created and content-updated campaigns
+ * @returns counts of newly scheduled and content-updated campaigns, and of articles
+ *   left alone because theirs already went out
  */
 export async function scheduleVolumeNewsletter(
   payload: Payload,
   volumeId: number,
-): Promise<{ created: number; updated: number }> {
+): Promise<ScheduleResult> {
   const log = payload.logger
   log.info(`[newsletter] === scheduling campaigns for volume id=${volumeId} ===`)
 
@@ -67,7 +88,7 @@ export async function scheduleVolumeNewsletter(
 
   if (articles.length === 0) {
     log.warn(`[newsletter] volume ${volumeId} has no published articles; nothing to schedule`)
-    return { created: 0, updated: 0 }
+    return { created: 0, updated: 0, alreadySent: 0 }
   }
 
   // Namespace tags/names by deploy environment so staging and dev runs sharing
@@ -76,16 +97,18 @@ export async function scheduleVolumeNewsletter(
   const marker = newsletterTag(env)
 
   const existingCampaigns = await listScheduledCampaigns()
-  // Map this Volume's articles to their already-scheduled campaign via the
+  // Map this Volume's articles to the campaign already made for each via the
   // "art-<id>" tag. Tags are admin-only metadata — never sent to recipients.
   const thisVolumeTag = volumeTag(volume)
-  const campaignByArticleId = new Map<number, ScheduledCampaignSummary>()
-  for (const c of existingCampaigns) {
-    if (!c.tags.includes(marker)) continue
-    if (!c.tags.includes(thisVolumeTag)) continue
+  const campaignByArticleId = new Map<number, TaggedCampaign>()
+  for (const c of await listCampaignsByTags([marker, thisVolumeTag])) {
+    const strength = claim(c)
+    if (strength === null) continue
     for (const tag of c.tags) {
       const articleId = parseArticleIdFromTag(tag)
-      if (articleId !== null) campaignByArticleId.set(articleId, c)
+      if (articleId === null) continue
+      const rival = campaignByArticleId.get(articleId)
+      if (!rival || strength > (claim(rival) ?? 0)) campaignByArticleId.set(articleId, c)
     }
   }
 
@@ -106,10 +129,11 @@ export async function scheduleVolumeNewsletter(
   let cursor = baseline
   let created = 0
   let updated = 0
+  let alreadySent = 0
   // Day index is the article's position in the published list, so re-running
   // produces stable "Day K of N" labels regardless of create order. Send times
   // stay append-only: existing campaigns keep their send_at and the cursor only
-  // advances on an actual create.
+  // advances when something is newly scheduled.
   for (let i = 0; i < articles.length; i++) {
     const article = articles[i]!
     const name = campaignName(volumeShortLabel(volume), i, articles.length, article.title, env)
@@ -130,19 +154,26 @@ export async function scheduleVolumeNewsletter(
     const existing = campaignByArticleId.get(article.id)
 
     if (existing) {
-      // Already sending or sent — Listmonk won't let us edit it.
-      if (existing.status !== "scheduled") {
+      const isDraft = existing.status === "draft"
+      if (!isDraft && existing.status !== "scheduled") {
         log.info(
           `[newsletter]   article #${article.id} "${article.title}" campaign #${existing.id} is "${existing.status}" — leaving as-is`,
         )
+        alreadySent++
         continue
+      }
+      // A draft's send time may have passed, so it queues like a new one.
+      let sendAt = isDraft ? null : existing.sendAt
+      if (!sendAt) {
+        cursor = nextWeekday7amET(cursor)
+        sendAt = cursor
       }
       await updateScheduledCampaign({
         campaignId: existing.id,
         name,
         subject: article.title,
         bodyHtml,
-        sendAt: existing.sendAt.toISOString(),
+        sendAt: sendAt.toISOString(),
         // A PUT replaces tags wholesale, so copy the ones we fetched to avoid
         // dropping any an admin added in Listmonk. Best-effort: a tag edited
         // between the list fetch and this update would still be overwritten.
@@ -150,6 +181,14 @@ export async function scheduleVolumeNewsletter(
         // since we matched the campaign on them.
         tags: existing.tags,
       })
+      if (isDraft) {
+        await scheduleCampaign(existing.id)
+        log.info(
+          `[newsletter]   day ${i + 1}: scheduled draft campaign #${existing.id} for article #${article.id} send_at=${sendAt.toISOString()}`,
+        )
+        created++
+        continue
+      }
       log.info(
         `[newsletter]   day ${i + 1}: updated campaign #${existing.id} content for article #${article.id}`,
       )
@@ -172,7 +211,7 @@ export async function scheduleVolumeNewsletter(
   }
 
   log.info(
-    `[newsletter] === done — created ${created}, updated ${updated} campaigns for volume ${volumeId} ===`,
+    `[newsletter] === done — created ${created}, updated ${updated} campaigns for volume ${volumeId}, ${alreadySent} already sent ===`,
   )
-  return { created, updated }
+  return { created, updated, alreadySent }
 }

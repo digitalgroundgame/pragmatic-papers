@@ -112,16 +112,14 @@ function run({
   user = null,
   context = {},
 }: {
-  stored?: Record<string, unknown> | Error
+  stored?: Record<string, unknown> | null
   siblingData?: Record<string, unknown>
   originalDoc?: Record<string, unknown> | undefined
   operation?: "create" | "update"
   user?: { roles: string[]; collection: "users" } | null
   context?: Record<string, unknown>
 } = {}) {
-  const findByID = vi.fn(() =>
-    stored instanceof Error ? Promise.reject(stored) : Promise.resolve(stored),
-  )
+  const findByID = vi.fn((_args: Record<string, unknown>) => Promise.resolve(stored))
   const result = setContentUpdatedAt({
     operation,
     originalDoc,
@@ -187,13 +185,15 @@ describe("setContentUpdatedAt", () => {
     expect(await result).toBe(PUBLISHED_AT)
   })
 
-  it("treats an article whose row can't be read as never published", async () => {
-    const { result } = run({
-      stored: new Error("not found"),
+  it("treats an article whose row isn't found (one being restored from the trash) as never published", async () => {
+    const { result, findByID } = run({
+      stored: null,
       siblingData: { _status: "published", publishedAt: PUBLISHED_AT },
     })
 
     expect(await result).toBe(PUBLISHED_AT)
+    // A thrown NotFound would roll back the save's transaction, even if caught.
+    expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ disableErrors: true }))
   })
 
   it("keeps the date when a publish changes only fields readers don't see", async () => {

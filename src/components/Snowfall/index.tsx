@@ -41,12 +41,16 @@ const flakes = Array.from({ length: FLAKES }, (_, index) => {
 const DRIFT =
   "M0 15C7 15 10 10 17 10C29 10 34 11 46 11C61 11 67 4 82 4C97 4 103 15 118 15C128 15 132 11 142 11C148 11 150 19 156 19C172 19 179 12 195 12C216 12 225 21 246 21C259 21 264 15 277 15C287 15 291 20 301 20C311 20 314 15 324 15C341 15 348 24 365 24C372 24 375 20 382 20C389 20 392 26 399 26C421 26 429 18 451 18C464 18 468 20 481 20C490 20 493 15 502 15C513 15 518 15 529 15C546 15 552 8 569 8C582 8 586 15 599 15C605 15 607 10 613 10C624 10 628 17 639 17C659 17 667 11 687 11C707 11 715 15 735 15C749 15 754 8 768 8C776 8 779 15 787 15C798 15 802 10 813 10C827 10 833 22 847 22C856 22 859 17 868 17C874 17 877 25 883 25C895 25 899 18 911 18C932 18 940 24 961 24C972 24 976 19 986 19C996 19 1000 20 1011 20C1034 20 1043 13 1066 13C1079 13 1084 21 1097 21C1115 21 1123 15 1141 15C1166 15 1175 15 1200 15V36H0Z"
 
+/**
+ * Under a page that fills the screen, the pile overlaps it further than the snow's lowest dip, so
+ * the page's own color shows behind the uneven top and not the body's.
+ */
 function SnowPile(): React.ReactNode {
   return (
     <svg
       aria-hidden="true"
       data-slot="snow-pile"
-      className="pointer-events-none relative z-50 -mt-2 h-9 w-full shrink-0 text-sky-100 drop-shadow-[0_-1px_0_var(--color-sky-300)] motion-reduce:hidden dark:text-white dark:drop-shadow-none print:hidden"
+      className="pointer-events-none relative z-50 -mt-2 h-9 w-full shrink-0 text-sky-100 drop-shadow-[0_-1px_0_var(--color-sky-300)] motion-reduce:hidden dark:text-white dark:drop-shadow-none print:hidden [main:has(>[data-fill-main])~&]:-mt-7"
     >
       <pattern id="snow-drift" width="1200" height="36" patternUnits="userSpaceOnUse">
         <path d={DRIFT} fill="currentColor" />

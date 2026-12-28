@@ -63,6 +63,7 @@ const titleVariants = cva("card-hover:text-foreground/80 mt-0! leading-tight", {
       fluid: "text-2xl @sm:text-3xl @md:text-4xl @lg:text-5xl",
     },
     density: { default: "", compact: "line-clamp-none text-2xl md:text-2xl" },
+    wrapTitle: { true: "line-clamp-none", false: "" },
   },
   defaultVariants: { layout: "row", titleSize: "default", density: "default" },
 })
@@ -86,6 +87,8 @@ export interface TileProps
   /** When it was published: `<TimeAgo>`. */
   date?: React.ReactNode
   titleSize?: "default" | "lg" | "fluid"
+  /** Lets a row's title run to as many lines as it needs, in a short list. */
+  wrapTitle?: boolean
   /**
    * The title's heading level: one below the heading the tiles sit under. `h3` for tiles in a
    * titled section (a page's list, an aside panel); `h2` where the page's h1 is the nearest
@@ -121,6 +124,7 @@ export function Tile({
   density = "default",
   ratio,
   titleSize,
+  wrapTitle,
   className,
 }: TileProps): React.ReactNode {
   const compact = density === "compact"
@@ -173,7 +177,7 @@ export function Tile({
             {kicker}
           </p>
         )}
-        <Heading className={cn(titleVariants({ layout, titleSize, density }))}>
+        <Heading className={cn(titleVariants({ layout, titleSize, density, wrapTitle }))}>
           <PrefetchLink href={href} className="after:absolute after:inset-0">
             {title}
           </PrefetchLink>

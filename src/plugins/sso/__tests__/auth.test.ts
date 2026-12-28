@@ -27,6 +27,8 @@ const config = (overrides: Partial<ResolvedSsoConfig> = {}): ResolvedSsoConfig =
   sessionSeconds: 3600,
   requiredUserColumns: [],
   hasPicture: async () => false,
+  roleLabel: () => null,
+  accountFields: {},
   verificationEmail: plainVerificationEmail,
   ...overrides,
 })

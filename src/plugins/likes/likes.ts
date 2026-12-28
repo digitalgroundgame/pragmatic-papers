@@ -1,8 +1,11 @@
 import type { CollectionSlug, PayloadRequest, Where } from "payload"
 
+import { publishedDocs } from "@/utilities/publishedDocs"
+import { relationshipId } from "@/utilities/relationships"
+
 import { ALLOW_LIKES_FIELD, LIKES_SLUG } from "./constants"
 import { showsCounts } from "./settings"
-import type { Likes, LikesUser, ResolvedLikesConfig } from "./types"
+import type { Likes, LikesUser, MyLikes, ResolvedLikesConfig } from "./types"
 
 type Id = number | string
 
@@ -70,6 +73,46 @@ export async function readLikes(
     count: shown && count >= config.showCountFrom ? count : null,
     liked,
     signedIn: user !== null,
+  }
+}
+
+/** How many liked articles the account page lists. */
+const LISTED = 5
+
+/** The published articles `user` liked last. */
+export async function likedArticles(
+  user: LikesUser,
+  config: ResolvedLikesConfig,
+  req: PayloadRequest,
+): Promise<MyLikes> {
+  const { docs } = await req.payload.find({
+    collection,
+    where: { user: { equals: user.id } },
+    sort: "-likedAt",
+    // Some may have been unpublished since.
+    limit: LISTED * 4,
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  const liked = (docs as unknown as { article: number; likedAt: string }[]).map((row) => ({
+    id: relationshipId(row.article)!,
+    likedAt: row.likedAt,
+  }))
+  const published = await publishedDocs(
+    req.payload,
+    config.targetSlug,
+    liked.map(({ id }) => id),
+    req,
+  )
+  return {
+    articles: liked
+      .flatMap(({ id, likedAt }) => {
+        const article = published.get(String(id))
+        return article ? [{ ...article, likedAt }] : []
+      })
+      .slice(0, LISTED),
   }
 }
 

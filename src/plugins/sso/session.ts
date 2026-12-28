@@ -28,6 +28,8 @@ export function resolveSsoConfig(options: SsoPluginConfig): ResolvedSsoConfig {
     signedInCookie: DEFAULT_SIGNED_IN_COOKIE,
     isPayloadUser: () => true,
     accountPath: "/account",
+    roleLabel: () => null,
+    accountFields: {},
     sessionSeconds: 60 * 60 * 24 * 7,
     requiredUserColumns: [],
     hasPicture: async () => false,

@@ -1,21 +1,28 @@
 "use client"
 
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { LogOutIcon } from "lucide-react"
 import React, { Suspense, useEffect, useState } from "react"
 
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { BetaBadge } from "@/components/BetaBadge"
+import { Button } from "@/components/ui/button"
+import { LinkButton } from "@/components/ui/link-button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import type { MyAchievements, MyReading } from "@/plugins/achievements"
+import type { MyLikes } from "@/plugins/likes"
 import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
 import type { SignInProvider } from "@/plugins/sso/types"
 
-import { Achievements } from "./Achievements"
-import { Newsletter } from "./Newsletter"
-import { ReadingStats } from "./ReadingStats"
+import { CardBackgroundPicker } from "./CardBackgroundPicker"
+import { DeleteAccount } from "./DeleteAccount"
 import { LinkedSignIns } from "./LinkedSignIns"
+import { NameForm } from "./NameForm"
+import { Newsletter } from "./Newsletter"
+import { ReaderCard } from "./ReaderCard"
+import { ReadingTab } from "./ReadingTab"
+import { SettingsRow } from "./SettingsRow"
 import { SignIn } from "./SignIn"
+import { useOwn } from "./useOwn"
 
 export interface AccountProps {
   /** Payload's API route. */
@@ -28,160 +35,94 @@ type Load =
   | { state: "signed-out"; providers: SignInProvider[] }
   | { state: "ready"; account: AccountSummary }
 
-const NAME_NOT_SAVED = "Your name didn't save. Try again."
-
-/** Renames the member; returns their saved account, or the message to show. */
-async function saveName(url: string, name: string): Promise<AccountSummary | string> {
-  const response = await fetch(url, {
-    method: "PATCH",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
-  }).catch(() => null)
-  if (!response) return NAME_NOT_SAVED
-  const result = (await response.json().catch(() => null)) as
-    (Partial<AccountSummary> & { message?: string }) | null
-  if (!result) return NAME_NOT_SAVED
-  if (!response.ok) return result.message ?? NAME_NOT_SAVED
-  return result as AccountSummary
+/** Whether the reader is back from connecting a sign-in, which worked or didn't. */
+function backFromConnecting(): boolean {
+  const params = new URLSearchParams(window.location.search)
+  return params.has("linked") || params.has("error")
 }
 
-const NameForm: React.FC<{
-  name: string
+const SignedIn: React.FC<{
+  account: AccountSummary
+  apiPath: string
   url: string
-  onSaved: (account: AccountSummary) => void
-}> = ({ name: saved, url, onSaved }) => {
-  const [name, setName] = useState(saved)
-  const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null)
-
-  const save = async (event: React.FormEvent) => {
-    event.preventDefault()
-    setSaving(true)
-    setMessage(null)
-    const outcome = await saveName(url, name)
-    if (typeof outcome === "string") {
-      setMessage({ error: true, text: outcome })
-    } else {
-      onSaved(outcome)
-      setName(outcome.name ?? name)
-      setMessage({ error: false, text: "Saved." })
-    }
-    setSaving(false)
-  }
+  onChange: (account: AccountSummary) => void
+  onSignOut: () => void
+}> = ({ account, apiPath, url, onChange, onSignOut }) => {
+  const reading = useOwn<MyReading>(`${apiPath}/reading/mine`)
+  const achievements = useOwn<MyAchievements>(`${apiPath}/achievements/mine`)
+  const likes = useOwn<MyLikes>(`${apiPath}/likes/mine`)
+  const [toSignIns, setToSignIns] = useState(backFromConnecting)
+  const [tab, setTab] = useState(toSignIns ? "settings" : "reading")
 
   return (
-    <form className="space-y-2" onSubmit={(event) => void save(event)}>
-      <Label htmlFor="account-name">Display name</Label>
-      <p id="account-name-hint" className="text-muted-foreground text-sm">
-        Shown beside your comments.
-      </p>
-      <div className="flex gap-2">
-        <Input
-          id="account-name"
-          value={name}
-          required
-          maxLength={60}
-          aria-describedby="account-name-hint"
-          aria-invalid={message?.error ? true : undefined}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Button type="submit" disabled={saving || !name.trim() || name.trim() === saved}>
-          {saving ? "Saving…" : "Save"}
-        </Button>
-      </div>
-      {message ? (
-        <p
-          role={message.error ? "alert" : "status"}
-          className={message.error ? "text-destructive text-sm" : "text-muted-foreground text-sm"}
-        >
-          {message.text}
-        </p>
-      ) : null}
-    </form>
-  )
-}
-
-const DeleteAccount: React.FC<{ url: string }> = ({ url }) => {
-  const router = useRouter()
-  const [confirming, setConfirming] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const remove = async () => {
-    setDeleting(true)
-    setError(null)
-    const response = await fetch(url, { method: "DELETE", credentials: "same-origin" }).catch(
-      () => null,
-    )
-    if (response?.ok) {
-      router.push("/")
-    } else {
-      setError("Your account wasn't deleted. Try again.")
-      setDeleting(false)
-    }
-  }
-
-  return (
-    <section className="space-y-3" aria-labelledby="delete-account-heading">
-      <h2 id="delete-account-heading" className="text-lg font-semibold">
-        Delete your account
-      </h2>
-      <p className="text-muted-foreground text-sm">
-        Your account, your sign-ins and the words of your comments are deleted for good. Replies
-        other people wrote to you stay, under a note that the comment was removed.
-      </p>
-      {error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
-      ) : null}
-      {confirming ? (
-        <div className="flex gap-2">
-          <Button variant="destructive" disabled={deleting} onClick={() => void remove()}>
-            {deleting ? "Deleting…" : "Yes, delete my account"}
-          </Button>
-          <Button variant="ghost" disabled={deleting} onClick={() => setConfirming(false)}>
-            Keep it
+    <>
+      <ReaderCard
+        account={account}
+        reading={reading}
+        achievements={achievements}
+        onVerifyEmail={() => {
+          setToSignIns(true)
+          setTab("settings")
+        }}
+      />
+      <Tabs
+        value={tab}
+        onValueChange={(value) => {
+          setToSignIns(false)
+          setTab(String(value))
+        }}
+        className="space-y-10"
+      >
+        <div className="relative">
+          <TabsList>
+            <TabsTrigger value="reading">Reading</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
+          </TabsList>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="absolute right-0 bottom-2"
+            onClick={onSignOut}
+          >
+            <LogOutIcon /> Sign out
           </Button>
         </div>
-      ) : (
-        <Button variant="outline" onClick={() => setConfirming(true)}>
-          Delete account
-        </Button>
-      )}
-    </section>
+        <TabsContent value="reading">
+          <ReadingTab reading={reading} likes={likes} />
+        </TabsContent>
+        <TabsContent value="settings">
+          <NameForm account={account} url={url} onSaved={onChange} />
+          <CardBackgroundPicker account={account} url={url} onChange={onChange} />
+          <Newsletter apiPath={apiPath} />
+          {/* It reads the link callback's `?error=`, which a static page only has in the browser. */}
+          <Suspense fallback={null}>
+            <LinkedSignIns
+              apiPath={apiPath}
+              hasPassword={account.managedInAdmin}
+              arrive={toSignIns}
+            />
+          </Suspense>
+          {account.managedInAdmin ? (
+            <SettingsRow
+              title="Staff account"
+              description="Your picture, biography and password are in the admin."
+            >
+              <LinkButton variant="outline" href="/admin/account">
+                Open the admin
+              </LinkButton>
+            </SettingsRow>
+          ) : (
+            <DeleteAccount url={url} />
+          )}
+        </TabsContent>
+      </Tabs>
+    </>
   )
 }
-
-/**
- * Asks a member with no email address (a Destiny.gg sign-up) to connect a provider that
- * verifies one, which earns them the Email verified achievement.
- */
-const VerifyEmailNudge: React.FC = () => (
-  <Card size="sm" role="region" aria-labelledby="verify-email-heading">
-    <CardHeader>
-      <CardTitle>
-        <h2 id="verify-email-heading" className="text-lg font-semibold">
-          Verify your email
-        </h2>
-      </CardTitle>
-      <CardDescription>
-        Your account has no email address yet. Connect Google or Discord to add the one they&apos;ve
-        verified, and earn the Email verified achievement.
-      </CardDescription>
-    </CardHeader>
-    <CardContent>
-      <a href="#sign-ins" className={buttonVariants({ size: "sm" })}>
-        Connect an account
-      </a>
-    </CardContent>
-  </Card>
-)
 
 /**
  * The account page's content: who is signed in, read from `/api/account` (never cached, so
- * the page around it can be), with their name, sign-ins, sign out and, for members, delete.
+ * the page around it can be), as their card, with their reading and their settings under it.
  */
 export const Account: React.FC<AccountProps> = ({ apiPath = "/api" }) => {
   const [load, setLoad] = useState<Load>({ state: "loading" })
@@ -209,8 +150,9 @@ export const Account: React.FC<AccountProps> = ({ apiPath = "/api" }) => {
     }
   }, [url, reloads])
 
-  const signOut = async () => {
-    await fetch(`${apiPath}/auth/sign-out`, {
+  const signOut = async (staff: boolean) => {
+    // Payload's own logout ends a password login too, and the provider session with it.
+    await fetch(`${apiPath}${staff ? "/users/logout" : "/auth/sign-out"}`, {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
@@ -222,63 +164,45 @@ export const Account: React.FC<AccountProps> = ({ apiPath = "/api" }) => {
     setReloads((n) => n + 1)
   }
 
+  if (load.state === "ready") {
+    const { account } = load
+    return (
+      <>
+        <h1 className="sr-only">Your account</h1>
+        <SignedIn
+          account={account}
+          apiPath={apiPath}
+          url={url}
+          onChange={(changed) => setLoad({ state: "ready", account: changed })}
+          onSignOut={() => void signOut(account.managedInAdmin)}
+        />
+      </>
+    )
+  }
   if (load.state === "loading") {
     return (
-      <p className="text-muted-foreground text-sm" aria-live="polite">
-        Loading your account…
-      </p>
+      <>
+        <h1 className="sr-only">Your account</h1>
+        <div role="status" aria-label="Loading your account">
+          <Skeleton className="h-96" />
+        </div>
+      </>
     )
   }
-  if (load.state === "failed") {
-    return <p className="text-muted-foreground text-sm">Your account couldn&apos;t load.</p>
-  }
-  if (load.state === "signed-out") {
-    return (
-      <section className="space-y-3">
-        <p>You&apos;re not signed in.</p>
-        <SignIn providers={load.providers} apiPath={apiPath} from="/account" />
-      </section>
-    )
-  }
-
-  const { account } = load
   return (
-    <div className="space-y-10">
-      <p className="text-sm">
-        Signed in as <span className="font-semibold">{account.name}</span>
-        {account.email ? (
-          <span className="text-muted-foreground"> ({account.email})</span>
-        ) : null}.{" "}
-        <Button variant="link" className="h-auto p-0" onClick={() => void signOut()}>
-          Sign out
-        </Button>
-      </p>
-      <Newsletter apiPath={apiPath} />
-      {account.managedInAdmin ? (
-        <p className="text-sm">
-          Staff accounts are managed in the admin:{" "}
-          <Link href="/admin/account" className="underline underline-offset-4">
-            open your account there
-          </Link>
-          .
-        </p>
+    <>
+      <h1>
+        Your account
+        <BetaBadge feature="sso" />
+      </h1>
+      {load.state === "failed" ? (
+        <p className="text-muted-foreground text-sm">Your account couldn&apos;t load.</p>
       ) : (
-        <>
-          {account.email ? null : <VerifyEmailNudge />}
-          <NameForm
-            name={account.name}
-            url={url}
-            onSaved={(saved) => setLoad({ state: "ready", account: saved })}
-          />
-          <Achievements apiPath={apiPath} />
-          <ReadingStats apiPath={apiPath} />
-          {/* It reads the link callback's `?error=`, which a static page only has in the browser. */}
-          <Suspense fallback={null}>
-            <LinkedSignIns apiPath={apiPath} />
-          </Suspense>
-          <DeleteAccount url={url} />
-        </>
+        <section className="max-w-md space-y-3">
+          <p>You&apos;re not signed in.</p>
+          <SignIn providers={load.providers} apiPath={apiPath} from="/account" />
+        </section>
       )}
-    </div>
+    </>
   )
 }

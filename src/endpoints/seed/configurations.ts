@@ -187,8 +187,8 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
   {
     name: "member-account",
     path: "/account",
-    shows: "A member's account page: their name, connections, sign out and delete",
-    docs: ["community/sign-in"],
+    shows: "A member's account page: their card, what they've read, and their settings",
+    docs: ["community/sign-in", "community/achievements"],
     as: "member",
   },
   {

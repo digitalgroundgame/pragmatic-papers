@@ -638,6 +638,11 @@ export interface User {
   profileImage?: (number | null) | Media;
   socials?: MenuField;
   roles?: ('admin' | 'chief-editor' | 'editor' | 'writer' | 'narrator' | 'member')[] | null;
+  cardBackground?: string | null;
+  /**
+   * Extra backgrounds they can pick for their card on /account.
+   */
+  specialCards?: ('postmarked' | 'gilt' | 'embossed')[] | null;
   /**
    * Keeps /contributors/<slug> public whatever the roles. Turned on when an article or narration credits this user.
    */
@@ -2672,6 +2677,8 @@ export interface UsersSelect<T extends boolean = true> {
   profileImage?: T;
   socials?: T | MenuFieldSelect<T>;
   roles?: T;
+  cardBackground?: T;
+  specialCards?: T;
   publicProfile?: T;
   emailVerified?: T;
   avatarUrl?: T;

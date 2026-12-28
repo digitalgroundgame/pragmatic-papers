@@ -100,6 +100,8 @@ import * as migration_20261224_020730_likes from "./20261224_020730_likes"
 import * as migration_20261224_032042_article_likes_choices from "./20261224_032042_article_likes_choices"
 import * as migration_20261224_073401_rename_article_flags_to_suggestions from "./20261224_073401_rename_article_flags_to_suggestions"
 import * as migration_20261224_081017_newsletter_popup_experiment from "./20261224_081017_newsletter_popup_experiment"
+import * as migration_20261228_000018_card_background from "./20261228_000018_card_background"
+import * as migration_20261228_004849_special_cards from "./20261228_004849_special_cards"
 
 export const migrations = [
   {
@@ -611,5 +613,15 @@ export const migrations = [
     up: migration_20261224_081017_newsletter_popup_experiment.up,
     down: migration_20261224_081017_newsletter_popup_experiment.down,
     name: "20261224_081017_newsletter_popup_experiment",
+  },
+  {
+    up: migration_20261228_000018_card_background.up,
+    down: migration_20261228_000018_card_background.down,
+    name: "20261228_000018_card_background",
+  },
+  {
+    up: migration_20261228_004849_special_cards.up,
+    down: migration_20261228_004849_special_cards.down,
+    name: "20261228_004849_special_cards",
   },
 ]

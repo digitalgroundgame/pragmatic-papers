@@ -24,7 +24,8 @@ describe("normalizeName", () => {
 
 describe("accountEndpoints", () => {
   const site = "https://example.com"
-  const member = { id: 7, name: "Ada", email: "ada@example.com", roles: ["member"] }
+  const createdAt = "2026-10-18T12:00:00.000Z"
+  const member = { id: 7, name: "Ada", email: "ada@example.com", roles: ["member"], createdAt }
   const signedIn = vi.fn()
   const enabled = vi.fn()
   const payload = { update: vi.fn(), delete: vi.fn() }
@@ -37,6 +38,10 @@ describe("accountEndpoints", () => {
     cookieName: "pp-session",
     payloadUserCookie: "payload-token-sso",
     signedInCookie: "pp-signed-in",
+    roleLabel: (user: { roles?: string[] }) => (user.roles?.includes("editor") ? "Editor" : null),
+    accountFields: {
+      theme: (user: { gold?: boolean }) => ["ruled", "graph", ...(user.gold ? ["gold"] : [])],
+    },
     isPayloadUser: (user: { roles?: string[] }) => !user.roles?.includes("member"),
   } as unknown as ResolvedSsoConfig
 
@@ -96,10 +101,56 @@ describe("accountEndpoints", () => {
     expect(await (await call(get)).json()).toEqual({
       name: "Ada",
       email: "ada@example.com",
+      image: null,
+      joinedAt: createdAt,
+      role: null,
+      settings: { theme: null },
+      choices: { theme: ["ruled", "graph"] },
       managedInAdmin: false,
     })
     signedIn.mockResolvedValue({ ...member, email: "destiny-1@no-email.invalid", name: 3 })
-    expect(await (await call(get)).json()).toEqual({ name: "", email: null, managedInAdmin: false })
+    expect(await (await call(get)).json()).toMatchObject({ name: "", email: null })
+  })
+
+  it("tells staff's picture, role and settings", async () => {
+    signedIn.mockResolvedValue({
+      ...member,
+      roles: ["editor"],
+      avatarUrl: "https://example.com/ada.webp",
+      theme: "graph",
+    })
+    expect(await (await call(get)).json()).toMatchObject({
+      image: "https://example.com/ada.webp",
+      role: "Editor",
+      settings: { theme: "graph" },
+      managedInAdmin: true,
+    })
+  })
+
+  it("saves a setting without touching the name, and refuses a value it doesn't know", async () => {
+    payload.update.mockResolvedValue({ ...member, theme: "ruled" })
+    const saved = await call(patch, { body: { theme: "ruled", roles: ["admin"] } })
+    expect(await saved.json()).toMatchObject({ name: "Ada", settings: { theme: "ruled" } })
+    expect(payload.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { theme: "ruled" }, context: { disableRevalidate: true } }),
+    )
+
+    expect((await call(patch, { body: { theme: "gold" } })).status).toBe(400)
+    expect((await call(patch, { body: { roles: ["admin"] } })).status).toBe(400)
+    expect(payload.update).toHaveBeenCalledTimes(1)
+  })
+
+  it("offers a choice only to those who have it, and drops it when they no longer do", async () => {
+    signedIn.mockResolvedValue({ ...member, gold: true, theme: "gold" })
+    payload.update.mockResolvedValue({ ...member, gold: true, theme: "gold" })
+    expect(await (await call(get)).json()).toMatchObject({
+      settings: { theme: "gold" },
+      choices: { theme: ["ruled", "graph", "gold"] },
+    })
+    expect((await call(patch, { body: { theme: "gold" } })).status).toBe(200)
+
+    signedIn.mockResolvedValue({ ...member, theme: "gold" })
+    expect(await (await call(get)).json()).toMatchObject({ settings: { theme: null } })
   })
 
   it("renames from the site only, refusing a bad name", async () => {

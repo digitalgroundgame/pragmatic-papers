@@ -51,7 +51,7 @@ join field, on each user's record. Only admins delete either.
     view. Besides the article's view count (below), it sends nothing unless the `pp-signed-in` cookie is there: sign-in sets it beside the
     session for the page's scripts to read (the session cookie is httpOnly), and it carries no
     identity or authority. `POST /api/reading` takes `{ day, article? }`; `GET
-/api/reading/mine` is the account page's totals.
+/api/reading/mine` is the account page's totals, each volume's progress, the next article and the latest reads.
   - Deleting an account, or an article, deletes its reads. Only admins see them in the admin.
   - **Views** are counted for every reader, signed in or not, by the same beacon: on an article
     it sends `POST /api/articles/:id/view` once, a `fetch` that leaves the cookies out (`sendBeacon` always sends them). The host keeps a

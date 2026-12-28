@@ -7,7 +7,8 @@
  * layout updates its entry (and drops the deviations it fixed) in the same PR.
  */
 
-export type ColumnWidth = "max-w-xl" | "max-w-3xl" | "max-w-5xl" | "container" | "docs" | "centered"
+export type ColumnWidth =
+  "max-w-2xl" | "max-w-3xl" | "max-w-5xl" | "container" | "docs" | "centered"
 
 export interface PageLayout {
   route: string
@@ -186,16 +187,15 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     route: "/account",
     name: "Account",
     source: "src/app/(frontend)/account/page.tsx",
-    wrapper: "mx-auto max-w-xl space-y-8 px-4 pb-16",
-    column: "max-w-xl",
-    desktop: { left: 368, width: 544 },
+    wrapper: "<PageShell",
+    column: "max-w-2xl",
+    desktop: { left: 304, width: 672 },
     breadcrumbs: "none",
-    h1: "36 / 48px",
+    h1: "none",
     bottomGap: 128,
     deviations: [
-      "max-w-xl, the only page that narrow, so its left edge (368px) matches nothing else.",
-      "No breadcrumbs, so its title sits 36px higher than other pages'.",
-      "space-y-8 and its own pb-16, where other pages use space-y-6 and no bottom padding.",
+      "The reader's card opens the page, so the h1 is for screen readers only, and there are no breadcrumbs.",
+      "One centered reading column holds everything, the card included.",
     ],
   },
   {
@@ -248,9 +248,9 @@ export const PAGE_LAYOUTS: PageLayout[] = [
 /** Things every page differs on, which no single entry above shows. */
 export const SITE_WIDE_FINDINGS: string[] = [
   "Not every page is on the shared page shell yet. The rest set their own width, padding and spacing, so the same column is written out by hand in two pages (mx-auto max-w-3xl … px-4) and the others each pick their own.",
-  "The space between a page's last line and the footer ranges from none to 140px, because only Account and Interactive pad their own bottom; the rest end wherever their last element's margin does.",
+  "The space between a page's last line and the footer ranges from none to 140px, because only the page shell and Interactive pad their own bottom; the rest end wherever their last element's margin does.",
   "Four h1 sizes: 36 / 48px on coded pages, 48 / 56px from rich text, 48 / 60px on a volume, 32 / 36px in the docs.",
-  "Three content widths for a page's main text: max-w-xl (account), max-w-2xl (article and doc bodies) and max-w-3xl (everything else).",
+  "Two content widths for a page's main text: max-w-2xl (article and doc bodies, the account) and max-w-3xl (everything else).",
   "Section spacing is space-y-3, space-y-6 or space-y-8 depending on the page, and Separators sit at my-6 or my-16.",
   "Two reds for errors: destructive (components) and error (the Banner block).",
   "From lg up the header is 59px tall, not the 57px --header-height says (the logo link is 34px there, the buttons 32px), so the sticky ticker, the article sidebar and anchor links sit 2px under it.",

@@ -174,6 +174,7 @@ export interface Config {
     topics: Topic;
     media: Media;
     suggestions: Suggestion;
+    'card-pieces': CardPiece;
     pages: Page;
     interactives: Interactive;
     'interactive-snapshots': InteractiveSnapshot;
@@ -212,6 +213,7 @@ export interface Config {
     topics: TopicsSelect<false> | TopicsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     suggestions: SuggestionsSelect<false> | SuggestionsSelect<true>;
+    'card-pieces': CardPiecesSelect<false> | CardPiecesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     interactives: InteractivesSelect<false> | InteractivesSelect<true>;
     'interactive-snapshots': InteractiveSnapshotsSelect<false> | InteractiveSnapshotsSelect<true>;
@@ -1355,6 +1357,95 @@ export interface Suggestion {
   createdAt: string;
 }
 /**
+ * The papers, trims, marks and wear readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "card-pieces".
+ */
+export interface CardPiece {
+  id: number;
+  name: string;
+  /**
+   * What cards know this piece by, like gold-seal. Fixed once it's saved, so the piece can be renamed.
+   */
+  key: string;
+  /**
+   * Paper is what the card is made of, a trim runs along its edge, and a mark goes on top: a seal, stamp or sticker. Wear is folds and stains over the whole card, and is made of four pictures. Fixed once it's saved.
+   */
+  kind: 'paper' | 'trim' | 'mark' | 'wear' | 'part';
+  /**
+   * A card looks the same in the site's light and dark themes.
+   */
+  tone?: ('light' | 'dark') | null;
+  /**
+   * Width in pixels. The picture repeats, and should be twice this wide so it stays sharp.
+   */
+  tileSize?: number | null;
+  /**
+   * Names and numbers.
+   */
+  textColor?: string | null;
+  /**
+   * Dates and labels.
+   */
+  mutedColor?: string | null;
+  /**
+   * Paper and cloth do: print sinks in, holes can be punched, and it wears. Untick it for plastic.
+   */
+  porous?: boolean | null;
+  /**
+   * Ink turns white on dark paper.
+   */
+  finish?: ('ink' | 'foil' | 'embossed' | 'stuck') | null;
+  /**
+   * In pixels on a computer. A phone shows it at half that. The picture should be twice as tall.
+   */
+  size?: number | null;
+  /**
+   * Degrees. Below zero leans left.
+   */
+  tilt?: number | null;
+  /**
+   * The reader's totals, to match the foil. Leave it empty for the paper's own.
+   */
+  totalsColor?: string | null;
+  /**
+   * Foil looks right a little darker there: 0.7, say. Empty is unchanged.
+   */
+  paleBrightness?: number | null;
+  /**
+   * Above 1 is stronger color. Empty is unchanged.
+   */
+  paleSaturation?: number | null;
+  /**
+   * Like the leather corners: the trim shows all the way around the paper.
+   */
+  backing?: boolean | null;
+  /**
+   * This piece's own picture is the wide one, for computers. Both are stretched over the card.
+   */
+  tallPicture?: (number | null) | CardPiece;
+  /**
+   * What's left of the card's outline: anything see-through is cut off.
+   */
+  edge?: (number | null) | CardPiece;
+  /**
+   * The same, for the tall picture.
+   */
+  tallEdge?: (number | null) | CardPiece;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
  * Interactive pages drawn by a code-owned profile from a researcher's data feed. Editors own the words, the sources and when a data snapshot goes live; the feed owns the numbers.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1984,6 +2075,10 @@ export interface PayloadLockedDocument {
         value: number | Suggestion;
       } | null)
     | ({
+        relationTo: 'card-pieces';
+        value: number | CardPiece;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
@@ -2341,6 +2436,41 @@ export interface SuggestionsSelect<T extends boolean = true> {
   fixedAt?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "card-pieces_select".
+ */
+export interface CardPiecesSelect<T extends boolean = true> {
+  name?: T;
+  key?: T;
+  kind?: T;
+  tone?: T;
+  tileSize?: T;
+  textColor?: T;
+  mutedColor?: T;
+  porous?: T;
+  finish?: T;
+  size?: T;
+  tilt?: T;
+  totalsColor?: T;
+  paleBrightness?: T;
+  paleSaturation?: T;
+  backing?: T;
+  tallPicture?: T;
+  edge?: T;
+  tallEdge?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

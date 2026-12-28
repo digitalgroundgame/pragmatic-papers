@@ -23,7 +23,7 @@ const NOT_EDGE_CACHED = [
   // and video shouldn't re-download on every load. (Cloudflare's cache rule skips `/api`, but
   // for `/api/ticker`.)
   "admin(?:/|$)",
-  "api(?:/(?!(?:media|map-assets)/file/)|$)",
+  "api(?:/(?!(?:media|map-assets|card-pieces)/file/)|$)",
 
   // Route Handlers that set their own Cache-Control, because a config-level header always
   // wins over one a Route Handler sets for the same key:

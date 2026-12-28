@@ -11,9 +11,10 @@ import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 import { PINS, pinOf } from "../achievementPins"
 import { AchievementBadge } from "../AchievementItem"
 import { CardBack } from "../CardBack"
-import { DesignDivider, DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
+import { DesignDivider, DesignMarks, DesignPaper } from "../CardLayers"
 import {
   CARD_CORNERS,
+  CARD_INKS,
   CARD_MARKS,
   CARD_PAPERS,
   CARD_PERFORATIONS,
@@ -36,6 +37,7 @@ import { CardMark, CardPaper } from "../CardPaper"
 import { CardPhoto } from "../CardPhoto"
 import { CardShell } from "../CardShell"
 import { ReaderCard } from "../ReaderCard"
+import { linePictures, outlinePictures, slideOf, wearPictures } from "../wearPictures"
 
 const papers = Object.keys(CARD_PAPERS) as CardPaperName[]
 const trims = Object.keys(CARD_TRIMS) as CardTrimName[]
@@ -47,8 +49,11 @@ const sizeOf = async (url: string) => {
   const { width, height } = await sharp(path.join(process.cwd(), "public", url)).metadata()
   return { width, height }
 }
+/** An ink stamp's picture is a mask. */
 const pictures = (container: HTMLElement) =>
-  [...container.querySelectorAll("img")].map((img) => img.getAttribute("src"))
+  [...container.querySelectorAll<HTMLElement>("img, [data-ink]")].map(
+    (mark) => mark.getAttribute("src") ?? mark.style.maskImage.replace(/^url\("?|"?\)$/g, ""),
+  )
 
 describe("card art", () => {
   it.each(marks)("%s's picture exists, at the size the card gives it", async (mark) => {
@@ -236,11 +241,14 @@ describe("layers", () => {
   })
 
   it.each(wears)("%s wear has its pictures, wide and tall", async (wear) => {
-    for (const shape of ["wide", "tall"]) {
-      const picture = await sizeOf(`/cards/wear-${wear}-${shape}.webp`)
-      expect(picture.width > picture.height).toBe(shape === "wide")
-      if ("outline" in CARD_WEAR[wear])
-        expect(await sizeOf(`/cards/wear-${wear}-edge-${shape}.webp`)).toEqual(picture)
+    const urls = (drawings: { wide: string; tall: string }[]) =>
+      drawings.flatMap(({ wide, tall }) => [wide, tall].map((url) => url.slice(4, -1)))
+    const design: CardDesign = { paper: "kraft", wear: [wear] }
+    const drawn = await Promise.all(urls(wearPictures(design, [wear])).map(sizeOf))
+    expect(drawn.length).toBeGreaterThan(0)
+    if ("outline" in CARD_WEAR[wear]) {
+      const cut = await Promise.all(urls(outlinePictures(design, [wear])).map(sizeOf))
+      expect(cut).toEqual(drawn)
     }
   })
 
@@ -261,7 +269,7 @@ describe("layers", () => {
     expect(wear).toHaveAttribute("data-wear", "corner scuffs creases coffee")
     expect(wear!.style.getPropertyValue("--wear-wide")).toBe(
       ["corner", "scuffs", "creases", "coffee"]
-        .map((name) => `url(/cards/wear-${name}-wide.webp)`)
+        .map((name) => `url(/cards/wear-${name}${name === "coffee" ? "" : "-wide"}.webp)`)
         .join(", "),
     )
     expect(edge).toHaveAttribute("data-edge", "corner scuffs")
@@ -414,10 +422,34 @@ describe("layers", () => {
     }
   })
 
-  it("prints ink in one color on any paper", () => {
-    const ink = (onDark: boolean) =>
-      render(<DesignMark name="postmark" onDark={onDark} />).container.querySelector("[data-mark]")
-    expect(ink(true)!.className).toBe(ink(false)!.className)
+  it("covers the perforated line with a stamp that's stuck over it", () => {
+    const { container } = render(
+      <DesignMarks design={{ paper: "kraft", marks: ["elections", "courts", "wellRead"] }} />,
+    )
+    const mark = (name: CardMarkName) => container.querySelector(`[data-mark=${name}]`)
+    expect(mark("elections")).toHaveClass("z-1")
+    expect(mark("courts")).toHaveClass("z-10")
+  })
+
+  it("prints a stamp in its own ink, or the one picked, the same on any paper", () => {
+    const stamp = (paper: CardPaperName, inks?: CardDesign["inks"]) =>
+      render(
+        <DesignMarks design={{ paper, marks: ["firstComment"], inks }} />,
+      ).container.querySelector<HTMLElement>("[data-mark=firstComment]")!
+    expect(stamp("cream")).toHaveStyle({ backgroundColor: CARD_INKS.red.color })
+    expect(stamp("cloth")).toHaveStyle({ backgroundColor: CARD_INKS.red.color })
+    expect(stamp("cream", { firstComment: "purple" })).toHaveStyle({
+      backgroundColor: CARD_INKS.purple.color,
+    })
+    expect(stamp("cream").style.maskImage).toContain("/cards/ink-first-comment.webp")
+  })
+
+  it("inks stamps only, never a seal or a sticker", () => {
+    const { container } = render(
+      <DesignMarks design={{ paper: "cream", marks: ["waxSeal"], inks: { waxSeal: "red" } }} />,
+    )
+    expect(container.querySelector("[data-ink]")).not.toBeInTheDocument()
+    expect(pictures(container)).toEqual(["/cards/wax-seal.webp"])
   })
 
   it("shows a phone the first mark only", () => {
@@ -648,5 +680,55 @@ describe("pins and photo", () => {
     expect(lostCorner({ paper: "kraft", wear: ["corner"] })).toBe(true)
     expect(lostCorner({ paper: "kraft", corners: "leather", wear: ["corner"] })).toBe(false)
     expect(lostCorner(undefined)).toBe(false)
+  })
+})
+
+describe("wear that slides", () => {
+  const kraft = (wear: CardWearName[], slide?: CardDesign["slide"]): CardDesign => ({
+    paper: "kraft",
+    wear,
+    slide,
+  })
+
+  it("moves a stain anywhere, and keeps its middle on the card", () => {
+    expect(slideOf(kraft(["coffee"], { coffee: { x: -20, y: -40 } }), "coffee")).toEqual({
+      x: -20,
+      y: -40,
+    })
+    const [far] = wearPictures(kraft(["coffee"], { coffee: { x: 500, y: 500 } }), ["coffee"])
+    expect(far!.at).toMatch(/^calc\(100% \+ 180\.0px .* calc\(100% \+ 180\.0px/)
+  })
+
+  it("leaves what belongs to an edge or a corner where it is", () => {
+    for (const name of ["corner", "scuffs", "creases", "dirt"] as const)
+      expect(slideOf(kraft([name], { [name]: { x: 10, y: 10 } }), name)).toEqual({ x: 0, y: 0 })
+  })
+
+  it("moves tears with the folds they start at, or by themselves without folds", () => {
+    const slide = { folds: { x: 10, y: -20 }, tears: { x: -5, y: 5 } }
+    expect(slideOf(kraft(["tears", "folds"], slide), "tears")).toEqual(slide.folds)
+    expect(slideOf(kraft(["tears"], slide), "tears")).toEqual(slide.tears)
+  })
+
+  it("cuts the card where the tears are drawn", () => {
+    const design = kraft(["tears"], { tears: { x: 10, y: -20 } })
+    const places = (list: { at: string; size: string }[]) => list.map(({ at, size }) => [at, size])
+    expect(places(outlinePictures(design, ["tears"]))).toEqual([
+      ["90% 0", "200% 100%"],
+      ["0 20%", "100% 200%"],
+    ])
+    expect(places(wearPictures(design, ["tears"]))).toEqual(
+      places(outlinePictures(design, ["tears"])),
+    )
+  })
+
+  it("moves the folds' damage to the holes and the strip across with them, not down", () => {
+    const design = kraft(["folds", "scuffs"], { folds: { x: 10, y: -20 } })
+    const [across] = wearPictures(design, ["folds"])[0]!.at.split(" ")
+    for (const line of ["perforation", "strip"] as const) {
+      const [folds, scuffs] = linePictures(design, ["folds", "scuffs"], line)
+      expect(folds!.at).toBe(`${across} 0`)
+      expect(scuffs!.at).toBe("0 0")
+    }
   })
 })

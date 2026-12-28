@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { CARD_MARKS, CARD_PAPERS, type CardDesign } from "../cardLayers"
+import { CARD_MARKS, CARD_PAPERS, type CardDesign, markOf } from "../cardLayers"
 import { describeCard, randomCard } from "../randomCard"
 
 /** The same numbers every run, spread evenly. */
@@ -26,6 +26,15 @@ describe("randomCard", () => {
     }
   })
 
+  it("slides only wear that's on the card, and inks only its stamps", () => {
+    const dealt = cards()
+    expect(dealt.some(({ slide }) => slide!.coffee?.x)).toBe(true)
+    for (const { marks, inks, wear, slide } of dealt) {
+      for (const name of Object.keys(slide!)) expect(wear).toContain(name)
+      expect(Object.keys(inks!)).toEqual(marks!.filter((mark) => markOf(mark).ink))
+    }
+  })
+
   it("never repeats a mark or wears plastic", () => {
     for (const { paper, marks, wear } of cards()) {
       expect(new Set(marks).size).toBe(marks!.length)
@@ -36,6 +45,12 @@ describe("randomCard", () => {
 })
 
 describe("describeCard", () => {
+  it("names a stamp's ink when a design picked it", () => {
+    expect(
+      describeCard({ paper: "cream", marks: ["wellRead"], inks: { wellRead: "purple" } }),
+    ).toBe("Cream paper · Ink: Well read in purple")
+  })
+
   it("names what's on the card and nothing else", () => {
     expect(describeCard({ paper: "cream" })).toBe("Cream paper")
     expect(
@@ -45,10 +60,11 @@ describe("describeCard", () => {
         corners: "leather",
         perforation: "slits",
         marks: ["waxOrange"],
-        wear: ["folds"],
+        wear: ["folds", "dirt"],
+        slide: { folds: { x: 4, y: -9 } },
       }),
     ).toBe(
-      "Green cloth · Gold foil · Leather corners · Slits, as on a ticket · Orange wax seal · Folds",
+      "Green cloth · Gold foil · Leather corners · Slits, as on a ticket · Orange wax seal · Folds (4, -9) · Dirt",
     )
   })
 })

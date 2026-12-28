@@ -181,6 +181,10 @@ interface CardWearLayer {
   perforation?: boolean
   /** It dents or scratches the back's magnetic strip, as `strip-worn-<name>`. */
   strip?: boolean
+  /** A stain: how wide its picture is, and where its middle is before it slides, in percent. */
+  spot?: { size: number; x: number; y: number }
+  /** How far it can move across and down, in percent of the card. Without it, it stays put. */
+  slides?: Record<"x" | "y", readonly [number, number]>
   /** It changes the card's outline, so it has a mask of what's left. */
   outline?: boolean
 }
@@ -188,22 +192,47 @@ interface CardWearLayer {
 /**
  * What a card has been through, one thing each, so that any of them stack: the first here lies on
  * top. Each is `wear-<name>-wide.webp`, and `-tall` for a phone, stretched over any paper, and
- * one with an outline has the same two as `wear-<name>-edge`. A perforated line's place depends
- * on the card's height, so its strips are pictures of their own, `perforation-worn-<name>`.
+ * one with an outline has the same two as `wear-<name>-edge`. A spot is one picture, and the tears
+ * are two of each: those that slide across and those that slide down. A perforated line's place
+ * depends on the card's height, so its strips are pictures of their own, `perforation-worn-<name>`.
  */
 export const CARD_WEAR = {
   corner: { label: "Torn corner", outline: true },
-  tears: { label: "Torn edges", outline: true, perforation: true },
+  tears: {
+    label: "Torn edges",
+    outline: true,
+    perforation: true,
+    slides: { x: [-14, 14], y: [-25, 25] },
+  },
   scuffs: { label: "Scuffs", outline: true, perforation: true, strip: true },
-  folds: { label: "Folds", perforation: true, strip: true },
+  folds: { label: "Folds", perforation: true, strip: true, slides: { x: [-14, 14], y: [-25, 25] } },
   creases: { label: "Creases", perforation: true, strip: true },
-  mail: { label: "Marks from the mail" },
+  mail: { label: "Marks from the mail", slides: { x: [-50, 50], y: [-50, 50] } },
   dirt: { label: "Dirt", perforation: true },
-  coffee: { label: "Coffee ring" },
-  water: { label: "Water stain" },
-} satisfies Record<string, CardWearLayer>
+  coffee: {
+    label: "Coffee ring",
+    spot: { size: 360, x: 54, y: 86 },
+    slides: { x: [-54, 46], y: [-86, 14] },
+  },
+  water: {
+    label: "Water stain",
+    spot: { size: 450, x: 2, y: 97 },
+    slides: { x: [-2, 98], y: [-97, 3] },
+  },
+} as const satisfies Record<string, CardWearLayer>
 
 export type CardWearName = keyof typeof CARD_WEAR
+
+/** Real stamp pads' colors, dark enough for any pale paper. The last two are less common. */
+export const CARD_INKS = {
+  black: { label: "Black", color: "#19191a" },
+  blue: { label: "Blue", color: "#1c2e47" },
+  red: { label: "Red", color: "#5c1d12" },
+  green: { label: "Green", color: "#1a412e" },
+  purple: { label: "Purple", color: "#402957" },
+} satisfies Record<string, { label: string; color: string }>
+
+export type CardInkName = keyof typeof CARD_INKS
 
 export interface CardMarkLayer {
   label: string
@@ -212,6 +241,8 @@ export interface CardMarkLayer {
    * thick. A higher one lies over a flatter one.
    */
   kind: "ink" | "pressed" | "stuck" | "wax"
+  /** An ink stamp's color unless a design picks another. Only the shape of its picture is used. */
+  ink?: CardInkName
   /** Postage: stuck on before the card traveled, so it wears with the paper. */
   posted?: boolean
   image: { src: string; width: number; height: number }
@@ -261,9 +292,11 @@ const ink = (
   [width, height]: [number, number],
   size: number,
   tilt: number,
+  color: CardInkName,
 ): CardMarkLayer => ({
   label: `Ink: ${label}`,
   kind: "ink",
+  ink: color,
   image: { src: `/cards/ink-${name}.webp`, width, height },
   size,
   tilt,
@@ -317,15 +350,16 @@ export const CARD_MARKS = {
   postmark: {
     label: "Ink: Postmark",
     kind: "ink",
+    ink: "blue",
     image: { src: "/cards/postmark.webp", width: 606, height: 279 },
     size: 112,
   },
-  lateEdition: ink("Late edition", "late-edition", [280, 280], 128, -4),
-  hotOffPress: ink("Hot off press", "hot-off-press", [400, 163], 76, -6),
-  coverToCover: ink("Cover to cover", "cover-to-cover", [280, 280], 124, -9),
-  wellRead: ink("Well read", "well-read", [380, 211], 96, 5),
-  firstComment: ink("First comment", "first-comment", [320, 245], 108, -5),
-  telegram: ink("Telegram", "telegram", [400, 242], 104, -3),
+  lateEdition: ink("Late edition", "late-edition", [280, 280], 128, -4, "black"),
+  hotOffPress: ink("Hot off press", "hot-off-press", [400, 163], 76, -6, "purple"),
+  coverToCover: ink("Cover to cover", "cover-to-cover", [280, 280], 124, -9, "blue"),
+  wellRead: ink("Well read", "well-read", [380, 211], 96, 5, "green"),
+  firstComment: ink("First comment", "first-comment", [320, 245], 108, -5, "red"),
+  telegram: ink("Telegram", "telegram", [400, 242], 104, -3, "red"),
 } satisfies Record<string, CardMarkLayer>
 
 export type CardMarkName = keyof typeof CARD_MARKS
@@ -338,8 +372,12 @@ export interface CardDesign {
   perforation?: CardPerforationName
   /** Up to three. A phone has room for the first only. */
   marks?: CardMarkName[]
+  /** The ink a stamp is struck in, if it isn't its own. */
+  inks?: Partial<Record<CardMarkName, CardInkName>>
   /** Any of them, in any order. Only paper and cloth wear, so plastic ignores it. */
   wear?: CardWearName[]
+  /** How far each kind of wear has moved from where it's drawn, in percent of the card. */
+  slide?: Partial<Record<CardWearName, { x?: number; y?: number }>>
 }
 
 export const paperOf = ({ paper }: CardDesign): CardPaperLayer => CARD_PAPERS[paper]
@@ -427,7 +465,8 @@ export function placeMarks(marks: CardMarkName[] = []): PlacedMark[] {
     name,
     spot,
     right,
-    added: addedLater(name),
+    // A stamp there covers the perforated line, whose holes are over the wear.
+    added: addedLater(name) || (spot === "below" && markOf(name).kind === "stuck"),
   })
   const placed = [place(top, "top")]
   if (below) placed.push(place(below, "below"))

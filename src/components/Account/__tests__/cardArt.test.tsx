@@ -1,59 +1,216 @@
-import { existsSync } from "node:fs"
 import path from "node:path"
 
-import { render } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import sharp from "sharp"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
-import { type CardBackground, SPECIAL_CARDS } from "@/collections/Users/cardBackground"
+import type { CardBackground } from "@/collections/Users/cardBackground"
+import type { MyReading } from "@/plugins/achievements"
+import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
-import { CARD_BACKGROUND_LOOKS } from "../cardBackgrounds"
+import { CardBack } from "../CardBack"
+import { DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
+import {
+  CARD_MARKS,
+  CARD_PAPERS,
+  CARD_TRIMS,
+  type CardDesign,
+  type CardMarkName,
+  type CardPaperName,
+  type CardTrimName,
+  markOf,
+  paperOf,
+  placeMarks,
+} from "../cardLayers"
 import { CardMark, CardPaper } from "../CardPaper"
+import { ReaderCard } from "../ReaderCard"
 
-const cards = (Object.keys(SPECIAL_CARDS) as CardBackground[]).flatMap((background) => {
-  const art = CARD_BACKGROUND_LOOKS[background].special?.art
-  return art ? [{ background, art }] : []
-})
-const onDisk = (url: string) => path.join(process.cwd(), "public", url)
+const papers = Object.keys(CARD_PAPERS) as CardPaperName[]
+const trims = Object.keys(CARD_TRIMS) as CardTrimName[]
+const marks = Object.keys(CARD_MARKS) as CardMarkName[]
+const sizeOf = async (url: string) => {
+  const { width, height } = await sharp(path.join(process.cwd(), "public", url)).metadata()
+  return { width, height }
+}
+const pictures = (container: HTMLElement) =>
+  [...container.querySelectorAll("img")].map((img) => img.getAttribute("src"))
 
-describe("rendered card art", () => {
-  it("covers Postmarked, Gilt and Embossed", () => {
-    expect(cards.map(({ background }) => background)).toEqual(
-      expect.arrayContaining(["postmarked", "gilt", "embossed"]),
-    )
+describe("card art", () => {
+  it.each(marks)("%s's picture exists, at the size the card gives it", async (mark) => {
+    const { src, width, height } = markOf(mark).image
+    expect(await sizeOf(src)).toEqual({ width, height })
   })
 
-  it.each(cards)(
-    "$background's pictures exist, at the size the card gives them",
-    async ({ art }) => {
-      for (const url of [art.paper, art.frame, art.mark.src]) {
-        if (url) expect(existsSync(onDisk(url)), url).toBe(true)
-      }
-      const { width, height } = await sharp(onDisk(art.mark.src)).metadata()
-      expect({ width, height }).toEqual({ width: art.mark.width, height: art.mark.height })
-    },
-  )
+  it.each(papers.filter((paper) => paper !== "plastic"))("%s's texture exists", async (paper) => {
+    const url = /url\((.+?)\)/.exec(String(paperOf({ paper }).surface.backgroundImage))?.[1]
+    expect(url).toBeDefined()
+    expect((await sizeOf(url!)).width).toBeGreaterThan(500)
+  })
+})
 
-  it.each(cards)("$background shows its pictures on the card only", ({ background, art }) => {
-    const card = render(
-      <>
-        <CardPaper background={background} rendered />
-        <CardMark background={background} rendered />
-      </>,
-    ).container
-    expect(card.querySelector("[data-background]")).toHaveStyle({
-      backgroundImage: `url(${art.paper})`,
-    })
-    expect(card.querySelector("img")).toHaveAttribute("src", art.mark.src)
-    expect(card.querySelector("svg")).not.toBeInTheDocument()
+describe("placeMarks", () => {
+  const spots = (picked: CardMarkName[]) =>
+    placeMarks(picked).map(({ name, spot }) => `${name} ${spot}`)
+
+  it("fills the top, then below, then beside", () => {
+    expect(spots(["waxSeal", "courts", "elections"])).toEqual([
+      "waxSeal top",
+      "courts below",
+      "elections beside",
+    ])
+  })
+
+  it("runs a postmark over the stamp beside it, whatever the order", () => {
+    expect(spots(["postmark", "courts", "waxSeal"])).toEqual([
+      "courts top",
+      "waxSeal below",
+      "postmark beside",
+    ])
+    expect(spots(["postmark"])).toEqual(["postmark top"])
+  })
+
+  it("keeps three at most, each once", () => {
+    expect(spots(["waxSeal", "waxSeal", "courts", "elections", "newsletter"])).toHaveLength(3)
+    expect(placeMarks()).toEqual([])
+  })
+})
+
+describe("layers", () => {
+  it.each(trims)("%s's picture exists, square and big enough to cut its corners", async (trim) => {
+    const { width, height } = await sizeOf(CARD_TRIMS[trim].image)
+    expect(width).toBe(height)
+    expect(width).toBeGreaterThan(160)
+  })
+
+  it("darkens foil on light paper only", () => {
+    const trim = (paper: CardPaperName) =>
+      render(<DesignPaper design={{ paper, trim: "gold" }} />).container.querySelector(
+        "[data-trim=gold]",
+      )
+    expect(trim("cream")).toHaveClass("brightness-[.68]")
+    expect(trim("cloth")).not.toHaveClass("brightness-[.68]")
+  })
+
+  it("leaves the trim off a design without it", () => {
+    const { container } = render(<DesignPaper design={{ paper: "cream" }} />)
+    expect(container.querySelector("[data-trim]")).not.toBeInTheDocument()
+  })
+
+  it("prints ink white on dark paper", () => {
+    const ink = (onDark: boolean) =>
+      render(<DesignMark name="postmark" onDark={onDark} />).container.querySelector("img")
+    expect(ink(true)).toHaveClass("invert")
+    expect(ink(false)).toHaveClass("mix-blend-multiply")
+  })
+
+  it("shows a phone the first mark only", () => {
+    const { container } = render(
+      <DesignMarks design={{ paper: "kraft", marks: ["courts", "waxSeal", "postmark"] }} />,
+    )
+    const [first, ...others] = container.querySelectorAll("img")
+    expect(first).not.toHaveClass("max-sm:hidden")
+    expect(others[0]).toHaveClass("max-sm:hidden")
+    expect(others[1]).toHaveClass("max-md:hidden")
+  })
+})
+
+const account = (cardBackground: CardBackground | null): AccountSummary => ({
+  name: "Ada Reader",
+  email: "ada@example.com",
+  image: null,
+  joinedAt: null,
+  role: null,
+  settings: { cardBackground },
+  choices: { cardBackground: [] },
+  managedInAdmin: false,
+})
+const card = (background: CardBackground | null, design?: CardDesign) =>
+  render(
+    <ReaderCard
+      account={account(background)}
+      reading={null}
+      achievements={null}
+      onVerifyEmail={vi.fn()}
+      design={design}
+    />,
+  ).container
+
+describe("ReaderCard", () => {
+  it.each([
+    ["postmarked", "kraft", "/cards/postmark.webp"],
+    ["gilt", "cloth", "/cards/gold-seal.webp"],
+    ["embossed", "cream", "/cards/embossed-seal.webp"],
+  ] as const)("makes %s from its layers, and its swatch from the drawing", (name, paper, src) => {
+    const container = card(name)
+    expect(container.querySelector(`[data-paper=${paper}]`)).toBeInTheDocument()
+    expect(pictures(container)).toEqual([src])
 
     const swatch = render(
       <>
-        <CardPaper background={background} />
-        <CardMark background={background} />
+        <CardPaper background={name} />
+        <CardMark background={name} />
       </>,
     ).container
     expect(swatch.innerHTML).not.toContain("/cards/")
     expect(swatch.querySelector("svg")).toBeInTheDocument()
+  })
+
+  it("shows a design over the background they picked", () => {
+    const container = card("gilt", { paper: "plastic", marks: ["barcode"] })
+    expect(container.querySelector("[data-paper=plastic]")).toBeInTheDocument()
+    expect(pictures(container)).toEqual(["/cards/barcode.svg"])
+  })
+
+  it("matches the totals to the foil, on dark paper only", () => {
+    const total = (design: CardDesign) => {
+      const { container, unmount } = render(
+        <ReaderCard
+          account={account(null)}
+          reading={{ articlesRead: 14, volumesRead: null, daysVisited: 2 } as MyReading}
+          achievements={null}
+          onVerifyEmail={vi.fn()}
+          design={design}
+        />,
+      )
+      const { className } = container.querySelector("dd")!
+      unmount()
+      return className
+    }
+    expect(total({ paper: "cloth", trim: "silver" })).toContain(CARD_TRIMS.silver.totals)
+    expect(total({ paper: "cream", trim: "silver" })).not.toContain(CARD_TRIMS.silver.totals)
+    expect(total({ paper: "cloth" })).not.toContain("text-[")
+  })
+
+  it("asks for a stamp on a postcard with none", () => {
+    card(null, { paper: "postcard" })
+    expect(screen.getByText("Place stamp here")).toBeInTheDocument()
+  })
+
+  it("covers a postcard's stamp box with its stamp", () => {
+    card(null, { paper: "postcard", marks: ["courts"] })
+    expect(screen.queryByText("Place stamp here")).not.toBeInTheDocument()
+  })
+})
+
+describe("CardBack", () => {
+  it("shows a signature, or says there's none", () => {
+    const { rerender } = render(<CardBack name="Ada" achievements={[]} signature="M0 0L9 9" />)
+    expect(screen.getByRole("img", { name: "Signed by Ada" })).toBeInTheDocument()
+    rerender(<CardBack name="Ada" achievements={[]} />)
+    expect(screen.getByText("Not signed yet")).toBeInTheDocument()
+    expect(screen.queryByText("Achievements")).not.toBeInTheDocument()
+  })
+
+  it("leaves the trim to the front, where nothing covers it", () => {
+    const { container } = render(
+      <CardBack name="Ada" design={{ paper: "cloth", trim: "gold" }} achievements={[]} />,
+    )
+    expect(container.querySelector("[data-paper=cloth]")).toBeInTheDocument()
+    expect(container.querySelector("[data-trim]")).not.toBeInTheDocument()
+  })
+
+  it("puts the picture on a postcard's back", () => {
+    render(<CardBack name="Ada" design={{ paper: "postcard" }} achievements={[]} />)
+    expect(screen.getByText(/Greetings from/)).toBeInTheDocument()
   })
 })

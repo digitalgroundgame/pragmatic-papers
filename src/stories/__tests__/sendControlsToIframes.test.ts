@@ -31,19 +31,23 @@ describe("sendControlsToIframes", () => {
   it.each([
     [UPDATE_STORY_ARGS, { storyId: "like--default", updatedArgs: { variant: "icon" } }],
     [RESET_STORY_ARGS, { storyId: "like--default", argNames: ["variant"] }],
-  ])("passes %s to that story's iframe only, without emitting there", (event, payload) => {
+  ])("passes %s to every copy of that story only, without emitting there", (event, payload) => {
     const page = fakeChannel()
     const like = addStory("like--default")
+    const listed = addStory("like--default")
     const other = addStory("like--signed-out")
     const heard = vi.fn()
+    const heardInList = vi.fn()
     const overheard = vi.fn()
     like.on(event, heard)
+    listed.on(event, heardInList)
     other.on(event, overheard)
 
     sendControlsToIframes(page)
     page.emit(event, payload)
 
     expect(heard).toHaveBeenCalledExactlyOnceWith(payload)
+    expect(heardInList).toHaveBeenCalledExactlyOnceWith(payload)
     expect(overheard).not.toHaveBeenCalled()
     expect(like.emit).not.toHaveBeenCalled()
   })

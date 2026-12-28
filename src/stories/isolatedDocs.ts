@@ -39,11 +39,13 @@ export function sendControlsToIframes(channel: ControlsChannel): void {
   for (const event of [UPDATE_STORY_ARGS, RESET_STORY_ARGS]) {
     channel.on(event, (payload) => {
       const { storyId } = payload as { storyId: string }
-      const frame = document.getElementById(`iframe--${storyId}`)
-      if (!(frame instanceof HTMLIFrameElement)) return
-      const story = frame.contentWindow as
-        (Window & { __STORYBOOK_ADDONS_CHANNEL__?: ControlsChannel }) | null
-      story?.__STORYBOOK_ADDONS_CHANNEL__?.listeners(event)?.forEach((listen) => listen(payload))
+      // The file's first story is on the page twice, at the top and in the list.
+      const frames = document.querySelectorAll<HTMLIFrameElement>(`iframe[id="iframe--${storyId}"]`)
+      for (const frame of frames) {
+        const story = frame.contentWindow as
+          (Window & { __STORYBOOK_ADDONS_CHANNEL__?: ControlsChannel }) | null
+        story?.__STORYBOOK_ADDONS_CHANNEL__?.listeners(event)?.forEach((listen) => listen(payload))
+      }
     })
   }
 }

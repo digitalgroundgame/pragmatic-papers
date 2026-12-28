@@ -16,6 +16,37 @@ const serve =
     return () => fetchSpy.mockRestore()
   }
 
+/** Answers `/api/account` only when told to, and checks that nothing around the sign-in moves. */
+const staysPut = (body: unknown, status: number, arrives: string): Story => {
+  let answer: (() => void) | undefined
+  return {
+    beforeEach: () => {
+      const fetchSpy = spyOn(window, "fetch").mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            answer = () => resolve(Response.json(body, { status }))
+          }),
+      )
+      return () => fetchSpy.mockRestore()
+    },
+    play: async ({ canvasElement }) => {
+      const canvas = within(canvasElement)
+      const tops = () =>
+        [
+          canvas.getByRole("heading", { name: /Sign in/ }),
+          canvas.getByRole("link", { name: "Privacy Policy" }),
+          canvas.getByRole("link", { name: "Join our Discord" }),
+        ].map((element) => element.getBoundingClientRect().top)
+      await canvas.findByText("Loading sign-in…")
+      await document.fonts.ready
+      const before = tops()
+      answer?.()
+      await canvas.findByRole("link", { name: arrives })
+      await expect(tops()).toEqual(before)
+    },
+  }
+}
+
 const signedOut = {
   message: "Sign in first.",
   providers: [
@@ -101,6 +132,20 @@ export const SignedIn: Story = {
     await expect(canvas.queryByRole("button", { name: /Continue with/ })).not.toBeInTheDocument()
   },
 }
+
+export const ProvidersArriveLate: Story = staysPut(signedOut, 401, "Continue with email")
+
+export const NoProvidersArriveLate: Story = staysPut(
+  { ...signedOut, providers: [] },
+  401,
+  "Continue with email",
+)
+
+export const SignedInArrivesLate: Story = staysPut(
+  { name: "Ada Reader", email: null, managedInAdmin: false },
+  200,
+  "Go to your account",
+)
 
 /** While readers can't make accounts, staff still sign in with email. */
 export const StaffOnly: Story = {

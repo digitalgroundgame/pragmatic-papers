@@ -157,7 +157,9 @@ export default async function SearchPage({ searchParams }: Args): Promise<React.
   const q = firstParam(params.q) ?? ""
   const p = firstParam(params.p)
   let page = Number(p) || 1
-  if (!Number.isInteger(page) || page < 1) page = 1
+  // A safe integer keeps the offset in plain digits: past 1e21 it prints as "1e+21", which
+  // Postgres rejects as a bigint.
+  if (!Number.isSafeInteger(page) || page < 1) page = 1
 
   const [{ docs, totalDocs, totalPages, page: currentPage }, topicSlugs] = await Promise.all([
     querySearch(q, page),

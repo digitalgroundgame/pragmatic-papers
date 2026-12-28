@@ -51,7 +51,7 @@ export interface ReadersRevalidation {
   /** `revalidateTag` tags, revalidated with the `max` profile. */
   tags?: readonly string[]
   /**
-   * Paths to purge from the edge only: pages that render per request (interactives, docs), so
+   * Paths to purge from the edge only: pages that render per request (interactives), so
    * Next holds no copy of them to revalidate.
    */
   purgeOnly?: readonly (string | null | undefined)[]

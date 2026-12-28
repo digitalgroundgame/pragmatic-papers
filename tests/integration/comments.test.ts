@@ -559,6 +559,8 @@ describe("comments", () => {
     const live = await createArticle({ authors: [writer.id] })
     await posted(live, cookie, "Here while it's live")
     expect((await api(`/comments/thread/${live.id}`)).status).toBe(200)
+    const count = () => api(`/comments/count/${live.id}`)
+    expect(await (await count()).json()).toEqual({ count: 1 })
 
     await payload.update({
       collection: "articles",
@@ -567,6 +569,7 @@ describe("comments", () => {
       context: { disableRevalidate: true },
     })
 
+    expect((await count()).status).toBe(404)
     expect((await api(`/comments/thread/${live.id}`)).status).toBe(404)
     expect((await api(`/comments/thread/${live.id}`, { headers: { Cookie: cookie } })).status).toBe(
       404,

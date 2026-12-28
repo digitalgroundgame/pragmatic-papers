@@ -4,7 +4,7 @@ import {
   sanitizeTwitterHtml,
 } from "@/blocks/SocialEmbed/adapters/twitter.adapter"
 import { EmbedError } from "@/blocks/SocialEmbed/embeds/EmbedError"
-import { TwitterEmbedClient } from "@/blocks/SocialEmbed/embeds/TwitterEmbed/client"
+import { LiveEmbed } from "@/blocks/SocialEmbed/embeds/LiveEmbed"
 import { shouldEnhance } from "@/blocks/SocialEmbed/helpers/snapshotFreshness"
 import type { SocialEmbedBlock } from "@/payload-types"
 import { isFailure } from "@/utilities/result"
@@ -33,15 +33,5 @@ export async function TwitterEmbedBlock(props: SocialEmbedBlock): Promise<React.
     html = await sanitizeTwitterHtml(result.value.html)
   }
 
-  return (
-    <div className="my-8 flex min-h-[240px] items-center justify-center">
-      <div
-        id={id}
-        className="w-full max-w-[550px] [&>div]:my-0!"
-        // eslint-disable-next-line react/no-danger
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-      {shouldEnhance(snapshot) && <TwitterEmbedClient targetId={id} />}
-    </div>
-  )
+  return <LiveEmbed id={id} platform="twitter" html={html} enhance={shouldEnhance(snapshot)} />
 }

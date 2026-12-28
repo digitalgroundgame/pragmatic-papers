@@ -173,6 +173,7 @@ export interface Config {
     volumes: Volume;
     topics: Topic;
     media: Media;
+    suggestions: Suggestion;
     pages: Page;
     interactives: Interactive;
     'interactive-snapshots': InteractiveSnapshot;
@@ -192,6 +193,7 @@ export interface Config {
     achievements: Achievement;
     awards: Award;
     'articles-read': ArticlesRead;
+    'article-likes': ArticleLike;
     invites: Invite;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -209,6 +211,7 @@ export interface Config {
     volumes: VolumesSelect<false> | VolumesSelect<true>;
     topics: TopicsSelect<false> | TopicsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    suggestions: SuggestionsSelect<false> | SuggestionsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     interactives: InteractivesSelect<false> | InteractivesSelect<true>;
     'interactive-snapshots': InteractiveSnapshotsSelect<false> | InteractiveSnapshotsSelect<true>;
@@ -228,6 +231,7 @@ export interface Config {
     achievements: AchievementsSelect<false> | AchievementsSelect<true>;
     awards: AwardsSelect<false> | AwardsSelect<true>;
     'articles-read': ArticlesReadSelect<false> | ArticlesReadSelect<true>;
+    'article-likes': ArticleLikesSelect<false> | ArticleLikesSelect<true>;
     invites: InvitesSelect<false> | InvitesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -248,6 +252,7 @@ export interface Config {
     plugins: Plugin;
     'article-recommendations': ArticleRecommendation;
     'comment-settings': CommentSetting;
+    'like-settings': LikeSetting;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
@@ -259,6 +264,7 @@ export interface Config {
     plugins: PluginsSelect<false> | PluginsSelect<true>;
     'article-recommendations': ArticleRecommendationsSelect<false> | ArticleRecommendationsSelect<true>;
     'comment-settings': CommentSettingsSelect<false> | CommentSettingsSelect<true>;
+    'like-settings': LikeSettingsSelect<false> | LikeSettingsSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
@@ -358,7 +364,7 @@ export interface Article {
   enableMathRendering?: boolean | null;
   publishedAt?: string | null;
   /**
-   * When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated".
+   * When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated". Admins can correct it, or clear it to go back to the publish date.
    */
   contentUpdatedAt?: string | null;
   authors?: (number | User)[] | null;
@@ -380,6 +386,10 @@ export interface Article {
    * Locked keeps its comments readable but closes them to new comments and replies. Off hides them. Readers see the change once it's published.
    */
   commenting?: ('open' | 'locked' | 'off') | null;
+  /**
+   * Unticked, the article has no Like button. Readers see the change once it's published.
+   */
+  allowLikes?: boolean | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -640,6 +650,10 @@ export interface User {
    */
   firstCommentedAt?: string | null;
   /**
+   * What the articles you create start with. You can change it on each one, and articles you already have stay as they are.
+   */
+  defaultCommenting?: ('open' | 'locked' | 'off') | null;
+  /**
    * Give an achievement that's given by hand with Add new, or open one to revoke it. Verified isn't listed until it's revoked: add a row for it with Revoked ticked.
    */
   awards?: {
@@ -656,6 +670,10 @@ export interface User {
     currentStreak?: number | null;
     longestStreak?: number | null;
   };
+  /**
+   * What the articles you create start with. You can change it on each one, and articles you already have stay as they are.
+   */
+  defaultAllowLikes?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -951,7 +969,7 @@ export interface MerchBlock {
   blockType: 'merch';
 }
 /**
- * Synced from Shopify every few hours and stored as Shopify reports it — prices are raw amounts, not formatted strings, and the block decides how they read. Commerce fields are read-only; edit them in Shopify. The presentation fields at the bottom are ours and survive a sync.
+ * Synced from Shopify once a day and stored as Shopify reports it — prices are raw amounts, not formatted strings, and the block decides how they read. Commerce fields are read-only; edit them in Shopify. The presentation fields at the bottom are ours and survive a sync.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "merch".
@@ -1304,6 +1322,37 @@ export interface Topic {
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
+}
+/**
+ * What articles could use. Editors make suggestions on any article from its own page; writers answer the ones on theirs, and can ask for help.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "suggestions".
+ */
+export interface Suggestion {
+  id: number;
+  article: number | Article;
+  reasons: ('hero' | 'title' | 'seo' | 'meta-image' | 'copy-edit' | 'other')[];
+  note?: string | null;
+  /**
+   * What its writers and the editors have said since, oldest first.
+   */
+  messages?:
+    | {
+        kind: 'ready' | 'not-yet' | 'reply';
+        body?: string | null;
+        by?: (number | null) | User;
+        at: string;
+        id?: string | null;
+      }[]
+    | null;
+  status: 'open' | 'fixed';
+  suggestedBy?: (number | null) | User;
+  waitingOn?: ('writers' | 'editor') | null;
+  fixedBy?: (number | null) | User;
+  fixedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Interactive pages drawn by a code-owned profile from a researcher's data feed. Editors own the words, the sources and when a data snapshot goes live; the feed owns the numbers.
@@ -1745,6 +1794,16 @@ export interface ArticlesRead {
   readAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-likes".
+ */
+export interface ArticleLike {
+  id: number;
+  user: number | User;
+  article: number | Article;
+  likedAt: string;
+}
+/**
  * Links that create an account with a role. Each works once, until it expires or is revoked. Copy the link and send it yourself.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1921,6 +1980,10 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'suggestions';
+        value: number | Suggestion;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
@@ -1995,6 +2058,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'articles-read';
         value: number | ArticlesRead;
+      } | null)
+    | ({
+        relationTo: 'article-likes';
+        value: number | ArticleLike;
       } | null)
     | ({
         relationTo: 'invites';
@@ -2072,6 +2139,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   substackUrl?: T;
   createdBy?: T;
   commenting?: T;
+  allowLikes?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -2248,6 +2316,31 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "suggestions_select".
+ */
+export interface SuggestionsSelect<T extends boolean = true> {
+  article?: T;
+  reasons?: T;
+  note?: T;
+  messages?:
+    | T
+    | {
+        kind?: T;
+        body?: T;
+        by?: T;
+        at?: T;
+        id?: T;
+      };
+  status?: T;
+  suggestedBy?: T;
+  waitingOn?: T;
+  fixedBy?: T;
+  fixedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2584,6 +2677,7 @@ export interface UsersSelect<T extends boolean = true> {
   avatarUrl?: T;
   ssoConnections?: T;
   firstCommentedAt?: T;
+  defaultCommenting?: T;
   awards?: T;
   reading?:
     | T
@@ -2593,6 +2687,7 @@ export interface UsersSelect<T extends boolean = true> {
         currentStreak?: T;
         longestStreak?: T;
       };
+  defaultAllowLikes?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -2950,6 +3045,15 @@ export interface ArticlesReadSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-likes_select".
+ */
+export interface ArticleLikesSelect<T extends boolean = true> {
+  user?: T;
+  article?: T;
+  likedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "invites_select".
  */
 export interface InvitesSelect<T extends boolean = true> {
@@ -3105,6 +3209,14 @@ export interface SiteSetting {
      */
     staffDashboard?: boolean | null;
     /**
+     * Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It shows after five seconds or a full screen of scrolling, whichever comes first, but not on the first page of a visit from a search engine. Closing it hides it for 30 days.
+     */
+    newsletterPopup?: boolean | null;
+    /**
+     * Editors can suggest changes to an article, with reasons. Its writers can ask for help with their own, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.
+     */
+    suggestions?: boolean | null;
+    /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
     interactives?: boolean | null;
@@ -3250,6 +3362,10 @@ export interface Plugin {
      */
     achievements?: boolean | null;
     /**
+     * The Like button under each article. Needs Single sign-on and Comments on too, since readers make their accounts through them.
+     */
+    likes?: boolean | null;
+    /**
      * Invite links and the page they open. Links already sent stop working while it's off.
      */
     invites?: boolean | null;
@@ -3307,6 +3423,19 @@ export interface CommentSetting {
    * Off, anyone signed in can comment. On, only people whose sign-in provider verified their address can, and staff.
    */
   requireVerifiedEmail?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "like-settings".
+ */
+export interface LikeSetting {
+  id: number;
+  /**
+   * Off, readers can still like articles, and only an article's writers and narrator, and the editors, see the number, on its Stats tab. On, the number shows to everyone once 3 people like the article.
+   */
+  showCounts?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3380,6 +3509,8 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         newsreel?: T;
         pageTransitions?: T;
         staffDashboard?: T;
+        newsletterPopup?: T;
+        suggestions?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;
@@ -3464,6 +3595,7 @@ export interface PluginsSelect<T extends boolean = true> {
         sso?: T;
         comments?: T;
         achievements?: T;
+        likes?: T;
         invites?: T;
       };
   updatedAt?: T;
@@ -3498,6 +3630,16 @@ export interface CommentSettingsSelect<T extends boolean = true> {
   maxLinks?: T;
   blockDuplicates?: T;
   requireVerifiedEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "like-settings_select".
+ */
+export interface LikeSettingsSelect<T extends boolean = true> {
+  showCounts?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -3753,6 +3895,7 @@ export interface SquiggleRuleBlock {
  */
 export interface SocialEmbedSnapshot {
   status?: ('ok' | 'not_found' | 'forbidden' | 'error' | 'timeout' | 'aborted' | 'invalid_oembed_response') | null;
+  url?: string | null;
   fetchedAt?: string | null;
   providerName?: string | null;
   providerURL?: string | null;

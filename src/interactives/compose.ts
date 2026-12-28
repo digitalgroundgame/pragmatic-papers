@@ -1,5 +1,5 @@
-import { assetKeyFor } from "@/interactives/engine/records"
-import { buildRegionIndex } from "@/interactives/engine/regions"
+import { assetKeyFor } from "@/charts/drilldown/records"
+import { buildRegionIndex } from "@/charts/drilldown/regions"
 import {
   DRILLDOWN_SCHEMA,
   type ChildAssetRef,
@@ -8,7 +8,7 @@ import {
   type DrilldownPath,
   type DrilldownPayload,
   type RegionIndex,
-} from "@/interactives/engine/types"
+} from "@/charts/drilldown/types"
 import { isRecord } from "@/utilities/isRecord"
 
 import type { DrilldownData, DrilldownGeometry, DrilldownPresentation, GeometryFile } from "./types"

@@ -42,6 +42,7 @@ describe("buildSnapshot", () => {
     })
 
     expect(snapshot).toEqual({
+      url: "https://x.com/jack/status/20",
       status: "ok",
       providerName: "Twitter",
       providerURL: "https://twitter.com",
@@ -82,9 +83,10 @@ describe("buildSnapshot", () => {
     expect(requested.searchParams.has("hide_media")).toBe(false)
   })
 
-  it("keeps the previous snapshot and records the error code when the fetch fails", async () => {
+  it("keeps the post's text and records that it's gone", async () => {
     fetchMock.mockResolvedValue(new Response("", { status: 403, statusText: "Forbidden" }))
     const previous = {
+      url: "https://www.reddit.com/r/a/comments/1",
       status: "ok" as const,
       title: "Old",
       html: '<blockquote class="reddit-embed-bq"><a href="https://www.reddit.com/r/a">old</a></blockquote>',
@@ -99,6 +101,47 @@ describe("buildSnapshot", () => {
     expect(snapshot).toEqual({ ...previous, status: "forbidden", fetchedAt: NOW })
   })
 
+  const OLD_POST = {
+    url: "https://x.com/a/status/1",
+    status: "ok" as const,
+    title: "Old",
+    html: '<blockquote class="twitter-tweet"><p>Old post</p></blockquote>',
+    fetchedAt: "2026-01-01T00:00:00.000Z",
+  }
+
+  it.each([429, 503])("leaves a good snapshot alone when the platform answers %i", async (code) => {
+    fetchMock.mockResolvedValue(new Response("", { status: code }))
+
+    expect(
+      await buildSnapshot({ platform: "twitter", url: OLD_POST.url, snapshot: OLD_POST }),
+    ).toEqual(OLD_POST)
+  })
+
+  it.each([404, 503])(
+    "drops the last post's snapshot when a new link's fetch answers %i",
+    async (code) => {
+      fetchMock.mockResolvedValue(new Response("", { status: code }))
+      const url = "https://x.com/a/status/2"
+
+      expect(await buildSnapshot({ platform: "twitter", url, snapshot: OLD_POST })).toEqual({
+        url,
+        status: code === 404 ? "not_found" : "error",
+        fetchedAt: NOW,
+      })
+    },
+  )
+
+  it("drops a snapshot that doesn't say which link it's from when the fetch fails", async () => {
+    fetchMock.mockResolvedValue(new Response("", { status: 503 }))
+    const { url, ...unknown } = OLD_POST
+
+    expect(await buildSnapshot({ platform: "twitter", url, snapshot: unknown })).toEqual({
+      url,
+      status: "error",
+      fetchedAt: NOW,
+    })
+  })
+
   it("sanitizes the snapshot it keeps, which came with the save", async () => {
     fetchMock.mockResolvedValue(new Response("", { status: 403, statusText: "Forbidden" }))
 
@@ -106,6 +149,7 @@ describe("buildSnapshot", () => {
       platform: "twitter",
       url: "https://x.com/a/status/1",
       snapshot: {
+        url: "https://x.com/a/status/1",
         status: "ok",
         html: '<blockquote class="twitter-tweet"><p>Hi</p></blockquote><img src="x" onerror="alert(1)"><script>alert(1)</script>',
       },
@@ -118,7 +162,7 @@ describe("buildSnapshot", () => {
   it("records a generic error for an invalid URL", async () => {
     const snapshot = await buildSnapshot({ platform: "bluesky", url: "https://example.com" })
 
-    expect(snapshot).toEqual({ status: "error", fetchedAt: NOW })
+    expect(snapshot).toEqual({ url: "https://example.com", status: "error", fetchedAt: NOW })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

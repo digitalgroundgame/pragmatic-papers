@@ -16,7 +16,7 @@ describe("createUsers", () => {
 
     const { writers } = await createUsers(mockPayload, [])
 
-    expect(mockCreate).toHaveBeenCalledTimes(writers.length + 4)
+    expect(mockCreate).toHaveBeenCalledTimes(writers.length + 5)
     for (const [options] of mockCreate.mock.calls) {
       expect(options).toEqual(
         expect.objectContaining({ context: { disableRevalidate: true, skipGravatar: true } }),

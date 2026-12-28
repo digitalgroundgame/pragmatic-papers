@@ -98,7 +98,8 @@ export const MediaBlockImage: React.FC<MediaBlockImageProps> = ({
   sizes,
 }) => (
   <Media
-    className={cn("mx-auto border", imgClassName)}
+    // Fills its frame: an upload narrower than the column would otherwise leave part of it empty.
+    className={cn("mx-auto h-auto w-full border", imgClassName)}
     style={imgStyle}
     media={media}
     sizes={sizes || "(max-width: 768px) 100vw, 800px"}

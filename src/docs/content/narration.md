@@ -6,6 +6,7 @@ publishedAt: 2026-05-04
 revisedAt: 2026-12-27
 heroImage: narration-hero.webp
 heroAlt: An article's title, byline and narration audio player
+heroFocus: 0 50
 audience: [narrator, writer, editor]
 ---
 

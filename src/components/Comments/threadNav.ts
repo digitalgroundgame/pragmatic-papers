@@ -91,3 +91,24 @@ export function viewRoot(
   if (depth <= continueDepth) return null
   return path[continueDepth] ?? null
 }
+
+/**
+ * What the thread shows for a link: the comment a branch view is rooted at, the roots in view,
+ * the path to a linked comment, which
+ * `CommentItem` opens whenever it's a new set, and the link if it names a comment in the
+ * thread.
+ */
+export function threadView(
+  roots: CommentNode[],
+  target: CommentTarget,
+  continueDepth: number,
+): { rootId: string | null; shownRoots: CommentNode[]; path: Set<string>; linked: CommentTarget } {
+  const index = indexTree(roots)
+  const rootId = viewRoot(index, target, continueDepth)
+  return {
+    rootId,
+    shownRoots: rootId ? [index.get(rootId)!.node] : roots,
+    path: new Set(target?.kind === "comment" ? pathTo(index, target.id) : []),
+    linked: target && index.has(target.id) ? target : null,
+  }
+}

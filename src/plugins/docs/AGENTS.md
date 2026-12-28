@@ -15,7 +15,7 @@ picking a parent, and drag siblings into order (the collection is orderable). `/
 home doc (`src/docs/home.md`), and `/docs/whats-new` lists every doc but the groups, newest
 first; the bell leaves those out too. Each group is a doc of its own that introduces the docs
 under it, which its page lists. The groups follow the admin sidebar's: Getting started, Content,
-Site, Interactives, Store, System, plus Community (signing in, comments, achievements);
+Site, Interactives, Store, System, plus Community (signing in, comments, likes, achievements);
 `repoDocs.test.ts` checks every repo doc sits in one. A doc covers one feature. Its `## Reading`,
 `## Writing`, `## Editing` and `## Admin` sections, in that order, speak to each kind of person,
 and it has only the ones that apply; a doc for one kind of person needs none. Several small
@@ -31,7 +31,7 @@ one signs in as it), republishes a synced doc whose file, pictures or place in t
 a person writes, and a repo doc an editor deleted stays deleted (`seeded:docs:<slug>`).
 A draft an earlier deploy seeded (it has a `sourceHash`) that nobody ever published becomes
 synced. `pnpm dev:db-seed` runs the same sync. Synced docs are read-only in the admin
-(`editorUnlessSynced`): the note atop one offers editors **Take over**
+(`editorUnlessSynced`), though editors can delete one the repo dropped: the note atop one offers editors **Take over**
 (`POST /api/docs/:id/take-over`), which makes them its author and leaves the published copy for
 them to rewrite; deploys leave it alone from then on. Take over keeps the repo's Markdown for the
 doc in Payload's key-value store (`doc-source:docs:<slug>`, `repoChanges.ts`), and each deploy
@@ -61,8 +61,9 @@ or two (the bell shows it), `publishedAt` (the day the release reaches
 production; for a feature that shipped earlier, the day it did), `revisedAt`
 when it changes later (shown as "Updated …" beside the date; the bell
 keeps it under `publishedAt`), `heroImage` and `heroAlt` (1200×630, the bell's
-thumbnail, the link preview's image and the banner above the doc's title; optional,
-but give a doc one where a picture helps) and, for a
+thumbnail, the link preview's image and the banner above the doc's title; every doc but the
+home doc and the groups needs one), `heroFocus` when the middle isn't the part to keep (the bell
+crops the hero to about a square around it: `0 50` keeps the left side) and, for a
 doc only some roles need, `audience` (e.g. `[editor]`; admins and chief editors
 see every doc), `order`, its place among its siblings, and `writtenBy` when someone other than Claude wrote it. `audience` only decides who the bell tells: every published doc
 is public at /docs, as the repo is. The body is Markdown the docs editor can
@@ -140,9 +141,9 @@ Payload's stable hooks (`#card-articles`, `.tabs-field__tabs`). A link from
 `tourHref(key)` (`/admin?tour=<key>`) starts one; the step it's on is kept in
 sessionStorage, so it carries on across page changes, and a step whose element
 never appears ends it quietly. A doc names its tour in `tour`, and once the doc
-is published the bell offers it as **Show me** beside **Read more** (any
-`NotificationItem` can, with `showMe`), as does the doc's page. After changing a screen a tour points at, run
-the tour locally.
+is published the bell offers it as a **Show me** link (any
+`NotificationItem` can, with `showMe`), and the doc's page as a button. After changing a screen
+a tour points at, run the tour locally.
 
 The three plugins are betas, each with its switch on **System → Plugins** (`isPluginEnabled`),
 passed from `src/plugins/index.ts` through each plugin's `enabled` option, so
@@ -152,8 +153,10 @@ so editors can write docs before it's switched on. With
 `notifications` off there's no bell; with `tours` off, `TourGate` doesn't mount
 the tour provider and no Show me button appears.
 
-The bell is built from the site's shadcn components (`src/components/ui/`).
-Payload 3 has no Tailwind of its own, so `NotificationsMenu.css` brings in
-Tailwind's theme and only the utilities those files use, without preflight, and
-maps the shadcn tokens onto Payload's theme variables under `html[data-theme]`.
-Another admin component on shadcn adds its files to that CSS's `@source` list.
+The bell is built from Payload's own components (Popup, Button, CheckboxInput, the gear), with
+the rest styled in `NotificationsMenu.css` on Payload's theme variables. Its panel is as tall as
+its items until it reaches the bottom of the screen, then they scroll between its heading and
+footer. Payload's Popup closes on any click on a link or button in it; `data-popup-prevent-close`
+keeps the panel open.
+
+The admin's remaining shadcn components get Tailwind from `src/app/(payload)/shadcn.css`.

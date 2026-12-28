@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const ui = vi.hoisted(() => ({ roles: ["editor"] as string[] }))
+const ui = vi.hoisted(() => ({ roles: ["editor"] as string[], hasPublishedDoc: true }))
 vi.mock("@payloadcms/ui", () => ({
-  useDocumentInfo: () => ({ id: 12 }),
+  useDocumentInfo: () => ({ id: 12, hasPublishedDoc: ui.hasPublishedDoc }),
   useAuth: () => ({ user: { id: 1, collection: "users", roles: ui.roles } }),
   useConfig: () => ({ config: { routes: { api: "/api" } } }),
 }))
@@ -14,6 +14,7 @@ const reload = vi.fn()
 
 beforeEach(() => {
   ui.roles = ["editor"]
+  ui.hasPublishedDoc = true
   vi.stubGlobal("location", { ...window.location, reload })
 })
 
@@ -23,6 +24,15 @@ afterEach(() => {
 })
 
 describe("TakeOver", () => {
+  it("says the repo dropped the doc only when it's unpublished", () => {
+    const { unmount } = render(<TakeOver />)
+    expect(screen.getByText("From the repo")).toBeInTheDocument()
+    unmount()
+    ui.hasPublishedDoc = false
+    render(<TakeOver />)
+    expect(screen.getByText("Removed from the repo")).toBeInTheDocument()
+  })
+
   it("posts to the doc's take-over endpoint and reloads once it's theirs", async () => {
     const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }))
     vi.stubGlobal("fetch", fetchMock)

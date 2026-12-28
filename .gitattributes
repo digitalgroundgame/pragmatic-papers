@@ -3,3 +3,5 @@ importMap.js text eol=lf
 # Two branches that each add a migration both append here; the driver keeps both
 # (scripts/migrations-index.ts, registered by scripts/setup-git.mjs on `pnpm install`).
 src/migrations/index.ts merge=migrations-index
+# Payload's schema snapshots: GitHub collapses them in a PR's diff. The .ts beside each holds the SQL to review.
+src/migrations/*.json linguist-generated

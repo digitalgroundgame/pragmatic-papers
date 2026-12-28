@@ -40,14 +40,28 @@ describe("fetchOEmbed", () => {
     )
   })
 
-  it("reports a non-OK response as forbidden, with its status", async () => {
+  it.each([
+    [401, "forbidden"],
+    [403, "forbidden"],
+    [404, "not_found"],
+    [410, "not_found"],
+    [400, "error"],
+    [429, "error"],
+    [503, "error"],
+  ])("reports a %i response as %s", async (status, code) => {
+    fetchMock.mockResolvedValue(new Response("nope", { status }))
+
+    expect(await errorOf()).toMatchObject({ code, status })
+  })
+
+  it("names the platform's answer in the error", async () => {
     fetchMock.mockResolvedValue(new Response("nope", { status: 404, statusText: "Not Found" }))
 
     const error = await errorOf()
 
     expect(error).toBeInstanceOf(OEmbedRequestError)
     expect(error).toMatchObject({
-      code: "forbidden",
+      code: "not_found",
       status: 404,
       message: "Failed to fetch oEmbed: Not Found",
     })

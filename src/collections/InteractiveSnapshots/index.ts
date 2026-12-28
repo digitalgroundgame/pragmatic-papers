@@ -13,7 +13,7 @@ import {
   keepReplacedStatements,
   parseWhipCount,
   WHIP_COUNT_SCHEMA,
-} from "@/interactives/whip-count/model"
+} from "@/charts/whip-count/model"
 import { isWhipCountData, whipCountSnapshotStamp } from "@/interactives/whip-count/snapshot"
 
 import { revalidateSnapshot, revalidateSnapshotDelete } from "./hooks/revalidateSnapshot"

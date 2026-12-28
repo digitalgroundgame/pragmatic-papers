@@ -3,6 +3,7 @@ import { expect } from "storybook/test"
 
 import { FeedHTML } from "@/stories/FeedHTML"
 import { squiggleRuleBlock } from "@/stories/fixtures/blocks"
+import { inArticle } from "@/stories/inArticle"
 
 import { SquiggleRuleBlock } from "./Component"
 import { squiggleRuleToHTML } from "./converters"
@@ -48,6 +49,12 @@ export const WithoutSize: Story = {
 export const Full: Story = {
   args: { size: "full" },
   play: expectRule("squiggle.svg", "w-full"),
+}
+
+/** Inside an article's rich text, whose `prose` styles reach into the block. */
+export const InArticle: Story = {
+  args: Animated.args,
+  decorators: [inArticle],
 }
 
 /** The rule in the feeds: a plain thematic break between paragraphs. */

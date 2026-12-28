@@ -155,6 +155,32 @@ describe("syncRepoDocs", () => {
     expect(doc?._status).toBe("published")
   })
 
+  it("sets the focal point of a picture an earlier deploy uploaded, and leaves the rest of it", async () => {
+    const file = path.join(folder, `${SLUG}.md`)
+    const source = await readFile(file, "utf8")
+    const hero = async () => {
+      const image = (await findDoc())?.heroImage
+      if (!image || typeof image !== "object") throw new Error("The doc has no hero image")
+      return image
+    }
+    const before = await hero()
+    await writeFile(file, source.replace(/^(heroAlt: .*)$/m, "$1\nheroFocus: 0 40"))
+    expect(own(await sync()).updated).toEqual([SLUG])
+    const { focalX, focalY, id, alt, url, sizes } = await hero()
+    expect({ focalX, focalY }).toEqual({ focalX: 0, focalY: 40 })
+    expect({ id, alt, url, sizes }).toEqual({
+      id: before.id,
+      alt: before.alt,
+      url: before.url,
+      sizes: before.sizes,
+    })
+
+    await writeFile(file, source)
+    expect(own(await sync()).updated).toEqual([SLUG])
+    const { focalX: x, focalY: y } = await hero()
+    expect({ x, y }).toEqual({ x: 50, y: 50 })
+  })
+
   describe("who may change synced docs", () => {
     const users = {} as Record<Role, User>
     beforeAll(async () => {
@@ -367,6 +393,31 @@ describe("syncRepoDocs", () => {
     })
     expect(totalDocs).toBe(1)
     expect(await findDocsAccount(payload)).not.toBeNull()
+  })
+
+  it("lets an editor delete a synced doc only once the repo has dropped it", async () => {
+    const file = path.join(folder, "retired.md")
+    await writeFile(
+      file,
+      "---\ntitle: Retired\nsummary: Soon gone.\npublishedAt: 2026-10-25\n---\n\nText.\n",
+    )
+    expect(own(await sync()).created).toEqual(["retired"])
+    const editor = await createUser("editor")
+    const remove = async () =>
+      (
+        await payload.delete({
+          collection: "docs",
+          context: ctx,
+          overrideAccess: false,
+          user: editor,
+          where: { slug: { equals: "retired" } },
+        })
+      ).docs.length
+
+    expect(await remove()).toBe(0)
+    await rm(file)
+    expect(own(await sync()).unpublished).toEqual(["retired"])
+    expect(await remove()).toBe(1)
   })
 
   it("unpublishes synced docs the repo dropped", async () => {

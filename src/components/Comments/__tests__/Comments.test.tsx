@@ -92,7 +92,7 @@ describe("Comments", () => {
     expect(screen.getByText("This comment was removed.")).toBeInTheDocument()
     // Placeholders don't count.
     expect(screen.getByRole("heading", { name: "Comments (3)" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Sign in with Discord" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Continue with Discord" })).toBeInTheDocument()
   })
 
   it("posts a comment and adds it to the list", async () => {
@@ -213,7 +213,7 @@ describe("Comments", () => {
     window.history.replaceState(null, "", "/articles/x")
 
     render(<Comments articleId={7} />)
-    fireEvent.click(await screen.findByRole("button", { name: "Sign in with Discord" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Continue with Discord" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in didn't complete")
     const [url, init] = fetchMock.mock.calls[1]!

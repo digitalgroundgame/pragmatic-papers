@@ -4,7 +4,7 @@ import type { Payload } from "payload"
 import { interactivePath } from "@/collections/InteractiveSnapshots/tag"
 import { WHIP_COUNT_PROFILE_ID } from "@/interactives/whip-count/profile"
 import { whipCountSnapshotFields } from "@/interactives/whip-count/snapshot"
-import type { WhipCountData } from "@/interactives/whip-count/model"
+import type { WhipCountData } from "@/charts/whip-count/model"
 
 import { createArticle, validateWriters } from "../../articles"
 import {

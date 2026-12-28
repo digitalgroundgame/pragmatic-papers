@@ -1,9 +1,14 @@
 import type { Field, FieldAccess } from "payload"
 
+import { ownDefault } from "@/utilities/startWithUsersDefault"
+
 import type { ResolvedCommentsConfig } from "./types"
 
 /** The field the plugin adds to each document comments are on. */
 export const COMMENTING_FIELD = "commenting"
+
+/** The field it adds to users: what `COMMENTING_FIELD` starts as on documents they create. */
+export const DEFAULT_COMMENTING_FIELD = "defaultCommenting"
 
 /**
  * Whether a document takes comments. `open`: anyone signed in comments. `locked`: its comments
@@ -11,6 +16,21 @@ export const COMMENTING_FIELD = "commenting"
  */
 export const COMMENTING = ["open", "locked", "off"] as const
 export type Commenting = (typeof COMMENTING)[number]
+
+const options = [
+  { label: "Open", value: "open" },
+  { label: "Locked", value: "locked" },
+  { label: "Off", value: "off" },
+]
+
+// Hidden while comments are switched off, where the choice would do nothing. A field's
+// `condition` can't ask the switch (it's synchronous), so a server component does.
+const component = (config: ResolvedCommentsConfig) => ({
+  Field: {
+    path: "@/plugins/comments/exports/rsc#CommentingField",
+    serverProps: { enabled: config.enabled },
+  },
+})
 
 /** A document's commenting, `open` when it has none (one made before the field). */
 export const commentingOf = (doc: unknown): Commenting => {
@@ -33,24 +53,33 @@ export function commentingField(config: ResolvedCommentsConfig): Field {
     label: "Comments",
     type: "select",
     defaultValue: "open",
-    options: [
-      { label: "Open", value: "open" },
-      { label: "Locked", value: "locked" },
-      { label: "Off", value: "off" },
-    ],
+    options,
     access: { create: chooses, update: chooses },
     admin: {
       position: "sidebar",
-      // Hidden while comments are switched off, where the choice would do nothing. A field's
-      // `condition` can't ask the switch (it's synchronous), so a server component does.
-      components: {
-        Field: {
-          path: "@/plugins/comments/exports/rsc#CommentingField",
-          serverProps: { enabled: config.enabled },
-        },
-      },
+      components: component(config),
       description:
         "Locked keeps its comments readable but closes them to new comments and replies. Off hides them. Readers see the change once it's published.",
+    },
+  }
+}
+
+/** What the documents someone creates start with, chosen on their own account. */
+export function defaultCommentingField(config: ResolvedCommentsConfig): Field {
+  const own = ownDefault(config.admins)
+  return {
+    name: DEFAULT_COMMENTING_FIELD,
+    label: "Comments on my new articles",
+    type: "select",
+    defaultValue: "open",
+    options,
+    access: { read: own, update: own },
+    admin: {
+      position: "sidebar",
+      condition: (user) => config.writes(user),
+      components: component(config),
+      description:
+        "What the articles you create start with. You can change it on each one, and articles you already have stay as they are.",
     },
   }
 }

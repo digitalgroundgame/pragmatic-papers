@@ -1,5 +1,6 @@
 import { getAdapter } from "@/blocks/SocialEmbed/adapters"
 import { OEmbedRequestError } from "@/blocks/SocialEmbed/helpers/fetchOEmbed"
+import { isGone } from "@/blocks/SocialEmbed/helpers/snapshotFreshness"
 import { isOEmbedRich, isOEmbedThumbnail } from "@/blocks/SocialEmbed/helpers/oEmbed"
 import type { SocialEmbedBlock, SocialEmbedSnapshot } from "@/payload-types"
 import { isFailure } from "@/utilities/result"
@@ -10,9 +11,9 @@ export type BuildSnapshotArgs = Pick<
 >
 
 /**
- * Shared implementation used by both:
- * - Payload admin save hooks (initial snapshot)
- * - Runtime stale revalidation (snapshot refresh)
+ * What to store when an article is saved. A platform that's down or refusing requests leaves
+ * the block's last snapshot as it was; one that says the post is gone marks it so and keeps
+ * its text.
  */
 export async function buildSnapshot({
   platform,
@@ -40,13 +41,18 @@ export async function buildSnapshot({
   })
 
   if (isFailure(result)) {
-    return {
-      ...snapshot,
-      // The snapshot kept is the one sent with the save, which needn't be one we fetched.
-      html: snapshot?.html ? await adapter.sanitize(snapshot.html) : undefined,
-      status: result.error instanceof OEmbedRequestError ? result.error.code : "error",
-      fetchedAt: new Date().toISOString(),
+    // The snapshot sent with the save may be of the link this block had before.
+    const previous = snapshot?.url === url ? snapshot : undefined
+    const status = result.error instanceof OEmbedRequestError ? result.error.code : "error"
+    const failed = { url, status, fetchedAt: new Date().toISOString() }
+    if (!previous) return failed
+
+    // Nor need it be one we fetched.
+    const kept = {
+      ...previous,
+      html: previous.html ? await adapter.sanitize(previous.html) : undefined,
     }
+    return isGone(failed) ? { ...kept, ...failed } : kept
   }
 
   const {
@@ -69,7 +75,7 @@ export async function buildSnapshot({
   }
 
   return {
-    ...snapshot,
+    url,
     status: "ok",
     providerName,
     providerURL,

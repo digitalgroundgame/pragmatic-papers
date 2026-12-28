@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { seedOnce } from "../seedOnce"
+import { forgetSeeded, seedOnce } from "../seedOnce"
 
-const kv = { has: vi.fn(), set: vi.fn() }
+const kv = { has: vi.fn(), set: vi.fn(), keys: vi.fn(), delete: vi.fn() }
 const payload = { kv } as never
 const exists = vi.fn()
 const create = vi.fn()
@@ -42,5 +42,16 @@ describe("seedOnce", () => {
     create.mockRejectedValue(new Error("connection refused"))
     await expect(seedOnce(payload, "pages", "feeds", { exists, create })).rejects.toThrow()
     expect(kv.set).not.toHaveBeenCalled()
+  })
+})
+
+describe("forgetSeeded", () => {
+  it("deletes the seeded marks and leaves other keys alone", async () => {
+    kv.keys.mockResolvedValue(["seeded:pages:topics", "doc-source:docs:pages", "seeded:awards:x"])
+    await forgetSeeded(payload)
+    expect(kv.delete.mock.calls.map(([key]) => key)).toEqual([
+      "seeded:pages:topics",
+      "seeded:awards:x",
+    ])
   })
 })

@@ -82,7 +82,8 @@ zero, one, or many:
   restates what the code or the test's name already says, as `worth-noting`
   with a suggestion that deletes it. Don't suggest a present-tense rewording
   of history: if a reason the code is this way today is left, suggest only
-  that reason. Keep why-comments, JSDoc on exported APIs and directives.
+  that reason. Keep why-comments, directives, and JSDoc on exported APIs that
+  says more than the name and type (AGENTS.md, "What a comment is for").
 - **HTTP headers / `next.config.ts` `headers()`** — caching directives,
   security headers (CSP, HSTS, X-Frame-Options, etc.), redirects. Every
   matching rule applies and a later one overrides an earlier one, and a
@@ -96,7 +97,11 @@ zero, one, or many:
   who can read/create/update/delete
 - **Payload hooks** (`beforeChange`, `afterChange`, `beforeRead`,
   `afterRead`, `beforeDelete`, revalidation hooks) — side effects, cache
-  invalidation correctness, ordering, and per-document queries on read paths
+  invalidation correctness, ordering, and per-document queries on read paths.
+  On a collection with drafts, a hook that compares against `originalDoc` or
+  `previousDoc` sees the latest version, often an autosaved draft: walk it
+  through an autosave and an unpublish-then-rename, and expect `readersChange`
+  (`src/utilities/readersCopy.ts`) instead
 - **Drizzle migrations** (`src/migrations/*`) — backward compatibility,
   whether it's safe to run against a live production database with
   existing rows, column drops/renames that could break in-flight requests
@@ -166,8 +171,7 @@ zero, one, or many:
   - **Secrets and permissions**: what a job can write, which secrets reach
     a fork's run, environment branch rules a deploy depends on.
   - **Checks**: renamed or removed jobs that a ruleset or the merge queue
-    still requires, and jobs `scripts/snapshot-commit-checks.ts` must
-    classify. `dev`'s merge queue squashes, so anything that needs a merge
+    still requires. `dev`'s merge queue squashes, so anything that needs a merge
     commit (back-merges) has to land outside it.
   - **Sparse checkouts**: a script the job runs, and every file it imports,
     must be listed.

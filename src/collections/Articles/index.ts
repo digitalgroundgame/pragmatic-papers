@@ -4,7 +4,7 @@ import {
   isDraftOrEditor,
   readPublishedOrStaff,
 } from "@/access/policies"
-import { editorFieldLevel, shownToEditors } from "@/access/fields"
+import { adminFieldLevel, editorFieldLevel, shownToEditors } from "@/access/fields"
 import { AUTHOR_ROLES } from "@/access/roles"
 import { Banner } from "@/blocks/Banner/config"
 import { Code } from "@/blocks/Code/config"
@@ -77,6 +77,10 @@ import {
   clearPublishNotices,
   notifyAuthorsOnPublish,
 } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
+import {
+  closeSuggestionsOnTrash,
+  deleteSuggestionsWithArticle,
+} from "@/collections/Suggestions/hooks/articleHooks"
 import { setCreatedBy } from "@/collections/Articles/hooks/setCreatedBy"
 import { setPublishedAtDefault } from "@/collections/Articles/hooks/setPublishedAtDefault"
 
@@ -242,7 +246,7 @@ export const Articles: CollectionConfig = {
         {
           label: "Stats",
           description:
-            "How many people read this article, by our own count and Google Analytics', with its narration plays, comments and ranking. Writers see the stats of articles they're credited on, narrators of articles they narrated.",
+            "How many people read this article, by our own count and Google Analytics', with its narration plays, comments, likes and ranking. Writers see the stats of articles they're credited on, narrators of articles they narrated.",
           admin: { condition: showStatsTab },
           fields: [
             {
@@ -260,6 +264,16 @@ export const Articles: CollectionConfig = {
     },
     // END TABS FIELDS
     statsFlagField,
+    {
+      name: "suggestions",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        components: {
+          Field: "@/collections/Suggestions/components/SuggestionsField#SuggestionsField",
+        },
+      },
+    },
     {
       name: "heroImage",
       type: "upload",
@@ -280,6 +294,8 @@ export const Articles: CollectionConfig = {
     {
       name: "publishedAt",
       type: "date",
+      // A copy is dated when it's published.
+      disableDuplicate: true,
       access: {
         update: editorFieldLevel,
       },
@@ -298,14 +314,17 @@ export const Articles: CollectionConfig = {
       name: "contentUpdatedAt",
       type: "date",
       label: "Content updated",
+      access: {
+        create: adminFieldLevel,
+        update: adminFieldLevel,
+      },
       admin: {
         position: "sidebar",
-        readOnly: true,
         date: {
           pickerAppearance: "dayAndTime",
         },
         description:
-          'When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated".',
+          'When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated". Admins can correct it, or clear it to go back to the publish date.',
       },
       hooks: {
         beforeChange: [setContentUpdatedAt],
@@ -338,6 +357,8 @@ export const Articles: CollectionConfig = {
     {
       name: "syndicateToSubstack",
       type: "checkbox",
+      // A copy has no post on Substack, and an editor chooses whether it gets one.
+      disableDuplicate: true,
       label: "Syndicate to Substack",
       defaultValue: false,
       access: {
@@ -354,6 +375,7 @@ export const Articles: CollectionConfig = {
     {
       name: "substackUrl",
       type: "text",
+      disableDuplicate: true,
       label: "Substack post URL",
       access: {
         create: editorFieldLevel,
@@ -413,8 +435,9 @@ export const Articles: CollectionConfig = {
       revalidateNavLinks,
       grantAuthorsPublicProfile,
       notifyAuthorsOnPublish,
+      closeSuggestionsOnTrash,
     ],
-    beforeDelete: [removeFromRankings],
+    beforeDelete: [removeFromRankings, deleteSuggestionsWithArticle],
     afterDelete: [revalidateDelete, revalidateNavLinksDelete, clearPublishNotices],
   },
   versions: {

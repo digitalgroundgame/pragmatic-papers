@@ -5,7 +5,6 @@ import React from "react"
 import { Account } from "@/components/Account"
 import { BetaBadge } from "@/components/BetaBadge"
 import { isPluginEnabled } from "@/globals/Plugins/isPluginEnabled"
-import { signUpProviders } from "@/plugins/signIn"
 
 export const metadata: Metadata = {
   title: "Your account — Pragmatic Papers",
@@ -27,11 +26,11 @@ export default async function AccountPage(): Promise<React.ReactNode> {
           <BetaBadge feature="sso" />
         </h1>
         <p className="text-muted-foreground text-sm">
-          The name you comment under, what you&apos;ve read, the accounts you sign in with, and
-          deleting your account.
+          The name you comment under, what you&apos;ve read, the newsletter, the accounts you sign
+          in with, and deleting your account.
         </p>
       </header>
-      <Account providers={signUpProviders()} />
+      <Account />
     </article>
   )
 }

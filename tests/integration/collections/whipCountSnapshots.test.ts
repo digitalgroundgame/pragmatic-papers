@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { getPayloadClient } from "@/data/payload"
 import { createSenateLeaderWhipCount, WHIP_COUNT_SLUG } from "@/endpoints/seed/features/whip-count"
-import type { WhipCountData } from "@/interactives/whip-count/model"
+import type { WhipCountData } from "@/charts/whip-count/model"
 import type { InteractiveSnapshot, User } from "@/payload-types"
 import { whipCountData } from "@/stories/fixtures/whipCount"
 

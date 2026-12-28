@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { parseDrilldownAssetJson } from "@/interactives/engine/parseAsset"
-import { displayFacts } from "@/interactives/engine/regions"
-import type { DrilldownRecord, RecordDisplay } from "@/interactives/engine/types"
+import { parseDrilldownAssetJson } from "@/charts/drilldown/parseAsset"
+import { displayFacts } from "@/charts/drilldown/regions"
+import type { DrilldownRecord, RecordDisplay } from "@/charts/drilldown/types"
 
 import {
   childKeys,

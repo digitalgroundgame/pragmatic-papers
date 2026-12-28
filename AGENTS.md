@@ -65,13 +65,18 @@ so each has its own switches; PR previews start with staging's. To add one:
 1. Add an `experimentField` to the `experiments` group, `defaultValue: false`, with
    `beta: { info }` if readers will see it (a flask beside its heading says so, `BetaBadge`),
    then run `pnpm payload generate:types` and `pnpm migrate:create`.
-2. Turn it on in the seed's "Enabling experiments..." step
-   (`src/endpoints/seed/index.ts`), so local dev shows it.
+2. Nothing to do in the seed: its "Setting switches..." step reads the group, so local dev
+   turns it on (`seedSwitches` in `src/endpoints/seed/presets.ts`), and the `stable`
+   preset turns it off if it has `beta`.
 3. Gate **every** entry point with
    `await isExperimentEnabled("<name>")` from
    `@/globals/SiteSettings/isExperimentEnabled`: routes call `notFound()`
    (API routes return 404), links and buttons aren't rendered, sitemaps come
    back empty, and jobs skip with a log line.
+   Code the Payload config imports (access rules, hooks, admin components) uses
+   `experimentOn({ payload, req }, "<name>")` from
+   `@/globals/SiteSettings/experimentOn` instead, because `isExperimentEnabled`'s
+   `@/data` import would loop back into the config.
 
 Saving the global clears Next's cache, so the origin answers with the new
 switch on the next request, without a redeploy. Cloudflare's edge copy of
@@ -142,9 +147,12 @@ loads when you work under `src/hooks/`.
 - **Database in dev**: Drizzle "push" mode auto-syncs schema changes — no manual migrations needed during development
 - **Git hooks**: lint-staged runs ESLint and Prettier on staged files at commit; pre-push runs `check-types`
 - **Menus and toggles load on first use**: the header's sheets, mega menu and mode toggles are on every page, and most readers never open them, so their `*.lazy.tsx` wrappers render through `LoadOnInteraction` (`src/components/LoadOnInteraction`). Keep the layouts' server components from importing anything that imports base-ui's dialogs or menus (`ui/sheet`, `ui/dropdown-menu`, `ui/navigation-menu`): its client code would be back in every page's first-load JavaScript. `pnpm bundle-size` shows it
-- **React Compiler**: `reactCompiler` in `next.config.ts` memoizes client components and hooks, so don't write `useMemo`, `useCallback` or `memo()`. An effect that shouldn't re-run when a function changes calls it through `useEffectEvent` instead. The compiler skips a component it can't handle (most often a `try`/`finally`, or `throw` inside `try`) and runs it as written; `src/__tests__/reactCompiler.test.ts` lists the ones it skips and fails on a new one, or on hand memoization in a compiled component. Move the `try` into a plain function outside the component, as `openRegion` in `src/interactives/engine/navigation.ts` does. Vitest and Storybook compile client code too (`react-compiler.config.mts`). shadcn's files in `components/ui/` keep their memoization, to match upstream
+- **React Compiler**: `reactCompiler` in `next.config.ts` memoizes client components and hooks, so don't write `useMemo`, `useCallback` or `memo()`. An effect that shouldn't re-run when a function changes calls it through `useEffectEvent` instead. The compiler skips a component it can't handle (most often a `try`/`finally`, or `throw` inside `try`) and runs it as written; `src/__tests__/reactCompiler.test.ts` lists the ones it skips and fails on a new one, or on hand memoization in a compiled component. Move the `try` into a plain function outside the component, as `openRegion` in `src/charts/drilldown/navigation.ts` does, or call `attempt` from `@/utilities/result`, which hands back what was thrown as a `Result`. A dynamic `import()` goes in a module-level function too. Vitest and Storybook compile client code too (`react-compiler.config.mts`). shadcn's files in `components/ui/` keep their memoization, to match upstream
+- **Errors on a page**: `src/app/(frontend)/error.tsx` keeps the header and footer when a page fails to render. Wrap a client component that can crash on its own (a map, the comments) in `BlockBoundary` (`src/components/BlockBoundary`), so the rest of the page stays. It only catches errors in the browser: one on the server still answers 500 with `error.tsx`, or 200, and cached, under `<Suspense>`
+- **Browser storage**: a key or cookie is `pp-<feature>-<setting>` (`pp-comments-sort`), declared in its feature's `privacy`
 - **Colocation**: Prefer colocating logic near where it's used. A helper only one feature uses lives with that feature; `src/utilities/` is for what several features share (see [Utilities](#utilities)).
 - **Commit trailers**: don't add a `Claude-Session:` trailer (or any other link to an agent session) to commit messages. A `Co-Authored-By:` trailer is fine.
+- **What a comment is for**: write one only for what the code can't say: why it is this way, a constraint it works around, a trap for the next reader. Don't restate what a name, a type, a value or the next line already says (`/** A reader's account: comments, achievements, no admin. */` above a `member` user, `// Create the article` above `payload.create`), and that holds for JSDoc on an export too. No comment beats one that repeats the code.
 - **Issue and PR numbers in comments**: comments and docs describe the code as it is now; why and when it changed is what `git log` and `git blame` are for. Don't write "added in #970", "before #672" or "see #883" — the sentence should stand on its own. Two exceptions, each a pointer with an exit: an upstream bug a workaround depends on (full URL; remove the workaround when it's fixed), and an **open** issue tracking a known gap or a skipped check (say what to remove when it closes, as `knownContrastIssue` does for #998). When that issue closes, delete the comment and what it guards; never append to it.
 
 ### Utilities
@@ -201,6 +209,7 @@ Coverage reporting is informational only — chore/docs PRs don't need special h
 
 - before pushing, run `pnpm check` (while fixing, rerun only what failed: `pnpm check --only lint,types`)
 - run integration tests as needed, _skip running e2e_.
+- before pushing a new test, break the line it covers and watch it fail; a test that relies on data another test made checks that data itself first.
 - touched a block or component? run `pnpm test:storybook`, and add or update its story.
 - does the change, or what you tell someone, depend on how Payload, Coolify, GitHub, Cloudflare or
   Sentry behaves (an option, a setting, a permission, a sampling or cache rule)? Check it with the
@@ -242,6 +251,8 @@ touches the area from outside:
   before writing or editing a doc in `src/docs/`), `sso/`, `comments/`, `achievements/`
 - `src/dashboard/` — the admin dashboard: role layouts, widgets, the classic view switch
 - `src/integrations/` — connections to outside services
+- `src/charts/` — the code that draws charts, for blocks and interactive pages alike: the choropleth, the
+  drilldown engine, the whip count, and their pictures
 - `src/interactives/` — the Interactive Map block, drilldown pages and whip counts
 - `src/hooks/` — the edge cache, the Worker's cache and deploy warm-up
 - `tests/` — test databases

@@ -3,7 +3,7 @@ import React from "react"
 
 import { queryInteractiveBySlug } from "@/interactives/load"
 import { profileKind } from "@/interactives/profiles"
-import { CARD_SIZE } from "@/interactives/picture/CardFrame"
+import { CARD_SIZE } from "@/charts/picture/CardFrame"
 import { WhipCountCard } from "@/interactives/whip-count/card"
 import { loadOgFonts } from "@/app/(frontend)/ogFonts"
 import { loadWhipCount, whipCountUpdatedAt } from "@/interactives/whip-count/load"

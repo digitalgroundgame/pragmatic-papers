@@ -1,4 +1,5 @@
 import { SocialAdapter } from "@/blocks/SocialEmbed/adapters/base.adapter"
+import { embeddablePlatform } from "@/blocks/SocialEmbed/helpers/embeddableUrl"
 import { fetchOEmbed } from "@/blocks/SocialEmbed/helpers/fetchOEmbed"
 import type { OEmbedRequestQuery, OEmbedRich } from "@/blocks/SocialEmbed/helpers/oEmbed"
 import type { Prettify } from "@/utilities/prettify"
@@ -17,14 +18,7 @@ class BlueskyAdapter extends SocialAdapter<BlueskyOEmbedOptions, BlueskyOEmbedRe
   readonly displayName = "Bluesky"
 
   isValidUrl(url: string): boolean {
-    try {
-      const urlObj = new URL(url)
-      if (urlObj.hostname !== "bsky.app") return false
-      // Supported pattern: /profile/*/post/*
-      return urlObj.pathname.startsWith("/profile/") && urlObj.pathname.includes("/post/")
-    } catch {
-      return false
-    }
+    return embeddablePlatform(url) === "bluesky"
   }
 
   buildUrl(options: BlueskyOEmbedOptions): URL {

@@ -43,14 +43,11 @@ describe.each(docs.map((doc) => [`${doc.urlPath}.md`, doc] as const))(
   (name, { slug, parent, folder, file }) => {
     const { meta, body } = parseDocFile(readFileSync(file, "utf8"), name)
 
-    // A hero image is optional.
-    it.skipIf(!meta.heroImage)(
-      "names its hero image for the doc, described for screen readers",
-      () => {
-        expect(meta.heroImage).toMatch(new RegExp(`^${slug}-hero\\.`))
-        expect(meta.heroAlt?.trim()).toBeTruthy()
-      },
-    )
+    // The bell shows it as the doc's thumbnail. It leaves out the home doc and the groups.
+    it.skipIf(parent === null)("has a hero image named for the doc, with alt text", () => {
+      expect(meta.heroImage).toMatch(new RegExp(`^${slug}-hero\\.`))
+      expect(meta.heroAlt?.trim()).toBeTruthy()
+    })
 
     it("has a short sidebar title", () => {
       expect(docNavTitle(meta).trim()).toBeTruthy()

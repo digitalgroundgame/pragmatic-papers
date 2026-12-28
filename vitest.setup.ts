@@ -14,8 +14,8 @@ if (typeof document !== "undefined") await import("./vitest.setup.dom")
 vi.mock("@/blocks/Code/Component.lazy", () => import("@/blocks/Code/Component.client"))
 vi.mock("@/blocks/Form/FormBlockClient.lazy", () => import("@/blocks/Form/FormBlockClient"))
 vi.mock(
-  "@/blocks/InteractiveMap/InteractiveMapClient.lazy",
-  () => import("@/blocks/InteractiveMap/InteractiveMapClient"),
+  "@/charts/choropleth/InteractiveMapClient.lazy",
+  () => import("@/charts/choropleth/InteractiveMapClient"),
 )
 vi.mock(
   "@/blocks/MediaCollageBlock/component.lazy",

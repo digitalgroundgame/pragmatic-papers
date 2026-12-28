@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
+import React, { useState } from "react"
 
 import { cn } from "@/utilities/utils"
 
@@ -57,6 +57,35 @@ function niceTicks(max: number, count = 4): number[] {
   return ticks
 }
 
+/** The chart's scales and one stacked band per party, from the baseline up. */
+function stackBands(change: BenchChange, years: number) {
+  const totals: number[] = []
+  for (let i = 0; i < years; i++)
+    totals.push(change.series.reduce((n, s) => n + (s.counts[i] ?? 0), 0))
+  const max = Math.max(1, ...totals)
+  const x = (i: number) => PLOT.left + (years <= 1 ? 0 : (i / (years - 1)) * inner.w)
+  const y = (v: number) => PLOT.top + inner.h - (v / max) * inner.h
+
+  // Stack from the baseline up, in the profile's own category order.
+  const bands: { party: SeatParty; path: string; endY: number; endValue: number }[] = []
+  const running = new Array(years).fill(0) as number[]
+  for (const s of change.series) {
+    const lower = [...running]
+    for (let i = 0; i < years; i++) running[i] = (running[i] ?? 0) + (s.counts[i] ?? 0)
+    const up = running.map((v, i) => `${i === 0 ? "M" : "L"}${x(i)} ${y(v)}`).join(" ")
+    const down = lower
+      .map((v, i) => `L${x(years - 1 - i)} ${y(lower[years - 1 - i] ?? 0)}`)
+      .join(" ")
+    bands.push({
+      party: s.party,
+      path: `${up} ${down} Z`,
+      endY: y(running[years - 1] ?? 0),
+      endValue: s.counts[years - 1] ?? 0,
+    })
+  }
+  return { totals, max, x, y, bands }
+}
+
 /**
  * How the sitting bench's composition moved, as a stacked area on a zero baseline.
  *
@@ -68,33 +97,7 @@ export function ChangeChart({ change }: { change: BenchChange }): React.ReactEle
   const [hoverYear, setHoverYear] = useState<number | null>(null)
   const years = change.series[0]?.counts.length ?? 0
 
-  const model = useMemo(() => {
-    const totals: number[] = []
-    for (let i = 0; i < years; i++)
-      totals.push(change.series.reduce((n, s) => n + (s.counts[i] ?? 0), 0))
-    const max = Math.max(1, ...totals)
-    const x = (i: number) => PLOT.left + (years <= 1 ? 0 : (i / (years - 1)) * inner.w)
-    const y = (v: number) => PLOT.top + inner.h - (v / max) * inner.h
-
-    // Stack from the baseline up, in the profile's own category order.
-    const bands: { party: SeatParty; path: string; endY: number; endValue: number }[] = []
-    const running = new Array(years).fill(0) as number[]
-    for (const s of change.series) {
-      const lower = [...running]
-      for (let i = 0; i < years; i++) running[i] = (running[i] ?? 0) + (s.counts[i] ?? 0)
-      const up = running.map((v, i) => `${i === 0 ? "M" : "L"}${x(i)} ${y(v)}`).join(" ")
-      const down = lower
-        .map((v, i) => `L${x(years - 1 - i)} ${y(lower[years - 1 - i] ?? 0)}`)
-        .join(" ")
-      bands.push({
-        party: s.party,
-        path: `${up} ${down} Z`,
-        endY: y(running[years - 1] ?? 0),
-        endValue: s.counts[years - 1] ?? 0,
-      })
-    }
-    return { totals, max, x, y, bands }
-  }, [change, years])
+  const model = stackBands(change, years)
 
   if (years === 0) return <p className="text-muted-foreground py-6 text-sm">No history.</p>
 

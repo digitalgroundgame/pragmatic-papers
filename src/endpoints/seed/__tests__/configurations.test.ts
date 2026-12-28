@@ -8,13 +8,7 @@ import { SEEDED_PAGES } from "../configurations"
 
 // Docs with a Reading section whose feature the seed doesn't show yet. Seed an example and
 // list it in SEEDED_PAGES, then take the doc off this list.
-const NOT_SEEDED_YET = [
-  "community/achievements",
-  "community/comments",
-  "community/sign-in",
-  "getting-started/profile",
-  "site/ticker",
-]
+const NOT_SEEDED_YET = ["community/achievements", "site/ticker"]
 
 const docs = await listDocFiles()
 const docPaths = new Set(docs.map((doc) => doc.urlPath))
@@ -28,9 +22,9 @@ const readerDocs = (
 const illustrated = new Set(SEEDED_PAGES.flatMap((page) => page.docs))
 
 describe("SEEDED_PAGES", () => {
-  it("names each page and path once", () => {
+  it("names each page once, and lists a path once per viewer", () => {
     const names = SEEDED_PAGES.map((page) => page.name)
-    const paths = SEEDED_PAGES.map((page) => page.path)
+    const paths = SEEDED_PAGES.map((page) => `${page.path} as ${page.as ?? "reader"}`)
     expect(new Set(names).size).toBe(names.length)
     expect(new Set(paths).size).toBe(paths.length)
   })

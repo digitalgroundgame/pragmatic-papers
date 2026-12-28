@@ -25,6 +25,7 @@ const stats = (views: number): Stats => ({
     reportsUrl: null,
   },
   comments: null,
+  likes: { count: 2, allowed: true },
   ranking: null,
 })
 

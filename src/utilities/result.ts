@@ -27,3 +27,15 @@ export function isSuccess<T>(result: Result<T, unknown>): result is Success<T> {
 export function isFailure<E>(result: Result<unknown, E>): result is Failure<E> {
   return !result.success
 }
+
+/**
+ * Runs `run` and returns what it gave back, or what it threw, as a Result. Components use it
+ * instead of `try`, which the React Compiler can't compile yet.
+ */
+export async function attempt<T>(run: () => T | Promise<T>): Promise<Result<T, unknown>> {
+  try {
+    return success(await run())
+  } catch (error) {
+    return failure(error)
+  }
+}

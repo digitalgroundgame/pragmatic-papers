@@ -1,9 +1,9 @@
-import { sanitizeMapSvg } from "@/interactives/picture/sanitize"
-import { ZOOM_MAX } from "@/interactives/engine/camera"
-import { padViewBox } from "@/interactives/engine/geometry"
-import { parsePathAbs, serializePath } from "@/interactives/engine/morph"
-import { parseDrilldownAssetString } from "@/interactives/engine/parseAsset"
-import type { ViewBox } from "@/interactives/engine/types"
+import { sanitizeMapSvg } from "@/charts/picture/sanitize"
+import { ZOOM_MAX } from "@/charts/drilldown/camera"
+import { padViewBox } from "@/charts/drilldown/geometry"
+import { parsePathAbs, serializePath } from "@/charts/drilldown/morph"
+import { parseDrilldownAssetString } from "@/charts/drilldown/parseAsset"
+import type { ViewBox } from "@/charts/drilldown/types"
 
 import type { GeometryFile } from "./types"
 

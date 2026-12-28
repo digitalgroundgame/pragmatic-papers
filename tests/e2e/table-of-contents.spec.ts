@@ -51,3 +51,26 @@ test("the article's table of contents links to its headings and collapses from t
     await expect(toc).toBeVisible()
   })
 })
+
+test.describe("beside the text", () => {
+  // The contents sit above the text below 1024px.
+  test.use({ viewport: { width: 1280, height: 720 } })
+
+  test("the article's text is centered in the room the table of contents leaves", async ({
+    page,
+  }) => {
+    await page.goto(`/articles/${SHOWCASE_SLUG}`)
+    await expect(page.getByRole("navigation", { name: "Table of contents" })).toBeVisible()
+
+    const text = (await page.locator("#intro > div").boundingBox())!
+    const row = (await page.locator("#intro").boundingBox())!
+    const aside = (await page.locator("#intro > aside").boundingBox())!
+    expect(text.width).toBeGreaterThan(aside.width * 2)
+    const [left, right] = [
+      text.x - (aside.x + aside.width),
+      row.x + row.width - (text.x + text.width),
+    ]
+    expect(left).toBeGreaterThan(0)
+    expect(left).toBeCloseTo(right, 0)
+  })
+})

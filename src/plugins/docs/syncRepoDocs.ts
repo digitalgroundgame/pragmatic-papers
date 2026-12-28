@@ -8,7 +8,7 @@ import type { Payload } from "payload"
 
 import { ensureDocsAccount } from "./docsAccount"
 import { DOCS_SLUG } from "./collection"
-import { imagesIn, parseDocFile } from "./docFile"
+import { imagesIn, parseDocFile, parseFocus } from "./docFile"
 import { docsEditorConfig, markdownToContent } from "./markdown"
 import { mediaFilename, mediaRefsIn, type RepoDoc, unpackMedia } from "./repoDoc"
 import { trackRepoChanges } from "./repoChanges"
@@ -98,7 +98,11 @@ export const hashRepoDoc = (source: string, files: Buffer[]): string => {
   return hash.digest("hex")
 }
 
-const context = { disableRevalidate: true }
+/**
+ * A new object for each write: Payload uses the one it's given as `req.context`, and the
+ * storage plugin leaves a flag on it that skips the upload of every later file.
+ */
+const writeContext = () => ({ disableRevalidate: true })
 
 /** The Media id for a doc's file, uploading it the first time this content is seen. */
 async function uploadOnce(
@@ -124,7 +128,7 @@ async function uploadOnce(
   const extension = path.extname(file).slice(1).toLowerCase()
   const media = await payload.create({
     collection: "media",
-    context,
+    context: writeContext(),
     overrideAccess: true,
     data: { alt: ref.alt ?? "", ...(ref.caption ? { caption: ref.caption as never } : {}) },
     file: {
@@ -135,6 +139,20 @@ async function uploadOnce(
     },
   })
   return media.id
+}
+
+/**
+ * Gives a hero image its focal point, whether it was uploaded now or on an earlier deploy. It
+ * writes straight to the database: through `payload.update`, Payload fetches the file back from
+ * storage and uploads every size again. The sizes stay cropped at the middle, so a crop of a hero
+ * uses `focalPosition`, not a stored square.
+ */
+async function setFocus(
+  payload: Payload,
+  id: number | string,
+  focus: { focalX: number; focalY: number },
+): Promise<void> {
+  await payload.db.updateOne({ collection: "media", id, data: focus, returning: false })
 }
 
 /** Whether any version of the doc was ever published, even if it's been unpublished since. */
@@ -232,7 +250,10 @@ export async function syncRepoDocs(
       mediaIds.set(ref.$media, await uploadOnce(payload, ref.$media, files[i]!, ref))
     }
     editorConfig ??= docsEditorConfig(payload.config)
-    const { heroAlt, heroImage, ...rest } = meta
+    const { heroAlt, heroFocus, heroImage, ...rest } = meta
+    // Without the line, the middle, so taking it out undoes it on pictures a site already has.
+    const focus = parseFocus(heroFocus ?? "50 50")
+    if (heroImage && focus) await setFocus(payload, mediaIds.get(heroImage)!, focus)
     const repoDoc: RepoDoc = {
       ...rest,
       ...(heroImage ? { heroImage: { $media: heroImage, alt: heroAlt } } : {}),
@@ -265,7 +286,7 @@ export async function syncRepoDocs(
         collection: DOCS_SLUG,
         id: found!.id,
         data,
-        context,
+        context: writeContext(),
         overrideAccess: true,
       })
       result.updated.push(slug)
@@ -273,7 +294,7 @@ export async function syncRepoDocs(
       const { id } = await payload.create({
         collection: DOCS_SLUG,
         data,
-        context,
+        context: writeContext(),
         overrideAccess: true,
       })
       ids.set(slug, id)
@@ -299,7 +320,7 @@ export async function syncRepoDocs(
       collection: DOCS_SLUG,
       id: doc.id,
       data: { _status: "draft" },
-      context,
+      context: writeContext(),
       overrideAccess: true,
     })
     result.unpublished.push(doc.slug)

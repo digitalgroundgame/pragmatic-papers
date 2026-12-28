@@ -75,10 +75,12 @@ export const storeProfileImageURL: CollectionBeforeChangeHook<User> = async ({
   const media = await req.payload.findByID({
     collection: "media",
     id,
-    // `url` is worked out from `filename` as the media is read.
+    // Each URL is worked out as the media is read: from `filename`, and with S3 from
+    // `_objectKey` too (an admin upload's folder), so a select without it loses the folder.
     select: {
       url: true,
       filename: true,
+      _objectKey: true,
       updatedAt: true,
       ...selectVariants("square"),
     },

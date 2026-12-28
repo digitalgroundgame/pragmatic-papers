@@ -10,7 +10,7 @@ import { TakeOverNote } from "./TakeOverNote"
 
 /** The take-over note, wired to the doc's `take-over` endpoint. */
 export function TakeOver(): React.ReactNode {
-  const { id } = useDocumentInfo()
+  const { id, hasPublishedDoc } = useDocumentInfo()
   const { user } = useAuth<User>()
   const {
     config: {
@@ -38,6 +38,13 @@ export function TakeOver(): React.ReactNode {
   }
 
   return (
-    <TakeOverNote canTakeOver={isEditor(user)} busy={busy} error={error} onTakeOver={takeOver} />
+    <TakeOverNote
+      canTakeOver={isEditor(user)}
+      // The sync publishes every doc the repo still has.
+      dropped={!hasPublishedDoc}
+      busy={busy}
+      error={error}
+      onTakeOver={takeOver}
+    />
   )
 }

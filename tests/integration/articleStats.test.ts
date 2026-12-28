@@ -187,6 +187,7 @@ describe("GET /api/articles/:id/stats", () => {
       views: null,
       analytics: null,
       comments: null,
+      likes: null,
       ranking: null,
     })
   })

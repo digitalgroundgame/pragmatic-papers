@@ -2,10 +2,9 @@ import type { Page } from "@/payload-types"
 import type { Payload, RequiredDataFromCollectionSlug } from "payload"
 
 import { seedPage } from "@/collections/Pages/starterPages"
-import { articlesPage as starterArticlesPage } from "@/collections/Pages/starterPages/articles"
-import { topicsPage as starterTopicsPage } from "@/collections/Pages/starterPages/topics"
 
 import { createContactForm } from "./forms"
+import { localArticlesPage, localTopicsPage, supportPage as supportPageData } from "./layouts"
 import { devMerchCatalogue, seedMerchProducts } from "./merch"
 import {
   createHeadingNode,
@@ -86,6 +85,7 @@ interface CreatePagesResult {
   contactPage: Page
   feedsPage: Page
   privacyPolicyPage: Page
+  supportPage: Page
   termsOfUsePage: Page
   topicsPage: Page
   volumesPage: Page
@@ -273,8 +273,9 @@ export const createPages = async (
     context,
   )
 
-  // Deployed sites get it as a draft on deploy (createMissingStarterPages).
-  const articlesPage = await seedLocalPage(payload, starterArticlesPage, context)
+  // Deployed sites get it as a draft on deploy (createMissingStarterPages), with the code's
+  // default panels; this one's template is changed, as an editor would.
+  const articlesPage = await seedLocalPage(payload, localArticlesPage, context)
 
   const contactForm = await createContactForm(payload)
 
@@ -410,8 +411,19 @@ export const createPages = async (
   const feedsPage = await seedLocalPage(payload, localFeedsPage, context)
 
   // Deployed sites get this page as a draft on deploy (createMissingStarterPages); a local
-  // database gets it published.
-  const topicsPage = await seedLocalPage(payload, starterTopicsPage, context)
+  // database gets it published, its template changed.
+  const topicsPage = await seedLocalPage(payload, localTopicsPage, context)
+
+  const supportPage = await seedLocalPage(
+    payload,
+    supportPageData({
+      heroMediaId: mediaIds?.[1] ?? null,
+      merchProductIds: mediaIds?.length
+        ? await seedMerchProducts(payload, devMerchCatalogue(mediaIds), context)
+        : [],
+    }),
+    context,
+  )
 
   return {
     aboutPage,
@@ -419,6 +431,7 @@ export const createPages = async (
     contactPage,
     feedsPage,
     privacyPolicyPage,
+    supportPage,
     topicsPage,
     termsOfUsePage,
     volumesPage,

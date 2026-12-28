@@ -45,7 +45,7 @@ describe("the seen store", () => {
     expect(result.current).toBe(true)
   })
 
-  it("remembers a dot once seen, under the pp:seen: prefix", () => {
+  it("remembers a dot once seen, under the pp-seen- prefix", () => {
     const { result } = renderHook(() => useIsUnseen("new-feature"))
 
     act(() => markSeen("new-feature"))

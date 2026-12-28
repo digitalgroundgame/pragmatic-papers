@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useCallback, useEffect, useState } from "react"
+import React, { useEffect, useState } from "react"
 
 import type { ArticleStats, GoogleAnalyticsStats } from "@/collections/Articles/stats/endpoint"
 import type { ViewCounts } from "@/collections/Articles/stats/views/count"
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { PageRangeFigures } from "@/integrations/google/analytics"
 import { formatLongDate, formatTimeAgo } from "@/utilities/formatDate"
+import { attempt } from "@/utilities/result"
 
 /** Fetches the article's stats; `refresh` asks GA again rather than reading the cache. */
 export type LoadArticleStats = (refresh: boolean) => Promise<ArticleStats>
@@ -296,27 +297,21 @@ function Shell({ children }: { children: React.ReactNode }): React.ReactNode {
 
 /**
  * An article's Stats tab: our own view count, GA's reader figures (cached for an hour, with a
- * Refresh button), its narration plays, its comments and its place in the recommendations.
+ * Refresh button), its narration plays, its comments, its likes and its place in the recommendations.
  */
 export function ArticleStatsView({ load }: { load: LoadArticleStats }): React.ReactNode {
   const [stats, setStats] = useState<ArticleStats | null>(null)
   const [failed, setFailed] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
-  const fetchStats = useCallback(
-    async (refresh: boolean) => {
-      setFailed(false)
-      if (refresh) setRefreshing(true)
-      try {
-        setStats(await load(refresh))
-      } catch {
-        setFailed(true)
-      } finally {
-        setRefreshing(false)
-      }
-    },
-    [load],
-  )
+  async function fetchStats(refresh: boolean) {
+    setFailed(false)
+    if (refresh) setRefreshing(true)
+    const result = await attempt(() => load(refresh))
+    if (result.success) setStats(result.value)
+    else setFailed(true)
+    setRefreshing(false)
+  }
 
   useEffect(() => {
     let current = true
@@ -394,6 +389,15 @@ export function ArticleStatsView({ load }: { load: LoadArticleStats }): React.Re
                       </a>
                     </>
                   )}
+                </dd>
+              </div>
+            )}
+            {stats.likes && (
+              <div>
+                <dt className="font-medium">Likes</dt>
+                <dd className="m-0 mt-1">
+                  {number.format(stats.likes.count)}
+                  {!stats.likes.allowed && ". Likes are turned off for this article."}
                 </dd>
               </div>
             )}

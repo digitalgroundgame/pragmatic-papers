@@ -6,6 +6,7 @@ import { captionedImage, mediaCollageBlock } from "@/stories/fixtures/blocks"
 import { storyFeedContext } from "@/stories/fixtures/feedContext"
 import { mediaFixture, squareImage } from "@/stories/fixtures/media"
 import { createParagraph, createTextNode, richText } from "@/stories/fixtures/richText"
+import { inArticle } from "@/stories/inArticle"
 
 import { MediaCollageBlock } from "./component"
 import { mediaCollageToHTML } from "./converters"
@@ -68,6 +69,12 @@ export const Grid: Story = {
       expect(within(dialog).getByRole("link", { name: "County Archive" })).toBeVisible(),
     )
   },
+}
+
+/** Inside an article's rich text, whose `prose` styles reach into the block. */
+export const InArticle: Story = {
+  args: Grid.args,
+  decorators: [inArticle],
 }
 
 /** The collage in the feeds: one figure per image, in order, which readers lay out themselves. */

@@ -3,6 +3,7 @@ import type { Access, Config, Field, PayloadRequest, TextField, UIField } from "
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { Docs } from "../collection"
+import { editorUnlessPublishedSync } from "../ownership"
 
 const update = Docs.access!.update as Access
 const req = (roles?: string[]) =>
@@ -22,8 +23,8 @@ describe("Docs access: update", () => {
     })
   })
 
-  it("applies the same rule to deleting", () => {
-    expect(Docs.access!.delete).toBe(update)
+  it("also lets editors delete the synced docs the repo dropped", () => {
+    expect(Docs.access!.delete).toBe(editorUnlessPublishedSync)
   })
 })
 

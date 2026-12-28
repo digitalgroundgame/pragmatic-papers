@@ -1,11 +1,12 @@
 import React from "react"
 
-import "@/interactives/engine/styles.css"
+import "@/charts/drilldown/styles.css"
 
-import { DrilldownMapClient } from "@/interactives/engine/DrilldownMapClient"
-import { DrilldownOverviewSvg } from "@/interactives/engine/DrilldownOverviewSvg"
-import { buildRegionIndex } from "@/interactives/engine/regions"
-import type { DrilldownAsset } from "@/interactives/engine/types"
+import { DrilldownMapClient } from "@/charts/drilldown/DrilldownMapClient"
+import { DrilldownOverviewSvg } from "@/charts/drilldown/DrilldownOverviewSvg"
+import { buildRegionIndex } from "@/charts/drilldown/regions"
+import type { DrilldownAsset } from "@/charts/drilldown/types"
+import { BlockBoundary } from "@/components/BlockBoundary"
 
 import type { ComposedOverview } from "./load"
 
@@ -46,17 +47,19 @@ export function InteractiveDrilldown({
           <link rel="prefetch" as="fetch" href={geometryUrl} />
         </React.Fragment>
       ))}
-      <DrilldownMapClient
-        emptyHint={emptyHint}
-        summary={summary}
-        search={{ url: composed.searchUrl, ...(searchLabel ? { label: searchLabel } : {}) }}
-        overview={stripGeometry(overview)}
-        childAssets={childAssets}
-      >
-        <div data-drilldown-layer="overview" data-state="visible">
-          <DrilldownOverviewSvg asset={overview} regions={regions} />
-        </div>
-      </DrilldownMapClient>
+      <BlockBoundary what="This map">
+        <DrilldownMapClient
+          emptyHint={emptyHint}
+          summary={summary}
+          search={{ url: composed.searchUrl, ...(searchLabel ? { label: searchLabel } : {}) }}
+          overview={stripGeometry(overview)}
+          childAssets={childAssets}
+        >
+          <div data-drilldown-layer="overview" data-state="visible">
+            <DrilldownOverviewSvg asset={overview} regions={regions} />
+          </div>
+        </DrilldownMapClient>
+      </BlockBoundary>
     </section>
   )
 }

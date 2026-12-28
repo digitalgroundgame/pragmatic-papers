@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 
+import { SEED_LOGINS } from "@/endpoints/seed/configurations"
+
 import { readArgs as args, SEED_PASSWORD } from "../../.claude/skills/verify/shoot.ts"
 
 const ROOT = resolve(__dirname, "../..")
@@ -13,6 +15,7 @@ describe("shoot.ts readArgs()", () => {
       url: "http://localhost:8000/articles/some-slug",
       base: "http://localhost:8000",
       email: undefined,
+      member: false,
       out: "/tmp/verify/articles-some-slug.png",
       phone: false,
       dark: false,
@@ -29,6 +32,14 @@ describe("shoot.ts readArgs()", () => {
       dark: true,
       full: true,
     })
+  })
+
+  it("signs a member in through their session rather than a password", () => {
+    expect(args(["/account", "--as", "member"], {})).toMatchObject({
+      email: "member@example.com",
+      member: true,
+    })
+    expect(args(["/account", "--as", "editor"], {})).toMatchObject({ member: false })
   })
 
   it("takes another site and file", () => {
@@ -53,9 +64,11 @@ describe("the verify skill", () => {
 
   it("names seeded users that exist, with the seed's password", () => {
     const roles = [...skill.matchAll(/^\| `(\w+)`\s+\|/gm)].map(([, role]) => role)
-    expect(roles).toEqual(["admin", "chiefeditor", "editor", "writer1", "narrator"])
+    expect(roles).toEqual([...SEED_LOGINS])
     for (const role of roles) {
-      const email = role === "writer1" ? "writer${index + 1}@example.com" : `${role}@example.com`
+      const email = /^writer\d$/.test(role!)
+        ? "writer${index + 1}@example.com"
+        : `${role}@example.com`
       expect(users, role).toContain(email)
     }
     expect(users).toContain(`password: "${SEED_PASSWORD}"`)

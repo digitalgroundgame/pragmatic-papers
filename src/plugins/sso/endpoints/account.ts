@@ -1,9 +1,10 @@
 import type { CollectionSlug, Endpoint, PayloadHandler, PayloadRequest } from "payload"
 
-import { ACCOUNT_ENDPOINT_PATH } from "../constants"
+import { configuredProviders } from "../auth"
+import { ACCOUNT_ENDPOINT_PATH, PROVIDER_LABELS } from "../constants"
 import { isPlaceholderEmail } from "../placeholderEmail"
 import { signedInUser } from "../session"
-import type { ResolvedSsoConfig } from "../types"
+import type { ResolvedSsoConfig, SignInProvider } from "../types"
 
 /** The longest display name, in characters. */
 export const MAX_NAME_LENGTH = 60
@@ -18,6 +19,16 @@ export interface AccountSummary {
   email: string | null
   /** Their account is managed in the admin, where staff also delete it. */
   managedInAdmin: boolean
+}
+
+/** What someone signed out gets instead, with a 401. */
+export interface SignedOutAccount {
+  message: string
+  /**
+   * Sent from here because the page can be rendered by a server without the providers'
+   * credentials (the Cloudflare Worker), which can't tell which are configured.
+   */
+  providers: SignInProvider[]
 }
 
 /** Whether a cross-site page sent this. A browser always names the page's origin on a write. */
@@ -59,9 +70,17 @@ export function accountEndpoints(config: ResolvedSsoConfig): Endpoint[] {
     managedInAdmin: config.isPayloadUser(user),
   })
 
+  const signInProviders =
+    config.signInProviders ??
+    (() => configuredProviders(config).map((id) => ({ id, label: PROVIDER_LABELS[id] })))
+
   const get: PayloadHandler = async (req) => {
-    const user = await signedIn(req)
-    if (user instanceof Response) return user
+    if (!(await config.enabled({ payload: req.payload }))) return notFound()
+    const user = await signedInUser(req, config)
+    if (!user) {
+      const body: SignedOutAccount = { message: "Sign in first.", providers: signInProviders() }
+      return Response.json(body, { status: 401 })
+    }
     return Response.json(summary(user))
   }
 

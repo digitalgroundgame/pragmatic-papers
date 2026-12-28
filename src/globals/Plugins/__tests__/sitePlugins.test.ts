@@ -30,6 +30,7 @@ describe("the site's plugins", () => {
       "SSO",
       "Comments",
       "Achievements",
+      "Likes",
       "Invites",
       "Slug redirects",
       "Staff by default",
@@ -37,6 +38,7 @@ describe("the site's plugins", () => {
     expect(listed.find((p) => p.slug === "plugin-search")?.collections).toEqual(["search"])
     expect(listed.find((p) => p.slug === "docs")?.collections).toEqual(["docs"])
     expect(listed.find((p) => p.slug === "invites")?.collections).toEqual(["invites"])
+    expect(listed.find((p) => p.slug === "likes")?.collections).toEqual(["article-likes"])
     expect(listed.find((p) => p.slug === "plugin-seo")?.collections).toEqual([])
     expect(listed.find((p) => p.slug === "achievements")?.collections).toEqual([
       "achievements",

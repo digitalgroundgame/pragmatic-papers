@@ -8,6 +8,7 @@ import {
   SETTINGS_SLUG,
   VIOLATIONS_SLUG,
 } from "../constants"
+import { countEndpoint } from "../endpoints/count"
 import { THREAD_LIMIT, threadEndpoints } from "../endpoints/thread"
 import { isCakeDay } from "../markers"
 import { SKIP_MODERATION } from "../hooks/recordModeration"
@@ -119,6 +120,32 @@ beforeEach(() => {
     parent: null,
     recent: 0,
   }
+})
+
+describe("GET /count/:id", () => {
+  const count = countEndpoint(config)
+
+  it("counts the comments everyone can see", async () => {
+    payload.count.mockResolvedValueOnce({ totalDocs: 1234 })
+    const response = await call(count)
+    expect(await json(response)).toEqual({ count: 1234 })
+    expect(payload.count).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: COMMENTS_SLUG,
+        where: { target: { equals: 5 }, status: { equals: "published" } },
+      }),
+    )
+  })
+
+  it("answers 404 wherever the thread does", async () => {
+    expect((await call(count, { id: "abc" })).status).toBe(404)
+    db.target = { id: 5, commenting: "off" }
+    expect((await call(count)).status).toBe(404)
+    db.target = null
+    expect((await call(count)).status).toBe(404)
+    enabled.mockResolvedValue(false)
+    expect((await call(count)).status).toBe(404)
+  })
 })
 
 describe("GET /thread/:id", () => {

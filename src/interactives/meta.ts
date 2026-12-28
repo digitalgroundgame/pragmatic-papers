@@ -4,7 +4,7 @@ import type { Interactive } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
 
 import type { ComposedOverview } from "./load"
-import { CARD_SIZE } from "./picture/CardFrame"
+import { CARD_SIZE } from "@/charts/picture/CardFrame"
 
 /**
  * The drilldown card's path. Its query changes with the data's date, so a platform that keeps

@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type * as PrefetchLinkModule from "../PrefetchLink"
 
+const status = vi.hoisted(() => ({ pending: false }))
+
 vi.mock("next/link", () => ({
+  useLinkStatus: () => status,
   default: ({ prefetch, ...props }: React.ComponentProps<"a"> & { prefetch?: boolean | null }) => (
     <a data-next-link data-prefetch={String(prefetch)} {...props} />
   ),
@@ -16,6 +19,7 @@ async function load(clientNavigation: boolean): Promise<typeof PrefetchLinkModul
 }
 
 afterEach(() => {
+  status.pending = false
   vi.unstubAllEnvs()
 })
 
@@ -61,6 +65,21 @@ describe("PrefetchLink", () => {
     expect(link).toHaveAttribute("data-prefetch", "undefined")
     fireEvent.mouseEnter(link)
     expect(onMouseEnter).toHaveBeenCalledOnce()
+  })
+
+  it("marks the link while the page it opens is loading, and only then", async () => {
+    const { PrefetchLink } = await load(true)
+    const page = () => <PrefetchLink href="/docs">Docs</PrefetchLink>
+    const { rerender } = render(page())
+    const link = screen.getByRole("link", { name: "Docs" })
+    expect(link.querySelector("[data-link-pending]")).not.toBeInTheDocument()
+
+    status.pending = true
+    rerender(page())
+    const marker = link.querySelector("[data-link-pending]")
+    expect(marker).toBeInTheDocument()
+    expect(marker).not.toBeVisible()
+    expect(link).toHaveAccessibleName("Docs")
   })
 
   it("stays a plain <a> for external URLs, origin routes and new tabs", async () => {

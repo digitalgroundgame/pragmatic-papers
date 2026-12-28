@@ -64,3 +64,14 @@ export const withPayloadAdminTheme: Decorator = (Story) => (
     <Story />
   </div>
 )
+
+/**
+ * Puts the same theme on <html>, for a component that renders in a portal on <body>, outside the
+ * decorator. Returns its undo, so a story's `beforeEach` can return it.
+ */
+export const applyPayloadAdminTheme = (): (() => void) => {
+  const { style } = document.documentElement
+  const names = Object.keys(lightTheme)
+  for (const [name, value] of Object.entries(lightTheme)) style.setProperty(name, String(value))
+  return () => names.forEach((name) => style.removeProperty(name))
+}

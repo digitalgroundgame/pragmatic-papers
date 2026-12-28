@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { DEFAULT_ASIDES } from "@/blocks/Panel/aside"
 
+import { ARTICLE_TEMPLATE, SUPPORT_SLUG, TOPIC_TEMPLATE } from "../layouts"
 import { createPages, seedLocalPage } from "../pages"
 
 vi.mock("../forms", () => ({ createContactForm: async () => ({ id: 9 }) }))
@@ -74,13 +74,31 @@ describe("createPages", () => {
     expect(text).toContain('"url":"/sitemap_index.xml"')
   })
 
-  it("seeds the Articles page with the panels articles end with on a site without one", async () => {
+  it("seeds the section pages with templates an editor changed", async () => {
     mockFind.mockResolvedValue({ docs: [] })
     mockCreate.mockImplementation(async ({ data }) => ({ id: 1, ...data }))
 
-    const { articlesPage } = await createPages(mockPayload, undefined, undefined, context)
+    const { articlesPage, topicsPage } = await createPages(
+      mockPayload,
+      undefined,
+      undefined,
+      context,
+    )
 
     expect(articlesPage.key).toBe("articles")
-    expect(articlesPage.template?.aside).toEqual(DEFAULT_ASIDES.article)
+    expect(articlesPage.template?.aside).toEqual(ARTICLE_TEMPLATE)
+    expect(topicsPage.key).toBe("topics")
+    expect(topicsPage.template?.aside).toEqual(TOPIC_TEMPLATE)
+  })
+
+  it("publishes the support landing page, with the whole store when there's no media", async () => {
+    mockFind.mockResolvedValue({ docs: [] })
+    mockCreate.mockImplementation(async ({ data }) => ({ id: 1, ...data }))
+
+    const { supportPage } = await createPages(mockPayload, undefined, undefined, context)
+
+    expect(supportPage.slug).toBe(SUPPORT_SLUG)
+    expect(supportPage._status).toBe("published")
+    expect(supportPage.layout.at(-1)).toMatchObject({ blockType: "merch", source: "all" })
   })
 })

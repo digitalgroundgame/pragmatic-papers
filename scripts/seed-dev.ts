@@ -1,5 +1,6 @@
 import "dotenv/config"
 import { seed } from "@/endpoints/seed"
+import { parseSeedPreset } from "@/endpoints/seed/presets"
 import config from "@payload-config"
 import { getPayload } from "payload"
 import { isMain } from "./is-main.ts"
@@ -50,6 +51,8 @@ export function failUnfinishedExit(finished: () => boolean): (code: number) => v
 
 export async function main(): Promise<void> {
   assertLocalTarget()
+  // `SEED_PRESET=stable pnpm dev:db-seed`: an env var, since the npm script chains commands.
+  const preset = parseSeedPreset(process.env.SEED_PRESET)
 
   const payload = await getPayload({ config })
 
@@ -61,8 +64,9 @@ export async function main(): Promise<void> {
         console.warn(`[${step}/${total}] ${message}`)
       },
       { disableRevalidate: true },
+      { preset },
     )
-    console.warn("✔ Dev seed complete")
+    console.warn(`✔ Dev seed complete (${preset})`)
   } finally {
     await payload.db.destroy?.()
   }

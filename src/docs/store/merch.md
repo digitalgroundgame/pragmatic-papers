@@ -1,7 +1,7 @@
 ---
 title: Show store products on the site
 navTitle: Merch
-summary: Products sync from Shopify every six hours. Choose which appear in a page's Merch carousel, and feature, hide or badge them without touching Shopify.
+summary: Products sync from Shopify once a day. Choose which appear in a page's Merch carousel, and feature, hide or badge them without touching Shopify.
 publishedAt: 2026-08-16
 revisedAt: 2026-12-27
 heroImage: merch-hero.webp
@@ -19,7 +19,7 @@ The Merch block is a carousel of products, each linking to the store, with a **S
 
 ### Where products come from
 
-Products live under **Store → Merch** and copy themselves from Shopify every six hours. To pick up a change sooner, click **Sync Shopify** above the list. You can't create a product here, and prices, titles and stock are read-only: change those in Shopify. A product Shopify stops listing is archived and never shown.
+Products live under **Store → Merch** and copy themselves from Shopify once a day. To pick up a change sooner, click **Sync Shopify** above the list. You can't create a product here, and prices, titles and stock are read-only: change those in Shopify. A product Shopify stops listing is archived and never shown.
 
 Each product has a **Presentation** section that's ours and survives every sync:
 

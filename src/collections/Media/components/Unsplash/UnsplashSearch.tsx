@@ -8,6 +8,8 @@ import type {
   UnsplashSearchPage,
 } from "@/integrations/unsplash"
 
+import { attempt } from "@/utilities/result"
+
 import "./UnsplashSearch.css"
 
 export type UnsplashResults = UnsplashSearchPage & { homeUrl: string }
@@ -26,6 +28,10 @@ export type SearchUnsplash = (
 export type PickUnsplashPhoto = (photo: UnsplashPhoto, homeUrl: string) => Promise<void>
 
 const baseClass = "unsplash-search"
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
+}
 
 const ORIENTATIONS: Array<[UnsplashOrientation | "", string]> = [
   ["", "Any shape"],
@@ -68,40 +74,37 @@ export function UnsplashSearch({
     if (!q) return
     setState({ step: "searching" })
     setPickError(null)
-    try {
-      setState({ step: "done", query: q, page: 1, results: await search(q, 1, orientation) })
-    } catch (err) {
-      setState({ step: "failed", message: err instanceof Error ? err.message : String(err) })
-    }
+    const result = await attempt(() => search(q, 1, orientation))
+    setState(
+      result.success
+        ? { step: "done", query: q, page: 1, results: result.value }
+        : { step: "failed", message: messageOf(result.error) },
+    )
   }
 
   const more = async (): Promise<void> => {
     if (state.step !== "done") return
     setLoadingMore(true)
-    try {
-      const next = await search(state.query, state.page + 1, orientation)
+    const result = await attempt(() => search(state.query, state.page + 1, orientation))
+    if (result.success) {
+      const next = result.value
       setState({
         ...state,
         page: state.page + 1,
         results: { ...next, results: [...state.results.results, ...next.results] },
       })
-    } catch (err) {
-      setPickError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setLoadingMore(false)
+    } else {
+      setPickError(messageOf(result.error))
     }
+    setLoadingMore(false)
   }
 
   const pick = async (photo: UnsplashPhoto, homeUrl: string): Promise<void> => {
     setPicking(photo.id)
     setPickError(null)
-    try {
-      await onPick(photo, homeUrl)
-    } catch (err) {
-      setPickError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setPicking(null)
-    }
+    const result = await attempt(() => onPick(photo, homeUrl))
+    if (!result.success) setPickError(messageOf(result.error))
+    setPicking(null)
   }
 
   return (

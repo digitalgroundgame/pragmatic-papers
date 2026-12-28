@@ -4,6 +4,7 @@ import { expect, within } from "storybook/test"
 import type { SocialEmbedSnapshot } from "@/payload-types"
 import { FeedHTML } from "@/stories/FeedHTML"
 import { socialEmbedBlock } from "@/stories/fixtures/blocks"
+import { inArticle } from "@/stories/inArticle"
 
 import { SocialEmbedBlock } from "./Component"
 import { socialEmbedToHTML } from "./converters"
@@ -13,8 +14,6 @@ const fetchedAt = new Date().toISOString()
 const tweetHtml = `<blockquote class="twitter-tweet"><p lang="en" dir="ltr">Turnout in yesterday's school board runoff: 9.8%. Every one of those votes counted about ten times over.</p>&mdash; County Clerk (@countyclerk) <a href="https://twitter.com/countyclerk/status/1">January 12, 2026</a></blockquote>`
 
 const blueskyHtml = `<blockquote class="bluesky-embed"><p lang="en">New volume is up: seven articles on the offices that shape daily life.</p>&mdash; Pragmatic Papers (<a href="https://bsky.app/profile/example">@pragmaticpapers.bsky.social</a>) <a href="https://bsky.app/profile/example/post/1">January 11, 2026</a></blockquote>`
-
-const youtubeHtml = `<iframe width="640" height="360" src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" title="Video" frameborder="0" allowfullscreen></iframe>`
 
 function snapshot(overrides: SocialEmbedSnapshot): SocialEmbedSnapshot {
   return { fetchedAt, ...overrides }
@@ -91,6 +90,12 @@ export const UnsupportedPlatform: Story = {
   },
 }
 
+/** Inside an article's rich text, whose `prose` styles reach into the block. */
+export const InArticle: Story = {
+  args: TweetFallback.args,
+  decorators: [inArticle],
+}
+
 /** The embed in the feeds: a link to the post, since feeds can't run the platform's script. */
 export const Feed: Story = {
   render: (args) => <FeedHTML html={socialEmbedToHTML(args)} />,
@@ -112,6 +117,6 @@ export const LiveYouTube: Story = {
   args: {
     platform: "youtube",
     url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    snapshot: snapshot({ status: "ok", html: youtubeHtml }),
+    snapshot: snapshot({ status: "ok", title: "Never Gonna Give You Up" }),
   },
 }

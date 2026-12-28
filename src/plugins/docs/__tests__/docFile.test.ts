@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 
-import { formatDocFile, formatImageLine, imagesIn, parseDocFile, parseImageLine } from "../docFile"
+import {
+  formatDocFile,
+  formatImageLine,
+  imagesIn,
+  parseDocFile,
+  parseFocus,
+  parseImageLine,
+} from "../docFile"
 
 const source = `---
 title: Find a photo: on Unsplash
@@ -53,6 +60,15 @@ describe("parseDocFile", () => {
     expect(formatDocFile({ meta, body: "Hi." })).not.toContain("hero")
   })
 
+  it("reads and writes the part of the hero image to keep", () => {
+    const { meta } = parseDocFile(
+      source.replace("heroAlt: The search\n", "heroAlt: The search\nheroFocus: 0 50\n"),
+      "doc.md",
+    )
+    expect(parseFocus(meta.heroFocus!)).toEqual({ focalX: 0, focalY: 50 })
+    expect(formatDocFile({ meta, body: "Hi." })).toContain("heroFocus: 0 50\n")
+  })
+
   it("reads a doc's tour", () => {
     const withTour = source.replace("---\n\n", "tour: articles\n---\n\n")
     const { meta } = parseDocFile(withTour, "a.md")
@@ -79,6 +95,16 @@ describe("parseDocFile", () => {
       "a hero image with no alt text",
       source.replace("heroAlt: The search\n", ""),
       /needs "heroAlt"/,
+    ],
+    [
+      "a focus that isn't two percentages",
+      source.replace("heroAlt: The search\n", "heroAlt: The search\nheroFocus: 0 101\n"),
+      /"heroFocus" should be two percentages/,
+    ],
+    [
+      "a focus with no hero image",
+      source.replace(/heroImage: .*\nheroAlt: .*\n/, "heroFocus: 0 50\n"),
+      /"heroFocus" needs a hero image/,
     ],
     [
       "a date that isn't a day",

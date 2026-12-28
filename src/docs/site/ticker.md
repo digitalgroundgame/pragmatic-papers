@@ -6,6 +6,7 @@ publishedAt: 2026-10-09
 revisedAt: 2026-12-27
 heroImage: ticker-hero.webp
 heroAlt: The ticker showing a live YouTube broadcast beside our latest posts
+heroFocus: 0 50
 audience: [editor]
 ---
 

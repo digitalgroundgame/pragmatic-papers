@@ -93,6 +93,24 @@ export const SiteSettings: GlobalConfig = {
           },
         }),
         experimentField({
+          name: "newsletterPopup",
+          label: "Newsletter popup",
+          defaultValue: false,
+          admin: {
+            description:
+              "Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It shows after five seconds or a full screen of scrolling, whichever comes first, but not on the first page of a visit from a search engine. Closing it hides it for 30 days.",
+          },
+        }),
+        experimentField({
+          name: "suggestions",
+          label: "Suggestions",
+          defaultValue: false,
+          admin: {
+            description:
+              "Editors can suggest changes to an article, with reasons. Its writers can ask for help with their own, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.",
+          },
+        }),
+        experimentField({
           name: "interactives",
           label: "Interactive pages",
           defaultValue: false,

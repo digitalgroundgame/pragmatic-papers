@@ -535,6 +535,31 @@
 }
 
 /*
+  A tapped link whose page is still loading (`LinkPending`) pulses until it arrives. It starts
+  after a moment, so a page that comes quickly shows nothing.
+*/
+a:has(> [data-link-pending]) {
+  animation: 600ms ease-in-out 150ms infinite alternate both link-pending;
+}
+
+@keyframes link-pending {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a:has(> [data-link-pending]) {
+    /* One step to dim, kept as an animation for its delay. */
+    animation-duration: 1ms;
+    animation-iteration-count: 1;
+  }
+}
+
+/*
   Page transitions (`PageEnter`, the pageTransitions experiment): opening an article or volume
   crossfades the old page out and fades the new one in.
 */

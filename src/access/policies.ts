@@ -144,11 +144,11 @@ export const isDraftOrEditor: Access = async ({ id, req, data }) => {
 }
 
 /**
- * Who chooses an article's comments (open, locked or off) besides moderators: editors, and a
- * writer on an article of their own, in a draft (`isDraftOrEditor`). A writer creating one is
+ * Who chooses an article's comments (open, locked or off) and whether it takes likes: editors,
+ * and a writer on an article of their own, in a draft (`isDraftOrEditor`). A writer creating one is
  * creating their own. Once it's live, an editor publishes the writer's choice with the draft.
  */
-export const canChooseArticleCommenting: FieldAccess = async ({ id, req, data }) => {
+export const canChooseArticleFeedback: FieldAccess = async ({ id, req, data }) => {
   if (id === undefined) return hasRoleOrAdmin(req.user, "writer") || isEditor(req.user)
   return (await isDraftOrEditor({ id: id as number, req, data })) === true
 }

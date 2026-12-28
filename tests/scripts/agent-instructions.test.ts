@@ -11,6 +11,12 @@ const ROOT = path.resolve(__dirname, "../..")
 const tracked = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" })
   .split("\n")
   .filter(Boolean)
+const trackedDirs = new Set(
+  tracked.flatMap((file) => {
+    const parts = file.split("/")
+    return parts.slice(1).map((_, i) => parts.slice(0, i + 1).join("/"))
+  }),
+)
 const folders = tracked
   .filter((file) => /(^|\/)AGENTS\.md$/.test(file))
   .map((file) => path.dirname(file))
@@ -64,5 +70,21 @@ describe("agent instructions", () => {
       expect(prose).toContain("needs a conventional-commit title")
       expect(prose).toContain("calls `revalidateForReaders`")
     })
+  })
+
+  // upstream-docs' references name paths in other projects' repos.
+  const instructions = tracked.filter(
+    (file) =>
+      /(^|\/)AGENTS\.md$/.test(file) ||
+      (/^\.claude\/skills\/.+\.md$/.test(file) && !file.includes("/references/")),
+  )
+  const REPO_PATH =
+    /`((?:src|scripts|tests|\.github|\.claude|\.storybook|dockerfiles|cloudflare)\/[^`\s*<>{}$]*)`/g
+
+  it.each(instructions)("%s names only paths that exist", (file) => {
+    const missing = [...readFileSync(path.join(ROOT, file), "utf8").matchAll(REPO_PATH)]
+      .map(([, name]) => name!.replace(/\/$/, "").replace(/[:#].*$/, ""))
+      .filter((name) => !tracked.includes(name) && !trackedDirs.has(name))
+    expect(missing).toEqual([])
   })
 })

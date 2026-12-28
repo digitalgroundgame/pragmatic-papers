@@ -4,10 +4,10 @@ import { useSyncExternalStore } from "react"
 
 /**
  * A fresh name is stored under this prefix once the reader has seen it, e.g.
- * `pp:seen:mode-toggle`. `pp:` keeps the site's own keys apart from the ones
+ * `pp-seen-mode-toggle`. `pp-` keeps the site's own keys apart from the ones
  * libraries write, like the theme's `theme`.
  */
-export const SEEN_KEY_PREFIX = "pp:seen:"
+export const SEEN_KEY_PREFIX = "pp-seen-"
 
 /** The names this reader has seen, or null when localStorage can't be read. */
 type Seen = ReadonlySet<string> | null

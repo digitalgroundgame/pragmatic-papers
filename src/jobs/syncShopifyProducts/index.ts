@@ -8,23 +8,21 @@ import {
   fetchShopifyProducts,
   readShopifyEnv,
   storefrontEndpoint,
+  syncBlockedReason,
   syncProducts,
 } from "./logic"
 
 /**
  * Pull the Shopify catalogue into `merch` so Merch blocks render
- * live prices and availability instead of hand-typed rows.
+ * prices and availability from the store instead of hand-typed rows.
  *
- * Every six hours, which is a catch-up pass rather than a freshness
- * guarantee. A catalogue that turns over a few times a season doesn't earn
- * more: each run re-stamps `lastSyncedAt` on every row it sees, so polling
- * costs a write per product whether or not the store changed anything.
+ * Once a day: the catalogue changes a few times a season, and each run
+ * writes `lastSyncedAt` on every product whether or not the store changed.
+ * An editor who just changed something runs it from the admin's Sync
+ * Shopify button (`/merch/sync`). Until the next run a card can miss a
+ * product selling out or a price change; the store's own page is right.
  *
- * What actually needs to be prompt is a drop the editor just pushed, and the
- * "run now" endpoint (`/merch/sync`) serves that directly — no schedule can
- * beat a button. The window this leaves is a product selling out between
- * runs, where the card shows an unsold badge for a few hours and the store
- * site corrects it on the click through.
+ * Off a deployed site a run does nothing (`syncBlockedReason`).
  */
 export const syncShopifyProductsTask: TaskConfig<"syncShopifyProducts"> = {
   slug: "syncShopifyProducts",
@@ -32,8 +30,8 @@ export const syncShopifyProductsTask: TaskConfig<"syncShopifyProducts"> = {
   retries: { attempts: 2, backoff: { type: "exponential", delay: 60_000 } },
   schedule: [
     {
-      // 00:00, 06:00, 12:00 and 18:00 UTC.
-      cron: "0 */6 * * *",
+      // 10:00 UTC, the middle of the night in the US.
+      cron: "0 10 * * *",
       queue: "default",
     },
   ],
@@ -51,10 +49,15 @@ export const syncShopifyProductsTask: TaskConfig<"syncShopifyProducts"> = {
 
     log.info("[merch-sync] === starting Shopify product sync ===")
 
+    const blocked = syncBlockedReason()
+    if (blocked) {
+      log.warn(`[merch-sync] ${blocked} — skipping run`)
+      return { output: empty }
+    }
+
     const config = readShopifyEnv()
     if (!config) {
-      // Dev and CI have no store credentials. Skipping is the correct outcome
-      // there — seeded products stay put and the carousel keeps rendering.
+      // A deploy without store credentials (a preview, say) keeps the products it has.
       log.warn(
         "[merch-sync] SHOPIFY_STORE_DOMAIN / SHOPIFY_STOREFRONT_ACCESS_TOKEN / SHOPIFY_API_VERSION missing or unparseable — skipping run",
       )

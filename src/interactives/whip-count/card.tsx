@@ -1,11 +1,12 @@
 import React from "react"
 
-import { CARD_COLORS, CardFrame } from "@/interactives/picture/CardFrame"
+import { CARD_COLORS, CardFrame } from "@/charts/picture/CardFrame"
 
-import { whipCountLayout, type Side } from "./layout"
-import { refusalForecastLine, type WhipCountData } from "./model"
-import { lightColor } from "./picture"
-import { asOpened, countdownLine, updatedLine } from "./seo"
+import { whipCountLayout, type Side } from "@/charts/whip-count/layout"
+import { refusalForecastLine, type WhipCountData } from "@/charts/whip-count/model"
+import { lightColor } from "@/charts/whip-count/picture"
+import { countdownLine } from "@/charts/whip-count/countdownLine"
+import { asOpened, updatedLine } from "./seo"
 
 const { ink: INK, quiet: QUIET } = CARD_COLORS
 // The forecast, lighter than the count it stands beside.

@@ -39,9 +39,12 @@ const authHeaders = (role?: Role): HeadersInit =>
   role ? { Authorization: `JWT ${tokens.get(role)}` } : {}
 
 describe("POST /next/seed", () => {
-  const seed = (role?: Role) =>
+  const seed = (role?: Role, query = "") =>
     seedRoute.POST(
-      new NextRequest("http://localhost/next/seed", { method: "POST", headers: authHeaders(role) }),
+      new NextRequest(`http://localhost/next/seed${query}`, {
+        method: "POST",
+        headers: authHeaders(role),
+      }),
     )
 
   it.each([undefined, "writer", "editor"] as const)("refuses %s", async (role) => {
@@ -57,6 +60,12 @@ describe("POST /next/seed", () => {
     const response = await seed("admin")
     expect(response.status).toBe(403)
     expect(await response.json()).toEqual({ error: "Seeding is not allowed in production" })
+  })
+
+  it("refuses an unknown preset before seeding", async () => {
+    const response = await seed("admin", "?preset=everything")
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'Unknown seed preset "everything"' })
   })
 })
 

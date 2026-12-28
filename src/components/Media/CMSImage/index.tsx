@@ -1,6 +1,7 @@
 import NextImage, { type ImageProps } from "next/image"
 import React from "react"
 
+import { focalPosition } from "@/utilities/focalPosition"
 import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { cn } from "@/utilities/utils"
 import type { ImageMediaType } from "../types"
@@ -56,8 +57,7 @@ export const CMSImage: React.FC<CMSImageProps> = ({
     height = undefined
   }
 
-  const objectPosition =
-    media.focalX != null && media.focalY != null ? `${media.focalX}% ${media.focalY}%` : undefined
+  const objectPosition = focalPosition(media)
 
   style = objectPosition ? { ...style, objectPosition } : style
 

@@ -9,6 +9,7 @@ import { DEFAULT_DESCRIPTION, mergeOpenGraph } from "@/utilities/mergeOpenGraph"
 import { GoogleAnalytics } from "@/components/GoogleAnalytics.lazy"
 import { InstantHistoryScroll } from "@/components/InstantHistoryScroll"
 import { pageTransitionsAttributes } from "@/components/PageTransition/attributes"
+import { NewsletterPopup } from "@/components/NewsletterPopup"
 import { ReadingBeacon } from "@/components/ReadingBeacon"
 import { Snowfall } from "@/components/Snowfall"
 import { ThemeProvider } from "@wrksz/themes/next"
@@ -49,10 +50,12 @@ export default async function RootLayout({
           <BetaFeaturesProvider features={await getBetaFeatures()}>
             <AdminBar />
             <Header />
-            <main role="main" className="flex-1">
+            {/* A page whose element has data-fill-main is as tall as the space it's given. */}
+            <main role="main" className="flex-1 has-[>[data-fill-main]]:grid">
               {children}
             </main>
             <Footer />
+            <NewsletterPopup />
           </BetaFeaturesProvider>
         </ThemeProvider>
         <Snowfall />

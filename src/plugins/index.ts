@@ -1,12 +1,13 @@
 import type { PluginSwitchName } from "@/globals/Plugins/isPluginEnabled"
 import { admin, editor } from "@/access/collections"
-import { canInviteTo, isAdmin, isStaff } from "@/access/roles"
-import { canChooseArticleCommenting } from "@/access/policies"
+import { canInviteTo, hasRoleOrAdmin, isAdmin, isStaff } from "@/access/roles"
+import { canChooseArticleFeedback } from "@/access/policies"
 import { revalidateRedirects, revalidateRedirectsDelete } from "@/hooks/revalidateRedirects"
 import { docsPlugin } from "@/plugins/docs"
 import { docsNotifications } from "@/plugins/docs/notifications"
 import { notificationsPlugin } from "@/plugins/notifications"
 import { inboxSource } from "@/plugins/notifications/inbox"
+import { suggestionNotifications } from "@/collections/Suggestions/notifications"
 import { ARTICLE_PUBLISHED_TYPE } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
 import { toursPlugin } from "@/plugins/tours"
 import type { Article, Interactive, Page, Topic, User, Volume } from "@/payload-types"
@@ -38,8 +39,9 @@ import { type Payload, type Plugin } from "payload"
 import { achievementsPlugin } from "./achievements"
 import { commentsPlugin } from "./comments"
 import { type InviteRole, invitesPlugin } from "./invites"
+import { likesPlugin } from "./likes"
 import { achievementsOptions, readerAchievements } from "./readerAchievements"
-import { commentsOn, signUpProviders, ssoOptions } from "./signIn"
+import { commentsOn, likesOn, signUpProviders, ssoOptions } from "./signIn"
 import { getSignedInUser, ssoPlugin } from "./sso"
 import { staffBadge } from "./staffBadge"
 import { slugRedirects } from "./slugRedirects"
@@ -49,6 +51,10 @@ import { staffByDefault } from "./staffByDefault"
 // Plugins global reaches the Payload config, which imports this file.
 const pluginSwitch = (name: PluginSwitchName) => async (): Promise<boolean> =>
   (await import("@/globals/Plugins/isPluginEnabled")).isPluginEnabled(name)
+
+/** Whether someone creates articles (`canCreateArticle`). */
+const createsArticles = (user: unknown): boolean =>
+  hasRoleOrAdmin(user as User, ["writer", "editor"])
 
 /** The roles an invite can give, as its page describes them. */
 const INVITE_ROLES: InviteRole[] = [
@@ -400,6 +406,18 @@ export const plugins: Plugin[] = [
         name: "Form builder",
         source: "@payloadcms/plugin-form-builder",
         description: "Forms and their submissions. Hidden in the admin until it's set up.",
+        privacy: {
+          title: "Forms",
+          readers: [
+            {
+              data: "Forms you send us",
+              purpose: "What you write in a form on the site, so we can answer it.",
+              stored: "Kept in our database. Only our editors can read it.",
+              kept: "Until we delete it.",
+              control: "Ask us to show you or delete what you sent.",
+            },
+          ],
+        },
       },
     },
   ),
@@ -448,6 +466,7 @@ export const plugins: Plugin[] = [
     sources: [
       docsNotifications({ enabled: pluginSwitch("docs"), tours: pluginSwitch("tours") }),
       inboxSource({ type: ARTICLE_PUBLISHED_TYPE }),
+      ...suggestionNotifications(),
     ],
     enabled: pluginSwitch("notifications"),
   }),
@@ -491,10 +510,19 @@ export const plugins: Plugin[] = [
     baseURL: getSiteURL,
     moderators: editor,
     // Writers choose for their own articles, in a draft; an editor publishes it.
-    commentingEditors: canChooseArticleCommenting,
+    commentingEditors: canChooseArticleFeedback,
+    writes: createsArticles,
     admins: admin,
   }),
   achievementsPlugin(achievementsOptions),
+  likesPlugin({
+    enabled: likesOn,
+    currentUser: (req) => getSignedInUser(req, ssoOptions),
+    readers: admin,
+    admins: admin,
+    likesEditors: canChooseArticleFeedback,
+    writes: createsArticles,
+  }),
   invitesPlugin({
     // Read from the database on each request, like the comments switch, so switching it off
     // stops links already sent at once.

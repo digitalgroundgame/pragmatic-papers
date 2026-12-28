@@ -40,6 +40,8 @@ const findPublishedDocs = async () => {
       media: {
         alt: true,
         filename: true,
+        focalX: true,
+        focalY: true,
         mimeType: true,
         url: true,
         _objectKey: true,

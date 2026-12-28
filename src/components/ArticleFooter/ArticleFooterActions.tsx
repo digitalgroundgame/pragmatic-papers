@@ -1,5 +1,6 @@
 import React from "react"
 
+import { LikeButton } from "@/components/LikeButton"
 import { ReadOnSubstack } from "@/components/ReadOnSubstack"
 import { ShareButtons } from "@/components/ShareButtons"
 import type { Article } from "@/payload-types"
@@ -11,8 +12,8 @@ export interface ArticleFooterActionsProps extends React.HTMLAttributes<HTMLDivE
 }
 
 /**
- * What a reader can do once they've finished the article: read it on Substack, when it's
- * there, and share it. The actions bar under the title offers the same two. It closes the
+ * What a reader can do once they've finished the article: like it, read it on Substack, when
+ * it's there, and share it. The actions bar under the title offers the same. It closes the
  * topics' section of the footer.
  */
 export const ArticleFooterActions: React.FC<ArticleFooterActionsProps> = ({
@@ -22,9 +23,10 @@ export const ArticleFooterActions: React.FC<ArticleFooterActionsProps> = ({
 }) => (
   <div
     data-slot="article-footer-actions"
-    className={cn("flex items-center gap-2", className)}
+    className={cn("flex flex-wrap items-center gap-2", className)}
     {...props}
   >
+    <LikeButton />
     <ReadOnSubstack article={article} />
     <ShareButtons
       url={`${getSiteURL()}/articles/${article.slug}`}

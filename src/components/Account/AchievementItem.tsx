@@ -5,6 +5,8 @@ import type { HeldAchievement } from "@/plugins/achievements"
 import { formatLongDate } from "@/utilities/formatDate"
 import { cn } from "@/utilities/utils"
 
+import { PRINTED_SMALL } from "./CardLayers"
+
 interface AchievementProps {
   achievement: HeldAchievement
 }
@@ -22,7 +24,7 @@ const Badge: React.FC<AchievementProps> = ({ achievement: { starter, label } }) 
 export const AchievementBadge: React.FC<AchievementProps> = ({ achievement }) => (
   <li className="flex items-center gap-2 text-sm font-semibold">
     <Badge achievement={achievement} />
-    {achievement.label}
+    <span className={PRINTED_SMALL}>{achievement.label}</span>
   </li>
 )
 
@@ -32,7 +34,7 @@ export const AchievementItem: React.FC<AchievementProps> = ({ achievement }) => 
   return (
     <li className="flex gap-3 text-sm">
       <Badge achievement={achievement} />
-      <div>
+      <div className={PRINTED_SMALL}>
         <p className="font-semibold">{label}</p>
         <p className="text-muted-foreground">
           {description}

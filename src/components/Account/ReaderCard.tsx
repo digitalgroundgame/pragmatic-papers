@@ -18,7 +18,14 @@ import { cn } from "@/utilities/utils"
 import { AchievementBadge } from "./AchievementItem"
 import { CardBack } from "./CardBack"
 import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
-import { DesignDivider, DesignMarks, PRINTED } from "./CardLayers"
+import {
+  DesignDivider,
+  DesignMarks,
+  PRINTED,
+  PRINTED_LOGO,
+  PRINTED_SMALL,
+  UNEVEN_INK,
+} from "./CardLayers"
 import {
   type CardDesign,
   type MarkSpot,
@@ -50,10 +57,12 @@ const Stats: React.FC<{ reading: MyReading | undefined; className?: string }> = 
     [reading?.daysVisited, "day visited", "days visited"],
   ]
   return (
-    <dl className="grid grid-cols-3 gap-4">
+    <dl className={cn("grid grid-cols-3 gap-4", UNEVEN_INK)}>
       {stats.map(([count, one, many]) => (
         <div key={many} className="flex flex-col-reverse justify-end gap-1">
-          <dt className="text-muted-foreground text-sm">{count === 1 ? one : many}</dt>
+          <dt className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
+            {count === 1 ? one : many}
+          </dt>
           <dd
             className={cn(
               "font-display text-5xl leading-none font-bold tracking-wide md:text-6xl",
@@ -100,7 +109,7 @@ const TurnButton: React.FC<{
     onClick={onClick}
   >
     <RotateCwIcon aria-hidden="true" />
-    {label}
+    <span className={PRINTED_SMALL}>{label}</span>
   </Button>
 )
 
@@ -154,9 +163,9 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
           <CardShell label="Your card" background={background} design={design}>
             <div className="relative space-y-8 p-6 md:p-8">
               <div className="flex items-center justify-between gap-4">
-                <LogomarkIcon className="h-4 w-auto sm:h-5" />
+                <LogomarkIcon className={cn("h-4 w-auto sm:h-5", PRINTED_LOGO)} />
                 <p className="flex items-center font-serif text-xs font-bold tracking-widest whitespace-nowrap uppercase">
-                  {role ?? "Reader"}
+                  <span className={PRINTED_SMALL}>{role ?? "Reader"}</span>
                   <BetaBadge feature="sso" />
                 </p>
               </div>
@@ -180,7 +189,9 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                     {name}
                   </p>
                   {joinedAt ? (
-                    <p className="text-muted-foreground text-sm">Since {monthAndYear(joinedAt)}</p>
+                    <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
+                      Since {monthAndYear(joinedAt)}
+                    </p>
                   ) : null}
                 </div>
               </div>
@@ -197,13 +208,13 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 {design ? <DesignDivider design={design} /> : null}
                 {held ? (
                   <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
-                    Achievements
+                    <span className={PRINTED_SMALL}>Achievements</span>
                     <BetaBadge feature="achievements" />
                   </h2>
                 ) : null}
                 {held?.length ? (
                   <div className="flex flex-wrap items-end justify-between gap-4 sm:flex-nowrap">
-                    <ul className="flex flex-wrap gap-x-6 gap-y-3">
+                    <ul className={cn("flex flex-wrap gap-x-6 gap-y-3", UNEVEN_INK)}>
                       {held.map((achievement) => (
                         <AchievementBadge key={achievement.key} achievement={achievement} />
                       ))}
@@ -218,10 +229,12 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   </div>
                 ) : null}
                 {email && held?.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">The ones you earn go here.</p>
+                  <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
+                    The ones you earn go here.
+                  </p>
                 ) : null}
                 {email ? null : (
-                  <p className="text-muted-foreground text-sm">
+                  <p className={cn("text-muted-foreground -m-1 p-1 text-sm", PRINTED_SMALL)}>
                     Verify your email
                     {held ? ` to earn ${held.length ? "another" : "your first"}` : null}: connect
                     Google or Discord in{" "}

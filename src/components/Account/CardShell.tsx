@@ -11,7 +11,10 @@ const grain = "url(/cards/ink-grain.webp)"
 const soakedInk = {
   // Pale letters show every gap against dark paper, so a layer under the grain fills most of each.
   "--ink-grain": { "theme-light": grain, dark: `${grain}, linear-gradient(#0009, #0009)` },
+  "--ink-grain-small": "url(/cards/ink-grain-small.webp)",
   "--ink-spread": "0 0 0.7px currentColor",
+  "--ink-spread-small": "0 0 0.4px currentColor",
+  "--ink-spread-drawn": "drop-shadow(0 0 0.3px currentColor)",
 }
 
 export interface CardShellProps {

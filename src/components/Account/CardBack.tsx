@@ -2,8 +2,10 @@ import React from "react"
 
 import { LogomarkIcon } from "@/components/Logo/icons/LogomarkIcon"
 import type { HeldAchievement } from "@/plugins/achievements"
+import { cn } from "@/utilities/utils"
 
 import { AchievementItem } from "./AchievementItem"
+import { PRINTED_LOGO, PRINTED_SMALL, UNEVEN_INK } from "./CardLayers"
 import { CardShell, type CardShellProps } from "./CardShell"
 
 export interface CardBackProps extends Omit<CardShellProps, "back"> {
@@ -60,7 +62,7 @@ export const CardBack: React.FC<CardBackProps> = ({
               </span>
             )}
           </div>
-          <p className="text-muted-foreground text-xs">
+          <p className={cn("text-muted-foreground text-xs", PRINTED_SMALL)}>
             {signature ? "Signature" : "Not signed yet"}
           </p>
         </div>
@@ -74,9 +76,9 @@ export const CardBack: React.FC<CardBackProps> = ({
           className="min-h-0 space-y-3 overflow-y-auto [mask-image:linear-gradient(#000_calc(100%-1rem),#0000)] pb-4"
         >
           <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
-            Achievements
+            <span className={PRINTED_SMALL}>Achievements</span>
           </h2>
-          <ul className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
+          <ul className={cn("grid gap-4 sm:grid-cols-2 sm:gap-x-6", UNEVEN_INK)}>
             {achievements.map((achievement) => (
               <AchievementItem key={achievement.key} achievement={achievement} />
             ))}
@@ -84,7 +86,7 @@ export const CardBack: React.FC<CardBackProps> = ({
         </div>
       ) : null}
       <div className="mt-auto flex min-h-8 shrink-0 items-center justify-between gap-4">
-        <LogomarkIcon className="h-4 w-auto" />
+        <LogomarkIcon className={cn("h-4 w-auto", PRINTED_LOGO)} />
         {turn}
       </div>
     </div>

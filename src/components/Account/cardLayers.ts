@@ -21,7 +21,7 @@ const texture = (name: string, size: number): CSSProperties => ({
   backgroundSize: `${size}px`,
 })
 
-const brownInk = { "--card-foreground": "#231b13", "--muted-foreground": "#332b20" }
+const brownInk = { "--card-foreground": "#231b13", "--muted-foreground": "#2b241a" }
 
 /** What a card is made of. A design has one. */
 export const CARD_PAPERS = {
@@ -56,7 +56,7 @@ export const CARD_PAPERS = {
   blueprint: {
     label: "Blueprint",
     theme: "dark",
-    colors: { "--card-foreground": "#f3f6f8", "--muted-foreground": "#dbe6ed" },
+    colors: { "--card-foreground": "#f3f6f8", "--muted-foreground": "#e6eef3" },
     surface: texture("blueprint", 400),
     porous: true,
   },
@@ -85,7 +85,7 @@ export const CARD_PAPERS = {
   tobacco: {
     label: "Tobacco leaf",
     theme: "dark",
-    colors: { "--card-foreground": "#fbf0dc", "--muted-foreground": "#eedfc4" },
+    colors: { "--card-foreground": "#fbf0dc", "--muted-foreground": "#f5e8d0" },
     // One leaf, so it covers the card rather than repeating.
     surface: { ...texture("tobacco", 0), backgroundSize: "cover", backgroundPosition: "center" },
     porous: true,
@@ -255,6 +255,7 @@ export const CARD_MARKS = {
     size: 124,
   },
   waxSeal: wax("Green wax seal", "wax-seal", 8),
+  waxOrange: wax("Orange wax seal", "wax-seal-orange", 6),
   waxNavy: wax("Navy wax seal", "wax-seal-navy", -10),
   waxPlum: wax("Plum wax seal", "wax-seal-plum", 4),
   waxHoney: wax("Honey wax seal", "wax-seal-honey", -5),

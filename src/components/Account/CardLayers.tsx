@@ -193,6 +193,19 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) =>
 /**
  * Large print on a design: the paper's grain shows through the ink, which spreads a hair past
  * the letters. `CardShell` sets the variables, so it does nothing on plastic or a plain card.
+ * A mask cuts off a focus ring, so put these on the words, not on a button.
  */
 export const PRINTED =
-  "[mask-image:var(--ink-grain,none)] [mask-size:240px] [text-shadow:var(--ink-spread,none)]"
+  "[mask-image:var(--ink-grain,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread,none)]"
+
+/** Small print: a finer grain and less spread, so that it stays easy to read. */
+export const PRINTED_SMALL =
+  "[mask-image:var(--ink-grain-small,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread-small,none)]"
+
+/** The logo, which is a drawing, so a text shadow can't spread its ink. */
+export const PRINTED_LOGO =
+  "[filter:var(--ink-spread-drawn,none)] [mask-image:var(--ink-grain,none)] [mask-size:130px]"
+
+/** On a list, so that its entries don't all wear in the same places. */
+export const UNEVEN_INK =
+  "[&>:nth-child(3n+2)]:[--ink-at:-67px_-41px] [&>:nth-child(3n)]:[--ink-at:-23px_-97px]"

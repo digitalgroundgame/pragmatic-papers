@@ -67,15 +67,20 @@ describe("small print", () => {
     const { surface, colors } = paperOf({ paper })
     const url = /url\((.+?)\)/.exec(String(surface.backgroundImage))![1]!
     const hex = colors!["--muted-foreground"]!
-    const ink = light([1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)))
+    const ink = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+    // The paper shows through the grain, so it prints a little lighter than its color.
+    const grain = await sharp(path.join(process.cwd(), "public/cards/ink-grain-small.webp")).stats()
+    const cover = grain.channels[3]!.mean / 255
     const { data } = await sharp(path.join(process.cwd(), "public", url))
       .removeAlpha()
       .resize(140, 140, { fit: "fill" })
       .raw()
       .toBuffer({ resolveWithObject: true })
     const ratios = Array.from({ length: data.length / 3 }, (_, i) => {
-      const behind = light([...data.subarray(i * 3, i * 3 + 3)])
-      return (Math.max(ink, behind) + 0.05) / (Math.min(ink, behind) + 0.05)
+      const under = [...data.subarray(i * 3, i * 3 + 3)]
+      const behind = light(under)
+      const print = light(ink.map((channel, at) => channel * cover + under[at]! * (1 - cover)))
+      return (Math.max(print, behind) + 0.05) / (Math.min(print, behind) + 0.05)
     }).sort((a, b) => a - b)
     // Fine lines, such as a rule or a vein, may be closer to the ink than the paper is.
     expect(ratios[Math.floor(ratios.length * 0.03)]).toBeGreaterThan(4.5)
@@ -278,9 +283,12 @@ describe("layers", () => {
     expect(card("plastic").querySelector("[data-divider=pressed]")).toBeInTheDocument()
   })
 
-  it.each(["/cards/perforation.webp", "/cards/ink-grain.webp"])("%s exists", async (url) => {
-    expect((await sizeOf(url)).width).toBeGreaterThan(200)
-  })
+  it.each(["/cards/perforation.webp", "/cards/ink-grain.webp", "/cards/ink-grain-small.webp"])(
+    "%s exists",
+    async (url) => {
+      expect((await sizeOf(url)).width).toBeGreaterThan(200)
+    },
+  )
 
   it("leaves the trim off a design without it", () => {
     const { container } = render(<DesignPaper design={{ paper: "cream" }} />)
@@ -348,6 +356,47 @@ describe("ReaderCard", () => {
   it("keeps a plain background free of a design's art", () => {
     const container = card("graph")
     expect(container.innerHTML).not.toContain("/cards/")
+  })
+
+  it.each([
+    ["with achievements", "ada@example.com", 2],
+    ["with none yet", "ada@example.com", 0],
+    ["with no email", null, 1],
+  ])("prints every word and the logo into the paper, %s", (_, email, count) => {
+    const { container } = render(
+      <ReaderCard
+        account={{ ...account(null), email, joinedAt: "2026-10-18T00:00:00.000Z" }}
+        reading={{ articlesRead: 14, volumesRead: 1, daysVisited: 2 } as MyReading}
+        achievements={{
+          achievements: Array.from({ length: count }, (_item, at) => ({
+            key: `held-${at}`,
+            starter: null,
+            badge: null,
+            label: `Held ${at}`,
+            description: "What it was for.",
+            earnedAt: "2026-10-18T00:00:00.000Z",
+          })),
+        }}
+        onVerifyEmail={vi.fn()}
+        design={{ paper: "kraft" }}
+        signature={null}
+      />,
+    )
+    const inked = "[class*='mask-image:var(--ink-grain']"
+    const words = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+    const missed: string[] = []
+    while (words.nextNode()) {
+      const { parentElement: around, textContent } = words.currentNode
+      // The avatar is a picture stuck on, and the signature is written by hand.
+      if (around!.closest("[data-slot=avatar], .font-serif.text-lg") || around!.closest(inked)) {
+        continue
+      }
+      missed.push(textContent!)
+    }
+    expect(missed).toEqual([])
+    const logos = container.querySelectorAll("svg[viewBox='0 0 100 12']")
+    expect(logos).toHaveLength(2)
+    for (const logo of logos) expect(logo.matches(inked)).toBe(true)
   })
 
   it("puts the same orange stripe on a design as on a plain card", () => {

@@ -10,7 +10,7 @@ export interface CardPaperLayer {
   /** Holes down the edge the sheet was filed by, and a line that the front's print keeps right of. */
   punched?: boolean
   /** Only plastic is cut with rounded corners. */
-  corners?: string
+  rounded?: string
   /** Ink soaks into paper and cloth, and they can be perforated. Plastic does neither. */
   porous: boolean
 }
@@ -103,7 +103,7 @@ export const CARD_PAPERS = {
       ].join(", "),
       boxShadow: "inset 0 0 0 1px #ffffff2e, inset 0 -2px 3px #00000059",
     },
-    corners: "rounded-2xl",
+    rounded: "rounded-2xl",
     porous: false,
   },
 } satisfies Record<string, CardPaperLayer>
@@ -117,13 +117,11 @@ export interface CardTrimLayer {
   onLight?: string
   /** The totals' color on dark paper, to match the foil. */
   totals?: string
-  /** The card lies on a wider piece, which shows for 8px all around it. */
-  backing?: boolean
 }
 
 /**
  * What runs along a card's edge: a square picture cut as a border image, 80px (40 in CSS) from
- * each side, or 128px (64 in CSS) with a backing, whose middle repeats.
+ * each side, whose middle repeats.
  */
 export const CARD_TRIMS = {
   gold: {
@@ -147,15 +145,40 @@ export const CARD_TRIMS = {
   stitched: {
     label: "Stitching",
     image: "/cards/stitched-trim.webp",
-    onLight: "brightness-[.6] saturate-[1.4]",
+    onLight: "brightness-[.8] saturate-[1.3]",
   },
-  corners: { label: "Leather corners", image: "/cards/leather-trim.webp", backing: true },
 } satisfies Record<string, CardTrimLayer>
 
 export type CardTrimName = keyof typeof CARD_TRIMS
 
+/**
+ * What a card is held by, over any trim. The card lies on a wider piece, which shows for 8px all
+ * around it and wraps over its corners: a border image too, cut 128px (64 in CSS) from each side.
+ */
+export const CARD_CORNERS = {
+  leather: { label: "Leather", image: "/cards/leather-corners.webp" },
+} satisfies Record<string, { label: string; image: string }>
+
+export type CardCornersName = keyof typeof CARD_CORNERS
+
+/**
+ * How the line between the card's two parts is punched. Each is `perforation-<name>.webp`, which
+ * repeats every 144px.
+ */
+export const CARD_PERFORATIONS = {
+  pinholes: { label: "Pinholes" },
+  fine: { label: "Fine holes" },
+  wide: { label: "Wide holes, as on postage" },
+  slits: { label: "Slits, as on a ticket" },
+  zigzag: { label: "Zigzag cuts" },
+} satisfies Record<string, { label: string }>
+
+export type CardPerforationName = keyof typeof CARD_PERFORATIONS
+
 interface CardWearLayer {
   label: string
+  /** It splits, scuffs or dirties a perforated line, so it has a strip that follows the holes. */
+  perforation?: boolean
   /** It changes the card's outline, so it has a mask of what's left. */
   outline?: boolean
 }
@@ -163,16 +186,17 @@ interface CardWearLayer {
 /**
  * What a card has been through, one thing each, so that any of them stack: the first here lies on
  * top. Each is `wear-<name>-wide.webp`, and `-tall` for a phone, stretched over any paper, and
- * one with an outline has the same two as `wear-<name>-edge`.
+ * one with an outline has the same two as `wear-<name>-edge`. A perforated line's place depends
+ * on the card's height, so its strips are pictures of their own, `perforation-worn-<name>`.
  */
 export const CARD_WEAR = {
   corner: { label: "Torn corner", outline: true },
-  tears: { label: "Torn edges", outline: true },
-  scuffs: { label: "Scuffs", outline: true },
-  folds: { label: "Folds" },
-  creases: { label: "Creases" },
+  tears: { label: "Torn edges", outline: true, perforation: true },
+  scuffs: { label: "Scuffs", outline: true, perforation: true },
+  folds: { label: "Folds", perforation: true },
+  creases: { label: "Creases", perforation: true },
   mail: { label: "Marks from the mail" },
-  dirt: { label: "Dirt" },
+  dirt: { label: "Dirt", perforation: true },
   coffee: { label: "Coffee ring" },
   water: { label: "Water stain" },
 } satisfies Record<string, CardWearLayer>
@@ -307,6 +331,9 @@ export type CardMarkName = keyof typeof CARD_MARKS
 export interface CardDesign {
   paper: CardPaperName
   trim?: CardTrimName
+  corners?: CardCornersName
+  /** None unless it's set. Plastic can't be punched, so any of them presses a line into it. */
+  perforation?: CardPerforationName
   /** Up to three. A phone has room for the first only. */
   marks?: CardMarkName[]
   /** Any of them, in any order. Only paper and cloth wear, so plastic ignores it. */
@@ -316,18 +343,22 @@ export interface CardDesign {
 export const paperOf = ({ paper }: CardDesign): CardPaperLayer => CARD_PAPERS[paper]
 export const trimOf = ({ trim }: CardDesign): CardTrimLayer | undefined => trim && CARD_TRIMS[trim]
 
-/** A card's wear, topmost first. A backing holds the paper's edge, so nothing tears there. */
+/** A card's wear, topmost first. Corners hold the paper's edge, so nothing tears there. */
 export function wearOf(design: CardDesign): { worn: CardWearName[]; outline: CardWearName[] } {
-  const backed = trimOf(design)?.backing
   const names = (Object.keys(CARD_WEAR) as CardWearName[]).filter(
     (name) => paperOf(design).porous && design.wear?.includes(name),
   )
   const cuts = (name: CardWearName) => "outline" in CARD_WEAR[name]
   return {
-    worn: backed ? names.filter((name) => name === "scuffs" || !cuts(name)) : names,
-    outline: backed ? [] : names.filter(cuts),
+    worn: design.corners ? names.filter((name) => name === "scuffs" || !cuts(name)) : names,
+    outline: design.corners ? [] : names.filter(cuts),
   }
 }
+
+/** Which of a card's wear has reached the holes of its perforated line. */
+export const perforationWear = (design: CardDesign): CardWearName[] =>
+  wearOf(design).worn.filter((name) => "perforation" in CARD_WEAR[name])
+
 export const markOf = (name: CardMarkName): CardMarkLayer => CARD_MARKS[name]
 
 export type MarkSpot = "top" | "beside" | "below"

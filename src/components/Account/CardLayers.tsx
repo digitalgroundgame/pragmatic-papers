@@ -4,11 +4,13 @@ import React from "react"
 import { cn } from "@/utilities/utils"
 
 import {
+  CARD_CORNERS,
   type CardDesign,
   type CardMarkName,
   markOf,
   type MarkSpot,
   paperOf,
+  perforationWear,
   placeMarks,
   trimOf,
   wearOf,
@@ -17,7 +19,7 @@ import {
 /** One background or mask for all of a card's wear, in the shape that fits the screen. */
 const wearPictures = (names: string[]) => {
   const pictures = (shape: "wide" | "tall") =>
-    names.map((name) => `url(/cards/wear-${name}-${shape}.webp)`).join(", ")
+    names.map((name) => `url(/cards/${name}-${shape}.webp)`).join(", ")
   return {
     "--wear-wide": pictures("wide"),
     "--wear-tall": pictures("tall"),
@@ -43,7 +45,7 @@ export const WornEdge: React.FC<{
           "h-full [mask-image:var(--wear-tall)] mask-intersect [mask-size:100%_100%] sm:[mask-image:var(--wear-wide)]",
           back && "-scale-x-100",
         )}
-        style={wearPictures(outline.map((name) => `${name}-edge`))}
+        style={wearPictures(outline.map((name) => `wear-${name}-edge`))}
       >
         {back ? <div className="h-full -scale-x-100">{children}</div> : children}
       </div>
@@ -53,28 +55,40 @@ export const WornEdge: React.FC<{
 
 const HOLE = "url(/cards/loose-leaf-hole.webp)"
 
-/** Three holes and a margin line, on the other side when the sheet is turned over. */
-const PunchedEdge: React.FC<{ right?: boolean; inset?: boolean }> = ({ right, inset }) => (
-  <span
-    data-punched={right ? "right" : "left"}
-    className={cn(
-      "absolute inset-y-0 w-9 border-[#d98a93]",
-      right ? "border-l" : "border-r",
-      right ? (inset ? "right-2" : "right-0") : inset ? "left-2" : "left-0",
-    )}
-    style={{
-      backgroundImage: `${HOLE}, ${HOLE}, ${HOLE}`,
-      backgroundPosition: "50% 12%, 50% 50%, 50% 88%",
-      backgroundRepeat: "no-repeat",
-      backgroundSize: "36px",
-    }}
-  />
-)
+/**
+ * Three holes and a margin line, on the other side when the sheet is turned over. The holes are
+ * over the wear, since there's no paper in them to crease or stain.
+ */
+const PunchedEdge: React.FC<{ right?: boolean; inset?: boolean }> = ({ right, inset }) => {
+  const place = cn(
+    "absolute inset-y-0 w-9",
+    right ? (inset ? "right-2" : "right-0") : inset ? "left-2" : "left-0",
+  )
+  return (
+    <>
+      <span
+        data-punched={right ? "right" : "left"}
+        className={cn(place, "border-[#d98a93]", right ? "border-l" : "border-r")}
+      />
+      <span
+        data-holes
+        className={cn(place, "z-6")}
+        style={{
+          backgroundImage: `${HOLE}, ${HOLE}, ${HOLE}`,
+          backgroundPosition: "50% 12%, 50% 50%, 50% 88%",
+          backgroundRepeat: "no-repeat",
+          backgroundSize: "36px",
+        }}
+      />
+    </>
+  )
+}
 
-/** A design's paper, stripe, trim and wear, behind what's in the nearest positioned box. */
+/** A design's paper, stripe, trim and corners, behind what's in the nearest positioned box. */
 export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ design, back }) => {
   const paper = paperOf(design)
   const trim = trimOf(design)
+  const { corners } = design
   return (
     <span
       aria-hidden="true"
@@ -91,25 +105,28 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
           paper.theme === "dark" ? "[--glow:#fff4]" : "[--glow:#fff9]",
         )}
       />
-      {paper.punched ? <PunchedEdge right={back} inset={trim?.backing} /> : null}
+      {paper.punched ? <PunchedEdge right={back} inset={!!corners} /> : null}
       <span
         data-stripe
-        className={cn(
-          "bg-brand absolute h-2",
-          trim?.backing ? "inset-x-2 top-2" : "inset-x-0 top-0",
-        )}
+        className={cn("bg-brand absolute h-2", corners ? "inset-x-2 top-2" : "inset-x-0 top-0")}
       />
       {trim ? (
         <span
           data-trim={design.trim}
           className={cn(
-            "absolute inset-x-0 bottom-0 border-transparent",
-            trim.backing ? "top-0 border-64" : "top-2 border-40",
+            "absolute border-40 border-transparent",
+            corners ? "inset-x-2 top-4 bottom-2" : "inset-x-0 top-2 bottom-0",
             paper.theme === "theme-light" && trim.onLight,
           )}
-          style={{
-            borderImage: `url(${trim.image}) ${trim.backing ? "128 / 64px" : "80 / 40px"} round`,
-          }}
+          style={{ borderImage: `url(${trim.image}) 80 / 40px round` }}
+        />
+      ) : null}
+      {corners ? (
+        // They wrap over the card, so they cover its trim and its wear, holes and all.
+        <span
+          data-corners={corners}
+          className="absolute inset-0 z-7 border-64 border-transparent"
+          style={{ borderImage: `url(${CARD_CORNERS[corners].image}) 128 / 64px round` }}
         />
       ) : null}
     </span>
@@ -129,10 +146,10 @@ export const DesignWear: React.FC<{ design: CardDesign; back?: boolean }> = ({ d
       data-wear={wear.join(" ")}
       className={cn(
         "pointer-events-none absolute z-5 bg-(image:--wear-tall) bg-[length:100%_100%] sm:bg-(image:--wear-wide)",
-        trimOf(design)?.backing ? "inset-2" : "inset-0",
+        design.corners ? "inset-2" : "inset-0",
         back && "-scale-x-100",
       )}
-      style={wearPictures(wear)}
+      style={wearPictures(wear.map((name) => `wear-${name}`))}
     />
   )
 }
@@ -189,22 +206,43 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) =>
     />
   ))
 
-/** Between the card's two parts: holes punched through paper, or a line pressed into plastic. */
-export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) =>
-  paperOf(design).porous ? (
+/**
+ * Between the card's two parts, on a design that has one: a line punched through paper, or one pressed into plastic. Paper
+ * wears along its holes, and the holes stay open through any fold or stain.
+ */
+export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
+  const { perforation } = design
+  if (!perforation) return null
+  if (!paperOf(design).porous)
+    return (
+      <span
+        aria-hidden="true"
+        data-divider="pressed"
+        className="absolute inset-x-6 top-0 h-px bg-black/35 shadow-[0_1px_0_#ffffff33] md:inset-x-8"
+      />
+    )
+  const worn = perforationWear(design)
+  return (
     <span
       aria-hidden="true"
       data-divider="punched"
-      className="absolute -top-1.25 right-0 -left-(--card-margin,0px) h-2.5 bg-[length:144px_10px] bg-repeat-x"
-      style={{ backgroundImage: "url(/cards/perforation.webp)" }}
-    />
-  ) : (
-    <span
-      aria-hidden="true"
-      data-divider="pressed"
-      className="absolute inset-x-6 top-0 h-px bg-black/35 shadow-[0_1px_0_#ffffff33] md:inset-x-8"
-    />
+      className="pointer-events-none absolute -top-5 right-0 -left-(--card-margin,0px) z-6 h-10"
+    >
+      {worn.length ? (
+        <span
+          data-worn={worn.join(" ")}
+          className="absolute inset-0 bg-(image:--wear-tall) bg-[length:100%_100%] sm:bg-(image:--wear-wide)"
+          style={wearPictures(worn.map((name) => `perforation-worn-${name}`))}
+        />
+      ) : null}
+      <span
+        data-perforation={perforation}
+        className="absolute inset-0 bg-[length:144px_14px] bg-left bg-repeat-x"
+        style={{ backgroundImage: `url(/cards/perforation-${perforation}.webp)` }}
+      />
+    </span>
   )
+}
 
 /**
  * Large print on a design: the paper's grain shows through the ink, which spreads a hair past

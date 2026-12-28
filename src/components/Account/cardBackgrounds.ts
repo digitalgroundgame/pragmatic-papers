@@ -78,7 +78,7 @@ export const CARD_BACKGROUND_LOOKS: Record<CardBackground, CardBackgroundLook> =
     ink: "",
     tint: "bg-[#d2aa74]",
     special: {
-      design: { paper: "kraft", marks: ["postmark"] },
+      design: { paper: "kraft", perforation: "pinholes", marks: ["postmark"] },
       Mark: Postmark,
       markColor: "text-[#263e60]",
     },
@@ -88,7 +88,7 @@ export const CARD_BACKGROUND_LOOKS: Record<CardBackground, CardBackgroundLook> =
     ink: "",
     tint: "bg-[#18382b]",
     special: {
-      design: { paper: "cloth", trim: "gold", marks: ["goldSeal"] },
+      design: { paper: "cloth", trim: "gold", perforation: "pinholes", marks: ["goldSeal"] },
       frame: "border-[#c9a75a]",
       Mark: Seal,
       markColor: "text-[#d9b768]",
@@ -99,7 +99,7 @@ export const CARD_BACKGROUND_LOOKS: Record<CardBackground, CardBackgroundLook> =
     ink: "",
     tint: "bg-[#f3eee2]",
     special: {
-      design: { paper: "cream", marks: ["embossedSeal"] },
+      design: { paper: "cream", perforation: "pinholes", marks: ["embossedSeal"] },
       Mark: PressedSeal,
     },
   },

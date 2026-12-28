@@ -4,7 +4,7 @@ import type { CardBackground } from "@/collections/Users/cardBackground"
 import { cn } from "@/utilities/utils"
 
 import { DesignPaper, DesignWear, WornEdge } from "./CardLayers"
-import { type CardDesign, paperOf, trimOf } from "./cardLayers"
+import { type CardDesign, paperOf } from "./cardLayers"
 import { CardPaper } from "./CardPaper"
 
 const grain = "url(/cards/ink-grain.webp)"
@@ -34,7 +34,7 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
   children,
 }) => {
   const paper = design && paperOf(design)
-  const backing = design && trimOf(design)?.backing
+  const corners = design?.corners
   return (
     <WornEdge design={design} back={back}>
       <section
@@ -44,16 +44,16 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
           // `DesignPaper` draws a design's stripe, so that it wears and lies under leather corners.
           back && "h-full",
           !design && "border-t-brand border border-t-8",
-          design && (backing ? "p-2 pt-4" : "pt-2"),
+          design && (corners ? "p-2 pt-4" : "pt-2"),
           paper?.punched && [
             "[--card-margin:20px]",
             back
               ? "pr-(--card-margin)"
-              : backing
+              : corners
                 ? "pl-[calc(var(--card-margin)+0.5rem)]"
                 : "pl-(--card-margin)",
           ],
-          paper && [paper.theme, paper.corners],
+          paper && [paper.theme, paper.rounded],
         )}
         style={
           {

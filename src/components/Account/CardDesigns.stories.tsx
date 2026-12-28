@@ -5,15 +5,19 @@ import { expect, fn, within } from "storybook/test"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
-import { DesignMark, DesignPaper, DesignWear, WornEdge } from "./CardLayers"
+import { DesignDivider, DesignMark, DesignPaper, DesignWear, WornEdge } from "./CardLayers"
 import {
+  CARD_CORNERS,
   CARD_MARKS,
   CARD_PAPERS,
+  CARD_PERFORATIONS,
   CARD_TRIMS,
   CARD_WEAR,
+  type CardCornersName,
   type CardDesign,
   type CardMarkName,
   type CardPaperName,
+  type CardPerforationName,
   type CardTrimName,
   type CardWearName,
 } from "./cardLayers"
@@ -21,6 +25,8 @@ import { ReaderCard } from "./ReaderCard"
 
 const papers = Object.keys(CARD_PAPERS) as CardPaperName[]
 const trims = Object.keys(CARD_TRIMS) as CardTrimName[]
+const corners = Object.keys(CARD_CORNERS) as CardCornersName[]
+const perforations = Object.keys(CARD_PERFORATIONS) as CardPerforationName[]
 const wears = Object.keys(CARD_WEAR) as CardWearName[]
 const marks = Object.keys(CARD_MARKS) as CardMarkName[]
 
@@ -63,6 +69,8 @@ type MarkChoice = CardMarkName | "none"
 interface CardExampleProps extends Partial<Record<CardWearName, boolean>> {
   paper: CardPaperName
   trim: CardTrimName | "none"
+  corners: CardCornersName | "none"
+  perforation: CardPerforationName | "none"
   firstMark: MarkChoice
   secondMark: MarkChoice
   thirdMark: MarkChoice
@@ -77,6 +85,8 @@ interface CardExampleProps extends Partial<Record<CardWearName, boolean>> {
 const CardExample: React.FC<CardExampleProps> = ({
   paper,
   trim,
+  corners: held,
+  perforation,
   firstMark,
   secondMark,
   thirdMark,
@@ -90,6 +100,8 @@ const CardExample: React.FC<CardExampleProps> = ({
   const design: CardDesign = {
     paper,
     trim: trim === "none" ? undefined : trim,
+    corners: held === "none" ? undefined : held,
+    perforation: perforation === "none" ? undefined : perforation,
     wear: wears.filter((wear) => worn[wear]),
     marks: [firstMark, secondMark, thirdMark].filter((mark) => mark !== "none"),
   }
@@ -141,6 +153,8 @@ const meta = {
   args: {
     paper: "blueprint",
     trim: "gold",
+    corners: "none",
+    perforation: "pinholes",
     ...unworn,
     firstMark: "elections",
     secondMark: "waxSeal",
@@ -166,6 +180,26 @@ const meta = {
         labels: {
           none: "None",
           ...Object.fromEntries(trims.map((trim) => [trim, CARD_TRIMS[trim].label])),
+        },
+      },
+    },
+    corners: {
+      options: ["none", ...corners],
+      control: {
+        type: "select",
+        labels: {
+          none: "None",
+          ...Object.fromEntries(corners.map((name) => [name, CARD_CORNERS[name].label])),
+        },
+      },
+    },
+    perforation: {
+      options: ["none", ...perforations],
+      control: {
+        type: "select",
+        labels: {
+          none: "None",
+          ...Object.fromEntries(perforations.map((p) => [p, CARD_PERFORATIONS[p].label])),
         },
       },
     },
@@ -231,6 +265,7 @@ export const Telegram: Story = {
   args: {
     paper: "telegram",
     trim: "none",
+    perforation: "slits",
     folds: true,
     dirt: true,
     firstMark: "telegram",
@@ -239,7 +274,7 @@ export const Telegram: Story = {
 }
 
 export const MarbledWithABookplate: Story = {
-  args: { paper: "marbled", trim: "copper", firstMark: "bookplate", ...none },
+  args: { paper: "marbled", trim: "copper", perforation: "none", firstMark: "bookplate", ...none },
 }
 
 export const LooseLeaf: Story = {
@@ -274,6 +309,7 @@ export const KraftInThePost: Story = {
   args: {
     paper: "kraft",
     trim: "none",
+    perforation: "wide",
     mail: true,
     creases: true,
     corner: true,
@@ -304,6 +340,7 @@ export const LibraryCard: Story = {
   args: {
     paper: "library",
     trim: "none",
+    perforation: "zigzag",
     coffee: true,
     dirt: true,
     scuffs: true,
@@ -349,11 +386,30 @@ export const NightReader: Story = {
 export const Scrapbook: Story = {
   args: {
     paper: "kraft",
-    trim: "corners",
-
+    trim: "none",
+    corners: "leather",
+    creases: true,
     firstMark: "wholeThing",
     secondMark: "waxNavy",
     thirdMark: "wellRead",
+  },
+}
+
+export const GiltInLeather: Story = {
+  args: {
+    paper: "cloth",
+    trim: "gold",
+    corners: "leather",
+    folds: true,
+    dirt: true,
+    firstMark: "goldSeal",
+    secondMark: "waxOrange",
+    thirdMark: "none",
+  },
+  play: async ({ canvasElement }) => {
+    for (const side of canvasElement.querySelectorAll("section"))
+      await expect(side.querySelector("[data-corners=leather]")).toBeInTheDocument()
+    await expect(canvasElement.querySelector("[data-trim=gold]")).toBeInTheDocument()
   },
 }
 
@@ -403,6 +459,25 @@ export const EveryTrim: Story = {
   ),
 }
 
+export const EveryCorner: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <ul className="grid gap-6 sm:grid-cols-2">
+      {corners.flatMap((name) =>
+        [undefined, ...trims].map((trim) => (
+          <li key={`${name} ${trim}`} className="space-y-2 text-sm">
+            <div className="relative isolate aspect-2/1 overflow-hidden rounded-sm shadow-md">
+              <DesignPaper design={{ paper: "cloth", trim, corners: name }} />
+            </div>
+            {CARD_CORNERS[name].label}
+            {trim ? ` over ${CARD_TRIMS[trim].label.toLowerCase()}` : null}
+          </li>
+        )),
+      )}
+    </ul>
+  ),
+}
+
 const WornSwatch: React.FC<{ design: CardDesign; label: string }> = ({ design, label }) => (
   <li className="space-y-2 text-sm">
     <WornEdge design={design}>
@@ -414,6 +489,31 @@ const WornSwatch: React.FC<{ design: CardDesign; label: string }> = ({ design, l
     {label}
   </li>
 )
+
+export const EveryPerforation: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <ul className="grid gap-6">
+      {perforations.flatMap((perforation) =>
+        [undefined, wears].map((wear) => {
+          const design: CardDesign = { paper: "kraft", perforation, wear }
+          return (
+            <li key={`${perforation} ${wear ? "worn" : "new"}`} className="space-y-2 text-sm">
+              <div className="relative isolate h-16 overflow-hidden rounded-sm shadow-md">
+                <DesignPaper design={design} />
+                <div className="absolute inset-x-0 top-1/2">
+                  <DesignDivider design={design} />
+                </div>
+              </div>
+              {CARD_PERFORATIONS[perforation].label}
+              {wear ? ", worn" : null}
+            </li>
+          )
+        }),
+      )}
+    </ul>
+  ),
+}
 
 export const EveryWear: Story = {
   parameters: { controls: { disable: true } },

@@ -283,7 +283,8 @@ export const MagneticStrip: React.FC<{ design?: CardDesign; className?: string }
 /**
  * Large print on a design: the paper's grain shows through the ink, which spreads a hair past
  * the letters. `CardShell` sets the variables, so it does nothing on plastic or a plain card.
- * A mask cuts off a focus ring, so put these on the words, not on a button.
+ * A mask cuts off a focus ring, so put these on the words, not on a button. It also cuts off a
+ * g that hangs below a tight line, so large print needs it on a span, whose box is the font's.
  */
 export const PRINTED =
   "[mask-image:var(--ink-grain,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread,none)]"

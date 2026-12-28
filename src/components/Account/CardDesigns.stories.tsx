@@ -388,6 +388,20 @@ export const Telegram: Story = {
   },
 }
 
+/** The ink's mask reaches the bottom of every letter, however tight the line. */
+export const LettersThatHang: Story = {
+  args: { name: "Peggy Quigley", trim: "none", firstMark: "none", ...none },
+  play: async ({ canvas }) => {
+    const name = canvas.getAllByText("Peggy Quigley")[0]!
+    const pen = document.createElement("canvas").getContext("2d")!
+    pen.font = getComputedStyle(name).font
+    const { fontBoundingBoxAscent, actualBoundingBoxDescent } = pen.measureText("Peggy Quigley")
+    await expect(name.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+      Math.floor(fontBoundingBoxAscent + actualBoundingBoxDescent),
+    )
+  },
+}
+
 export const MarbledWithABookplate: Story = {
   args: { paper: "marbled", trim: "copper", perforation: "none", firstMark: "bookplate", ...none },
 }

@@ -702,7 +702,7 @@ describe("a card's one height", () => {
         design={{ paper: "kraft", marks: picked }}
       />,
     )
-    const text = screen.getAllByText(name)[0]!
+    const text = screen.getAllByText(name)[0]!.parentElement!
     return { text, row: text.closest<HTMLElement>("[style]")! }
   }
 

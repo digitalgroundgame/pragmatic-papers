@@ -68,14 +68,13 @@ const Stats: React.FC<{ reading: MyReading | undefined; className?: string }> = 
           <dd
             className={cn(
               "font-display text-5xl leading-none font-bold tracking-wide md:text-6xl",
-              PRINTED,
               className,
             )}
           >
             {count === undefined ? (
               <Skeleton className="h-[1em] w-12" />
             ) : (
-              count.toLocaleString("en-US")
+              <span className={PRINTED}>{count.toLocaleString("en-US")}</span>
             )}
           </dd>
         </div>
@@ -194,11 +193,10 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   <p
                     className={cn(
                       "font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere",
-                      small ? "md:flex md:min-h-15 md:items-center md:text-3xl" : "md:text-6xl",
-                      PRINTED,
+                      small ? "md:min-h-15 md:content-center md:text-3xl" : "md:text-6xl",
                     )}
                   >
-                    {name}
+                    <span className={PRINTED}>{name}</span>
                   </p>
                   {joinedAt ? (
                     <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>

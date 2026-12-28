@@ -17,6 +17,9 @@ export const SPECIAL_CARDS = {
   postmarked: "Postmarked",
   gilt: "Gilt",
   embossed: "Embossed",
+  blueprint: "Blueprint",
+  telegram: "Telegram",
+  marbled: "Marbled",
 } as const
 
 export type SpecialCard = keyof typeof SPECIAL_CARDS

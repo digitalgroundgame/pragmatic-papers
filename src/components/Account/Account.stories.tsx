@@ -208,6 +208,18 @@ export const Embossed: Story = {
   },
 }
 
+export const Blueprint: Story = { beforeEach: serve(withCard("blueprint")) }
+export const Telegram: Story = { beforeEach: serve(withCard("telegram")) }
+export const Marbled: Story = {
+  beforeEach: serve(withCard("marbled")),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole("tab", { name: "Settings" }))
+    await expect(canvas.getByRole("radio", { name: "Marbled" })).toBeChecked()
+    await expect(canvas.queryByRole("radio", { name: "Telegram" })).not.toBeInTheDocument()
+  },
+}
+
 /** Just signed up with Destiny.gg, which shares no email address. */
 export const NewReader: Story = {
   beforeEach: serve({ ...member, name: "DestinyFan", email: null }, { isNew: true }),

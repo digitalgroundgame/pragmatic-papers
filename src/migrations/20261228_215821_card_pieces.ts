@@ -4,7 +4,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_card_pieces_kind" AS ENUM('paper', 'trim', 'mark', 'wear', 'part');
   CREATE TYPE "public"."enum_card_pieces_tone" AS ENUM('light', 'dark');
-  CREATE TYPE "public"."enum_card_pieces_finish" AS ENUM('ink', 'foil', 'embossed', 'stuck', 'wax');
+  CREATE TYPE "public"."enum_card_pieces_finish" AS ENUM('ink', 'foil', 'embossed', 'postage', 'stuck', 'wax');
   CREATE TABLE "card_pieces" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"name" varchar NOT NULL,

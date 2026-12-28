@@ -1403,9 +1403,9 @@ export interface CardPiece {
    */
   punched?: boolean | null;
   /**
-   * Ink turns white on dark paper.
+   * Ink turns white on dark paper. Wear runs over everything but stickers, labels and wax.
    */
-  finish?: ('ink' | 'foil' | 'embossed' | 'stuck' | 'wax') | null;
+  finish?: ('ink' | 'foil' | 'embossed' | 'postage' | 'stuck' | 'wax') | null;
   /**
    * In pixels on a computer. A phone shows it at half that. The picture should be twice as tall.
    */

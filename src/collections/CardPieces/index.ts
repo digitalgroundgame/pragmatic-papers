@@ -198,13 +198,15 @@ export const CardPieces: CollectionConfig = {
         { label: "Ink, soaked into the paper", value: "ink" },
         { label: "Foil, pressed into the paper", value: "foil" },
         { label: "Embossed, the paper itself raised", value: "embossed" },
-        { label: "Stuck on, like a sticker", value: "stuck" },
+        { label: "Postage, stuck on and worn with the card", value: "postage" },
+        { label: "Stuck on top of any wear, like a sticker or label", value: "stuck" },
         { label: "Wax, thick and on top of everything", value: "wax" },
       ],
       validate: requiredFor("mark", "Say how the mark sits on the paper."),
       admin: {
         condition: isKind("mark"),
-        description: "Ink turns white on dark paper.",
+        description:
+          "Ink turns white on dark paper. Wear runs over everything but stickers, labels and wax.",
       },
     },
     pixelsField(

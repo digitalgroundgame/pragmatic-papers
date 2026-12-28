@@ -22041,7 +22041,7 @@
     "public.enum_card_pieces_finish": {
       "name": "enum_card_pieces_finish",
       "schema": "public",
-      "values": ["ink", "foil", "embossed", "stuck", "wax"]
+      "values": ["ink", "foil", "embossed", "postage", "stuck", "wax"]
     },
     "public.enum_pages_hero_links_link_type": {
       "name": "enum_pages_hero_links_link_type",
@@ -22507,6 +22507,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "4ce0641d-5972-476b-b4f7-4c133f6aec73",
+  "id": "cc8b8aec-0d45-49f5-bd8f-675648466dfa",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

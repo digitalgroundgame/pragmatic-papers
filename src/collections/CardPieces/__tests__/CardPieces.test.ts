@@ -61,6 +61,13 @@ describe("card pieces", () => {
     expect(validate!(4, { data: { kind: "wear", [other]: 3 } })).toBe(true)
   })
 
+  it("keeps postage, which wear runs over, apart from what is stuck on top of it", () => {
+    const { options } = field("finish") as unknown as { options: { value: string }[] }
+    expect(options.map(({ value }) => value)).toEqual(
+      expect.arrayContaining(["ink", "foil", "embossed", "postage", "stuck", "wax"]),
+    )
+  })
+
   it("takes a paper that covers the card instead of repeating", () => {
     const { validate } = field("tileSize")
     expect(validate!(undefined, { data: { kind: "paper" } })).toBe(true)

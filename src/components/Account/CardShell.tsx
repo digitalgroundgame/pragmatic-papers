@@ -3,7 +3,7 @@ import React from "react"
 import type { CardBackground } from "@/collections/Users/cardBackground"
 import { cn } from "@/utilities/utils"
 
-import { DesignPaper, DesignStrip } from "./CardLayers"
+import { DesignPaper } from "./CardLayers"
 import { type CardDesign, paperOf } from "./cardLayers"
 import { CardPaper } from "./CardPaper"
 
@@ -34,8 +34,8 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
     <section
       aria-label={label}
       className={cn(
-        "bg-card text-card-foreground relative isolate flex flex-col overflow-hidden rounded-sm shadow-lg",
-        paper ? [paper.theme, paper.corners] : "border-t-brand border border-t-8",
+        "border-t-brand bg-card text-card-foreground relative isolate flex flex-col overflow-hidden rounded-sm border border-t-8 shadow-lg",
+        paper && [paper.theme, paper.corners],
       )}
       style={
         {
@@ -47,14 +47,7 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
         } as React.CSSProperties
       }
     >
-      {design ? (
-        <>
-          <DesignPaper design={design} />
-          <DesignStrip />
-        </>
-      ) : (
-        <CardPaper background={background} />
-      )}
+      {design ? <DesignPaper design={design} /> : <CardPaper background={background} />}
       {children}
     </section>
   )

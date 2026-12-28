@@ -176,7 +176,12 @@ describe("ReaderCard", () => {
   it("keeps a plain background free of a design's art", () => {
     const container = card("graph")
     expect(container.innerHTML).not.toContain("/cards/")
-    expect(container.querySelector("[data-strip]")).not.toBeInTheDocument()
+  })
+
+  it("puts the same orange stripe on a design as on a plain card", () => {
+    for (const container of [card("plain"), card("gilt")]) {
+      expect(container.querySelector("section")).toHaveClass("border-t-8", "border-t-brand")
+    }
   })
 
   it("shows a design over the background they picked", () => {

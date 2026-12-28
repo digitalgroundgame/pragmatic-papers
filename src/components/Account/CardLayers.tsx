@@ -28,7 +28,7 @@ export const DesignPaper: React.FC<{ design: CardDesign }> = ({ design }) => {
         <span
           data-trim={design.trim}
           className={cn(
-            "absolute inset-x-0 top-2.5 bottom-0 border-40 border-transparent",
+            "absolute inset-0 border-40 border-transparent",
             paper.theme === "theme-light" && trim.onLight,
           )}
           style={{ borderImage: `url(${trim.image}) 80 / 40px round` }}
@@ -86,15 +86,6 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) =>
       )}
     />
   ))
-
-/** The orange strip along the top: glossy plastic, thick enough to catch light and drop a shadow. */
-export const DesignStrip: React.FC = () => (
-  <span
-    aria-hidden="true"
-    data-strip
-    className="bg-brand relative z-10 block h-2.5 bg-[linear-gradient(100deg,#fff0_8%,#ffffff52_15%,#ffffff1f_19%,#fff0_19.5%,#fff0_61%,#ffffff40_70%,#fff0_78%),linear-gradient(#ffffff80_0,#ffffff26_22%,#fff0_45%,#0000_62%,#00000038)] shadow-[0_1px_1px_#00000073,0_2px_5px_#0000004d]"
-  />
-)
 
 /** Between the card's two parts: holes punched through paper, or a line pressed into plastic. */
 export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) =>

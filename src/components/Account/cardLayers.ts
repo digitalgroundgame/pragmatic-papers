@@ -115,6 +115,8 @@ export interface CardTrimLayer {
   image: string
   /** Foil catches less light on pale paper, so it's darker there. */
   onLight?: string
+  /** Its stitches are stretched to fit a side whole. Foil is cut to length, or its chips would bunch up. */
+  sewn?: boolean
   /** The totals' color on dark paper, to match the foil. */
   totals?: string
 }
@@ -145,6 +147,7 @@ export const CARD_TRIMS = {
   stitched: {
     label: "Stitching",
     image: "/cards/stitched-trim.webp",
+    sewn: true,
     onLight: "brightness-[.8] saturate-[1.3]",
   },
 } satisfies Record<string, CardTrimLayer>

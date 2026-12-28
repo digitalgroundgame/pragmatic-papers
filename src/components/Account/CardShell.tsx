@@ -34,7 +34,6 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
   children,
 }) => {
   const paper = design && paperOf(design)
-  const corners = design?.corners
   return (
     <WornEdge design={design} back={back}>
       <section
@@ -44,14 +43,11 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
           // `DesignPaper` draws a design's stripe, so that it wears and lies under leather corners.
           back && "h-full",
           !design && "border-t-brand border border-t-8",
-          design && (corners ? "p-2 pt-4" : "pt-2"),
+          design && "pt-2",
           paper?.punched && [
-            "[--card-margin:20px]",
-            back
-              ? "pr-(--card-margin)"
-              : corners
-                ? "pl-[calc(var(--card-margin)+0.5rem)]"
-                : "pl-(--card-margin)",
+            // Less padding on wide cards, so the margin doesn't narrow the lines and wrap them.
+            "[--card-margin:16px] md:[--card-margin:20px] md:[--card-padding:22px]",
+            back ? "pr-(--card-margin)" : "pl-(--card-margin)",
           ],
           paper && [paper.theme, paper.rounded],
         )}

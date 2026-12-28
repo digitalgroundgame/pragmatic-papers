@@ -171,6 +171,14 @@ describe("layers", () => {
     expect(width).toBeGreaterThan(160)
   })
 
+  it.each(["gold", "silver", "copper"] as const)(
+    "%s foil runs the length of a card before its chips repeat",
+    async (trim) => {
+      // The card is 768px wide, less a 40px corner at each end, at two image pixels to one.
+      expect((await sizeOf(CARD_TRIMS[trim].image)).width - 160).toBeGreaterThanOrEqual(1376)
+    },
+  )
+
   it("punches loose leaf's holes on the left, and on the right of its back", () => {
     const sides = (design: CardDesign) => {
       const { container } = render(
@@ -215,15 +223,15 @@ describe("layers", () => {
         </CardShell>,
       ).container.querySelector("section")!
     const held = card({ trim: "gold", corners: "leather" })
-    expect(held).toHaveClass("p-2")
     expect(held.querySelector("[data-stripe]")).toHaveClass("bg-brand", "inset-x-2")
-    expect(held.querySelector("[data-trim=gold]")).toHaveClass("inset-x-2", "bottom-2")
+    expect(held.querySelector("[data-trim=gold]")).toHaveClass("inset-x-0", "bottom-0")
     // Above the wear (5) and the holes (6). Foil and thread are on the paper, so they wear.
     expect(held.querySelector("[data-corners=leather]")).toHaveClass("z-7")
     expect(held.querySelector("[data-trim]")).not.toHaveClass("z-7")
 
     const gold = card({ trim: "gold" })
-    expect(gold).not.toHaveClass("p-2")
+    // The card is one size with or without them.
+    expect(held.className).toBe(gold.className)
     expect(gold.querySelector("[data-stripe]")).toHaveClass("bg-brand", "inset-x-0")
     expect(gold.querySelector("[data-corners]")).not.toBeInTheDocument()
   })
@@ -680,6 +688,39 @@ describe("pins and photo", () => {
     expect(lostCorner({ paper: "kraft", wear: ["corner"] })).toBe(true)
     expect(lostCorner({ paper: "kraft", corners: "leather", wear: ["corner"] })).toBe(false)
     expect(lostCorner(undefined)).toBe(false)
+  })
+})
+
+describe("a card's one height", () => {
+  const named = (name: string, picked: CardMarkName[]) => {
+    render(
+      <ReaderCard
+        account={{ ...account(null), name }}
+        reading={undefined}
+        achievements={undefined}
+        onVerifyEmail={vi.fn()}
+        design={{ paper: "kraft", marks: picked }}
+      />,
+    )
+    const text = screen.getAllByText(name)[0]!
+    return { text, row: text.closest<HTMLElement>("[style]")! }
+  }
+
+  it("prints ink and embossing over the name's space, and keeps the name large", () => {
+    const { text, row } = named("Morgan Reader", ["hotOffPress", "goldSeal", "firstComment"])
+    expect(text).toHaveClass("md:text-6xl")
+    expect(row.style.getPropertyValue("--name-room-wide")).toBe("0px")
+  })
+
+  it("halves a name that would run under a sticker, in a box as tall as the large one", () => {
+    const { text, row } = named("Morgan Reader", ["courts", "waxSeal", "barcode"])
+    expect(text).toHaveClass("md:text-3xl", "md:min-h-15")
+    expect(text).not.toHaveClass("md:text-6xl")
+    expect(parseInt(row.style.getPropertyValue("--name-room-wide"))).toBeGreaterThan(250)
+  })
+
+  it("halves a name too long for one line, whatever is on the card", () => {
+    expect(named("Alexandria Montgomery-Featherstone", []).text).toHaveClass("md:text-3xl")
   })
 })
 

@@ -28,6 +28,7 @@ import {
 import {
   type CardDesign,
   lostCorner,
+  markOf,
   type MarkSpot,
   markWidth,
   paperOf,
@@ -114,19 +115,27 @@ const TurnButton: React.FC<{
   </Button>
 )
 
-/** Keeps a long name clear of the marks beside it. */
-function nameRoom(design: CardDesign | undefined): React.CSSProperties | undefined {
+/** The narrowest the space beside the photo gets once the name is at its largest, in pixels. */
+const NAME_SPACE = 560
+const LETTER = 24
+
+/**
+ * Marks never make the card taller. Ink and embossing print over a long name, and a name that would
+ * run under a sticker or wax, or off the card, takes two lines at half the size, as tall as one.
+ */
+function fitName(name: string, design: CardDesign | undefined) {
   const reach = (spot: MarkSpot) => {
     const mark = placeMarks(design?.marks).find((placed) => placed.spot === spot)
+    if (!mark || !["stuck", "wax"].includes(markOf(mark.name).kind)) return 0
     // Measured from the card's 32px padding.
-    return mark ? mark.right + markWidth(mark.name) - 32 : 0
+    return mark.right + markWidth(mark.name) - 32
   }
   const top = reach("top")
-  if (!top) return undefined
+  const wide = Math.max(top, reach("beside"))
   return {
-    "--name-room": `${top}px`,
-    "--name-room-wide": `${Math.max(top, reach("beside"))}px`,
-  } as React.CSSProperties
+    small: name.length * LETTER > NAME_SPACE - wide,
+    room: { "--name-room": `${top}px`, "--name-room-wide": `${wide}px` } as React.CSSProperties,
+  }
 }
 
 /** The signed-in reader's card: who they are, what they've read and what they've earned. */
@@ -151,6 +160,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   const background = isCardBackground(settings.cardBackground) ? settings.cardBackground : "plain"
   const design = shown ?? CARD_BACKGROUND_LOOKS[background].special?.design
   const totals = design && paperOf(design).theme === "dark" ? trimOf(design)?.totals : undefined
+  const { small, room } = fitName(name, design)
   const held = achievements?.achievements
   return (
     <div className="perspective-[2400px]">
@@ -162,8 +172,13 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
       >
         <div inert={turned} aria-hidden={turned} className="backface-hidden">
           <CardShell label="Your card" background={background} design={design}>
-            <div className="relative space-y-8 p-6 md:p-8">
-              <div className="flex items-center justify-between gap-4">
+            <div className="relative space-y-8 p-6 md:px-(--card-padding,2rem) md:py-8">
+              <div
+                className={cn(
+                  "flex items-center justify-between gap-4",
+                  design?.corners && "max-sm:px-3",
+                )}
+              >
                 <LogomarkIcon className={cn("h-4 w-auto sm:h-5", PRINTED_LOGO)} />
                 <p className="flex items-center font-serif text-xs font-bold tracking-widest whitespace-nowrap uppercase">
                   <span className={PRINTED_SMALL}>{role ?? "Reader"}</span>
@@ -171,14 +186,15 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 </p>
               </div>
               <div
-                className="flex items-center gap-4 sm:pr-(--name-room,0px) md:pr-(--name-room-wide,0px)"
-                style={nameRoom(design)}
+                className="flex items-center gap-4 sm:pr-(--name-room) md:pr-(--name-room-wide)"
+                style={room}
               >
                 <CardPhoto name={name} image={image} design={design} />
                 <div className="min-w-0 space-y-2">
                   <p
                     className={cn(
-                      "font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:text-6xl",
+                      "font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere",
+                      small ? "md:flex md:min-h-15 md:items-center md:text-3xl" : "md:text-6xl",
                       PRINTED,
                     )}
                   >
@@ -197,7 +213,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             {held || (achievements === null && !email) ? (
               <div
                 className={cn(
-                  "relative space-y-4 p-6 md:px-8",
+                  "relative space-y-4 p-6 md:px-(--card-padding,2rem)",
                   design ? null : "bg-muted/60 border-t border-dashed",
                 )}
               >
@@ -210,12 +226,24 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 ) : null}
                 {held?.length ? (
                   <div className="flex flex-wrap items-end justify-between gap-4 sm:flex-nowrap">
-                    <ul className={cn("flex flex-wrap gap-x-6 gap-y-3", UNEVEN_INK)}>
+                    {/* The padding is what the button moves into, clear of a torn or held corner. */}
+                    <ul
+                      className={cn(
+                        "flex flex-wrap gap-x-2 gap-y-3 sm:gap-x-6 sm:pr-8",
+                        UNEVEN_INK,
+                      )}
+                    >
                       {held.map((achievement) => (
                         <AchievementBadge key={achievement.key} achievement={achievement} />
                       ))}
                     </ul>
-                    <div className={cn("ml-auto", lostCorner(design) && "sm:mr-8")}>
+                    <div
+                      className={cn(
+                        "ml-auto",
+                        lostCorner(design) && "sm:-translate-x-8",
+                        design?.corners && "-translate-x-5",
+                      )}
+                    >
                       <TurnButton
                         ref={frontButton}
                         label="Turn over"

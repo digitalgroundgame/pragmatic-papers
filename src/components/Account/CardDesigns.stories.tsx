@@ -142,23 +142,24 @@ const choicesOf = ({
   ),
 })
 
+const reader: AccountSummary = {
+  name: "Morgan Reader",
+  email: "morgan@example.com",
+  image: "/storybook-assets/owl.svg",
+  joinedAt: "2026-10-18T12:00:00.000Z",
+  role: null,
+  settings: { cardBackground: null },
+  choices: { cardBackground: [] },
+  managedInAdmin: false,
+}
+
 /** One card, from the choices in the controls. */
 const CardExample: React.FC<CardExampleProps> = (args) => {
   const { side, signed, name, photo, earnedCount } = args
-  const account: AccountSummary = {
-    name,
-    email: "morgan@example.com",
-    image: photo ? "/storybook-assets/owl.svg" : null,
-    joinedAt: "2026-10-18T12:00:00.000Z",
-    role: null,
-    settings: { cardBackground: null },
-    choices: { cardBackground: [] },
-    managedInAdmin: false,
-  }
   return (
     <ReaderCard
       key={side}
-      account={account}
+      account={{ ...reader, name, image: photo ? reader.image : null }}
       reading={reading}
       achievements={{ achievements: achievements.slice(0, earnedCount) }}
       onVerifyEmail={fn()}
@@ -643,6 +644,50 @@ export const EveryWear: Story = {
       <WornSwatch design={{ paper: "kraft", wear: wears }} label="All of them" />
     </ul>
   ),
+}
+
+const fullDesigns: CardDesign[] = [
+  { paper: "cream" },
+  { paper: "cloth", trim: "silver", marks: ["hotOffPress", "goldSeal", "firstComment"] },
+  { paper: "kraft", trim: "stitched", marks: ["courts", "waxSeal", "barcode"] },
+  { paper: "looseLeaf", corners: "leather", perforation: "wide", marks: ["elections"] },
+]
+
+const DesignSwitcher: React.FC = () => {
+  const [design, setDesign] = useState(fullDesigns[0]!)
+  return (
+    <div className="max-w-3xl space-y-6">
+      <div className="flex flex-wrap gap-3">
+        {fullDesigns.map((choice) => (
+          <Button key={choice.paper} variant="outline" onClick={() => setDesign(choice)}>
+            {CARD_PAPERS[choice.paper].label}
+          </Button>
+        ))}
+      </div>
+      <ReaderCard
+        account={reader}
+        reading={reading}
+        achievements={{ achievements }}
+        onVerifyEmail={fn()}
+        design={design}
+      />
+    </div>
+  )
+}
+
+/** Whatever is on a card, it lies over it and never makes it taller. */
+export const OneHeight: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => <DesignSwitcher />,
+  play: async ({ canvas, userEvent }) => {
+    const card = canvas.getByRole("region", { name: "Your card" })
+    const plain = card.offsetHeight
+    for (const { paper } of fullDesigns) {
+      await userEvent.click(canvas.getByRole("button", { name: CARD_PAPERS[paper].label }))
+      await expect(card.querySelector(`[data-paper=${paper}]`)).toBeInTheDocument()
+      await expect(card.offsetHeight).toBe(plain)
+    }
+  },
 }
 
 export const SlidWear: Story = {

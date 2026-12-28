@@ -4,7 +4,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_card_pieces_kind" AS ENUM('paper', 'trim', 'mark', 'wear', 'part');
   CREATE TYPE "public"."enum_card_pieces_tone" AS ENUM('light', 'dark');
-  CREATE TYPE "public"."enum_card_pieces_finish" AS ENUM('ink', 'foil', 'embossed', 'stuck');
+  CREATE TYPE "public"."enum_card_pieces_finish" AS ENUM('ink', 'foil', 'embossed', 'stuck', 'wax');
   CREATE TABLE "card_pieces" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"name" varchar NOT NULL,
@@ -23,9 +23,11 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"pale_brightness" numeric,
   	"pale_saturation" numeric,
   	"backing" boolean DEFAULT false,
+  	"layer" numeric,
   	"tall_picture_id" integer,
   	"edge_id" integer,
   	"tall_edge_id" integer,
+  	"wears_on_backing" boolean DEFAULT true,
   	"prefix" varchar DEFAULT 'card-pieces',
   	"_objectkey" varchar,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,

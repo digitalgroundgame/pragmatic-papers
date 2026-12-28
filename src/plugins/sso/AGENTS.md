@@ -25,13 +25,13 @@ plugin and the account page read too.
   (`adoptVerifiedEmail`, from Better Auth's `validateUserInfo`), unless another user has it.
 - Any other provider login attaches to the user whose address the provider has verified.
 - Signed in, anyone can link more accounts: staff from the **Connections** tab
-  of their record (`/admin/account`), members from `/account`. `/api/auth-links` (`endpoints/links.ts`) acts on
+  of their record (`/admin/account`), anyone from `/account` (`?from=site` brings staff back there). `/api/auth-links` (`endpoints/links.ts`) acts on
   the signed-in user and starts the OAuth through a server-only Better Auth endpoint
   (`linking.ts`). Disconnecting ends the user's other sessions; a member's last sign-in can't
   be disconnected. Destiny.gg's PKCE challenge isn't RFC 7636's, so it's a Better Auth plugin
   (`destiny.ts`) rather than a built-in provider.
-- `/api/account` (`endpoints/account.ts`) is the account page's: read it, rename (members),
-  and delete the account (members only; staff are deleted by an admin). Its 401 lists the
+- `/api/account` (`endpoints/account.ts`) is the account page's: read it, rename,
+  change the site's own settings (`accountFields`, such as the card's background), and delete the account (members only; staff are deleted by an admin). Its 401 lists the
   sign-in buttons to show: the Cloudflare Worker renders the page but has no provider
   credentials, so the page itself can't tell which providers are configured.
 - Better Auth's endpoints are Payload endpoints under `/api/auth/*`. The ones that would

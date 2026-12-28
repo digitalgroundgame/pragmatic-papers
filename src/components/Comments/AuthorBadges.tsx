@@ -112,7 +112,7 @@ const FALLBACK: Omit<BadgeLook, "name"> = {
 }
 
 /** The look of a commenter's own badge, named as the server names it. */
-const badgeLook = ({ key, label }: BadgeInfo): BadgeLook => {
+export const badgeLook = ({ key, label }: BadgeInfo): BadgeLook => {
   const look = key && Object.hasOwn(BADGES, key) ? BADGES[key] : undefined
   return { ...(look ?? FALLBACK), name: label }
 }

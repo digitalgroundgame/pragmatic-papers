@@ -11,7 +11,9 @@ function matches(doc: Record<string, unknown>, where: Where | undefined): boolea
   if (!where) return true
   return Object.entries(where).every(([key, condition]) => {
     if (key === "and") return (condition as Where[]).every((part) => matches(doc, part))
-    return String(doc[key]) === String((condition as { equals: unknown }).equals)
+    const { equals, in: among } = condition as { equals?: unknown; in?: unknown[] }
+    if (among) return among.map(String).includes(String(doc[key]))
+    return String(doc[key]) === String(equals)
   })
 }
 
@@ -35,9 +37,18 @@ function makeFake({
     count: vi.fn(async ({ collection, where }: { collection: string; where?: Where }) => ({
       totalDocs: find(collection, where).length,
     })),
-    find: vi.fn(async ({ collection, where }: { collection: string; where?: Where }) => ({
-      docs: find(collection, where),
-    })),
+    find: vi.fn(
+      async ({ collection, where, sort }: { collection: string; where?: Where; sort?: string }) => {
+        const field = sort?.replace("-", "")
+        const docs = find(collection, where)
+        // Every sort the plugin asks for runs newest first.
+        return {
+          docs: field
+            ? docs.sort((a, b) => String(b[field] ?? "").localeCompare(String(a[field] ?? "")))
+            : docs,
+        }
+      },
+    ),
     create: vi.fn(async ({ collection, data }: { collection: string; data: Row }) => {
       const rows = store[collection]!
       if (

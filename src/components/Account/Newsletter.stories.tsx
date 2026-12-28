@@ -27,7 +27,7 @@ const meta = {
   parameters: isolatedDocs("240px"),
   decorators: [
     (Story) => (
-      <div className="mx-auto max-w-xl p-4">
+      <div className="mx-auto max-w-2xl p-4">
         <Story />
       </div>
     ),
@@ -41,9 +41,10 @@ export const NotSubscribed: Story = {
   beforeEach: serve({ email, status: "none" }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByRole("button", { name: "Subscribe" }))
-    await expect(await canvas.findByRole("button", { name: "Unsubscribe" })).toBeEnabled()
-    await expect(canvas.getByText(/One article a day goes to/)).toBeInTheDocument()
+    const toggle = await canvas.findByRole("switch", { name: "One article a day" })
+    await userEvent.click(toggle)
+    await expect(await canvas.findByText(`Sent to ${email}.`)).toBeInTheDocument()
+    await expect(toggle).toBeChecked()
   },
 }
 

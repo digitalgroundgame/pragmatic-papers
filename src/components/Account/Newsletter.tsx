@@ -1,10 +1,12 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useId, useState } from "react"
 
 import { rememberSubscribed } from "@/components/NewsletterPopup/memory"
-import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
 import type { NewsletterSubscription } from "@/endpoints/newsletter/subscription"
+
+import { SettingsRow } from "./SettingsRow"
 
 export interface NewsletterProps {
   /** Payload's API route. */
@@ -45,23 +47,25 @@ function describe({ email, status }: NewsletterSubscription): string {
   }
   switch (status) {
     case "subscribed":
-      return `One article a day goes to ${email}. Deleting your account doesn't unsubscribe you.`
+      return `Sent to ${email}.`
     case "pending":
       return `Almost there: confirm from the email we sent to ${email}.`
     case "blocked":
       return `We can't send email to ${email}. It was unsubscribed from all our email, or earlier messages bounced or were marked as spam.`
     case "none":
-      return `Get one article a day at ${email}.`
+      return `Turn it on to get it at ${email}.`
   }
 }
 
 /**
  * The signed-in reader's newsletter, from `/api/newsletter/subscription`: whether they get it, and
- * a button to change that.
+ * a switch to change that.
  */
 export const Newsletter: React.FC<NewsletterProps> = ({ apiPath = "/api" }) => {
   const url = `${apiPath}/newsletter/subscription`
   const [load, setLoad] = useState<Load>({ state: "loading" })
+  const labelId = useId()
+  const statusId = useId()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -91,30 +95,33 @@ export const Newsletter: React.FC<NewsletterProps> = ({ apiPath = "/api" }) => {
   }
 
   const subscription = load.state === "ready" ? load.subscription : null
-  const subscribed = subscription?.status === "subscribed"
 
   return (
-    <section className="space-y-3" aria-labelledby="newsletter-heading">
-      <h2 id="newsletter-heading" className="text-lg font-semibold">
-        Newsletter
-      </h2>
-      <p className="text-muted-foreground text-sm" role="status">
-        {subscription ? describe(subscription) : "Your subscription couldn't load."}
-      </p>
+    <SettingsRow title="Newsletter" description="Deleting your account doesn't unsubscribe you.">
+      <div className="flex items-center justify-between gap-4 text-sm">
+        <div>
+          <p id={labelId} className="font-medium">
+            One article a day
+          </p>
+          <p id={statusId} className="text-muted-foreground" role="status">
+            {subscription ? describe(subscription) : "Your subscription couldn't load."}
+          </p>
+        </div>
+        {subscription?.email && subscription.status !== "blocked" ? (
+          <Switch
+            aria-labelledby={labelId}
+            aria-describedby={statusId}
+            checked={subscription.status === "subscribed"}
+            disabled={saving}
+            onCheckedChange={(on) => void save(on ? "POST" : "DELETE")}
+          />
+        ) : null}
+      </div>
       {error ? (
         <p role="alert" className="text-destructive text-sm">
           {error}
         </p>
       ) : null}
-      {subscription?.email && subscription.status !== "blocked" ? (
-        <Button
-          variant={subscribed ? "outline" : "default"}
-          disabled={saving}
-          onClick={() => void save(subscribed ? "DELETE" : "POST")}
-        >
-          {saving ? "Saving…" : subscribed ? "Unsubscribe" : "Subscribe"}
-        </Button>
-      ) : null}
-    </section>
+    </SettingsRow>
   )
 }

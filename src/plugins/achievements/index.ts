@@ -104,7 +104,8 @@ export const achievementsPlugin = registerPlugin<AchievementsPluginConfig>({
             "Which articles you read to the end and the days you visit, to count towards achievements.",
           stored: "Kept in our database. Only you and our admins can see it.",
           kept: "Until you delete your account.",
-          control: "Your account page shows the totals. The list is deleted with your account.",
+          control:
+            "Your account page shows the totals and your latest reads. All of it is deleted with your account.",
         },
       ],
     },

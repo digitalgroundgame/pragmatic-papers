@@ -66,15 +66,27 @@ const pixelsField = (
 })
 
 /** One of a wear's other pictures, each a piece of its own: an upload document holds one file. */
-const partField = (name: string, label: string, description: string): UploadField => ({
-  name,
-  label,
-  type: "upload",
-  relationTo: "card-pieces",
-  filterOptions: { kind: { equals: "part" } },
-  validate: requiredFor("wear", "Pick a picture."),
-  admin: { condition: isKind("wear"), description },
-})
+const partField = (
+  name: string,
+  label: string,
+  description: string,
+  validate: UploadField["validate"],
+): UploadField =>
+  ({
+    name,
+    label,
+    type: "upload",
+    relationTo: "card-pieces",
+    filterOptions: { kind: { equals: "part" } },
+    validate,
+    admin: { condition: isKind("wear"), description },
+  }) as UploadField
+
+/** A card's edge is cut at both widths or at neither. */
+const withOther =
+  (other: "edge" | "tallEdge") =>
+  (value: unknown, { data }: { data: unknown }): true | string =>
+    value || !(data as Record<string, unknown>)[other] ? true : "Pick both edges, or neither."
 
 /**
  * What a reader's card is put together from: papers, trims, marks (seals, stamps, stickers) and wear.
@@ -128,7 +140,7 @@ export const CardPieces: CollectionConfig = {
       access: { update: () => false },
       admin: {
         description:
-          "Paper is what the card is made of, a trim runs along its edge, and a mark goes on top: a seal, stamp or sticker. Wear is folds and stains over the whole card, and is made of four pictures. Fixed once it's saved.",
+          "Paper is what the card is made of, a trim runs along its edge, and a mark goes on top: a seal, stamp or sticker. Wear is folds and stains over the whole card, and is made of two pictures, or four if it changes the outline. Fixed once it's saved.",
       },
     },
     {
@@ -186,7 +198,8 @@ export const CardPieces: CollectionConfig = {
         { label: "Ink, soaked into the paper", value: "ink" },
         { label: "Foil, pressed into the paper", value: "foil" },
         { label: "Embossed, the paper itself raised", value: "embossed" },
-        { label: "Stuck on, with a shadow", value: "stuck" },
+        { label: "Stuck on, like a sticker", value: "stuck" },
+        { label: "Wax, thick and on top of everything", value: "wax" },
       ],
       validate: requiredFor("mark", "Say how the mark sits on the paper."),
       admin: {
@@ -259,17 +272,45 @@ export const CardPieces: CollectionConfig = {
         description: "Like the leather corners: the trim shows all the way around the paper.",
       },
     },
+    {
+      name: "layer",
+      type: "number",
+      min: 1,
+      max: 100,
+      validate: (value: unknown, { data }: { data: unknown }) =>
+        (data as { kind?: Kind }).kind !== "wear" ||
+        (typeof value === "number" && value >= 1 && value <= 100)
+          ? true
+          : "Use a number from 1 to 100.",
+      admin: {
+        condition: isKind("wear"),
+        description: "Where it lies when a card has several kinds of wear: 1 is on top.",
+      },
+    },
     partField(
       "tallPicture",
       "Picture on a phone",
       "This piece's own picture is the wide one, for computers. Both are stretched over the card.",
+      requiredFor("wear", "Pick a picture."),
     ),
     partField(
       "edge",
       "Edge",
-      "What's left of the card's outline: anything see-through is cut off.",
+      "Only for wear that changes the card's outline, like a torn corner: anything see-through in this picture is cut off.",
+      withOther("tallEdge"),
     ),
-    partField("tallEdge", "Edge on a phone", "The same, for the tall picture."),
+    partField("tallEdge", "Edge on a phone", "The same, for the tall picture.", withOther("edge")),
+    {
+      name: "wearsOnBacking",
+      label: "Shows on a card that's held from behind",
+      type: "checkbox",
+      defaultValue: true,
+      admin: {
+        condition: isKind("wear"),
+        description:
+          "Untick it for tears: a trim like the leather corners holds the paper's edge, so nothing is torn off.",
+      },
+    },
     // The s3Storage plugin adds these two only where S3 is on. Declared here, the schema is the
     // same everywhere, as on Maps.
     {

@@ -34,7 +34,7 @@ describe("card pieces", () => {
     ])
     expect(shownFor("trim")).toEqual(["totalsColor", "paleBrightness", "paleSaturation", "backing"])
     expect(shownFor("mark")).toEqual(["finish", "size", "tilt", "paleBrightness", "paleSaturation"])
-    expect(shownFor("wear")).toEqual(["tallPicture", "edge", "tallEdge"])
+    expect(shownFor("wear")).toEqual(["layer", "tallPicture", "edge", "tallEdge", "wearsOnBacking"])
     expect(shownFor("part")).toEqual([])
   })
 
@@ -43,13 +43,22 @@ describe("card pieces", () => {
     ["finish", "mark", "ink"],
     ["size", "mark", 124],
     ["tallPicture", "wear", 3],
-    ["edge", "wear", 3],
-    ["tallEdge", "wear", 3],
+    ["layer", "wear", 1],
   ])("requires %s on a %s and on nothing else", (name, kind, value) => {
     const { validate } = field(name)
     expect(validate!(undefined, { data: { kind } })).toEqual(expect.any(String))
     expect(validate!(value, { data: { kind } })).toBe(true)
     expect(validate!(undefined, { data: { kind: "trim" } })).toBe(true)
+  })
+
+  it.each([
+    ["edge", "tallEdge"],
+    ["tallEdge", "edge"],
+  ])("requires %s only beside %s", (name, other) => {
+    const { validate } = field(name)
+    expect(validate!(undefined, { data: { kind: "wear" } })).toBe(true)
+    expect(validate!(undefined, { data: { kind: "wear", [other]: 3 } })).toMatch(/both edges/)
+    expect(validate!(4, { data: { kind: "wear", [other]: 3 } })).toBe(true)
   })
 
   it("takes a paper that covers the card instead of repeating", () => {

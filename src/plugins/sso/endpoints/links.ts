@@ -50,11 +50,12 @@ export function linkEndpoints(config: ResolvedSsoConfig): Endpoint[] {
   const connect: PayloadHandler = async (req) => {
     const resolved = await resolve(req)
     if (resolved instanceof Response) return resolved
-    // Back to the page the link was made from: the admin's account page for Payload's users,
-    // the site's for members.
-    const accountPath = config.isPayloadUser(resolved.user)
-      ? `${req.payload.config.routes.admin}/account`
-      : config.accountPath
+    // Back to the page the link was made from. Members only have the site's.
+    const fromSite = req.searchParams?.get("from") === "site"
+    const accountPath =
+      !fromSite && config.isPayloadUser(resolved.user)
+        ? `${req.payload.config.routes.admin}/account`
+        : config.accountPath
     const body: LinkForUserBody = {
       provider: resolved.provider!,
       userId: String(resolved.user.id),

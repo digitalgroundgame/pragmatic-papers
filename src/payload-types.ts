@@ -640,6 +640,11 @@ export interface User {
   profileImage?: (number | null) | Media;
   socials?: MenuField;
   roles?: ('admin' | 'chief-editor' | 'editor' | 'writer' | 'narrator' | 'member')[] | null;
+  cardBackground?: string | null;
+  /**
+   * Extra backgrounds they can pick for their card on /account.
+   */
+  specialCards?: ('postmarked' | 'gilt' | 'embossed')[] | null;
   /**
    * Keeps /contributors/<slug> public whatever the roles. Turned on when an article or narration credits this user.
    */
@@ -1370,7 +1375,7 @@ export interface CardPiece {
    */
   key: string;
   /**
-   * Paper is what the card is made of, a trim runs along its edge, and a mark goes on top: a seal, stamp or sticker. Wear is folds and stains over the whole card, and is made of four pictures. Fixed once it's saved.
+   * Paper is what the card is made of, a trim runs along its edge, and a mark goes on top: a seal, stamp or sticker. Wear is folds and stains over the whole card, and is made of two pictures, or four if it changes the outline. Fixed once it's saved.
    */
   kind: 'paper' | 'trim' | 'mark' | 'wear' | 'part';
   /**
@@ -1400,7 +1405,7 @@ export interface CardPiece {
   /**
    * Ink turns white on dark paper.
    */
-  finish?: ('ink' | 'foil' | 'embossed' | 'stuck') | null;
+  finish?: ('ink' | 'foil' | 'embossed' | 'stuck' | 'wax') | null;
   /**
    * In pixels on a computer. A phone shows it at half that. The picture should be twice as tall.
    */
@@ -1426,17 +1431,25 @@ export interface CardPiece {
    */
   backing?: boolean | null;
   /**
+   * Where it lies when a card has several kinds of wear: 1 is on top.
+   */
+  layer?: number | null;
+  /**
    * This piece's own picture is the wide one, for computers. Both are stretched over the card.
    */
   tallPicture?: (number | null) | CardPiece;
   /**
-   * What's left of the card's outline: anything see-through is cut off.
+   * Only for wear that changes the card's outline, like a torn corner: anything see-through in this picture is cut off.
    */
   edge?: (number | null) | CardPiece;
   /**
    * The same, for the tall picture.
    */
   tallEdge?: (number | null) | CardPiece;
+  /**
+   * Untick it for tears: a trim like the leather corners holds the paper's edge, so nothing is torn off.
+   */
+  wearsOnBacking?: boolean | null;
   prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
@@ -2462,9 +2475,11 @@ export interface CardPiecesSelect<T extends boolean = true> {
   paleBrightness?: T;
   paleSaturation?: T;
   backing?: T;
+  layer?: T;
   tallPicture?: T;
   edge?: T;
   tallEdge?: T;
+  wearsOnBacking?: T;
   prefix?: T;
   _objectKey?: T;
   updatedAt?: T;
@@ -2807,6 +2822,8 @@ export interface UsersSelect<T extends boolean = true> {
   profileImage?: T;
   socials?: T | MenuFieldSelect<T>;
   roles?: T;
+  cardBackground?: T;
+  specialCards?: T;
   publicProfile?: T;
   emailVerified?: T;
   avatarUrl?: T;

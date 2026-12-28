@@ -320,7 +320,6 @@ export interface Width {
 
 /** The content widths pages and blocks use, narrowest first. */
 export const WIDTHS: Width[] = [
-  { utility: "max-w-xl", rem: 36, use: "The account page" },
   { utility: "max-w-2xl", rem: 42, use: "Article and doc body text (the reading column)" },
   {
     utility: "max-w-3xl",

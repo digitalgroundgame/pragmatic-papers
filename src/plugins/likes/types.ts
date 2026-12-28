@@ -1,5 +1,6 @@
 import type { Access, CollectionSlug, FieldAccess, Payload, PayloadRequest } from "payload"
 
+import type { DocSummary } from "@/utilities/publishedDocs"
 import type { SitePluginOptions } from "@/utilities/registerPlugin"
 
 /** A row of the users collection, as Payload returns it. */
@@ -38,4 +39,10 @@ export interface Likes {
   /** Whether the person asking likes it. */
   liked: boolean
   signedIn: boolean
+}
+
+/** What `GET /api/likes/mine` answers. */
+export interface MyLikes {
+  /** The published articles the reader liked last, newest first. */
+  articles: (DocSummary & { likedAt: string })[]
 }

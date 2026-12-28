@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { CARD_MARKS, CARD_PAPERS, type CardDesign, markOf } from "../cardLayers"
+import { CARD_MARKS, CARD_PAPERS, type CardDesign, markOf, paperOf } from "../cardLayers"
 import { describeCard, randomCard } from "../randomCard"
 
 /** The same numbers every run, spread evenly. */
@@ -33,6 +33,12 @@ describe("randomCard", () => {
       for (const name of Object.keys(slide!)) expect(wear).toContain(name)
       expect(Object.keys(inks!)).toEqual(marks!.filter((mark) => markOf(mark).ink))
     }
+  })
+
+  it("deals white ink on dark paper only", () => {
+    const white = cards().filter(({ inks }) => Object.values(inks!).includes("white"))
+    expect(white.length).toBeGreaterThan(0)
+    for (const card of white) expect(paperOf(card).theme).toBe("dark")
   })
 
   it("never repeats a mark or wears plastic", () => {

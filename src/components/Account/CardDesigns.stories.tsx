@@ -6,6 +6,7 @@ import { expect, fn, within } from "storybook/test"
 import { Button } from "@/components/ui/button"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
+import { cn } from "@/utilities/utils"
 
 import { DesignDivider, DesignMark, DesignPaper, DesignWear, WornEdge } from "./CardLayers"
 import {
@@ -199,7 +200,7 @@ const Randomize: React.FC<{ design: CardDesign; onDeal: (design: CardDesign) => 
           Previous
         </Button>
       </div>
-      <p className="text-muted-foreground min-h-10 text-sm">{describeCard(design)}</p>
+      <p className="text-muted-foreground min-h-15 text-sm">{describeCard(design)}</p>
     </div>
   )
 }
@@ -356,7 +357,10 @@ export const TryYourOwn: Story = {
           design={designOf(args)}
           onDeal={(design) => updateArgs(choicesOf(design) as Partial<CardExampleProps>)}
         />
-        <CardExample {...args} />
+        {/* Tall enough for every card, so one that sticks out further does so from its middle. */}
+        <div className="grid min-h-150 items-center *:min-w-0">
+          <CardExample {...args} />
+        </div>
       </>
     )
   },
@@ -689,17 +693,20 @@ const DesignSwitcher: React.FC = () => {
   )
 }
 
-/** Whatever is on a card, it lies over it and never makes it taller. */
+/** Whatever is on a card never moves or stretches it. Leather reaches past it evenly. */
 export const OneHeight: Story = {
   parameters: { controls: { disable: true } },
   render: () => <DesignSwitcher />,
   play: async ({ canvas, userEvent }) => {
     const card = canvas.getByRole("region", { name: "Your card" })
-    const plain = card.offsetHeight
-    for (const { paper } of fullDesigns) {
+    const plain = card.getBoundingClientRect()
+    for (const { paper, corners: held } of fullDesigns) {
       await userEvent.click(canvas.getByRole("button", { name: CARD_PAPERS[paper].label }))
       await expect(card.querySelector(`[data-paper=${paper}]`)).toBeInTheDocument()
-      await expect(card.offsetHeight).toBe(plain)
+      const { top, bottom, left, right } = card.getBoundingClientRect()
+      const leather = held ? 8 : 0
+      await expect([plain.top - top, bottom - plain.bottom]).toEqual([leather, leather])
+      await expect([plain.left - left, right - plain.right]).toEqual([leather, leather])
     }
   },
 }
@@ -727,16 +734,26 @@ export const SlidWear: Story = {
 export const EveryInk: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
-    <div className="theme-light text-foreground relative isolate overflow-hidden rounded-sm p-6">
-      <DesignPaper design={{ paper: "library" }} />
-      <ul className="relative grid grid-cols-2 gap-8 sm:grid-cols-5">
-        {inks.map((ink) => (
-          <li key={ink} className="flex flex-col items-center justify-end gap-3 text-sm">
-            <DesignMark name="lateEdition" ink={ink} />
-            {CARD_INKS[ink].label}
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-6">
+      {(["library", "cloth"] as const).map((paper) => (
+        <div
+          key={paper}
+          className={cn(
+            CARD_PAPERS[paper].theme,
+            "text-foreground relative isolate overflow-hidden rounded-sm p-6",
+          )}
+        >
+          <DesignPaper design={{ paper }} />
+          <ul className="relative grid grid-cols-2 gap-6 sm:grid-cols-6">
+            {inks.map((ink) => (
+              <li key={ink} className="flex flex-col items-center justify-end gap-3 text-sm">
+                <DesignMark name="lateEdition" ink={ink} />
+                {CARD_INKS[ink].label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   ),
 }

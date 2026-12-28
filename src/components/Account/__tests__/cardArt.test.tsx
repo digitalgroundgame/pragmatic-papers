@@ -223,15 +223,16 @@ describe("layers", () => {
         </CardShell>,
       ).container.querySelector("section")!
     const held = card({ trim: "gold", corners: "leather" })
+    // As far out as it pads the card, so the card is one size with or without them.
+    expect(held).toHaveClass("-m-2", "p-2")
     expect(held.querySelector("[data-stripe]")).toHaveClass("bg-brand", "inset-x-2")
-    expect(held.querySelector("[data-trim=gold]")).toHaveClass("inset-x-0", "bottom-0")
+    expect(held.querySelector("[data-trim=gold]")).toHaveClass("inset-x-2", "bottom-2")
     // Above the wear (5) and the holes (6). Foil and thread are on the paper, so they wear.
     expect(held.querySelector("[data-corners=leather]")).toHaveClass("z-7")
     expect(held.querySelector("[data-trim]")).not.toHaveClass("z-7")
 
     const gold = card({ trim: "gold" })
-    // The card is one size with or without them.
-    expect(held.className).toBe(gold.className)
+    expect(gold).not.toHaveClass("-m-2")
     expect(gold.querySelector("[data-stripe]")).toHaveClass("bg-brand", "inset-x-0")
     expect(gold.querySelector("[data-corners]")).not.toBeInTheDocument()
   })

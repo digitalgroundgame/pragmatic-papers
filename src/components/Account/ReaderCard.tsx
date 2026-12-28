@@ -169,7 +169,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
           turned && "rotate-y-180",
         )}
       >
-        <div inert={turned} aria-hidden={turned} className="backface-hidden">
+        <div inert={turned} aria-hidden={turned} className="flow-root backface-hidden">
           <CardShell label="Your card" background={background} design={design}>
             <div className="relative space-y-8 p-6 md:px-(--card-padding,2rem) md:py-8">
               <div
@@ -278,7 +278,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
         <div
           inert={!turned}
           aria-hidden={!turned}
-          className="absolute inset-0 rotate-y-180 backface-hidden"
+          className="absolute inset-0 flow-root rotate-y-180 backface-hidden"
         >
           <CardBack
             name={name}

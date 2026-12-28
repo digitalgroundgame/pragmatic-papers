@@ -226,13 +226,17 @@ export const CARD_WEAR = {
 
 export type CardWearName = keyof typeof CARD_WEAR
 
-/** Real stamp pads' colors, dark enough for any pale paper. The last two are less common. */
+/**
+ * Real stamp pads' colors, dark enough for any pale paper and quiet on a dark one. White is the loud
+ * one there. No gold or silver: those are the foil seals'.
+ */
 export const CARD_INKS = {
   black: { label: "Black", color: "#19191a" },
   blue: { label: "Blue", color: "#1c2e47" },
   red: { label: "Red", color: "#5c1d12" },
   green: { label: "Green", color: "#1a412e" },
   purple: { label: "Purple", color: "#402957" },
+  white: { label: "White", color: "#efe8d8" },
 } satisfies Record<string, { label: string; color: string }>
 
 export type CardInkName = keyof typeof CARD_INKS

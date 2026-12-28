@@ -50,8 +50,11 @@ const HOLE = "url(/cards/loose-leaf-hole.webp)"
  * Three holes and a margin line, on the other side when the sheet is turned over. The holes are
  * over the wear, since there's no paper in them to crease or stain.
  */
-const PunchedEdge: React.FC<{ right?: boolean }> = ({ right }) => {
-  const place = cn("absolute inset-y-0 w-9", right ? "right-0" : "left-0")
+const PunchedEdge: React.FC<{ right?: boolean; inset?: boolean }> = ({ right, inset }) => {
+  const place = cn(
+    "absolute inset-y-0 w-9",
+    right ? (inset ? "right-2" : "right-0") : inset ? "left-2" : "left-0",
+  )
   return (
     <>
       <span
@@ -93,7 +96,7 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
           paper.theme === "dark" ? "[--glow:#fff4]" : "[--glow:#fff9]",
         )}
       />
-      {paper.punched ? <PunchedEdge right={back} /> : null}
+      {paper.punched ? <PunchedEdge right={back} inset={!!corners} /> : null}
       <span
         data-stripe
         className={cn("bg-brand absolute h-2", corners ? "inset-x-2 top-2" : "inset-x-0 top-0")}
@@ -102,7 +105,8 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
         <span
           data-trim={design.trim}
           className={cn(
-            "absolute inset-x-0 top-2 bottom-0 border-40 border-transparent",
+            "absolute border-40 border-transparent",
+            corners ? "inset-x-2 top-4 bottom-2" : "inset-x-0 top-2 bottom-0",
             paper.theme === "theme-light" && trim.onLight,
           )}
           style={{ borderImage: `url(${trim.image}) 80 / 40px ${trim.sewn ? "round" : "repeat"}` }}

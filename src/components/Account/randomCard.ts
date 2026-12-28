@@ -35,8 +35,12 @@ export function randomCard(random: () => number = Math.random): CardDesign {
     const layer = CARD_WEAR[name]
     if ("slides" in layer) slide[name] = { x: between(layer.slides.x), y: between(layer.slides.y) }
   }
+  // White would vanish on pale paper.
+  const visible = keys(CARD_INKS).filter(
+    (ink) => ink !== "white" || CARD_PAPERS[paper].theme === "dark",
+  )
   const inks: CardDesign["inks"] = {}
-  for (const mark of marks) if (markOf(mark).ink) inks[mark] = pick(keys(CARD_INKS))
+  for (const mark of marks) if (markOf(mark).ink) inks[mark] = pick(visible)
   return {
     paper,
     trim: maybe(0.7, keys(CARD_TRIMS)),

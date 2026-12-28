@@ -7,6 +7,8 @@ export interface CardPaperLayer {
   /** The card's text colors on this paper, inline to win over the theme's own. */
   colors?: Record<`--${string}`, string>
   surface: CSSProperties
+  /** Holes down the edge the sheet was filed by, and a line that the front's print keeps right of. */
+  punched?: boolean
   /** Only plastic is cut with rounded corners. */
   corners?: string
   /** Ink soaks into paper and cloth, and they can be perforated. Plastic does neither. */
@@ -19,7 +21,7 @@ const texture = (name: string, size: number): CSSProperties => ({
   backgroundSize: `${size}px`,
 })
 
-const brownInk = { "--card-foreground": "#231b13", "--muted-foreground": "#3a3226" }
+const brownInk = { "--card-foreground": "#231b13", "--muted-foreground": "#332b20" }
 
 /** What a card is made of. A design has one. */
 export const CARD_PAPERS = {
@@ -56,6 +58,36 @@ export const CARD_PAPERS = {
     theme: "dark",
     colors: { "--card-foreground": "#f3f6f8", "--muted-foreground": "#dbe6ed" },
     surface: texture("blueprint", 400),
+    porous: true,
+  },
+  telegram: {
+    label: "Telegram",
+    theme: "theme-light",
+    colors: brownInk,
+    surface: texture("telegram", 560),
+    porous: true,
+  },
+  looseLeaf: {
+    label: "Loose leaf",
+    theme: "theme-light",
+    colors: { "--card-foreground": "#1c1f26", "--muted-foreground": "#4b505a" },
+    surface: texture("loose-leaf", 560),
+    punched: true,
+    porous: true,
+  },
+  marbled: {
+    label: "Marbled paper",
+    theme: "dark",
+    colors: { "--card-foreground": "#fbf1df", "--muted-foreground": "#efe0c8" },
+    surface: texture("marbled", 560),
+    porous: true,
+  },
+  tobacco: {
+    label: "Tobacco leaf",
+    theme: "dark",
+    colors: { "--card-foreground": "#fbf0dc", "--muted-foreground": "#eedfc4" },
+    // One leaf, so it covers the card rather than repeating.
+    surface: { ...texture("tobacco", 0), backgroundSize: "cover", backgroundPosition: "center" },
     porous: true,
   },
   plastic: {
@@ -227,6 +259,13 @@ export const CARD_MARKS = {
   nightOwl: postage("Night owl", "night-owl", 5),
   wholeThing: sticker("Read the whole thing", "whole-thing", -7),
   coffee: sticker("Powered by coffee", "coffee", 6),
+  bookplate: {
+    label: "Bookplate",
+    kind: "stuck",
+    image: { src: "/cards/sticker-bookplate.webp", width: 232, height: 277 },
+    size: 132,
+    tilt: -2,
+  },
   postmark: {
     label: "Ink: Postmark",
     kind: "ink",
@@ -238,6 +277,7 @@ export const CARD_MARKS = {
   coverToCover: ink("Cover to cover", "cover-to-cover", [280, 280], 124, -9),
   wellRead: ink("Well read", "well-read", [380, 211], 96, 5),
   firstComment: ink("First comment", "first-comment", [320, 245], 108, -5),
+  telegram: ink("Telegram", "telegram", [400, 242], 104, -3),
   barcode: {
     label: "Barcode",
     kind: "stuck",

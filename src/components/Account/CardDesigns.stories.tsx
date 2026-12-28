@@ -225,6 +225,28 @@ export const GreenClothAndGold: Story = {
   args: { paper: "cloth", trim: "gold", wear: "none", firstMark: "goldSeal", ...none },
 }
 
+export const Telegram: Story = {
+  args: { paper: "telegram", trim: "none", wear: "folded", firstMark: "telegram", ...none },
+}
+
+export const MarbledWithABookplate: Story = {
+  args: { paper: "marbled", trim: "copper", wear: "none", firstMark: "bookplate", ...none },
+}
+
+export const LooseLeaf: Story = {
+  args: { paper: "looseLeaf", trim: "none", wear: "coffee", firstMark: "coffee", ...none },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvasElement.querySelector("[data-punched=left]")).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Turn over" }))
+    await expect(canvasElement.querySelector("[data-punched=right]")).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Turn back" }))
+  },
+}
+
+export const TobaccoLeaf: Story = {
+  args: { paper: "tobacco", trim: "stitched", wear: "handled", firstMark: "waxHoney", ...none },
+}
+
 export const KraftInThePost: Story = {
   args: {
     paper: "kraft",

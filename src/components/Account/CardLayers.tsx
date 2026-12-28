@@ -41,8 +41,28 @@ export const WornEdge: React.FC<{ design: CardDesign | undefined; children: Reac
   )
 }
 
+const HOLE = "url(/cards/loose-leaf-hole.webp)"
+
+/** Three holes and a margin line, on the other side when the sheet is turned over. */
+const PunchedEdge: React.FC<{ right?: boolean; inset?: boolean }> = ({ right, inset }) => (
+  <span
+    data-punched={right ? "right" : "left"}
+    className={cn(
+      "absolute inset-y-0 w-9 border-[#d98a93]",
+      right ? "border-l" : "border-r",
+      right ? (inset ? "right-2" : "right-0") : inset ? "left-2" : "left-0",
+    )}
+    style={{
+      backgroundImage: `${HOLE}, ${HOLE}, ${HOLE}`,
+      backgroundPosition: "50% 12%, 50% 50%, 50% 88%",
+      backgroundRepeat: "no-repeat",
+      backgroundSize: "36px",
+    }}
+  />
+)
+
 /** A design's paper, stripe, trim and wear, behind what's in the nearest positioned box. */
-export const DesignPaper: React.FC<{ design: CardDesign }> = ({ design }) => {
+export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ design, back }) => {
   const paper = paperOf(design)
   const trim = trimOf(design)
   const wear = wearOf(design)
@@ -63,6 +83,7 @@ export const DesignPaper: React.FC<{ design: CardDesign }> = ({ design }) => {
       className="pointer-events-none absolute inset-0"
       style={paper.surface}
     >
+      {paper.punched ? <PunchedEdge right={back} inset={trim?.backing} /> : null}
       <span
         data-stripe
         className={cn(
@@ -144,7 +165,7 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) =>
     <span
       aria-hidden="true"
       data-divider="punched"
-      className="absolute inset-x-0 -top-1.25 h-2.5 bg-[length:144px_10px] bg-repeat-x"
+      className="absolute -top-1.25 right-0 -left-(--card-margin,0px) h-2.5 bg-[length:144px_10px] bg-repeat-x"
       style={{ backgroundImage: "url(/cards/perforation.webp)" }}
     />
   ) : (

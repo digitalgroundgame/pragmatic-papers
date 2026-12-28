@@ -6,7 +6,7 @@ import type { HeldAchievement } from "@/plugins/achievements"
 import { AchievementItem } from "./AchievementItem"
 import { CardShell, type CardShellProps } from "./CardShell"
 
-export interface CardBackProps extends CardShellProps {
+export interface CardBackProps extends Omit<CardShellProps, "back"> {
   name: string
   achievements: HeldAchievement[]
   /** What the reader drew, as an SVG path in a 320 by 64 box; null while they haven't. Left out
@@ -32,10 +32,11 @@ export const CardBack: React.FC<CardBackProps> = ({
     // The strip would cover part of a trim.
     design={design && { ...design, trim: undefined }}
     minHeight={minHeight}
+    back
   >
     <div
       aria-hidden="true"
-      className="relative mt-6 h-14 bg-[linear-gradient(#2a2725,#171514_12%,#23201e_50%,#141211_88%,#2a2725)] sm:h-16"
+      className="relative mt-6 -mr-(--card-margin,0px) h-14 bg-[linear-gradient(#2a2725,#171514_12%,#23201e_50%,#141211_88%,#2a2725)] sm:h-16"
     />
     <div className="relative flex grow flex-col gap-6 p-6 md:p-8">
       {signature === undefined ? null : (

@@ -19,6 +19,8 @@ export interface CardShellProps {
   /** Shown instead of the background. */
   design?: CardDesign
   minHeight?: number
+  /** This is the card's other side. */
+  back?: boolean
 }
 
 /** The card itself, before anything is written on it. */
@@ -27,9 +29,11 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
   background = "plain",
   design,
   minHeight,
+  back,
   children,
 }) => {
   const paper = design && paperOf(design)
+  const backing = design && trimOf(design)?.backing
   return (
     <WornEdge design={design}>
       <section
@@ -38,7 +42,15 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
           "bg-card text-card-foreground relative isolate flex flex-col overflow-hidden rounded-sm shadow-lg",
           // `DesignPaper` draws a design's stripe, so that it wears and lies under leather corners.
           !design && "border-t-brand border border-t-8",
-          design && (trimOf(design)?.backing ? "p-2 pt-4" : "pt-2"),
+          design && (backing ? "p-2 pt-4" : "pt-2"),
+          paper?.punched && [
+            "[--card-margin:20px]",
+            back
+              ? "pr-(--card-margin)"
+              : backing
+                ? "pl-[calc(var(--card-margin)+0.5rem)]"
+                : "pl-(--card-margin)",
+          ],
           paper && [paper.theme, paper.corners],
         )}
         style={
@@ -51,7 +63,11 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
           } as React.CSSProperties
         }
       >
-        {design ? <DesignPaper design={design} /> : <CardPaper background={background} />}
+        {design ? (
+          <DesignPaper design={design} back={back} />
+        ) : (
+          <CardPaper background={background} />
+        )}
         {children}
       </section>
     </WornEdge>

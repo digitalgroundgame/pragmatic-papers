@@ -52,6 +52,35 @@ describe("card art", () => {
   })
 })
 
+describe("small print", () => {
+  const light = ([r, g, b]: number[]) => {
+    const [x, y, z] = [r!, g!, b!].map((channel) => {
+      const c = channel / 255
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!
+  }
+
+  // axe can't measure text over a picture.
+  it.each(papers.filter((paper) => paper !== "plastic"))("can be read on %s", async (paper) => {
+    const { surface, colors } = paperOf({ paper })
+    const url = /url\((.+?)\)/.exec(String(surface.backgroundImage))![1]!
+    const hex = colors!["--muted-foreground"]!
+    const ink = light([1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)))
+    const { data } = await sharp(path.join(process.cwd(), "public", url))
+      .removeAlpha()
+      .resize(140, 140, { fit: "fill" })
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const ratios = Array.from({ length: data.length / 3 }, (_, i) => {
+      const behind = light([...data.subarray(i * 3, i * 3 + 3)])
+      return (Math.max(ink, behind) + 0.05) / (Math.min(ink, behind) + 0.05)
+    }).sort((a, b) => a - b)
+    // Fine lines, such as a rule or a vein, may be closer to the ink than the paper is.
+    expect(ratios[Math.floor(ratios.length * 0.03)]).toBeGreaterThan(4.5)
+  })
+})
+
 describe("placeMarks", () => {
   const spots = (picked: CardMarkName[]) =>
     placeMarks(picked).map(({ name, spot }) => `${name} ${spot}`)
@@ -84,6 +113,33 @@ describe("layers", () => {
     const { width, height } = await sizeOf(CARD_TRIMS[trim].image)
     expect(width).toBe(height)
     expect(width).toBeGreaterThan(160)
+  })
+
+  it("punches loose leaf's holes on the left, and on the right of its back", () => {
+    const sides = (design: CardDesign) => {
+      const { container } = render(
+        <>
+          <CardShell label="Front" design={design}>
+            <DesignDivider design={design} />
+          </CardShell>
+          <CardBack name="Morgan Reader" achievements={[]} design={design} />
+        </>,
+      )
+      return [...container.querySelectorAll("[data-punched]")].map((edge) =>
+        edge.getAttribute("data-punched"),
+      )
+    }
+    expect(sides({ paper: "looseLeaf" })).toEqual(["left", "right"])
+    // Its print starts after the margin line, but the row of holes across it doesn't.
+    expect(screen.getByRole("region", { name: "Front" })).toHaveClass("pl-(--card-margin)")
+    expect(screen.getByRole("region", { name: "Back of your card" })).toHaveClass(
+      "pr-(--card-margin)",
+    )
+    expect(sides({ paper: "cream" })).toEqual([])
+  })
+
+  it("has the punched hole's picture", async () => {
+    expect(await sizeOf("/cards/loose-leaf-hole.webp")).toEqual({ width: 72, height: 72 })
   })
 
   it("lays a leather-cornered card on its backing, stripe and all", () => {

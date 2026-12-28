@@ -61,7 +61,8 @@ export const readingEndpoint = (config: ResolvedReadingConfig): Endpoint => ({
   },
 })
 
-/** `GET /api/reading/mine`: the signed-in reader's totals, for their account page. */
+/** `GET /api/reading/mine`: the signed-in reader's totals, progress and latest reads, for their
+ * account page. */
 export const mineEndpoint = (config: ResolvedReadingConfig): Endpoint => ({
   path: MINE_PATH,
   method: "get",

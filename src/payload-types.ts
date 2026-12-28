@@ -638,6 +638,7 @@ export interface User {
   profileImage?: (number | null) | Media;
   socials?: MenuField;
   roles?: ('admin' | 'chief-editor' | 'editor' | 'writer' | 'narrator' | 'member')[] | null;
+  cardBackground?: string | null;
   /**
    * Keeps /contributors/<slug> public whatever the roles. Turned on when an article or narration credits this user.
    */
@@ -2672,6 +2673,7 @@ export interface UsersSelect<T extends boolean = true> {
   profileImage?: T;
   socials?: T | MenuFieldSelect<T>;
   roles?: T;
+  cardBackground?: T;
   publicProfile?: T;
   emailVerified?: T;
   avatarUrl?: T;

@@ -506,7 +506,7 @@ describe("members", () => {
     expect(redirect.status).toBe(403)
 
     const summary = (await (await account(cookie)).json()) as AccountSummary
-    expect(summary).toEqual({ name: "Tester", email: profile.email, managedInAdmin: false })
+    expect(summary).toMatchObject({ name: "Tester", email: profile.email, managedInAdmin: false })
   })
 
   it("makes nobody while comments are off, or from the admin's login page", async () => {
@@ -594,7 +594,7 @@ describe("members", () => {
     expect(docs[0]).toMatchObject({ name: profile.username, roles: ["member"] })
     expect(await me(cookie)).toBeNull()
     const summary = (await (await account(cookie)).json()) as AccountSummary
-    expect(summary).toEqual({ name: profile.username, email: null, managedInAdmin: false })
+    expect(summary).toMatchObject({ name: profile.username, email: null, managedInAdmin: false })
 
     // Signing in again finds the same member.
     const again = await signInWithDestiny(profile)
@@ -664,7 +664,17 @@ describe("members", () => {
     const editor = await createUser("editor")
     const cookie = await passwordLogin(editor)
 
-    expect(((await (await account(cookie)).json()) as AccountSummary).managedInAdmin).toBe(true)
+    expect((await (await account(cookie)).json()) as AccountSummary).toMatchObject({
+      managedInAdmin: true,
+      role: "Editor",
+      joinedAt: editor.createdAt,
+    })
+    const patched = await account(cookie, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cardBackground: "graph" }),
+    })
+    expect(((await patched.json()) as AccountSummary).settings).toEqual({ cardBackground: "graph" })
     expect((await account(cookie, { method: "DELETE" })).status).toBe(403)
   })
 })

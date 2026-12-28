@@ -3,7 +3,7 @@ import { handleEndpoints, type Payload } from "payload"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Article, User } from "@/payload-types"
-import type { Likes } from "@/plugins/likes"
+import type { Likes, MyLikes } from "@/plugins/likes"
 import { getSiteURL } from "@/utilities/getURL"
 import { createArticle } from "./helpers/content"
 import { createUser, getPayload } from "./helpers/testUsers"
@@ -154,6 +154,10 @@ describe("liking articles", () => {
     expect(answers.map(({ status }) => status)).toEqual([200, 200])
     expect(await likersOf(article)).toEqual([user.id])
     expect((await read(article, cookie)).body).toEqual({ count: null, liked: true, signedIn: true })
+    const mine = await api("/likes/mine", { headers: { Cookie: cookie } })
+    expect(((await mine.json()) as MyLikes).articles).toEqual([
+      expect.objectContaining({ title: article.title, href: `/articles/${article.slug}` }),
+    ])
 
     expect((await like(article, cookie, false)).body.liked).toBe(false)
     expect(await likersOf(article)).toEqual([])

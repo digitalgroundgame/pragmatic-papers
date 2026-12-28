@@ -29,7 +29,10 @@ export const achievementsOptions: AchievementsPluginConfig = {
   moderators: editor,
   admins: admin,
   // A volume counts as read once every article in it is.
-  reading: { articlesSlug: "articles", groups: { slug: "volumes", field: "articles" } },
+  reading: {
+    articlesSlug: "articles",
+    groups: { slug: "volumes", field: "articles", numberField: "volumeNumber" },
+  },
 }
 
 /** Achievements, as the comments plugin and the deploy ask for them. */

@@ -4,8 +4,11 @@ import { useSearchParams } from "next/navigation"
 import React, { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { ProviderLogo } from "@/plugins/sso/components/ProviderLogo"
 import { goToRedirect } from "@/plugins/sso/components/goToRedirect"
 import type { LinkedProvider } from "@/plugins/sso/types"
+
+import { SettingsRow } from "./SettingsRow"
 
 /** What the provider's callback puts in `?error=` when a link doesn't take. */
 const LINK_ERRORS: Record<string, string> = {
@@ -13,13 +16,20 @@ const LINK_ERRORS: Record<string, string> = {
     "That account is already linked to someone else here. They need to disconnect it first.",
   unable_to_link_account: "That provider wouldn't let the account be linked.",
 }
+const SECTION_ID = "sign-ins"
 const LINK_FAILED = "That didn't work. Try again."
 
 /**
  * The accounts the signed-in member signs in with, each with Connect or Disconnect. Their last
  * one can't be disconnected: a member has no password to fall back on.
  */
-export const LinkedSignIns: React.FC<{ apiPath: string }> = ({ apiPath }) => {
+export const LinkedSignIns: React.FC<{
+  apiPath: string
+  /** They can sign in without any of these, as staff can. */
+  hasPassword?: boolean
+  /** Scrolls to the list and focuses it once it loads. */
+  arrive?: boolean
+}> = ({ apiPath, hasPassword = false, arrive = false }) => {
   const params = useSearchParams()
   const base = `${apiPath}/auth-links`
   const [providers, setProviders] = useState<LinkedProvider[] | null>(null)
@@ -47,13 +57,21 @@ export const LinkedSignIns: React.FC<{ apiPath: string }> = ({ apiPath }) => {
     }
   }, [base, version])
 
+  const loaded = providers !== null
+  useEffect(() => {
+    if (!loaded || !arrive) return
+    const section = document.getElementById(SECTION_ID)
+    section?.scrollIntoView()
+    section?.focus({ preventScroll: true })
+  }, [loaded, arrive])
+
   if (!providers || providers.length === 0) return null
   const linkedCount = providers.filter(({ linked }) => linked).length
 
   const connect = async (provider: string) => {
     setPending(provider)
     setError(null)
-    if (!(await goToRedirect(`${base}/${provider}`, { credentials: "same-origin" }))) {
+    if (!(await goToRedirect(`${base}/${provider}?from=site`, { credentials: "same-origin" }))) {
       setError(LINK_FAILED)
       setPending(null)
     }
@@ -78,32 +96,36 @@ export const LinkedSignIns: React.FC<{ apiPath: string }> = ({ apiPath }) => {
     setPending(null)
   }
 
+  // Staff also have a password.
+  const keepLast = !hasPassword && linkedCount <= 1
+
   return (
-    <section id="sign-ins" className="scroll-mt-24 space-y-3" aria-labelledby="sign-ins-heading">
-      <h2 id="sign-ins-heading" className="text-lg font-semibold">
-        Sign-ins
-      </h2>
-      <p className="text-muted-foreground text-sm">Sign in with any account connected here.</p>
+    <SettingsRow
+      id={SECTION_ID}
+      title="Sign-ins"
+      description="Sign in with any account connected here."
+    >
       {error ? (
         <p role="alert" className="text-destructive text-sm">
           {error}
         </p>
       ) : null}
-      <ul className="divide-border divide-y rounded-sm border">
+      <ul className="space-y-3">
         {providers.map(({ id, label, linked }) => (
-          <li key={id} className="flex items-center justify-between gap-3 p-3">
-            <span>
+          <li key={id} className="flex items-center gap-3 text-sm">
+            <span className="flex size-5 shrink-0 items-center justify-center [&_svg]:size-5">
+              <ProviderLogo provider={id} />
+            </span>
+            <span className="flex-1">
               <span className="font-medium">{label}</span>{" "}
-              <span className="text-muted-foreground text-sm">
-                {linked ? "Connected" : "Not connected"}
-              </span>
+              <span className="text-muted-foreground">{linked ? "Connected" : null}</span>
             </span>
             {linked ? (
               <Button
                 variant="outline"
                 size="sm"
-                disabled={pending !== null || linkedCount <= 1}
-                title={linkedCount <= 1 ? "Connect another account first" : undefined}
+                disabled={pending !== null || keepLast}
+                title={keepLast ? "Connect another account first" : undefined}
                 aria-label={`Disconnect ${label}`}
                 onClick={() => void disconnect(id)}
               >
@@ -123,6 +145,6 @@ export const LinkedSignIns: React.FC<{ apiPath: string }> = ({ apiPath }) => {
           </li>
         ))}
       </ul>
-    </section>
+    </SettingsRow>
   )
 }

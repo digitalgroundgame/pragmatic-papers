@@ -170,7 +170,7 @@ describe("the endpoints", () => {
     await call("post", "/reading", { day: "2026-11-08", article: 10 })
     const response = await call("get", "/reading/mine")
     expect(response.headers.get("Cache-Control")).toBe("private, no-store")
-    expect(await response.json()).toEqual({
+    expect(await response.json()).toMatchObject({
       articlesRead: 1,
       volumesRead: null,
       daysVisited: 1,

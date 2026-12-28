@@ -3,6 +3,7 @@ title: Likes on articles
 navTitle: Likes
 summary: Signed-in readers can like an article, from the icons under its title or at its end. Writers choose whether their articles take likes.
 publishedAt: 2026-12-27
+revisedAt: 2026-12-28
 heroImage: likes-hero.webp
 heroAlt: The Like button under an article, pressed, with a count beside it
 heroFocus: 0 50
@@ -13,7 +14,7 @@ Every published article can have a **Like** button in two places: the row of ico
 
 ## Reading
 
-Tap **Like** to like an article, and tap it again to take it back. You need to be signed in ([Signing in](/docs/community/sign-in)); if you aren't, the button takes you to sign in and brings you back to the article afterwards.
+Tap **Like** to like an article, and tap it again to take it back. You need to be signed in ([Signing in](/docs/community/sign-in)); if you aren't, the button takes you to sign in and brings you back to the article afterwards. The last few you liked are listed on your account page.
 
 The button shows no number unless an admin turns numbers on. Other readers can't see who liked what. Admins can, in the admin.
 

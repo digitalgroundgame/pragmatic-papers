@@ -17,6 +17,7 @@ import { slugField } from "payload"
 import { resetPasswordHTML, resetPasswordSubject } from "./emails/resetPassword"
 import { userExists } from "./hooks/userExists"
 import { gravatarOnCreate, storeProfileImageURL } from "./avatar"
+import { cardBackgroundField } from "./cardBackground"
 
 export const Users: CollectionConfig = {
   slug: "users",
@@ -173,6 +174,7 @@ export const Users: CollectionConfig = {
         },
       ],
     },
+    cardBackgroundField,
     {
       // Byline credits outlive a role change, so whether a user's author page is public
       // can't follow from `roles`. Set when an article or narration credits the user

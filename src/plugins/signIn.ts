@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto"
 
 import { isStaff } from "@/access/roles"
+import { CARD_BACKGROUND_FIELD, isCardBackground } from "@/collections/Users/cardBackground"
 import { renderAccountEmail } from "@/emails/AccountEmail"
 import { destinySignIn, discordSignIn, googleSignIn } from "@/integrations"
 import type { User } from "@/payload-types"
@@ -8,6 +9,7 @@ import { getSiteURL } from "@/utilities/getURL"
 import type { Payload } from "payload"
 
 import { SSO_PROVIDER_LABELS, type SignInProvider, type SsoPluginConfig } from "./sso"
+import { staffBadge } from "./staffBadge"
 
 /**
  * A plugin's switch on System → Plugins, read from the database on each request rather than
@@ -96,6 +98,8 @@ export const ssoOptions: SsoPluginConfig = {
     })
     return user.profileImage != null
   },
+  roleLabel: (user) => staffBadge(user.roles)?.label ?? null,
+  accountFields: { [CARD_BACKGROUND_FIELD]: isCardBackground },
   // Matches the password-reset email (`collections/Users/emails`).
   verificationEmail: async (url) => ({
     subject: "Confirm your email address for The Pragmatic Papers",

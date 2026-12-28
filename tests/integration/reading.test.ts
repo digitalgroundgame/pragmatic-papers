@@ -159,9 +159,15 @@ describe("reading, for achievements", () => {
       longestStreak: 1,
     })
 
-    expect((await mine(cookie)).body).toMatchObject({ articlesRead: 1, volumesRead: 0 })
+    const halfway = (await mine(cookie)).body
+    expect(halfway).toMatchObject({ articlesRead: 1, volumesRead: 0 })
+    expect(halfway.volumes).toEqual([expect.objectContaining({ articles: 2, read: 1 })])
+    expect(halfway.next).toMatchObject({ title: second.title, href: `/articles/${second.slug}` })
     await report(cookie, { article: second.id })
-    expect((await mine(cookie)).body).toEqual({
+    const { body } = await mine(cookie)
+    expect(body.recent.map(({ title }) => title)).toEqual([second.title, first.title])
+    expect(body.next).toBeNull()
+    expect(body).toMatchObject({
       articlesRead: 2,
       volumesRead: 1,
       daysVisited: 1,

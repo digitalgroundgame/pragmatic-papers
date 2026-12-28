@@ -42,6 +42,7 @@ export function heldAchievements(
       label: achievement.name,
       description: achievement.description ?? "",
       badge: achievement.badge ? { key: achievement.key ?? null, label: achievement.name } : null,
+      starter: achievement.key ?? null,
       earnedAt: rowFor.get(String(achievement.id))?.earnedAt ?? null,
     }))
 }

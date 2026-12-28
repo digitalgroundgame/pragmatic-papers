@@ -29,6 +29,7 @@ describe("likesPlugin", () => {
   it("adds the likes, their endpoints, and the hooks that delete them", async () => {
     const config = await install()
     expect(config.endpoints!.map((e) => `${e.method} ${e.path}`)).toEqual([
+      "get /likes/mine",
       "get /likes/:id",
       "post /likes/:id",
     ])
@@ -117,7 +118,7 @@ describe("the endpoints", () => {
   const call = async (method: "get" | "post", id: unknown, body?: unknown) => {
     const config = await install({ enabled: () => on, currentUser: async () => user })
     const response = await config
-      .endpoints!.find((e) => e.method === method)!
+      .endpoints!.find((e) => e.method === method && e.path === "/likes/:id")!
       .handler({
         payload: fake.payload,
         routeParams: { id },
@@ -211,6 +212,46 @@ describe("the endpoints", () => {
       .mockResolvedValueOnce({ totalDocs: 0 })
     expect((await call("post", "10", { liked: true })).body).toMatchObject({ liked: true })
     expect(fake.store[LIKES_SLUG]).toHaveLength(1)
+  })
+
+  const mine = async () => {
+    const config = await install({ enabled: () => on, currentUser: async () => user })
+    const response = await config
+      .endpoints!.find((e) => e.path === "/likes/mine")!
+      .handler({ payload: fake.payload } as unknown as PayloadRequest)
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store")
+    return { status: response.status, body: await response.json() }
+  }
+
+  it("lists the reader's own likes, newest first, without articles since unpublished", async () => {
+    fake.store.articles = [10, 11, 12].map((id) => ({
+      id,
+      _status: id === 11 ? "draft" : "published",
+      title: `Article ${id}`,
+      slug: `article-${id}`,
+    }))
+    fake.store[LIKES_SLUG] = [
+      { id: 1, user: 1, article: 10, likedAt: "2026-12-01" },
+      { id: 2, user: 1, article: 11, likedAt: "2026-12-02" },
+      { id: 3, user: 1, article: 12, likedAt: "2026-12-03" },
+      { id: 4, user: 2, article: 10, likedAt: "2026-12-04" },
+    ]
+    expect(await mine()).toEqual({
+      status: 200,
+      body: {
+        articles: [
+          { title: "Article 12", href: "/articles/article-12", image: null, likedAt: "2026-12-03" },
+          { title: "Article 10", href: "/articles/article-10", image: null, likedAt: "2026-12-01" },
+        ],
+      },
+    })
+  })
+
+  it("lists nobody's likes signed out, or while likes are off", async () => {
+    user = null
+    expect((await mine()).status).toBe(401)
+    on = false
+    expect((await mine()).status).toBe(404)
   })
 
   it("doesn't call a like saved when the database refused it", async () => {

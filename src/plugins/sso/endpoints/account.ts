@@ -17,6 +17,14 @@ export interface AccountSummary {
   name: string
   /** Null for a member with only a placeholder (they signed up with Destiny.gg). */
   email: string | null
+  /** Their picture's URL. */
+  image: string | null
+  /** When their account was made, as an ISO date. */
+  joinedAt: string | null
+  /** What they do here, for staff. */
+  role: string | null
+  /** The site's own settings (`accountFields`), by field; null for one never set. */
+  settings: Record<string, string | null>
   /** Their account is managed in the admin, where staff also delete it. */
   managedInAdmin: boolean
 }
@@ -55,7 +63,7 @@ export function normalizeName(
 
 /**
  * The site's account page for whoever is signed in, members included (Payload doesn't know
- * them, so its own `/api/users/me` can't): read it, change the display name, and, for members,
+ * them, so its own `/api/users/me` can't): read it, change the display name and settings, and, for members,
  * delete the account. Staff manage theirs in the admin.
  */
 export function accountEndpoints(config: ResolvedSsoConfig): Endpoint[] {
@@ -64,9 +72,17 @@ export function accountEndpoints(config: ResolvedSsoConfig): Endpoint[] {
     return (await signedInUser(req, config)) ?? unauthorized()
   }
 
+  const text = (value: unknown) => (typeof value === "string" && value ? value : null)
+
   const summary = (user: Record<string, unknown>): AccountSummary => ({
     name: typeof user.name === "string" ? user.name : "",
     email: typeof user.email === "string" && !isPlaceholderEmail(user.email) ? user.email : null,
+    image: text(user.avatarUrl),
+    joinedAt: text(user.createdAt),
+    role: config.roleLabel(user),
+    settings: Object.fromEntries(
+      Object.keys(config.accountFields).map((field) => [field, text(user[field])]),
+    ),
     managedInAdmin: config.isPayloadUser(user),
   })
 
@@ -89,14 +105,29 @@ export function accountEndpoints(config: ResolvedSsoConfig): Endpoint[] {
     if (user instanceof Response) return user
     if (isCrossSite(req, config)) return Response.json({ message: "Forbidden" }, { status: 403 })
 
-    const json = (await req.json?.().catch(() => null)) as { name?: unknown } | null
-    const name = normalizeName(json?.name)
-    if (!name.ok) return Response.json({ message: name.message }, { status: 400 })
+    const json = (await req.json?.().catch(() => null)) as Record<string, unknown> | null
+    const data: Record<string, string> = {}
+    for (const [field, accepts] of Object.entries(config.accountFields)) {
+      const value = json?.[field]
+      if (value === undefined) continue
+      if (!accepts(value)) {
+        return Response.json({ message: "That isn't one of the choices." }, { status: 400 })
+      }
+      data[field] = value
+    }
+    // A request with no settings is a rename, so one with neither is told to enter a name.
+    if (json?.name !== undefined || Object.keys(data).length === 0) {
+      const name = normalizeName(json?.name)
+      if (!name.ok) return Response.json({ message: name.message }, { status: 400 })
+      data.name = name.name
+    }
 
     const updated = await req.payload.update({
       collection: config.usersSlug as CollectionSlug,
       id: user.id,
-      data: { name: name.name } as never,
+      data: data as never,
+      // No public page shows the settings.
+      context: { disableRevalidate: data.name === undefined },
       overrideAccess: true,
       req,
     })

@@ -5,7 +5,7 @@ import type { HeldAchievement } from "@/plugins/achievements"
 import { formatLongDate } from "@/utilities/formatDate"
 import { cn } from "@/utilities/utils"
 
-import { PRINTED_SMALL } from "./CardLayers"
+import { OVER_WEAR, PRINTED_SMALL } from "./CardLayers"
 
 interface AchievementProps {
   achievement: HeldAchievement
@@ -14,7 +14,12 @@ interface AchievementProps {
 const Badge: React.FC<AchievementProps> = ({ achievement: { starter, label } }) => {
   const { icon: Icon, className } = badgeLook({ key: starter, label })
   return (
-    <span className="bg-background flex size-9 shrink-0 items-center justify-center rounded-full border">
+    <span
+      className={cn(
+        "bg-background flex size-9 shrink-0 items-center justify-center rounded-full border",
+        OVER_WEAR,
+      )}
+    >
       <Icon aria-hidden="true" className={cn("size-5", className)} />
     </span>
   )

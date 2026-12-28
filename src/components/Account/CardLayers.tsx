@@ -75,18 +75,6 @@ const PunchedEdge: React.FC<{ right?: boolean; inset?: boolean }> = ({ right, in
 export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ design, back }) => {
   const paper = paperOf(design)
   const trim = trimOf(design)
-  const wear = wearOf(design).worn
-  const worn = wear.length ? (
-    <span
-      data-wear={wear.join(" ")}
-      className={cn(
-        "absolute bg-(image:--wear-tall) bg-[length:100%_100%] sm:bg-(image:--wear-wide)",
-        trim?.backing ? "inset-2" : "inset-0",
-        back && "-scale-x-100",
-      )}
-      style={wearPictures(wear)}
-    />
-  ) : null
   return (
     <span
       aria-hidden="true"
@@ -102,7 +90,6 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
           trim?.backing ? "inset-x-2 top-2" : "inset-x-0 top-0",
         )}
       />
-      {trim?.backing ? worn : null}
       {trim ? (
         <span
           data-trim={design.trim}
@@ -116,8 +103,28 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
           }}
         />
       ) : null}
-      {trim?.backing ? null : worn}
     </span>
+  )
+}
+
+/**
+ * A design's wear, over all that was on the card when it happened: the large print, foil, ink
+ * and postage. Stickers, labels and wax lie over it, since readers add them later.
+ */
+export const DesignWear: React.FC<{ design: CardDesign; back?: boolean }> = ({ design, back }) => {
+  const wear = wearOf(design).worn
+  if (!wear.length) return null
+  return (
+    <span
+      aria-hidden="true"
+      data-wear={wear.join(" ")}
+      className={cn(
+        "pointer-events-none absolute z-5 bg-(image:--wear-tall) bg-[length:100%_100%] sm:bg-(image:--wear-wide)",
+        trimOf(design)?.backing ? "inset-2" : "inset-0",
+        back && "-scale-x-100",
+      )}
+      style={wearPictures(wear)}
+    />
   )
 }
 
@@ -163,13 +170,13 @@ export const DesignMark: React.FC<{
 
 /** Every mark of a design, over the card's top part. */
 export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) =>
-  placeMarks(design.marks).map(({ name, spot, right }) => (
+  placeMarks(design.marks).map(({ name, spot, right, added }) => (
     <DesignMark
       key={name}
       name={name}
       onDark={paperOf(design).theme === "dark"}
       right={right}
-      className={cn("absolute z-10", SPOTS[spot])}
+      className={cn("absolute", added ? "z-10" : "z-1", SPOTS[spot])}
     />
   ))
 
@@ -198,9 +205,12 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) =>
 export const PRINTED =
   "[mask-image:var(--ink-grain,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread,none)]"
 
-/** Small print: a finer grain and less spread, so that it stays easy to read. */
+/** Above the wear, for what has to stay easy to read or was earned since. */
+export const OVER_WEAR = "relative z-6"
+
+/** Small print: a finer grain, less spread and no crease through it, so it stays easy to read. */
 export const PRINTED_SMALL =
-  "[mask-image:var(--ink-grain-small,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread-small,none)]"
+  "relative z-6 [mask-image:var(--ink-grain-small,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread-small,none)]"
 
 /** The logo, which is a drawing, so a text shadow can't spread its ink. */
 export const PRINTED_LOGO =

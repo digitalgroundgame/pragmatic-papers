@@ -3,7 +3,7 @@ import React from "react"
 import type { CardBackground } from "@/collections/Users/cardBackground"
 import { cn } from "@/utilities/utils"
 
-import { DesignPaper, WornEdge } from "./CardLayers"
+import { DesignPaper, DesignWear, WornEdge } from "./CardLayers"
 import { type CardDesign, paperOf, trimOf } from "./cardLayers"
 import { CardPaper } from "./CardPaper"
 
@@ -70,6 +70,7 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
           <CardPaper background={background} />
         )}
         {children}
+        {design ? <DesignWear design={design} back={back} /> : null}
       </section>
     </WornEdge>
   )

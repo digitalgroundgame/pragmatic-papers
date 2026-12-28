@@ -21,6 +21,7 @@ import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
 import {
   DesignDivider,
   DesignMarks,
+  OVER_WEAR,
   PRINTED,
   PRINTED_LOGO,
   PRINTED_SMALL,
@@ -105,7 +106,7 @@ const TurnButton: React.FC<{
     ref={ref}
     variant="ghost"
     size="sm"
-    className="-mr-3 hover:bg-current/10 hover:text-current"
+    className={cn("-mr-3 hover:bg-current/10 hover:text-current", OVER_WEAR)}
     onClick={onClick}
   >
     <RotateCwIcon aria-hidden="true" />

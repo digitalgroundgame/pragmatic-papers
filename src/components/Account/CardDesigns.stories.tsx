@@ -5,7 +5,7 @@ import { expect, fn, within } from "storybook/test"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
-import { DesignMark, DesignPaper, WornEdge } from "./CardLayers"
+import { DesignMark, DesignPaper, DesignWear, WornEdge } from "./CardLayers"
 import {
   CARD_MARKS,
   CARD_PAPERS,
@@ -408,6 +408,7 @@ const WornSwatch: React.FC<{ design: CardDesign; label: string }> = ({ design, l
     <WornEdge design={design}>
       <div className="relative aspect-2/3 sm:aspect-3/2">
         <DesignPaper design={design} />
+        <DesignWear design={design} />
       </div>
     </WornEdge>
     {label}

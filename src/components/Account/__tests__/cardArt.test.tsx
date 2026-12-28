@@ -295,6 +295,24 @@ describe("layers", () => {
     expect(container.querySelector("[data-trim]")).not.toBeInTheDocument()
   })
 
+  it.each<[string, CardMarkName[], CardMarkName[]]>([
+    ["stickers, labels and wax clean", ["coffee", "waxSeal", "bookplate"], []],
+    ["foil and ink worn", ["goldSeal", "lateEdition"], ["goldSeal", "lateEdition"]],
+    ["postage worn, and its postmark", ["elections", "postmark"], ["elections", "postmark"]],
+    ["a postmark clean on a sticker", ["coffee", "postmark"], []],
+  ])("keeps %s", (_, picked, under) => {
+    const { container } = render(
+      <CardShell label="Card" design={{ paper: "kraft", marks: picked, wear: ["folds"] }}>
+        <DesignMarks design={{ paper: "kraft", marks: picked }} />
+      </CardShell>,
+    )
+    expect(container.querySelector("[data-wear]")).toHaveClass("z-5", "pointer-events-none")
+    for (const name of picked) {
+      const mark = container.querySelector(`[data-mark=${name}]`)
+      expect(mark).toHaveClass(under.includes(name) ? "z-1" : "z-10")
+    }
+  })
+
   it("prints ink in one color on any paper", () => {
     const ink = (onDark: boolean) =>
       render(<DesignMark name="postmark" onDark={onDark} />).container.querySelector("[data-mark]")

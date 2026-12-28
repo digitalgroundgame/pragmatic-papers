@@ -5,7 +5,7 @@ import type { HeldAchievement } from "@/plugins/achievements"
 import { cn } from "@/utilities/utils"
 
 import { AchievementItem } from "./AchievementItem"
-import { PRINTED_LOGO, PRINTED_SMALL, UNEVEN_INK } from "./CardLayers"
+import { OVER_WEAR, PRINTED_LOGO, PRINTED_SMALL, UNEVEN_INK } from "./CardLayers"
 import { CardShell, type CardShellProps } from "./CardShell"
 
 export interface CardBackProps extends Omit<CardShellProps, "back"> {
@@ -73,7 +73,10 @@ export const CardBack: React.FC<CardBackProps> = ({
           role="group"
           aria-label="Achievements"
           tabIndex={0}
-          className="min-h-0 space-y-3 overflow-y-auto [mask-image:linear-gradient(#000_calc(100%-1rem),#0000)] pb-4"
+          className={cn(
+            "min-h-0 space-y-3 overflow-y-auto [mask-image:linear-gradient(#000_calc(100%-1rem),#0000)] pb-4",
+            OVER_WEAR,
+          )}
         >
           <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
             <span className={PRINTED_SMALL}>Achievements</span>

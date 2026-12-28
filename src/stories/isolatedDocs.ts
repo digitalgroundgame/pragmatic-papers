@@ -1,3 +1,5 @@
+import { RESET_STORY_ARGS, UPDATE_STORY_ARGS } from "storybook/internal/core-events"
+
 /**
  * Docs-page parameters that render a story in an iframe of its own, for a story
  * that changes something the whole document shares.
@@ -17,4 +19,31 @@ export function isolatedDocs(height: string): {
   docs: { story: { inline: false; height: string } }
 } {
   return { docs: { story: { inline: false, height } } }
+}
+
+type Listener = (payload: unknown) => void
+
+interface ControlsChannel {
+  on(event: string, listener: Listener): void
+  listeners(event: string): Listener[] | undefined
+}
+
+/**
+ * Makes the docs page's controls work on a story in an iframe of its own. Storybook changes only
+ * the page's copy of the story's args, which the iframe never hears about.
+ *
+ * It calls the iframe's listeners rather than emitting on its channel, which posts back to this
+ * page and would go round forever.
+ */
+export function sendControlsToIframes(channel: ControlsChannel): void {
+  for (const event of [UPDATE_STORY_ARGS, RESET_STORY_ARGS]) {
+    channel.on(event, (payload) => {
+      const { storyId } = payload as { storyId: string }
+      const frame = document.getElementById(`iframe--${storyId}`)
+      if (!(frame instanceof HTMLIFrameElement)) return
+      const story = frame.contentWindow as
+        (Window & { __STORYBOOK_ADDONS_CHANNEL__?: ControlsChannel }) | null
+      story?.__STORYBOOK_ADDONS_CHANNEL__?.listeners(event)?.forEach((listen) => listen(payload))
+    })
+  }
 }

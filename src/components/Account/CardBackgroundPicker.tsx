@@ -4,14 +4,13 @@ import React, { useState } from "react"
 
 import {
   CARD_BACKGROUND_FIELD,
-  CARD_BACKGROUNDS,
   type CardBackground,
   isCardBackground,
 } from "@/collections/Users/cardBackground"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
 import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
-import { CardPaper } from "./CardPaper"
+import { CardMark, CardPaper } from "./CardPaper"
 import { saveAccount } from "./saveAccount"
 import { SettingsRow } from "./SettingsRow"
 
@@ -47,24 +46,27 @@ export const CardBackgroundPicker: React.FC<{
   return (
     <SettingsRow title="Card background" description="The paper your card is printed on.">
       <fieldset aria-label="Card background" disabled={saving} className="grid grid-cols-3 gap-3">
-        {CARD_BACKGROUNDS.map((background) => (
-          <label key={background} className="group/paper cursor-pointer space-y-1.5 text-sm">
-            <input
-              type="radio"
-              name="card-background"
-              value={background}
-              checked={background === picked}
-              className="peer sr-only"
-              onChange={() => void pick(background)}
-            />
-            <span className="border-t-brand bg-card peer-checked:ring-foreground peer-focus-visible:ring-ring ring-offset-background relative block aspect-3/2 overflow-hidden rounded-sm border border-t-4 ring-offset-2 peer-checked:ring-2 peer-focus-visible:ring-3">
-              <CardPaper background={background} />
-            </span>
-            <span className="text-muted-foreground peer-checked:text-foreground block peer-checked:font-medium">
-              {CARD_BACKGROUND_LOOKS[background].label}
-            </span>
-          </label>
-        ))}
+        {(account.choices[CARD_BACKGROUND_FIELD] ?? [])
+          .filter(isCardBackground)
+          .map((background) => (
+            <label key={background} className="group/paper cursor-pointer space-y-1.5 text-sm">
+              <input
+                type="radio"
+                name="card-background"
+                value={background}
+                checked={background === picked}
+                className="peer sr-only"
+                onChange={() => void pick(background)}
+              />
+              <span className="border-t-brand bg-card peer-checked:ring-foreground peer-focus-visible:ring-ring ring-offset-background relative block aspect-3/2 overflow-hidden rounded-sm border border-t-4 ring-offset-2 peer-checked:ring-2 peer-focus-visible:ring-3">
+                <CardPaper background={background} />
+                <CardMark background={background} className="top-1/4 right-3 h-1/2 w-auto" />
+              </span>
+              <span className="text-muted-foreground peer-checked:text-foreground block peer-checked:font-medium">
+                {CARD_BACKGROUND_LOOKS[background].label}
+              </span>
+            </label>
+          ))}
       </fieldset>
       {error ? (
         <p role="alert" className="text-destructive text-sm">

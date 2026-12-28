@@ -39,7 +39,9 @@ describe("accountEndpoints", () => {
     payloadUserCookie: "payload-token-sso",
     signedInCookie: "pp-signed-in",
     roleLabel: (user: { roles?: string[] }) => (user.roles?.includes("editor") ? "Editor" : null),
-    accountFields: { theme: (value: unknown) => value === "ruled" || value === "graph" },
+    accountFields: {
+      theme: (user: { gold?: boolean }) => ["ruled", "graph", ...(user.gold ? ["gold"] : [])],
+    },
     isPayloadUser: (user: { roles?: string[] }) => !user.roles?.includes("member"),
   } as unknown as ResolvedSsoConfig
 
@@ -103,6 +105,7 @@ describe("accountEndpoints", () => {
       joinedAt: createdAt,
       role: null,
       settings: { theme: null },
+      choices: { theme: ["ruled", "graph"] },
       managedInAdmin: false,
     })
     signedIn.mockResolvedValue({ ...member, email: "destiny-1@no-email.invalid", name: 3 })
@@ -135,6 +138,19 @@ describe("accountEndpoints", () => {
     expect((await call(patch, { body: { theme: "gold" } })).status).toBe(400)
     expect((await call(patch, { body: { roles: ["admin"] } })).status).toBe(400)
     expect(payload.update).toHaveBeenCalledTimes(1)
+  })
+
+  it("offers a choice only to those who have it, and drops it when they no longer do", async () => {
+    signedIn.mockResolvedValue({ ...member, gold: true, theme: "gold" })
+    payload.update.mockResolvedValue({ ...member, gold: true, theme: "gold" })
+    expect(await (await call(get)).json()).toMatchObject({
+      settings: { theme: "gold" },
+      choices: { theme: ["ruled", "graph", "gold"] },
+    })
+    expect((await call(patch, { body: { theme: "gold" } })).status).toBe(200)
+
+    signedIn.mockResolvedValue({ ...member, theme: "gold" })
+    expect(await (await call(get)).json()).toMatchObject({ settings: { theme: null } })
   })
 
   it("renames from the site only, refusing a bad name", async () => {

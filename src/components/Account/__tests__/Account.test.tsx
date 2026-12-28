@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { BetaFeaturesProvider } from "@/components/BetaBadge"
+import { OPEN_CARD_BACKGROUNDS } from "@/collections/Users/cardBackground"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
@@ -25,6 +26,7 @@ const member: AccountSummary = {
   joinedAt: "2026-10-31T23:30:00.000Z",
   role: null,
   settings: { cardBackground: null },
+  choices: { cardBackground: OPEN_CARD_BACKGROUNDS },
   managedInAdmin: false,
 }
 const reading: MyReading = {
@@ -217,6 +219,24 @@ describe("Account", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Ruled" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Your background didn't save")
     expect(await paper()).toBe("graph")
+  })
+
+  it("offers a special card only to a reader who has it, in its own theme", async () => {
+    route({
+      "GET /api/account": () =>
+        Response.json({
+          ...member,
+          settings: { cardBackground: "gilt" },
+          choices: { cardBackground: [...OPEN_CARD_BACKGROUNDS, "gilt"] },
+        }),
+      "GET /api/auth-links": () => Response.json({ providers: [] }),
+    })
+
+    render(<Account />)
+    await openSettings()
+    expect(await screen.findByRole("radio", { name: "Gilt" })).toBeChecked()
+    expect(screen.queryByRole("radio", { name: "Postmarked" })).not.toBeInTheDocument()
+    expect(await card()).toHaveClass("dark")
   })
 
   it("renames a member", async () => {

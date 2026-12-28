@@ -15,12 +15,16 @@ import { formatLongDate } from "@/utilities/formatDate"
 import { getInitials } from "@/utilities/getInitials"
 import { cn } from "@/utilities/utils"
 
-import { CardPaper } from "./CardPaper"
+import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
+import { CardMark, CardPaper } from "./CardPaper"
 
 const monthAndYear = (date: string) =>
   new Date(date).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
 
-const Stats: React.FC<{ reading: MyReading | undefined }> = ({ reading }) => {
+const Stats: React.FC<{ reading: MyReading | undefined; className?: string }> = ({
+  reading,
+  className,
+}) => {
   const stats: [count: number | undefined, one: string, many: string][] = [
     [reading?.articlesRead, "article read", "articles read"],
     ...(reading?.volumesRead === null
@@ -39,7 +43,12 @@ const Stats: React.FC<{ reading: MyReading | undefined }> = ({ reading }) => {
       {stats.map(([count, one, many]) => (
         <div key={many} className="flex flex-col-reverse justify-end gap-1">
           <dt className="text-muted-foreground text-sm">{count === 1 ? one : many}</dt>
-          <dd className="font-display text-5xl leading-none font-bold tracking-wide md:text-6xl">
+          <dd
+            className={cn(
+              "font-display text-5xl leading-none font-bold tracking-wide md:text-6xl",
+              className,
+            )}
+          >
             {count === undefined ? (
               <Skeleton className="h-[1em] w-12" />
             ) : (
@@ -90,11 +99,16 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
 }) => {
   const { name, image, joinedAt, role, email, settings } = account
   const background = isCardBackground(settings.cardBackground) ? settings.cardBackground : "plain"
+  const { special } = CARD_BACKGROUND_LOOKS[background]
   const held = achievements?.achievements
   return (
     <section
       aria-label="Your card"
-      className="border-t-brand bg-card text-card-foreground relative isolate overflow-hidden rounded-sm border border-t-8 shadow-lg"
+      className={cn(
+        "border-t-brand bg-card text-card-foreground relative isolate overflow-hidden rounded-sm border border-t-8 shadow-lg",
+        special?.theme,
+      )}
+      style={special?.colors}
     >
       <CardPaper background={background} />
       <div className="relative space-y-8 p-6 md:p-8">
@@ -105,7 +119,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             <BetaBadge feature="sso" />
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className={cn("flex items-center gap-4", special?.room)}>
           <Avatar aria-hidden="true" className="size-20 md:size-24">
             {image ? <AvatarImage src={image} alt="" referrerPolicy="no-referrer" /> : null}
             <AvatarFallback className="font-display text-3xl font-bold md:text-4xl">
@@ -121,10 +135,20 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             ) : null}
           </div>
         </div>
-        {reading === null ? null : <Stats reading={reading} />}
+        {/* On a phone it sits over the line above the achievements, clear of the name. */}
+        <CardMark
+          background={background}
+          className="right-6 -bottom-8 z-10 mb-0! h-14 w-auto sm:top-20 sm:right-8 sm:bottom-auto sm:h-28"
+        />
+        {reading === null ? null : <Stats reading={reading} className={special?.totals} />}
       </div>
       {held ? (
-        <div className="bg-muted/60 relative space-y-4 border-t border-dashed p-6 md:px-8">
+        <div
+          className={cn(
+            "relative space-y-4 border-t border-dashed p-6 md:px-8",
+            special ? null : "bg-muted/60",
+          )}
+        >
           <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
             Achievements
             <BetaBadge feature="achievements" />

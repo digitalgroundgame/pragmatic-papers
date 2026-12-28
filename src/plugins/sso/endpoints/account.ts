@@ -23,8 +23,13 @@ export interface AccountSummary {
   joinedAt: string | null
   /** What they do here, for staff. */
   role: string | null
-  /** The site's own settings (`accountFields`), by field; null for one never set. */
+  /**
+   * The site's own settings (`accountFields`), by field; null for one never set, or set to
+   * something they can no longer pick.
+   */
   settings: Record<string, string | null>
+  /** What they can pick for each setting. */
+  choices: Record<string, readonly string[]>
   /** Their account is managed in the admin, where staff also delete it. */
   managedInAdmin: boolean
 }
@@ -74,15 +79,27 @@ export function accountEndpoints(config: ResolvedSsoConfig): Endpoint[] {
 
   const text = (value: unknown) => (typeof value === "string" && value ? value : null)
 
+  const choicesFor = (user: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(config.accountFields).map(([field, values]) => [field, values(user)]),
+    )
+
+  const settingsOf = (user: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(choicesFor(user)).map(([field, values]) => {
+        const value = text(user[field])
+        return [field, value !== null && values.includes(value) ? value : null]
+      }),
+    )
+
   const summary = (user: Record<string, unknown>): AccountSummary => ({
     name: typeof user.name === "string" ? user.name : "",
     email: typeof user.email === "string" && !isPlaceholderEmail(user.email) ? user.email : null,
     image: text(user.avatarUrl),
     joinedAt: text(user.createdAt),
     role: config.roleLabel(user),
-    settings: Object.fromEntries(
-      Object.keys(config.accountFields).map((field) => [field, text(user[field])]),
-    ),
+    settings: settingsOf(user),
+    choices: choicesFor(user),
     managedInAdmin: config.isPayloadUser(user),
   })
 
@@ -107,10 +124,10 @@ export function accountEndpoints(config: ResolvedSsoConfig): Endpoint[] {
 
     const json = (await req.json?.().catch(() => null)) as Record<string, unknown> | null
     const data: Record<string, string> = {}
-    for (const [field, accepts] of Object.entries(config.accountFields)) {
+    for (const [field, values] of Object.entries(choicesFor(user))) {
       const value = json?.[field]
       if (value === undefined) continue
-      if (!accepts(value)) {
+      if (typeof value !== "string" || !values.includes(value)) {
         return Response.json({ message: "That isn't one of the choices." }, { status: 400 })
       }
       data[field] = value

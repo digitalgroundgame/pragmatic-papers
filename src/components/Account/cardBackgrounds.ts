@@ -1,6 +1,8 @@
-import type { CSSProperties } from "react"
+import type { CSSProperties, FC } from "react"
 
-import type { CardBackground } from "@/collections/Users/cardBackground"
+import { type CardBackground, SPECIAL_CARDS } from "@/collections/Users/cardBackground"
+
+import { Postmark, PressedSeal, Seal } from "./cardMarks"
 
 export interface CardBackgroundLook {
   label: string
@@ -9,6 +11,21 @@ export interface CardBackgroundLook {
   tint: string
   /** The pattern, as a mask the ink shows through. */
   pattern?: CSSProperties
+  /** What only a special card has. */
+  special?: {
+    /** Every special card looks the same in both of the site's themes, so it has its own. */
+    theme: "theme-light" | "dark"
+    /** The card's text colors on this paper, inline to win over the theme's own. */
+    colors?: Record<`--${string}`, string>
+    /** The totals' color, where it isn't the text's. */
+    totals?: string
+    /** A line printed inside the card's edge. */
+    frame?: string
+    Mark: FC<{ className?: string }>
+    markColor?: string
+    /** Keeps a long name clear of the mark. */
+    room: string
+  }
 }
 
 const tile = (size: number, height: number, shapes: string): CSSProperties => ({
@@ -59,5 +76,37 @@ export const CARD_BACKGROUND_LOOKS: Record<CardBackground, CardBackgroundLook> =
     ink: "bg-violet-700/20 dark:bg-violet-300/15",
     tint: "bg-violet-500/8",
     pattern: tile(12, 12, `<path d="M0 0l6 6l6-6M0 6l6 6l6-6" stroke-width="1.2"/>`),
+  },
+  postmarked: {
+    label: SPECIAL_CARDS.postmarked,
+    ink: "",
+    tint: "bg-[#d2aa74]",
+    special: {
+      theme: "theme-light",
+      colors: { "--muted-foreground": "#3a3226" },
+      Mark: Postmark,
+      markColor: "text-[#263e60]",
+      room: "sm:pr-60",
+    },
+  },
+  gilt: {
+    label: SPECIAL_CARDS.gilt,
+    ink: "",
+    tint: "bg-[#18382b]",
+    special: {
+      theme: "dark",
+      colors: { "--card-foreground": "#f2ead6", "--muted-foreground": "#cfc7ae" },
+      totals: "text-[#e6c67c]",
+      frame: "border-[#c9a75a]",
+      Mark: Seal,
+      markColor: "text-[#d9b768]",
+      room: "sm:pr-36",
+    },
+  },
+  embossed: {
+    label: SPECIAL_CARDS.embossed,
+    ink: "",
+    tint: "bg-[#f3eee2]",
+    special: { theme: "theme-light", Mark: PressedSeal, room: "sm:pr-36" },
   },
 }

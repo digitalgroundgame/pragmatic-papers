@@ -100,9 +100,9 @@ export interface SsoPluginConfig {
   roleLabel?: (user: Record<string, unknown>) => string | null
   /**
    * Text fields of the users collection that the account page reads and changes besides the
-   * name, each with the check a new value has to pass. Default: none.
+   * name, each with the values that user can pick from. Default: none.
    */
-  accountFields?: Record<string, (value: unknown) => value is string>
+  accountFields?: Record<string, (user: Record<string, unknown>) => readonly string[]>
   /** How long a sign-in lasts, in seconds. Default 7 days. */
   sessionSeconds?: number
   /**

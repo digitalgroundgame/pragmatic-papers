@@ -142,31 +142,33 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
         />
         {reading === null ? null : <Stats reading={reading} className={special?.totals} />}
       </div>
-      {held ? (
+      {held || (achievements === null && !email) ? (
         <div
           className={cn(
             "relative space-y-4 border-t border-dashed p-6 md:px-8",
             special ? null : "bg-muted/60",
           )}
         >
-          <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
-            Achievements
-            <BetaBadge feature="achievements" />
-          </h2>
-          {held.length > 0 ? (
+          {held ? (
+            <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
+              Achievements
+              <BetaBadge feature="achievements" />
+            </h2>
+          ) : null}
+          {held?.length ? (
             <ul className="grid gap-6 sm:grid-cols-2">
               {held.map((achievement) => (
                 <Achievement key={achievement.key} achievement={achievement} />
               ))}
             </ul>
           ) : null}
-          {email && held.length === 0 ? (
+          {email && held?.length === 0 ? (
             <p className="text-muted-foreground text-sm">The ones you earn go here.</p>
           ) : null}
           {email ? null : (
             <p className="text-muted-foreground text-sm">
-              Verify your email to earn {held.length ? "another" : "your first"}: connect Google or
-              Discord in{" "}
+              Verify your email{held ? ` to earn ${held.length ? "another" : "your first"}` : null}:
+              connect Google or Discord in{" "}
               <Button
                 variant="link"
                 className="text-foreground h-auto p-0 underline"

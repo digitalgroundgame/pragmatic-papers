@@ -416,6 +416,13 @@ describe("Account", () => {
     expect(screen.queryByRole("heading", { name: "Newsletter" })).not.toBeInTheDocument()
   })
 
+  it("asks a member with no email to verify it, even with achievements off", async () => {
+    route({ "GET /api/account": () => Response.json({ ...member, email: null }) })
+    render(<Account />)
+    expect(await screen.findByText(/Verify your email: connect Google/)).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Achievements" })).not.toBeInTheDocument()
+  })
+
   it("lists a member's achievements on their card", async () => {
     route({
       "GET /api/account": () => Response.json(member),

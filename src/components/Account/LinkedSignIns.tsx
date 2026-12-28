@@ -96,7 +96,6 @@ export const LinkedSignIns: React.FC<{
     setPending(null)
   }
 
-  // Staff also have a password.
   const keepLast = !hasPassword && linkedCount <= 1
 
   return (

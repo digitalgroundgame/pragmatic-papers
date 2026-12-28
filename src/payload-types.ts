@@ -1362,7 +1362,7 @@ export interface Suggestion {
   createdAt: string;
 }
 /**
- * The papers, trims, marks and wear readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.
+ * The papers, trims, corners, perforations, marks and wear readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "card-pieces".
@@ -1375,9 +1375,9 @@ export interface CardPiece {
    */
   key: string;
   /**
-   * Paper is what the card is made of, a trim runs along its edge, and a mark goes on top: a seal, stamp or sticker. Wear is folds and stains over the whole card, and is made of two pictures, or four if it changes the outline. Fixed once it's saved.
+   * Paper is what the card is made of, a trim runs along its edge, corners hold it from behind, over any trim, and a perforation is the line of holes between its two parts. A mark goes on top: a seal, stamp or sticker. Wear is folds and stains over the whole card, in a wide and a tall picture, with more if it changes the outline or a perforation. Fixed once it's saved.
    */
-  kind: 'paper' | 'trim' | 'mark' | 'wear' | 'part';
+  kind: 'paper' | 'trim' | 'corners' | 'perforation' | 'mark' | 'wear' | 'part';
   /**
    * A card looks the same in the site's light and dark themes.
    */
@@ -1427,10 +1427,6 @@ export interface CardPiece {
    */
   paleSaturation?: number | null;
   /**
-   * Like the leather corners: the trim shows all the way around the paper.
-   */
-  backing?: boolean | null;
-  /**
    * Where it lies when a card has several kinds of wear: 1 is on top.
    */
   layer?: number | null;
@@ -1447,9 +1443,17 @@ export interface CardPiece {
    */
   tallEdge?: (number | null) | CardPiece;
   /**
-   * Untick it for tears: a trim like the leather corners holds the paper's edge, so nothing is torn off.
+   * Only for wear that reaches the holes, like a fold: what it does to them, in a strip as wide as the card.
    */
-  wearsOnBacking?: boolean | null;
+  perforation?: (number | null) | CardPiece;
+  /**
+   * The same, for the tall picture.
+   */
+  tallPerforation?: (number | null) | CardPiece;
+  /**
+   * Untick it for tears: corners hold the paper's edge, so nothing is torn off.
+   */
+  wearsWithCorners?: boolean | null;
   prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
@@ -2474,12 +2478,13 @@ export interface CardPiecesSelect<T extends boolean = true> {
   totalsColor?: T;
   paleBrightness?: T;
   paleSaturation?: T;
-  backing?: T;
   layer?: T;
   tallPicture?: T;
   edge?: T;
   tallEdge?: T;
-  wearsOnBacking?: T;
+  perforation?: T;
+  tallPerforation?: T;
+  wearsWithCorners?: T;
   prefix?: T;
   _objectKey?: T;
   updatedAt?: T;

@@ -3844,13 +3844,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "backing": {
-          "name": "backing",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "layer": {
           "name": "layer",
           "type": "numeric",
@@ -3875,8 +3868,20 @@
           "primaryKey": false,
           "notNull": false
         },
-        "wears_on_backing": {
-          "name": "wears_on_backing",
+        "perforation_id": {
+          "name": "perforation_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tall_perforation_id": {
+          "name": "tall_perforation_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wears_with_corners": {
+          "name": "wears_with_corners",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -4028,6 +4033,36 @@
           "method": "btree",
           "with": {}
         },
+        "card_pieces_perforation_idx": {
+          "name": "card_pieces_perforation_idx",
+          "columns": [
+            {
+              "expression": "perforation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "card_pieces_tall_perforation_idx": {
+          "name": "card_pieces_tall_perforation_idx",
+          "columns": [
+            {
+              "expression": "tall_perforation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "card_pieces_updated_at_idx": {
           "name": "card_pieces_updated_at_idx",
           "columns": [
@@ -4098,6 +4133,24 @@
           "tableFrom": "card_pieces",
           "tableTo": "card_pieces",
           "columnsFrom": ["tall_edge_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "card_pieces_perforation_id_card_pieces_id_fk": {
+          "name": "card_pieces_perforation_id_card_pieces_id_fk",
+          "tableFrom": "card_pieces",
+          "tableTo": "card_pieces",
+          "columnsFrom": ["perforation_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "card_pieces_tall_perforation_id_card_pieces_id_fk": {
+          "name": "card_pieces_tall_perforation_id_card_pieces_id_fk",
+          "tableFrom": "card_pieces",
+          "tableTo": "card_pieces",
+          "columnsFrom": ["tall_perforation_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -22031,7 +22084,7 @@
     "public.enum_card_pieces_kind": {
       "name": "enum_card_pieces_kind",
       "schema": "public",
-      "values": ["paper", "trim", "mark", "wear", "part"]
+      "values": ["paper", "trim", "corners", "perforation", "mark", "wear", "part"]
     },
     "public.enum_card_pieces_tone": {
       "name": "enum_card_pieces_tone",
@@ -22507,6 +22560,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "cc8b8aec-0d45-49f5-bd8f-675648466dfa",
+  "id": "7585163c-505c-454b-a048-73d6a1c0ae4f",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

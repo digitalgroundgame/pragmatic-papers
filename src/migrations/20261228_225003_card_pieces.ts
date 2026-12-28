@@ -2,7 +2,7 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from "@payloadcms/db-postgres"
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-   CREATE TYPE "public"."enum_card_pieces_kind" AS ENUM('paper', 'trim', 'mark', 'wear', 'part');
+   CREATE TYPE "public"."enum_card_pieces_kind" AS ENUM('paper', 'trim', 'corners', 'perforation', 'mark', 'wear', 'part');
   CREATE TYPE "public"."enum_card_pieces_tone" AS ENUM('light', 'dark');
   CREATE TYPE "public"."enum_card_pieces_finish" AS ENUM('ink', 'foil', 'embossed', 'postage', 'stuck', 'wax');
   CREATE TABLE "card_pieces" (
@@ -22,12 +22,13 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"totals_color" varchar,
   	"pale_brightness" numeric,
   	"pale_saturation" numeric,
-  	"backing" boolean DEFAULT false,
   	"layer" numeric,
   	"tall_picture_id" integer,
   	"edge_id" integer,
   	"tall_edge_id" integer,
-  	"wears_on_backing" boolean DEFAULT true,
+  	"perforation_id" integer,
+  	"tall_perforation_id" integer,
+  	"wears_with_corners" boolean DEFAULT true,
   	"prefix" varchar DEFAULT 'card-pieces',
   	"_objectkey" varchar,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
@@ -45,11 +46,15 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "card_pieces" ADD CONSTRAINT "card_pieces_tall_picture_id_card_pieces_id_fk" FOREIGN KEY ("tall_picture_id") REFERENCES "public"."card_pieces"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "card_pieces" ADD CONSTRAINT "card_pieces_edge_id_card_pieces_id_fk" FOREIGN KEY ("edge_id") REFERENCES "public"."card_pieces"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "card_pieces" ADD CONSTRAINT "card_pieces_tall_edge_id_card_pieces_id_fk" FOREIGN KEY ("tall_edge_id") REFERENCES "public"."card_pieces"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "card_pieces" ADD CONSTRAINT "card_pieces_perforation_id_card_pieces_id_fk" FOREIGN KEY ("perforation_id") REFERENCES "public"."card_pieces"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "card_pieces" ADD CONSTRAINT "card_pieces_tall_perforation_id_card_pieces_id_fk" FOREIGN KEY ("tall_perforation_id") REFERENCES "public"."card_pieces"("id") ON DELETE set null ON UPDATE no action;
   CREATE UNIQUE INDEX "card_pieces_key_idx" ON "card_pieces" USING btree ("key");
   CREATE INDEX "card_pieces_kind_idx" ON "card_pieces" USING btree ("kind");
   CREATE INDEX "card_pieces_tall_picture_idx" ON "card_pieces" USING btree ("tall_picture_id");
   CREATE INDEX "card_pieces_edge_idx" ON "card_pieces" USING btree ("edge_id");
   CREATE INDEX "card_pieces_tall_edge_idx" ON "card_pieces" USING btree ("tall_edge_id");
+  CREATE INDEX "card_pieces_perforation_idx" ON "card_pieces" USING btree ("perforation_id");
+  CREATE INDEX "card_pieces_tall_perforation_idx" ON "card_pieces" USING btree ("tall_perforation_id");
   CREATE INDEX "card_pieces_updated_at_idx" ON "card_pieces" USING btree ("updated_at");
   CREATE INDEX "card_pieces_created_at_idx" ON "card_pieces" USING btree ("created_at");
   CREATE UNIQUE INDEX "card_pieces_filename_idx" ON "card_pieces" USING btree ("filename");

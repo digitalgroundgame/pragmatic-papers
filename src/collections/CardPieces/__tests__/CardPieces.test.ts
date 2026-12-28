@@ -32,9 +32,19 @@ describe("card pieces", () => {
       "porous",
       "punched",
     ])
-    expect(shownFor("trim")).toEqual(["totalsColor", "paleBrightness", "paleSaturation", "backing"])
+    expect(shownFor("trim")).toEqual(["totalsColor", "paleBrightness", "paleSaturation"])
+    expect(shownFor("corners")).toEqual([])
+    expect(shownFor("perforation")).toEqual([])
     expect(shownFor("mark")).toEqual(["finish", "size", "tilt", "paleBrightness", "paleSaturation"])
-    expect(shownFor("wear")).toEqual(["layer", "tallPicture", "edge", "tallEdge", "wearsOnBacking"])
+    expect(shownFor("wear")).toEqual([
+      "layer",
+      "tallPicture",
+      "edge",
+      "tallEdge",
+      "perforation",
+      "tallPerforation",
+      "wearsWithCorners",
+    ])
     expect(shownFor("part")).toEqual([])
   })
 
@@ -54,10 +64,12 @@ describe("card pieces", () => {
   it.each([
     ["edge", "tallEdge"],
     ["tallEdge", "edge"],
+    ["perforation", "tallPerforation"],
+    ["tallPerforation", "perforation"],
   ])("requires %s only beside %s", (name, other) => {
     const { validate } = field(name)
     expect(validate!(undefined, { data: { kind: "wear" } })).toBe(true)
-    expect(validate!(undefined, { data: { kind: "wear", [other]: 3 } })).toMatch(/both edges/)
+    expect(validate!(undefined, { data: { kind: "wear", [other]: 3 } })).toMatch(/both shapes/)
     expect(validate!(4, { data: { kind: "wear", [other]: 3 } })).toBe(true)
   })
 

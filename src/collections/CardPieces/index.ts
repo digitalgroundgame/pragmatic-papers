@@ -7,7 +7,7 @@ import { admin, anyone, editor } from "@/access/collections"
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
-type Kind = "paper" | "trim" | "mark" | "wear" | "part"
+type Kind = "paper" | "trim" | "corners" | "perforation" | "mark" | "wear" | "part"
 
 const isKind =
   (...kinds: Kind[]): Condition =>
@@ -82,14 +82,17 @@ const partField = (
     admin: { condition: isKind("wear"), description },
   }) as UploadField
 
-/** A card's edge is cut at both widths or at neither. */
+type PairedPart = "edge" | "tallEdge" | "perforation" | "tallPerforation"
+
+/** What only some wear has comes in both shapes or in neither. */
 const withOther =
-  (other: "edge" | "tallEdge") =>
+  (other: PairedPart) =>
   (value: unknown, { data }: { data: unknown }): true | string =>
-    value || !(data as Record<string, unknown>)[other] ? true : "Pick both edges, or neither."
+    value || !(data as Record<string, unknown>)[other] ? true : "Pick both shapes, or neither."
 
 /**
- * What a reader's card is put together from: papers, trims, marks (seals, stamps, stickers) and wear.
+ * What a reader's card is put together from: papers, trims, corners, perforations, marks (seals,
+ * stamps, stickers) and wear.
  * The pictures are made in the private pragmatic-papers-card-art repository, whose publish
  * script creates and updates the pieces it lists by `key`, over the REST API as an editor.
  */
@@ -107,7 +110,7 @@ export const CardPieces: CollectionConfig = {
     useAsTitle: "name",
     defaultColumns: ["filename", "name", "kind", "updatedAt"],
     description:
-      "The papers, trims, marks and wear readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.",
+      "The papers, trims, corners, perforations, marks and wear readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.",
   },
   defaultSort: "name",
   fields: [
@@ -133,6 +136,8 @@ export const CardPieces: CollectionConfig = {
       options: [
         { label: "Paper", value: "paper" },
         { label: "Trim", value: "trim" },
+        { label: "Corners", value: "corners" },
+        { label: "Perforation", value: "perforation" },
         { label: "Mark", value: "mark" },
         { label: "Wear", value: "wear" },
         { label: "Part of a wear", value: "part" },
@@ -140,7 +145,7 @@ export const CardPieces: CollectionConfig = {
       access: { update: () => false },
       admin: {
         description:
-          "Paper is what the card is made of, a trim runs along its edge, and a mark goes on top: a seal, stamp or sticker. Wear is folds and stains over the whole card, and is made of two pictures, or four if it changes the outline. Fixed once it's saved.",
+          "Paper is what the card is made of, a trim runs along its edge, corners hold it from behind, over any trim, and a perforation is the line of holes between its two parts. A mark goes on top: a seal, stamp or sticker. Wear is folds and stains over the whole card, in a wide and a tall picture, with more if it changes the outline or a perforation. Fixed once it's saved.",
       },
     },
     {
@@ -265,16 +270,6 @@ export const CardPieces: CollectionConfig = {
       ],
     },
     {
-      name: "backing",
-      label: "Holds the card from behind",
-      type: "checkbox",
-      defaultValue: false,
-      admin: {
-        condition: isKind("trim"),
-        description: "Like the leather corners: the trim shows all the way around the paper.",
-      },
-    },
-    {
       name: "layer",
       type: "number",
       min: 1,
@@ -302,15 +297,26 @@ export const CardPieces: CollectionConfig = {
       withOther("tallEdge"),
     ),
     partField("tallEdge", "Edge on a phone", "The same, for the tall picture.", withOther("edge")),
+    partField(
+      "perforation",
+      "Along a perforation",
+      "Only for wear that reaches the holes, like a fold: what it does to them, in a strip as wide as the card.",
+      withOther("tallPerforation"),
+    ),
+    partField(
+      "tallPerforation",
+      "Along a perforation on a phone",
+      "The same, for the tall picture.",
+      withOther("perforation"),
+    ),
     {
-      name: "wearsOnBacking",
-      label: "Shows on a card that's held from behind",
+      name: "wearsWithCorners",
+      label: "Shows on a card with corners",
       type: "checkbox",
       defaultValue: true,
       admin: {
         condition: isKind("wear"),
-        description:
-          "Untick it for tears: a trim like the leather corners holds the paper's edge, so nothing is torn off.",
+        description: "Untick it for tears: corners hold the paper's edge, so nothing is torn off.",
       },
     },
     // The s3Storage plugin adds these two only where S3 is on. Declared here, the schema is the

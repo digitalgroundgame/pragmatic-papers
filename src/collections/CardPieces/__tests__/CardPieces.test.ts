@@ -24,7 +24,14 @@ const allows = (operation: "create" | "update" | "delete" | "read", role?: strin
 
 describe("card pieces", () => {
   it("shows each kind of piece only its own settings", () => {
-    expect(shownFor("paper")).toEqual(["tone", "tileSize", "textColor", "mutedColor", "porous"])
+    expect(shownFor("paper")).toEqual([
+      "tone",
+      "tileSize",
+      "textColor",
+      "mutedColor",
+      "porous",
+      "punched",
+    ])
     expect(shownFor("trim")).toEqual(["totalsColor", "paleBrightness", "paleSaturation", "backing"])
     expect(shownFor("mark")).toEqual(["finish", "size", "tilt", "paleBrightness", "paleSaturation"])
     expect(shownFor("wear")).toEqual(["tallPicture", "edge", "tallEdge"])
@@ -33,7 +40,6 @@ describe("card pieces", () => {
 
   it.each([
     ["tone", "paper", "light"],
-    ["tileSize", "paper", 560],
     ["finish", "mark", "ink"],
     ["size", "mark", 124],
     ["tallPicture", "wear", 3],
@@ -44,6 +50,12 @@ describe("card pieces", () => {
     expect(validate!(undefined, { data: { kind } })).toEqual(expect.any(String))
     expect(validate!(value, { data: { kind } })).toBe(true)
     expect(validate!(undefined, { data: { kind: "trim" } })).toBe(true)
+  })
+
+  it("takes a paper that covers the card instead of repeating", () => {
+    const { validate } = field("tileSize")
+    expect(validate!(undefined, { data: { kind: "paper" } })).toBe(true)
+    expect(validate!(0, { data: { kind: "paper" } })).toMatch(/from 1 to 2000/)
   })
 
   it.each([0, 2001])("rejects a height of %d pixels", (size) => {

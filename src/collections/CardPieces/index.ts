@@ -50,6 +50,7 @@ const pixelsField = (
   label: string,
   kind: Kind,
   description: string,
+  required = false,
 ): NumberField => ({
   name,
   label,
@@ -57,7 +58,7 @@ const pixelsField = (
   min: 1,
   max: 2000,
   validate: (value: unknown, { data }: { data: unknown }) => {
-    const given = requiredFor(kind, "Say how many pixels.")(value, { data })
+    const given = required ? requiredFor(kind, "Say how many pixels.")(value, { data }) : true
     if (given !== true || typeof value !== "number") return given
     return value >= 1 && value <= 2000 ? true : "Use a number from 1 to 2000."
   },
@@ -147,7 +148,7 @@ export const CardPieces: CollectionConfig = {
       "tileSize",
       "Repeats every",
       "paper",
-      "Width in pixels. The picture repeats, and should be twice this wide so it stays sharp.",
+      "Width in pixels. The picture should be twice this wide, so it stays sharp. Leave it empty for one picture that covers the whole card.",
     ),
     {
       type: "row",
@@ -165,6 +166,17 @@ export const CardPieces: CollectionConfig = {
         condition: isKind("paper"),
         description:
           "Paper and cloth do: print sinks in, holes can be punched, and it wears. Untick it for plastic.",
+      },
+    },
+    {
+      name: "punched",
+      label: "Punched for a binder",
+      type: "checkbox",
+      defaultValue: false,
+      admin: {
+        condition: isKind("paper"),
+        description:
+          "Three holes and a margin line down the side, with the print moved clear of them.",
       },
     },
     {
@@ -187,6 +199,7 @@ export const CardPieces: CollectionConfig = {
       "Height",
       "mark",
       "In pixels on a computer. A phone shows it at half that. The picture should be twice as tall.",
+      true,
     ),
     {
       name: "tilt",

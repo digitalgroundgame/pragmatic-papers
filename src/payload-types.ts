@@ -1378,7 +1378,7 @@ export interface CardPiece {
    */
   tone?: ('light' | 'dark') | null;
   /**
-   * Width in pixels. The picture repeats, and should be twice this wide so it stays sharp.
+   * Width in pixels. The picture should be twice this wide, so it stays sharp. Leave it empty for one picture that covers the whole card.
    */
   tileSize?: number | null;
   /**
@@ -1393,6 +1393,10 @@ export interface CardPiece {
    * Paper and cloth do: print sinks in, holes can be punched, and it wears. Untick it for plastic.
    */
   porous?: boolean | null;
+  /**
+   * Three holes and a margin line down the side, with the print moved clear of them.
+   */
+  punched?: boolean | null;
   /**
    * Ink turns white on dark paper.
    */
@@ -2450,6 +2454,7 @@ export interface CardPiecesSelect<T extends boolean = true> {
   textColor?: T;
   mutedColor?: T;
   porous?: T;
+  punched?: T;
   finish?: T;
   size?: T;
   tilt?: T;

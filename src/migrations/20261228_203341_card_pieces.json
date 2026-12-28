@@ -3799,6 +3799,13 @@
           "notNull": false,
           "default": true
         },
+        "punched": {
+          "name": "punched",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "finish": {
           "name": "finish",
           "type": "enum_card_pieces_finish",
@@ -22397,6 +22404,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "b8f99069-3f09-44ee-83db-c8de1c205eb5",
+  "id": "44841497-a002-442f-97cb-8cea027b69bf",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

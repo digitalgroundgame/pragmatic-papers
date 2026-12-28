@@ -15,6 +15,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"text_color" varchar,
   	"muted_color" varchar,
   	"porous" boolean DEFAULT true,
+  	"punched" boolean DEFAULT false,
   	"finish" "enum_card_pieces_finish",
   	"size" numeric,
   	"tilt" numeric DEFAULT 0,

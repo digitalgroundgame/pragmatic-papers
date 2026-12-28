@@ -35,6 +35,27 @@ export const Falling: Story = {
   },
 }
 
+/** A page that fills the screen, as Join does, has its own color right down to the snow. */
+export const FullScreenPage: Story = {
+  render: (args) => (
+    <div className="flex min-h-screen flex-col">
+      <main className="grid flex-1">
+        <div data-fill-main className="bg-blue-800 p-4 text-white">
+          The blue reaches the snow, with no strip of the page between them.
+        </div>
+      </main>
+      <Snowfall {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const main = within(canvasElement).getByRole("main").getBoundingClientRect()
+    const pile = document.querySelector("[data-slot=snow-pile]")!.getBoundingClientRect()
+    // The snow's lowest dip is 26px down the pile.
+    await expect(main.bottom - pile.top).toBeGreaterThanOrEqual(26)
+    await expect(pile.height).toBe(36)
+  },
+}
+
 export const Stopped: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

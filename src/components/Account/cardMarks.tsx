@@ -4,7 +4,14 @@ interface MarkProps {
   className?: string
 }
 
-const Curved: React.FC<{ d: string; size: number; children: string }> = ({ d, size, children }) => {
+interface CurvedProps {
+  d: string
+  size: number
+  spacing?: number
+  children: string
+}
+
+const Curved: React.FC<CurvedProps> = ({ d, size, spacing = 1.5, children }) => {
   const id = useId()
   return (
     <>
@@ -13,7 +20,7 @@ const Curved: React.FC<{ d: string; size: number; children: string }> = ({ d, si
         className="fill-current font-sans font-bold"
         stroke="none"
         fontSize={size}
-        letterSpacing="1.5"
+        letterSpacing={spacing}
         textAnchor="middle"
       >
         <textPath href={`#${id}`} startOffset="50%">
@@ -44,7 +51,7 @@ export const Seal: React.FC<MarkProps> = ({ className }) => (
     <circle r="82" />
     <circle r="54" />
     <Curved d="M-63 0a63 63 0 0 1 126 0" size={15}>
-      PRAGMATIC
+      THE PRAGMATIC
     </Curved>
     <Curved d="M-73 0a73 73 0 0 0 146 0" size={15}>
       PAPERS
@@ -76,8 +83,8 @@ export const Postmark: React.FC<MarkProps> = ({ className }) => (
   >
     <circle r="72" />
     <circle r="47" strokeWidth="1.8" />
-    <Curved d="M-54 0a54 54 0 0 1 108 0" size={12.5}>
-      PRAGMATIC PAPERS
+    <Curved d="M-54 0a54 54 0 0 1 108 0" size={10.5} spacing={0.9}>
+      THE PRAGMATIC PAPERS
     </Curved>
     <Curved d="M-64 0a64 64 0 0 0 128 0" size={12}>
       FIRST SUBSCRIBERS

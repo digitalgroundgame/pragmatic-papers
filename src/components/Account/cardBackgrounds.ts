@@ -25,6 +25,9 @@ export interface CardBackgroundLook {
     markColor?: string
     /** Keeps a long name clear of the mark. */
     room: string
+    /** Rendered pictures for the full-size card, by art/cards/render.py. The picker's small
+     * swatches keep the drawn versions above. */
+    art: { paper: string; frame?: string; mark: { src: string; width: number; height: number } }
   }
 }
 
@@ -87,6 +90,10 @@ export const CARD_BACKGROUND_LOOKS: Record<CardBackground, CardBackgroundLook> =
       Mark: Postmark,
       markColor: "text-[#263e60]",
       room: "sm:pr-60",
+      art: {
+        paper: "/cards/postmarked-paper.webp",
+        mark: { src: "/cards/postmarked-postmark.webp", width: 606, height: 279 },
+      },
     },
   },
   gilt: {
@@ -101,12 +108,25 @@ export const CARD_BACKGROUND_LOOKS: Record<CardBackground, CardBackgroundLook> =
       Mark: Seal,
       markColor: "text-[#d9b768]",
       room: "sm:pr-36",
+      art: {
+        paper: "/cards/gilt-paper.webp",
+        frame: "/cards/gilt-frame.webp",
+        mark: { src: "/cards/gilt-seal.webp", width: 280, height: 280 },
+      },
     },
   },
   embossed: {
     label: SPECIAL_CARDS.embossed,
     ink: "",
     tint: "bg-[#f3eee2]",
-    special: { theme: "theme-light", Mark: PressedSeal, room: "sm:pr-36" },
+    special: {
+      theme: "theme-light",
+      Mark: PressedSeal,
+      room: "sm:pr-36",
+      art: {
+        paper: "/cards/embossed-paper.webp",
+        mark: { src: "/cards/embossed-seal.webp", width: 280, height: 280 },
+      },
+    },
   },
 }

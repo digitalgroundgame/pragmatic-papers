@@ -110,7 +110,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
       )}
       style={special?.colors}
     >
-      <CardPaper background={background} />
+      <CardPaper background={background} rendered />
       <div className="relative space-y-8 p-6 md:p-8">
         <div className="flex items-center justify-between gap-4">
           <LogomarkIcon className="h-4 w-auto sm:h-5" />
@@ -138,6 +138,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
         {/* On a phone it sits over the line above the achievements, clear of the name. */}
         <CardMark
           background={background}
+          rendered
           className="right-6 -bottom-8 z-10 mb-0! h-14 w-auto sm:top-20 sm:right-8 sm:bottom-auto sm:h-28"
         />
         {reading === null ? null : <Stats reading={reading} className={special?.totals} />}

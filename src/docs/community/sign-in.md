@@ -26,4 +26,4 @@ Staff have a card at /account too, with their role on it, and the same tabs. The
 
 Signing in is the **Single sign-on** plugin. Admins switch it on in **System → Plugins**; staging and the live site each have their own switch. Each provider also needs its keys, which are set where the site is hosted. Comments need it on, since readers sign in to comment ([Comments](/docs/community/comments)).
 
-A few card designs are special: a reader can only pick one an admin has given them. To give one, open the person in **System → Users** and choose it under **Special cards**. It then appears among their backgrounds at /account. Only admins see who has one.
+A few card designs are special: a reader can only pick one an admin has given them. To give one, open the person in **System → Users** and choose it under **Special cards**. It then appears among their backgrounds at /account. Only admins and chief editors see who has one.

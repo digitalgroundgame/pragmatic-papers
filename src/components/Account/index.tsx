@@ -51,7 +51,6 @@ const SignedIn: React.FC<{
   const reading = useOwn<MyReading>(`${apiPath}/reading/mine`)
   const achievements = useOwn<MyAchievements>(`${apiPath}/achievements/mine`)
   const likes = useOwn<MyLikes>(`${apiPath}/likes/mine`)
-  // Whether to open Settings at the sign-ins.
   const [toSignIns, setToSignIns] = useState(backFromConnecting)
   const [tab, setTab] = useState(toSignIns ? "settings" : "reading")
 

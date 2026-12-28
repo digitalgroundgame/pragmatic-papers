@@ -21,7 +21,7 @@ const texture = (name: string, size: number): CSSProperties => ({
   backgroundSize: `${size}px`,
 })
 
-const brownInk = { "--card-foreground": "#231b13", "--muted-foreground": "#2b241a" }
+const brownInk = { "--card-foreground": "#231b13", "--muted-foreground": "#231b13" }
 
 /** What a card is made of. A design has one. */
 export const CARD_PAPERS = {
@@ -49,14 +49,14 @@ export const CARD_PAPERS = {
   cloth: {
     label: "Green cloth",
     theme: "dark",
-    colors: { "--card-foreground": "#f2ead6", "--muted-foreground": "#cfc7ae" },
+    colors: { "--card-foreground": "#f2ead6", "--muted-foreground": "#dfd8c0" },
     surface: texture("cloth", 380),
     porous: true,
   },
   blueprint: {
     label: "Blueprint",
     theme: "dark",
-    colors: { "--card-foreground": "#f3f6f8", "--muted-foreground": "#e6eef3" },
+    colors: { "--card-foreground": "#f3f6f8", "--muted-foreground": "#f3f6f8" },
     surface: texture("blueprint", 400),
     porous: true,
   },
@@ -78,14 +78,14 @@ export const CARD_PAPERS = {
   marbled: {
     label: "Marbled paper",
     theme: "dark",
-    colors: { "--card-foreground": "#fbf1df", "--muted-foreground": "#efe0c8" },
+    colors: { "--card-foreground": "#fbf1df", "--muted-foreground": "#f8ecd8" },
     surface: texture("marbled", 560),
     porous: true,
   },
   tobacco: {
     label: "Tobacco leaf",
     theme: "dark",
-    colors: { "--card-foreground": "#fbf0dc", "--muted-foreground": "#f5e8d0" },
+    colors: { "--card-foreground": "#fbf0dc", "--muted-foreground": "#fbf0dc" },
     // One leaf, so it covers the card rather than repeating.
     surface: { ...texture("tobacco", 0), backgroundSize: "cover", backgroundPosition: "center" },
     porous: true,

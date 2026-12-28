@@ -82,6 +82,15 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
       className="pointer-events-none absolute inset-0"
       style={paper.surface}
     >
+      {/* One lamp at the top left, where the pictures' light comes from. Only the paper needs it. */}
+      <span
+        data-light
+        className={cn(
+          "absolute inset-0 bg-[radial-gradient(110%_130%_at_10%_0%,var(--glow)_0%,#fff0_55%),linear-gradient(128deg,#0000_50%,#0006_118%)] mix-blend-soft-light",
+          // Pale print is under the glow, so it's weaker there.
+          paper.theme === "dark" ? "[--glow:#fff4]" : "[--glow:#fff9]",
+        )}
+      />
       {paper.punched ? <PunchedEdge right={back} inset={trim?.backing} /> : null}
       <span
         data-stripe

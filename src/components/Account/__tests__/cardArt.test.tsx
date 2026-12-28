@@ -64,7 +64,7 @@ describe("small print", () => {
 
   // axe can't measure text over a picture.
   it.each(papers.filter((paper) => paper !== "plastic"))("can be read on %s", async (paper) => {
-    const { surface, colors } = paperOf({ paper })
+    const { surface, colors, theme } = paperOf({ paper })
     const url = /url\((.+?)\)/.exec(String(surface.backgroundImage))![1]!
     const hex = colors!["--muted-foreground"]!
     const ink = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
@@ -76,8 +76,14 @@ describe("small print", () => {
       .resize(140, 140, { fit: "fill" })
       .raw()
       .toBuffer({ resolveWithObject: true })
+    // The lamp (`data-light`) where it's hardest on the print: pale print is under its glow, and
+    // dark print is in the shade across from it. Both are a soft light blend.
+    const lit = (c: number) =>
+      theme === "dark"
+        ? c + 0.125 * ((c <= 0.25 ? ((16 * c - 12) * c + 4) * c : Math.sqrt(c)) - c)
+        : c - 0.18 * (c - c * c)
     const ratios = Array.from({ length: data.length / 3 }, (_, i) => {
-      const under = [...data.subarray(i * 3, i * 3 + 3)]
+      const under = [...data.subarray(i * 3, i * 3 + 3)].map((channel) => lit(channel / 255) * 255)
       const behind = light(under)
       const print = light(ink.map((channel, at) => channel * cover + under[at]! * (1 - cover)))
       return (Math.max(print, behind) + 0.05) / (Math.min(print, behind) + 0.05)
@@ -259,6 +265,14 @@ describe("layers", () => {
     }
     // Turned round again, so the writing isn't backwards.
     expect(back.edge!.firstElementChild).toHaveClass("-scale-x-100")
+  })
+
+  it("lights the paper but nothing on it, and less where the print is pale", () => {
+    const light = (paper: CardPaperName) =>
+      render(<DesignPaper design={{ paper }} />).container.querySelector("[data-light]")!
+    expect(light("cream")).toHaveClass("[--glow:#fff9]")
+    expect(light("cloth")).toHaveClass("[--glow:#fff4]")
+    expect(light("cream").nextElementSibling).toHaveAttribute("data-stripe")
   })
 
   it("darkens foil on light paper only", () => {

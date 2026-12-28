@@ -5,20 +5,23 @@ import { expect, fn, within } from "storybook/test"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
-import { DesignMark, DesignPaper } from "./CardLayers"
+import { DesignMark, DesignPaper, WornEdge } from "./CardLayers"
 import {
   CARD_MARKS,
   CARD_PAPERS,
   CARD_TRIMS,
+  CARD_WEAR,
   type CardDesign,
   type CardMarkName,
   type CardPaperName,
   type CardTrimName,
+  type CardWearName,
 } from "./cardLayers"
 import { ReaderCard } from "./ReaderCard"
 
 const papers = Object.keys(CARD_PAPERS) as CardPaperName[]
 const trims = Object.keys(CARD_TRIMS) as CardTrimName[]
+const wears = Object.keys(CARD_WEAR) as CardWearName[]
 const marks = Object.keys(CARD_MARKS) as CardMarkName[]
 
 const reading: MyReading = {
@@ -60,6 +63,7 @@ type MarkChoice = CardMarkName | "none"
 interface CardExampleProps {
   paper: CardPaperName
   trim: CardTrimName | "none"
+  wear: CardWearName | "none"
   firstMark: MarkChoice
   secondMark: MarkChoice
   thirdMark: MarkChoice
@@ -74,6 +78,7 @@ interface CardExampleProps {
 const CardExample: React.FC<CardExampleProps> = ({
   paper,
   trim,
+  wear,
   firstMark,
   secondMark,
   thirdMark,
@@ -86,6 +91,7 @@ const CardExample: React.FC<CardExampleProps> = ({
   const design: CardDesign = {
     paper,
     trim: trim === "none" ? undefined : trim,
+    wear: wear === "none" ? undefined : wear,
     marks: [firstMark, secondMark, thirdMark].filter((mark) => mark !== "none"),
   }
   const account: AccountSummary = {
@@ -124,8 +130,8 @@ const markControl = {
 } as const
 
 /**
- * A reader's card is made of layers: one paper, a trim if they have one, and up to three marks
- * (seals, postage stamps, ink stamps). Change the controls under the first card to try a mix.
+ * A reader's card is made of layers: one paper, a trim if they have one, up to three marks
+ * (seals, postage stamps, ink stamps), and what it's been through. Change the controls under the first card to try a mix.
  * This page is the easiest place to do it on a phone, where a single story hides them.
  */
 const meta = {
@@ -134,6 +140,7 @@ const meta = {
   args: {
     paper: "blueprint",
     trim: "gold",
+    wear: "folded",
     firstMark: "elections",
     secondMark: "waxSeal",
     thirdMark: "none",
@@ -158,6 +165,16 @@ const meta = {
         labels: {
           none: "None",
           ...Object.fromEntries(trims.map((trim) => [trim, CARD_TRIMS[trim].label])),
+        },
+      },
+    },
+    wear: {
+      options: ["none", ...wears],
+      control: {
+        type: "select",
+        labels: {
+          none: "None",
+          ...Object.fromEntries(wears.map((wear) => [wear, CARD_WEAR[wear].label])),
         },
       },
     },
@@ -194,6 +211,7 @@ export const TryYourOwn: Story = {
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector("[data-paper=blueprint]")).toBeInTheDocument()
     await expect(canvasElement.querySelector("[data-trim=gold]")).toBeInTheDocument()
+    await expect(canvasElement.querySelector("[data-wear=folded]")).toBeInTheDocument()
     await expect(sources(canvasElement)).toEqual([
       "/cards/stamp-elections.webp",
       "/cards/wax-seal.webp",
@@ -204,13 +222,14 @@ export const TryYourOwn: Story = {
 const none = { secondMark: "none", thirdMark: "none" } as const
 
 export const GreenClothAndGold: Story = {
-  args: { paper: "cloth", trim: "gold", firstMark: "goldSeal", ...none },
+  args: { paper: "cloth", trim: "gold", wear: "none", firstMark: "goldSeal", ...none },
 }
 
 export const KraftInThePost: Story = {
   args: {
     paper: "kraft",
     trim: "none",
+    wear: "posted",
     firstMark: "newsletter",
     secondMark: "waxSeal",
     thirdMark: "postmark",
@@ -221,6 +240,7 @@ export const CreamEmbossed: Story = {
   args: {
     paper: "cream",
     trim: "none",
+    wear: "damp",
     firstMark: "embossedSeal",
     secondMark: "waxSeal",
     thirdMark: "none",
@@ -228,13 +248,14 @@ export const CreamEmbossed: Story = {
 }
 
 export const CreamAndGold: Story = {
-  args: { paper: "cream", trim: "gold", firstMark: "goldSeal", ...none },
+  args: { paper: "cream", trim: "gold", wear: "none", firstMark: "goldSeal", ...none },
 }
 
 export const LibraryCard: Story = {
   args: {
     paper: "library",
     trim: "none",
+    wear: "coffee",
     firstMark: "lateEdition",
     secondMark: "firstEdition",
     thirdMark: "none",
@@ -242,7 +263,7 @@ export const LibraryCard: Story = {
 }
 
 export const PlasticLibraryCard: Story = {
-  args: { paper: "plastic", trim: "none", firstMark: "barcode", ...none },
+  args: { paper: "plastic", trim: "none", wear: "none", firstMark: "barcode", ...none },
 }
 
 export const SignedBack: Story = {
@@ -267,6 +288,7 @@ export const NightReader: Story = {
   args: {
     paper: "plastic",
     trim: "silver",
+    wear: "none",
     firstMark: "nightOwl",
     secondMark: "none",
     thirdMark: "none",
@@ -277,6 +299,7 @@ export const Scrapbook: Story = {
   args: {
     paper: "kraft",
     trim: "corners",
+    wear: "none",
     firstMark: "wholeThing",
     secondMark: "waxNavy",
     thirdMark: "wellRead",
@@ -287,6 +310,7 @@ export const StitchedCloth: Story = {
   args: {
     paper: "cloth",
     trim: "stitched",
+    wear: "handled",
     firstMark: "copperSeal",
     secondMark: "waxHoney",
     thirdMark: "none",
@@ -323,6 +347,24 @@ export const EveryTrim: Story = {
           </li>
         )),
       )}
+    </ul>
+  ),
+}
+
+export const EveryWear: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <ul className="grid gap-8 sm:grid-cols-2">
+      {(["cloth", "blueprint", "kraft", "library", "cream"] as const).map((paper, i) => (
+        <li key={paper} className="space-y-2 text-sm">
+          <WornEdge design={{ paper, wear: wears[i] }}>
+            <div className="relative aspect-2/3 sm:aspect-3/2">
+              <DesignPaper design={{ paper, wear: wears[i] }} />
+            </div>
+          </WornEdge>
+          {CARD_WEAR[wears[i]!].label}
+        </li>
+      ))}
     </ul>
   ),
 }

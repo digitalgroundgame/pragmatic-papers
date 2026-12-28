@@ -11,12 +11,51 @@ import {
   paperOf,
   placeMarks,
   trimOf,
+  wearOf,
 } from "./cardLayers"
 
-/** A design's paper and trim, filling the nearest positioned box behind what's in it. */
+const wearPictures = (name: string) =>
+  ({
+    "--wear-wide": `url(/cards/wear-${name}-wide.webp)`,
+    "--wear-tall": `url(/cards/wear-${name}-tall.webp)`,
+  }) as React.CSSProperties
+
+/** Cuts a worn card to the shape that's left. It cuts off a box shadow too, so shade a parent. */
+export const WornEdge: React.FC<{ design: CardDesign | undefined; children: React.ReactNode }> = ({
+  design,
+  children,
+}) => {
+  const wear = design && wearOf(design)
+  // The paper wears on its backing, but the leather around it doesn't.
+  if (!wear || trimOf(design)?.backing) return children
+  return (
+    <div className="drop-shadow-lg">
+      <div
+        data-edge={wear}
+        className="[mask-image:var(--wear-tall)] [mask-size:100%_100%] sm:[mask-image:var(--wear-wide)]"
+        style={wearPictures(`${wear}-edge`)}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** A design's paper, stripe, trim and wear, behind what's in the nearest positioned box. */
 export const DesignPaper: React.FC<{ design: CardDesign }> = ({ design }) => {
   const paper = paperOf(design)
   const trim = trimOf(design)
+  const wear = wearOf(design)
+  const worn = wear ? (
+    <span
+      data-wear={wear}
+      className={cn(
+        "absolute bg-(image:--wear-tall) bg-[length:100%_100%] sm:bg-(image:--wear-wide)",
+        trim?.backing ? "inset-2" : "inset-0",
+      )}
+      style={wearPictures(wear)}
+    />
+  ) : null
   return (
     <span
       aria-hidden="true"
@@ -24,16 +63,28 @@ export const DesignPaper: React.FC<{ design: CardDesign }> = ({ design }) => {
       className="pointer-events-none absolute inset-0"
       style={paper.surface}
     >
+      <span
+        data-stripe
+        className={cn(
+          "bg-brand absolute h-2",
+          trim?.backing ? "inset-x-2 top-2" : "inset-x-0 top-0",
+        )}
+      />
+      {trim?.backing ? worn : null}
       {trim ? (
         <span
           data-trim={design.trim}
           className={cn(
-            "absolute inset-0 border-40 border-transparent",
+            "absolute inset-x-0 bottom-0 border-transparent",
+            trim.backing ? "top-0 border-64" : "top-2 border-40",
             paper.theme === "theme-light" && trim.onLight,
           )}
-          style={{ borderImage: `url(${trim.image}) 80 / 40px round` }}
+          style={{
+            borderImage: `url(${trim.image}) ${trim.backing ? "128 / 64px" : "80 / 40px"} round`,
+          }}
         />
       ) : null}
+      {trim?.backing ? null : worn}
     </span>
   )
 }

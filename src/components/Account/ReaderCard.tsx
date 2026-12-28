@@ -83,7 +83,7 @@ export interface ReaderCardProps {
 function nameRoom(design: CardDesign | undefined): string | undefined {
   if (!design) return undefined
   const placed = placeMarks(design.marks)
-  if (placed.some(({ spot }) => spot === "beside")) return "sm:pr-36 md:pr-72"
+  if (placed.some(({ spot }) => spot === "beside")) return "sm:pr-36 md:pr-68"
   if (placed[0]?.name === "postmark") return "sm:pr-60"
   return placed.length ? "sm:pr-36" : undefined
 }

@@ -14,10 +14,12 @@ import {
   CARD_MARKS,
   CARD_PAPERS,
   CARD_TRIMS,
+  CARD_WEAR,
   type CardDesign,
   type CardMarkName,
   type CardPaperName,
   type CardTrimName,
+  type CardWearName,
   markOf,
   paperOf,
   placeMarks,
@@ -28,6 +30,7 @@ import { ReaderCard } from "../ReaderCard"
 
 const papers = Object.keys(CARD_PAPERS) as CardPaperName[]
 const trims = Object.keys(CARD_TRIMS) as CardTrimName[]
+const wears = Object.keys(CARD_WEAR) as CardWearName[]
 const marks = Object.keys(CARD_MARKS) as CardMarkName[]
 const sizeOf = async (url: string) => {
   const { width, height } = await sharp(path.join(process.cwd(), "public", url)).metadata()
@@ -81,6 +84,53 @@ describe("layers", () => {
     const { width, height } = await sizeOf(CARD_TRIMS[trim].image)
     expect(width).toBe(height)
     expect(width).toBeGreaterThan(160)
+  })
+
+  it("lays a leather-cornered card on its backing, stripe and all", () => {
+    const card = (trim: CardTrimName) =>
+      render(
+        <CardShell label={trim} design={{ paper: "kraft", trim }}>
+          Name
+        </CardShell>,
+      ).container.querySelector("section")!
+    const leather = card("corners")
+    expect(leather).toHaveClass("p-2")
+    expect(leather).not.toHaveClass("border-t-8")
+    const stripe = leather.querySelector("[data-stripe]")
+    expect(stripe).toHaveClass("bg-brand", "inset-x-2")
+    // Later in the page is on top, so the corners wrap over the stripe.
+    expect(stripe?.nextElementSibling).toHaveAttribute("data-trim", "corners")
+
+    const gold = card("gold")
+    expect(gold).not.toHaveClass("p-2")
+    expect(gold.querySelector("[data-stripe]")).toHaveClass("bg-brand", "inset-x-0")
+  })
+
+  it.each(wears)("%s wear has its pictures, wide and tall, each with an edge", async (wear) => {
+    for (const shape of ["wide", "tall"]) {
+      const picture = await sizeOf(`/cards/wear-${wear}-${shape}.webp`)
+      expect(picture.width! > picture.height!).toBe(shape === "wide")
+      expect(await sizeOf(`/cards/wear-${wear}-edge-${shape}.webp`)).toEqual(picture)
+    }
+  })
+
+  it("wears paper and tears its edge, but never plastic, or leather under the paper", () => {
+    const card = (design: CardDesign) =>
+      render(
+        <CardShell label="Card" design={{ wear: "posted", ...design }}>
+          Name
+        </CardShell>,
+      ).container
+    const kraft = card({ paper: "kraft" })
+    expect(kraft.querySelector("[data-wear=posted]")).toBeInTheDocument()
+    expect(kraft.querySelector("[data-edge=posted] > section")).toBeInTheDocument()
+
+    const backed = card({ paper: "kraft", trim: "corners" })
+    expect(backed.querySelector("[data-wear=posted]")).toHaveClass("inset-2")
+    expect(backed.querySelector("[data-edge]")).not.toBeInTheDocument()
+
+    const plastic = card({ paper: "plastic" })
+    expect(plastic.querySelector("[data-wear], [data-edge]")).not.toBeInTheDocument()
   })
 
   it("darkens foil on light paper only", () => {
@@ -179,9 +229,8 @@ describe("ReaderCard", () => {
   })
 
   it("puts the same orange stripe on a design as on a plain card", () => {
-    for (const container of [card("plain"), card("gilt")]) {
-      expect(container.querySelector("section")).toHaveClass("border-t-8", "border-t-brand")
-    }
+    expect(card("plain").querySelector("section")).toHaveClass("border-t-8", "border-t-brand")
+    expect(card("gilt").querySelector("[data-stripe]")).toHaveClass("h-2", "bg-brand", "top-0")
   })
 
   it("shows a design over the background they picked", () => {

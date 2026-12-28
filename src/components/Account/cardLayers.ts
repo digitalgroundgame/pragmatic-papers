@@ -85,11 +85,13 @@ export interface CardTrimLayer {
   onLight?: string
   /** The totals' color on dark paper, to match the foil. */
   totals?: string
+  /** The card lies on a wider piece, which shows for 8px all around it. */
+  backing?: boolean
 }
 
 /**
  * What runs along a card's edge: a square picture cut as a border image, 80px (40 in CSS) from
- * each side, whose middle repeats.
+ * each side, or 128px (64 in CSS) with a backing, whose middle repeats.
  */
 export const CARD_TRIMS = {
   gold: {
@@ -115,10 +117,24 @@ export const CARD_TRIMS = {
     image: "/cards/stitched-trim.webp",
     onLight: "brightness-[.6] saturate-[1.4]",
   },
-  corners: { label: "Photo corners", image: "/cards/corners-trim.webp" },
+  corners: { label: "Leather corners", image: "/cards/leather-trim.webp", backing: true },
 } satisfies Record<string, CardTrimLayer>
 
 export type CardTrimName = keyof typeof CARD_TRIMS
+
+/**
+ * What a card has been through. Each look is `wear-<name>-wide.webp`, and `-tall` for a phone,
+ * stretched over any paper, with an `-edge` mask that cuts the card to what's left of it.
+ */
+export const CARD_WEAR = {
+  handled: { label: "Handled" },
+  folded: { label: "Folded" },
+  posted: { label: "Been through the post" },
+  coffee: { label: "Coffee ring" },
+  damp: { label: "Water stain" },
+} satisfies Record<string, { label: string }>
+
+export type CardWearName = keyof typeof CARD_WEAR
 
 export interface CardMarkLayer {
   label: string
@@ -237,10 +253,14 @@ export interface CardDesign {
   trim?: CardTrimName
   /** Up to three. A phone has room for the first only. */
   marks?: CardMarkName[]
+  /** Only paper and cloth wear, so plastic ignores it. */
+  wear?: CardWearName
 }
 
 export const paperOf = ({ paper }: CardDesign): CardPaperLayer => CARD_PAPERS[paper]
 export const trimOf = ({ trim }: CardDesign): CardTrimLayer | undefined => trim && CARD_TRIMS[trim]
+export const wearOf = (design: CardDesign): CardWearName | undefined =>
+  paperOf(design).porous ? design.wear : undefined
 export const markOf = (name: CardMarkName): CardMarkLayer => CARD_MARKS[name]
 
 export type MarkSpot = "top" | "beside" | "below"

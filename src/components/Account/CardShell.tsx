@@ -3,8 +3,8 @@ import React from "react"
 import type { CardBackground } from "@/collections/Users/cardBackground"
 import { cn } from "@/utilities/utils"
 
-import { DesignPaper } from "./CardLayers"
-import { type CardDesign, paperOf } from "./cardLayers"
+import { DesignPaper, WornEdge } from "./CardLayers"
+import { type CardDesign, paperOf, trimOf } from "./cardLayers"
 import { CardPaper } from "./CardPaper"
 
 const grain = "url(/cards/ink-grain.webp)"
@@ -31,24 +31,29 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
 }) => {
   const paper = design && paperOf(design)
   return (
-    <section
-      aria-label={label}
-      className={cn(
-        "border-t-brand bg-card text-card-foreground relative isolate flex flex-col overflow-hidden rounded-sm border border-t-8 shadow-lg",
-        paper && [paper.theme, paper.corners],
-      )}
-      style={
-        {
-          minHeight,
-          ...paper?.colors,
-          ...(paper?.porous
-            ? { ...soakedInk, "--ink-grain": soakedInk["--ink-grain"][paper.theme] }
-            : null),
-        } as React.CSSProperties
-      }
-    >
-      {design ? <DesignPaper design={design} /> : <CardPaper background={background} />}
-      {children}
-    </section>
+    <WornEdge design={design}>
+      <section
+        aria-label={label}
+        className={cn(
+          "bg-card text-card-foreground relative isolate flex flex-col overflow-hidden rounded-sm shadow-lg",
+          // `DesignPaper` draws a design's stripe, so that it wears and lies under leather corners.
+          !design && "border-t-brand border border-t-8",
+          design && (trimOf(design)?.backing ? "p-2 pt-4" : "pt-2"),
+          paper && [paper.theme, paper.corners],
+        )}
+        style={
+          {
+            minHeight,
+            ...paper?.colors,
+            ...(paper?.porous
+              ? { ...soakedInk, "--ink-grain": soakedInk["--ink-grain"][paper.theme] }
+              : null),
+          } as React.CSSProperties
+        }
+      >
+        {design ? <DesignPaper design={design} /> : <CardPaper background={background} />}
+        {children}
+      </section>
+    </WornEdge>
   )
 }

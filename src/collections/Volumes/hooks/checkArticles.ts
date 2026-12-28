@@ -13,6 +13,7 @@ export const checkArticles: RelationshipFieldManyValidation = async (value, { re
     draft: false,
     overrideAccess: true,
     depth: 0,
+    pagination: false,
     req,
   })
 

@@ -92,6 +92,17 @@ describe("pushToWebhooks", () => {
     expect(await pushedTo(other)).toEqual([record])
   })
 
+  it("announces to every webhook, not only the first page of them", async () => {
+    for (let i = 0; i < 11; i++) {
+      await createWebhook({ name: `Hook ${i}`, url: `${HOOKS}/hook-${i}` })
+    }
+    const volume = await createVolume({ _status: "draft" })
+
+    await publish(volume)
+
+    expect(posted()).toHaveLength(11)
+  })
+
   it("announces a first publish whose date was set in the draft", async () => {
     await createWebhook()
     const volume = await createVolume({ _status: "draft" })

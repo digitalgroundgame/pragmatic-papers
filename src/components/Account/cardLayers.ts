@@ -154,27 +154,38 @@ export const CARD_TRIMS = {
 
 export type CardTrimName = keyof typeof CARD_TRIMS
 
+interface CardWearLayer {
+  label: string
+  /** It changes the card's outline, so it has a mask of what's left. */
+  outline?: boolean
+}
+
 /**
- * What a card has been through. Each look is `wear-<name>-wide.webp`, and `-tall` for a phone,
- * stretched over any paper, with an `-edge` mask that cuts the card to what's left of it.
+ * What a card has been through, one thing each, so that any of them stack: the first here lies on
+ * top. Each is `wear-<name>-wide.webp`, and `-tall` for a phone, stretched over any paper, and
+ * one with an outline has the same two as `wear-<name>-edge`.
  */
 export const CARD_WEAR = {
-  handled: { label: "Handled" },
-  folded: { label: "Folded" },
-  posted: { label: "Been through the post" },
+  corner: { label: "Torn corner", outline: true },
+  tears: { label: "Torn edges", outline: true },
+  scuffs: { label: "Scuffs", outline: true },
+  folds: { label: "Folds" },
+  creases: { label: "Creases" },
+  mail: { label: "Marks from the mail" },
+  dirt: { label: "Dirt" },
   coffee: { label: "Coffee ring" },
-  damp: { label: "Water stain" },
-} satisfies Record<string, { label: string }>
+  water: { label: "Water stain" },
+} satisfies Record<string, CardWearLayer>
 
 export type CardWearName = keyof typeof CARD_WEAR
 
 export interface CardMarkLayer {
   label: string
   /**
-   * `ink` soaks into light paper and turns white on dark, `pressed` is part of the paper, and
-   * `stuck` sits on it with a shadow.
+   * `ink` and `pressed` are part of the paper, `stuck` is a thin piece glued to it, and `wax` is
+   * thick. A higher one lies over a flatter one.
    */
-  kind: "ink" | "pressed" | "stuck"
+  kind: "ink" | "pressed" | "stuck" | "wax"
   image: { src: string; width: number; height: number }
   /** Its height where it's largest; a phone shows it at half that. */
   size: number
@@ -193,7 +204,7 @@ const foilSeal = (label: string, foil: "gold" | "silver" | "copper"): CardMarkLa
 
 const wax = (label: string, name: string, tilt: number): CardMarkLayer => ({
   label,
-  kind: "stuck",
+  kind: "wax",
   image: { src: `/cards/${name}.webp`, width: 240, height: 240 },
   size: 112,
   tilt,
@@ -259,10 +270,17 @@ export const CARD_MARKS = {
   nightOwl: postage("Night owl", "night-owl", 5),
   wholeThing: sticker("Read the whole thing", "whole-thing", -7),
   coffee: sticker("Powered by coffee", "coffee", 6),
-  bookplate: {
-    label: "Bookplate",
+  barcode: {
+    label: "Label: Barcode",
     kind: "stuck",
-    image: { src: "/cards/sticker-bookplate.webp", width: 232, height: 277 },
+    image: { src: "/cards/label-barcode.webp", width: 376, height: 156 },
+    size: 80,
+    tilt: 1.5,
+  },
+  bookplate: {
+    label: "Label: Bookplate",
+    kind: "stuck",
+    image: { src: "/cards/label-bookplate.webp", width: 232, height: 277 },
     size: 132,
     tilt: -2,
   },
@@ -278,12 +296,6 @@ export const CARD_MARKS = {
   wellRead: ink("Well read", "well-read", [380, 211], 96, 5),
   firstComment: ink("First comment", "first-comment", [320, 245], 108, -5),
   telegram: ink("Telegram", "telegram", [400, 242], 104, -3),
-  barcode: {
-    label: "Barcode",
-    kind: "stuck",
-    image: { src: "/cards/barcode.svg", width: 240, height: 92 },
-    size: 72,
-  },
 } satisfies Record<string, CardMarkLayer>
 
 export type CardMarkName = keyof typeof CARD_MARKS
@@ -293,25 +305,74 @@ export interface CardDesign {
   trim?: CardTrimName
   /** Up to three. A phone has room for the first only. */
   marks?: CardMarkName[]
-  /** Only paper and cloth wear, so plastic ignores it. */
-  wear?: CardWearName
+  /** Any of them, in any order. Only paper and cloth wear, so plastic ignores it. */
+  wear?: CardWearName[]
 }
 
 export const paperOf = ({ paper }: CardDesign): CardPaperLayer => CARD_PAPERS[paper]
 export const trimOf = ({ trim }: CardDesign): CardTrimLayer | undefined => trim && CARD_TRIMS[trim]
-export const wearOf = (design: CardDesign): CardWearName | undefined =>
-  paperOf(design).porous ? design.wear : undefined
+
+/** A card's wear, topmost first. A backing holds the paper's edge, so nothing tears there. */
+export function wearOf(design: CardDesign): { worn: CardWearName[]; outline: CardWearName[] } {
+  const backed = trimOf(design)?.backing
+  const names = (Object.keys(CARD_WEAR) as CardWearName[]).filter(
+    (name) => paperOf(design).porous && design.wear?.includes(name),
+  )
+  const cuts = (name: CardWearName) => "outline" in CARD_WEAR[name]
+  return {
+    worn: backed ? names.filter((name) => name === "scuffs" || !cuts(name)) : names,
+    outline: backed ? [] : names.filter(cuts),
+  }
+}
 export const markOf = (name: CardMarkName): CardMarkLayer => CARD_MARKS[name]
 
 export type MarkSpot = "top" | "beside" | "below"
 
-/** Where each mark goes. A postmark beside a stamp runs over its edge, as the post office's does. */
-export function placeMarks(marks: CardMarkName[] = []): { name: CardMarkName; spot: MarkSpot }[] {
+export interface PlacedMark {
+  name: CardMarkName
+  spot: MarkSpot
+  /** How far it is from the card's right edge, in pixels, where the card is wide enough. */
+  right: number
+}
+
+const EDGE = 32
+const BELOW_ROOM = 140
+/** How high each kind stands off the paper. */
+const HEIGHTS = { ink: 0, pressed: 0, stuck: 1, wax: 2 }
+
+export const markWidth = (name: CardMarkName): number => {
+  const { image, size } = markOf(name)
+  return Math.round((size * image.width) / image.height)
+}
+
+/** A mark beside another laps over it a little, unless either is part of the paper. */
+function besideRight(name: CardMarkName, top: CardMarkName): number {
+  const flat = [name, top].some((mark) => HEIGHTS[markOf(mark).kind] === 0)
+  // The post office's mark runs well over the stamp it cancels.
+  const lap = name === "postmark" ? 62 : flat ? -8 : 12
+  return EDGE + markWidth(top) - lap
+}
+
+/**
+ * Where each mark goes, the flattest first, so that wax lies on a sticker and never under it. A
+ * postmark is ink, but it's struck over the stamp beside it.
+ */
+export function placeMarks(marks: CardMarkName[] = []): PlacedMark[] {
   const picked = [...new Set(marks)].slice(0, 3)
-  const others = picked.filter((name) => name !== "postmark")
-  if (!others.length) return picked.map((name) => ({ name, spot: "top" }))
-  const spots: MarkSpot[] =
-    picked.length > others.length ? ["top", "below"] : ["top", "below", "beside"]
-  const placed = others.map((name, i) => ({ name, spot: spots[i]! }))
-  return picked.length > others.length ? [...placed, { name: "postmark", spot: "beside" }] : placed
+  const others: CardMarkName[] = picked.filter((name) => name !== "postmark")
+  let [top = picked[0], below, beside] = others
+  if (!top) return []
+  const stamped = picked.length > others.length && others.length > 0
+  // The space below ends at the totals, so a wide mark there would cover the last one.
+  if (below && markWidth(below) > BELOW_ROOM) {
+    if (!stamped) [below, beside] = [beside, below]
+    else [top, below] = [below, top]
+  }
+  if (stamped) beside = "postmark"
+  const height = ({ name }: PlacedMark) =>
+    name === "postmark" ? HEIGHTS.stuck + 0.5 : HEIGHTS[markOf(name).kind]
+  const placed: PlacedMark[] = [{ name: top, spot: "top", right: EDGE }]
+  if (below) placed.push({ name: below, spot: "below", right: EDGE })
+  if (beside) placed.push({ name: beside, spot: "beside", right: besideRight(beside, top) })
+  return placed.sort((a, b) => height(a) - height(b))
 }

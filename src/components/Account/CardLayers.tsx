@@ -14,28 +14,38 @@ import {
   wearOf,
 } from "./cardLayers"
 
-const wearPictures = (name: string) =>
-  ({
-    "--wear-wide": `url(/cards/wear-${name}-wide.webp)`,
-    "--wear-tall": `url(/cards/wear-${name}-tall.webp)`,
-  }) as React.CSSProperties
+/** One background or mask for all of a card's wear, in the shape that fits the screen. */
+const wearPictures = (names: string[]) => {
+  const pictures = (shape: "wide" | "tall") =>
+    names.map((name) => `url(/cards/wear-${name}-${shape}.webp)`).join(", ")
+  return {
+    "--wear-wide": pictures("wide"),
+    "--wear-tall": pictures("tall"),
+  } as React.CSSProperties
+}
 
-/** Cuts a worn card to the shape that's left. It cuts off a box shadow too, so shade a parent. */
-export const WornEdge: React.FC<{ design: CardDesign | undefined; children: React.ReactNode }> = ({
-  design,
-  children,
-}) => {
-  const wear = design && wearOf(design)
-  // The paper wears on its backing, but the leather around it doesn't.
-  if (!wear || trimOf(design)?.backing) return children
+/**
+ * Cuts a worn card to the shape that's left. It cuts off a box shadow too, so shade a parent. A
+ * corner torn off the right of the front is off the left of the back.
+ */
+export const WornEdge: React.FC<{
+  design: CardDesign | undefined
+  back?: boolean
+  children: React.ReactNode
+}> = ({ design, back, children }) => {
+  const outline = design ? wearOf(design).outline : []
+  if (!outline.length) return children
   return (
-    <div className="drop-shadow-lg">
+    <div className="h-full drop-shadow-lg">
       <div
-        data-edge={wear}
-        className="[mask-image:var(--wear-tall)] [mask-size:100%_100%] sm:[mask-image:var(--wear-wide)]"
-        style={wearPictures(`${wear}-edge`)}
+        data-edge={outline.join(" ")}
+        className={cn(
+          "h-full [mask-image:var(--wear-tall)] mask-intersect [mask-size:100%_100%] sm:[mask-image:var(--wear-wide)]",
+          back && "-scale-x-100",
+        )}
+        style={wearPictures(outline.map((name) => `${name}-edge`))}
       >
-        {children}
+        {back ? <div className="h-full -scale-x-100">{children}</div> : children}
       </div>
     </div>
   )
@@ -65,13 +75,14 @@ const PunchedEdge: React.FC<{ right?: boolean; inset?: boolean }> = ({ right, in
 export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ design, back }) => {
   const paper = paperOf(design)
   const trim = trimOf(design)
-  const wear = wearOf(design)
-  const worn = wear ? (
+  const wear = wearOf(design).worn
+  const worn = wear.length ? (
     <span
-      data-wear={wear}
+      data-wear={wear.join(" ")}
       className={cn(
         "absolute bg-(image:--wear-tall) bg-[length:100%_100%] sm:bg-(image:--wear-wide)",
         trim?.backing ? "inset-2" : "inset-0",
+        back && "-scale-x-100",
       )}
       style={wearPictures(wear)}
     />
@@ -112,32 +123,39 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
 
 const SPOTS: Record<MarkSpot, string> = {
   // On a phone it sits over the line above the achievements, clear of the name.
-  top: "right-6 -bottom-12 sm:top-18 sm:right-8 sm:bottom-auto",
-  below: "top-54 right-8 max-sm:hidden",
-  beside: "top-24 right-36 max-md:hidden",
+  top: "right-6 -bottom-12 sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
+  below: "top-54 right-(--mark-right) max-sm:hidden",
+  beside: "top-24 right-(--mark-right) max-md:hidden",
 }
 
 export const DesignMark: React.FC<{
   name: CardMarkName
   onDark?: boolean
   className?: string
-}> = ({ name, onDark, className }) => {
+  right?: number
+}> = ({ name, onDark, className, right }) => {
   const { kind, image, size, tilt, onLight } = markOf(name)
   return (
     <Image
       {...image}
       alt=""
       unoptimized
+      data-mark={name}
       className={cn(
         "pointer-events-none mb-0! h-[calc(var(--mark)/2)] w-auto max-w-none sm:h-(--mark)",
-        kind === "ink" && (onDark ? "opacity-85 brightness-0 invert" : "mix-blend-multiply"),
-        kind === "stuck" && "drop-shadow-md",
+        // As thin as the sticker is: a softer or longer shadow lifts it off the paper.
+        kind === "stuck" &&
+          "[filter:drop-shadow(0_0_0.5px_#0006)_drop-shadow(0.6px_0.8px_0.4px_#0006)]",
         !onDark && onLight,
-        name === "embossedSeal" && onDark && "mix-blend-hard-light",
+        name === "embossedSeal" && onDark && "opacity-70 mix-blend-hard-light",
         className,
       )}
       style={
-        { "--mark": `${size}px`, rotate: tilt ? `${tilt}deg` : undefined } as React.CSSProperties
+        {
+          "--mark": `${size}px`,
+          "--mark-right": right === undefined ? undefined : `${right}px`,
+          rotate: tilt ? `${tilt}deg` : undefined,
+        } as React.CSSProperties
       }
     />
   )
@@ -145,17 +163,13 @@ export const DesignMark: React.FC<{
 
 /** Every mark of a design, over the card's top part. */
 export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) =>
-  placeMarks(design.marks).map(({ name, spot }) => (
+  placeMarks(design.marks).map(({ name, spot, right }) => (
     <DesignMark
       key={name}
       name={name}
       onDark={paperOf(design).theme === "dark"}
-      className={cn(
-        "absolute z-10",
-        SPOTS[spot],
-        // Its waves run over the stamp's edge.
-        spot === "beside" && name === "postmark" && "right-20",
-      )}
+      right={right}
+      className={cn("absolute z-10", SPOTS[spot])}
     />
   ))
 

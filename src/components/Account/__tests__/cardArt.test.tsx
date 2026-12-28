@@ -21,6 +21,7 @@ import {
   type CardTrimName,
   type CardWearName,
   markOf,
+  markWidth,
   paperOf,
   placeMarks,
 } from "../cardLayers"
@@ -83,27 +84,56 @@ describe("small print", () => {
 
 describe("placeMarks", () => {
   const spots = (picked: CardMarkName[]) =>
-    placeMarks(picked).map(({ name, spot }) => `${name} ${spot}`)
+    Object.fromEntries(placeMarks(picked).map(({ name, spot }) => [spot, name]))
+  const order = (picked: CardMarkName[]) => placeMarks(picked).map(({ name }) => name)
 
   it("fills the top, then below, then beside", () => {
-    expect(spots(["waxSeal", "courts", "elections"])).toEqual([
-      "waxSeal top",
-      "courts below",
-      "elections beside",
-    ])
+    expect(spots(["waxSeal", "courts", "elections"])).toEqual({
+      top: "waxSeal",
+      below: "courts",
+      beside: "elections",
+    })
   })
 
   it("runs a postmark over the stamp beside it, whatever the order", () => {
-    expect(spots(["postmark", "courts", "waxSeal"])).toEqual([
-      "courts top",
-      "waxSeal below",
-      "postmark beside",
-    ])
-    expect(spots(["postmark"])).toEqual(["postmark top"])
+    expect(spots(["postmark", "courts", "waxSeal"])).toEqual({
+      top: "courts",
+      below: "waxSeal",
+      beside: "postmark",
+    })
+    expect(spots(["postmark"])).toEqual({ top: "postmark" })
+    expect(order(["postmark", "courts", "waxSeal"])).toEqual(["courts", "postmark", "waxSeal"])
+  })
+
+  it("lays thicker pieces over flatter ones, whatever the order", () => {
+    expect(order(["waxSeal", "barcode", "goldSeal"])).toEqual(["goldSeal", "barcode", "waxSeal"])
+    expect(order(["bookplate", "wellRead"])).toEqual(["wellRead", "bookplate"])
+  })
+
+  it("keeps ink and pressed seals clear of the piece beside them", () => {
+    const beside = (picked: CardMarkName[]) =>
+      placeMarks(picked).find(({ spot }) => spot === "beside")!.right
+    expect(beside(["barcode", "waxSeal", "goldSeal"])).toBeGreaterThan(32 + markWidth("barcode"))
+    expect(beside(["goldSeal", "waxSeal", "coffee"])).toBeGreaterThan(32 + markWidth("goldSeal"))
+    expect(beside(["elections", "waxSeal", "coffee"])).toBeLessThan(32 + markWidth("elections"))
+  })
+
+  it("keeps a wide piece off the totals", () => {
+    expect(spots(["bookplate", "barcode"])).toEqual({ top: "bookplate", beside: "barcode" })
+    expect(spots(["bookplate", "barcode", "waxSeal"])).toEqual({
+      top: "bookplate",
+      below: "waxSeal",
+      beside: "barcode",
+    })
+    expect(spots(["courts", "wellRead", "postmark"])).toEqual({
+      top: "wellRead",
+      below: "courts",
+      beside: "postmark",
+    })
   })
 
   it("keeps three at most, each once", () => {
-    expect(spots(["waxSeal", "waxSeal", "courts", "elections", "newsletter"])).toHaveLength(3)
+    expect(placeMarks(["waxSeal", "waxSeal", "courts", "elections", "newsletter"])).toHaveLength(3)
     expect(placeMarks()).toEqual([])
   })
 })
@@ -162,31 +192,68 @@ describe("layers", () => {
     expect(gold.querySelector("[data-stripe]")).toHaveClass("bg-brand", "inset-x-0")
   })
 
-  it.each(wears)("%s wear has its pictures, wide and tall, each with an edge", async (wear) => {
+  it.each(wears)("%s wear has its pictures, wide and tall", async (wear) => {
     for (const shape of ["wide", "tall"]) {
       const picture = await sizeOf(`/cards/wear-${wear}-${shape}.webp`)
-      expect(picture.width! > picture.height!).toBe(shape === "wide")
-      expect(await sizeOf(`/cards/wear-${wear}-edge-${shape}.webp`)).toEqual(picture)
+      expect(picture.width > picture.height).toBe(shape === "wide")
+      if ("outline" in CARD_WEAR[wear])
+        expect(await sizeOf(`/cards/wear-${wear}-edge-${shape}.webp`)).toEqual(picture)
     }
   })
 
-  it("wears paper and tears its edge, but never plastic, or leather under the paper", () => {
-    const card = (design: CardDesign) =>
-      render(
-        <CardShell label="Card" design={{ wear: "posted", ...design }}>
-          Name
-        </CardShell>,
-      ).container
-    const kraft = card({ paper: "kraft" })
-    expect(kraft.querySelector("[data-wear=posted]")).toBeInTheDocument()
-    expect(kraft.querySelector("[data-edge=posted] > section")).toBeInTheDocument()
+  const worn = (design: Omit<CardDesign, "wear">, wear: CardWearName[], back?: boolean) => {
+    const { container } = render(
+      <CardShell label="Card" design={{ ...design, wear }} back={back}>
+        Reader
+      </CardShell>,
+    )
+    return {
+      wear: container.querySelector<HTMLElement>("[data-wear]"),
+      edge: container.querySelector<HTMLElement>("[data-edge]"),
+    }
+  }
 
-    const backed = card({ paper: "kraft", trim: "corners" })
-    expect(backed.querySelector("[data-wear=posted]")).toHaveClass("inset-2")
-    expect(backed.querySelector("[data-edge]")).not.toBeInTheDocument()
+  it("stacks any wear, stains under damage, and cuts the card to every outline", () => {
+    const { wear, edge } = worn({ paper: "kraft" }, ["coffee", "creases", "scuffs", "corner"])
+    expect(wear).toHaveAttribute("data-wear", "corner scuffs creases coffee")
+    expect(wear!.style.getPropertyValue("--wear-wide")).toBe(
+      ["corner", "scuffs", "creases", "coffee"]
+        .map((name) => `url(/cards/wear-${name}-wide.webp)`)
+        .join(", "),
+    )
+    expect(edge).toHaveAttribute("data-edge", "corner scuffs")
+    expect(edge).toHaveClass("mask-intersect")
+    expect(edge!.style.getPropertyValue("--wear-tall")).toBe(
+      "url(/cards/wear-corner-edge-tall.webp), url(/cards/wear-scuffs-edge-tall.webp)",
+    )
+  })
 
-    const plastic = card({ paper: "plastic" })
-    expect(plastic.querySelector("[data-wear], [data-edge]")).not.toBeInTheDocument()
+  it("leaves the outline whole for creases and stains", () => {
+    const { wear, edge } = worn({ paper: "cream" }, ["creases", "water"])
+    expect(wear).toBeInTheDocument()
+    expect(edge).not.toBeInTheDocument()
+  })
+
+  it("wears paper inside its backing without tearing it, and never plastic", () => {
+    const backed = worn({ paper: "kraft", trim: "corners" }, ["corner", "tears", "folds"])
+    expect(backed.wear).toHaveAttribute("data-wear", "folds")
+    expect(backed.wear).toHaveClass("inset-2")
+    expect(backed.edge).not.toBeInTheDocument()
+
+    const plastic = worn({ paper: "plastic" }, ["corner", "folds"])
+    expect(plastic.wear).not.toBeInTheDocument()
+    expect(plastic.edge).not.toBeInTheDocument()
+  })
+
+  it("tears the back on the other side, where the same corner is", () => {
+    const front = worn({ paper: "kraft" }, ["corner"])
+    const back = worn({ paper: "kraft" }, ["corner"], true)
+    for (const part of ["wear", "edge"] as const) {
+      expect(front[part]).not.toHaveClass("-scale-x-100")
+      expect(back[part]).toHaveClass("-scale-x-100")
+    }
+    // Turned round again, so the writing isn't backwards.
+    expect(back.edge!.firstElementChild).toHaveClass("-scale-x-100")
   })
 
   it("darkens foil on light paper only", () => {
@@ -220,21 +287,20 @@ describe("layers", () => {
     expect(container.querySelector("[data-trim]")).not.toBeInTheDocument()
   })
 
-  it("prints ink white on dark paper", () => {
+  it("prints ink in one color on any paper", () => {
     const ink = (onDark: boolean) =>
-      render(<DesignMark name="postmark" onDark={onDark} />).container.querySelector("img")
-    expect(ink(true)).toHaveClass("invert")
-    expect(ink(false)).toHaveClass("mix-blend-multiply")
+      render(<DesignMark name="postmark" onDark={onDark} />).container.querySelector("[data-mark]")
+    expect(ink(true)!.className).toBe(ink(false)!.className)
   })
 
   it("shows a phone the first mark only", () => {
     const { container } = render(
       <DesignMarks design={{ paper: "kraft", marks: ["courts", "waxSeal", "postmark"] }} />,
     )
-    const [first, ...others] = container.querySelectorAll("img")
-    expect(first).not.toHaveClass("max-sm:hidden")
-    expect(others[0]).toHaveClass("max-sm:hidden")
-    expect(others[1]).toHaveClass("max-md:hidden")
+    const mark = (file: string) => container.querySelector(`[data-mark=${file}]`)
+    expect(mark("courts")!.className).not.toMatch(/max-(sm|md):hidden/)
+    expect(mark("waxSeal")).toHaveClass("max-sm:hidden")
+    expect(mark("postmark")).toHaveClass("max-md:hidden")
   })
 })
 
@@ -292,7 +358,7 @@ describe("ReaderCard", () => {
   it("shows a design over the background they picked", () => {
     const container = card("gilt", { paper: "plastic", marks: ["barcode"] })
     expect(container.querySelector("[data-paper=plastic]")).toBeInTheDocument()
-    expect(pictures(container)).toEqual(["/cards/barcode.svg"])
+    expect(pictures(container)).toEqual(["/cards/label-barcode.webp"])
   })
 
   it("matches the totals to the foil, on dark paper only", () => {

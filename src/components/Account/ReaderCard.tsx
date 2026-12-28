@@ -1,7 +1,8 @@
 "use client"
 
 import { RotateCwIcon } from "lucide-react"
-import React, { useEffect, useRef, useState } from "react"
+import React, { useRef, useState } from "react"
+import { flushSync } from "react-dom"
 
 import { BetaBadge } from "@/components/BetaBadge"
 import { LogomarkIcon } from "@/components/Logo/icons/LogomarkIcon"
@@ -18,7 +19,14 @@ import { AchievementBadge } from "./AchievementItem"
 import { CardBack } from "./CardBack"
 import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
 import { DesignDivider, DesignMarks, PRINTED } from "./CardLayers"
-import { type CardDesign, paperOf, placeMarks, trimOf } from "./cardLayers"
+import {
+  type CardDesign,
+  type MarkSpot,
+  markWidth,
+  paperOf,
+  placeMarks,
+  trimOf,
+} from "./cardLayers"
 import { CardShell } from "./CardShell"
 
 const monthAndYear = (date: string) =>
@@ -79,13 +87,36 @@ export interface ReaderCardProps {
   signature?: string | null
 }
 
+const TurnButton: React.FC<{
+  ref: React.Ref<HTMLButtonElement>
+  label: string
+  onClick: () => void
+}> = ({ ref, label, onClick }) => (
+  <Button
+    ref={ref}
+    variant="ghost"
+    size="sm"
+    className="-mr-3 hover:bg-current/10 hover:text-current"
+    onClick={onClick}
+  >
+    <RotateCwIcon aria-hidden="true" />
+    {label}
+  </Button>
+)
+
 /** Keeps a long name clear of the marks beside it. */
-function nameRoom(design: CardDesign | undefined): string | undefined {
-  if (!design) return undefined
-  const placed = placeMarks(design.marks)
-  if (placed.some(({ spot }) => spot === "beside")) return "sm:pr-36 md:pr-68"
-  if (placed[0]?.name === "postmark") return "sm:pr-60"
-  return placed.length ? "sm:pr-36" : undefined
+function nameRoom(design: CardDesign | undefined): React.CSSProperties | undefined {
+  const reach = (spot: MarkSpot) => {
+    const mark = placeMarks(design?.marks).find((placed) => placed.spot === spot)
+    // Measured from the card's 32px padding.
+    return mark ? mark.right + markWidth(mark.name) - 32 : 0
+  }
+  const top = reach("top")
+  if (!top) return undefined
+  return {
+    "--name-room": `${top}px`,
+    "--name-room-wide": `${Math.max(top, reach("beside"))}px`,
+  } as React.CSSProperties
 }
 
 /** The signed-in reader's card: who they are, what they've read and what they've earned. */
@@ -99,125 +130,131 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   signature,
 }) => {
   const [turned, setTurned] = useState(startsTurned)
-  const [frontHeight, setFrontHeight] = useState<number>()
-  const turnButton = useRef<HTMLButtonElement>(null)
-  const pressed = useRef(false)
-  // Each side has its own button, so focus follows from the one that just went.
-  useEffect(() => {
-    if (pressed.current) turnButton.current?.focus()
-    pressed.current = false
-  }, [turned])
+  const frontButton = useRef<HTMLButtonElement>(null)
+  const backButton = useRef<HTMLButtonElement>(null)
+  // Each side has its own button, so focus follows to the side that's showing.
+  const turnTo = (back: boolean) => {
+    flushSync(() => setTurned(back))
+    ;(back ? backButton : frontButton).current?.focus({ preventScroll: true })
+  }
   const { name, image, joinedAt, role, email, settings } = account
   const background = isCardBackground(settings.cardBackground) ? settings.cardBackground : "plain"
   const design = shown ?? CARD_BACKGROUND_LOOKS[background].special?.design
   const totals = design && paperOf(design).theme === "dark" ? trimOf(design)?.totals : undefined
   const held = achievements?.achievements
-  const turn = (
-    <Button
-      ref={turnButton}
-      variant="ghost"
-      size="sm"
-      className="-mr-3 hover:bg-current/10 hover:text-current"
-      onClick={(event) => {
-        pressed.current = true
-        if (!turned) setFrontHeight(event.currentTarget.closest("section")?.offsetHeight)
-        setTurned(!turned)
-      }}
-    >
-      <RotateCwIcon aria-hidden="true" />
-      {turned ? "Turn back" : "Turn over"}
-    </Button>
-  )
-  if (turned) {
-    return (
-      <CardBack
-        name={name}
-        background={background}
-        design={design}
-        minHeight={frontHeight}
-        achievements={held ?? []}
-        signature={signature}
-        turn={turn}
-      />
-    )
-  }
   return (
-    <CardShell label="Your card" background={background} design={design}>
-      <div className="relative space-y-8 p-6 md:p-8">
-        <div className="flex items-center justify-between gap-4">
-          <LogomarkIcon className="h-4 w-auto sm:h-5" />
-          <p className="flex items-center font-serif text-xs font-bold tracking-widest whitespace-nowrap uppercase">
-            {role ?? "Reader"}
-            <BetaBadge feature="sso" />
-          </p>
-        </div>
-        <div className={cn("flex items-center gap-4", nameRoom(design))}>
-          <Avatar aria-hidden="true" className="size-20 md:size-24">
-            {image ? <AvatarImage src={image} alt="" referrerPolicy="no-referrer" /> : null}
-            <AvatarFallback className="font-display text-3xl font-bold md:text-4xl">
-              {getInitials(name)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 space-y-2">
-            <p
-              className={cn(
-                "font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:text-6xl",
-                PRINTED,
-              )}
-            >
-              {name}
-            </p>
-            {joinedAt ? (
-              <p className="text-muted-foreground text-sm">Since {monthAndYear(joinedAt)}</p>
-            ) : null}
-          </div>
-        </div>
-        {design ? <DesignMarks design={design} /> : null}
-        {reading === null ? null : <Stats reading={reading} className={totals} />}
-      </div>
-      {held || (achievements === null && !email) ? (
-        <div
-          className={cn(
-            "relative space-y-4 p-6 md:px-8",
-            design ? null : "bg-muted/60 border-t border-dashed",
-          )}
-        >
-          {design ? <DesignDivider design={design} /> : null}
-          {held ? (
-            <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
-              Achievements
-              <BetaBadge feature="achievements" />
-            </h2>
-          ) : null}
-          {held?.length ? (
-            <div className="flex flex-wrap items-end justify-between gap-4 sm:flex-nowrap">
-              <ul className="flex flex-wrap gap-x-6 gap-y-3">
-                {held.map((achievement) => (
-                  <AchievementBadge key={achievement.key} achievement={achievement} />
-                ))}
-              </ul>
-              <div className="ml-auto">{turn}</div>
-            </div>
-          ) : null}
-          {email && held?.length === 0 ? (
-            <p className="text-muted-foreground text-sm">The ones you earn go here.</p>
-          ) : null}
-          {email ? null : (
-            <p className="text-muted-foreground text-sm">
-              Verify your email{held ? ` to earn ${held.length ? "another" : "your first"}` : null}:
-              connect Google or Discord in{" "}
-              <Button
-                variant="link"
-                className="text-foreground h-auto p-0 underline"
-                onClick={onVerifyEmail}
+    <div className="perspective-[2400px]">
+      <div
+        className={cn(
+          "relative transition-transform duration-700 ease-in-out transform-3d motion-reduce:transition-none",
+          turned && "rotate-y-180",
+        )}
+      >
+        <div inert={turned} aria-hidden={turned} className="backface-hidden">
+          <CardShell label="Your card" background={background} design={design}>
+            <div className="relative space-y-8 p-6 md:p-8">
+              <div className="flex items-center justify-between gap-4">
+                <LogomarkIcon className="h-4 w-auto sm:h-5" />
+                <p className="flex items-center font-serif text-xs font-bold tracking-widest whitespace-nowrap uppercase">
+                  {role ?? "Reader"}
+                  <BetaBadge feature="sso" />
+                </p>
+              </div>
+              <div
+                className="flex items-center gap-4 sm:pr-(--name-room,0px) md:pr-(--name-room-wide,0px)"
+                style={nameRoom(design)}
               >
-                Settings
-              </Button>
-              .
-            </p>
-          )}
+                <Avatar aria-hidden="true" className="size-20 md:size-24">
+                  {image ? <AvatarImage src={image} alt="" referrerPolicy="no-referrer" /> : null}
+                  <AvatarFallback className="font-display text-3xl font-bold md:text-4xl">
+                    {getInitials(name)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 space-y-2">
+                  <p
+                    className={cn(
+                      "font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:text-6xl",
+                      PRINTED,
+                    )}
+                  >
+                    {name}
+                  </p>
+                  {joinedAt ? (
+                    <p className="text-muted-foreground text-sm">Since {monthAndYear(joinedAt)}</p>
+                  ) : null}
+                </div>
+              </div>
+              {design ? <DesignMarks design={design} /> : null}
+              {reading === null ? null : <Stats reading={reading} className={totals} />}
+            </div>
+            {held || (achievements === null && !email) ? (
+              <div
+                className={cn(
+                  "relative space-y-4 p-6 md:px-8",
+                  design ? null : "bg-muted/60 border-t border-dashed",
+                )}
+              >
+                {design ? <DesignDivider design={design} /> : null}
+                {held ? (
+                  <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
+                    Achievements
+                    <BetaBadge feature="achievements" />
+                  </h2>
+                ) : null}
+                {held?.length ? (
+                  <div className="flex flex-wrap items-end justify-between gap-4 sm:flex-nowrap">
+                    <ul className="flex flex-wrap gap-x-6 gap-y-3">
+                      {held.map((achievement) => (
+                        <AchievementBadge key={achievement.key} achievement={achievement} />
+                      ))}
+                    </ul>
+                    <div className="ml-auto">
+                      <TurnButton
+                        ref={frontButton}
+                        label="Turn over"
+                        onClick={() => turnTo(true)}
+                      />
+                    </div>
+                  </div>
+                ) : null}
+                {email && held?.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">The ones you earn go here.</p>
+                ) : null}
+                {email ? null : (
+                  <p className="text-muted-foreground text-sm">
+                    Verify your email
+                    {held ? ` to earn ${held.length ? "another" : "your first"}` : null}: connect
+                    Google or Discord in{" "}
+                    <Button
+                      variant="link"
+                      className="text-foreground h-auto p-0 underline"
+                      onClick={onVerifyEmail}
+                    >
+                      Settings
+                    </Button>
+                    .
+                  </p>
+                )}
+              </div>
+            ) : null}
+          </CardShell>
         </div>
-      ) : null}
-    </CardShell>
+        {/* It fills the front's box, so both sides are one size at any width. */}
+        <div
+          inert={!turned}
+          aria-hidden={!turned}
+          className="absolute inset-0 rotate-y-180 backface-hidden"
+        >
+          <CardBack
+            name={name}
+            background={background}
+            design={design}
+            achievements={held ?? []}
+            signature={signature}
+            turn={<TurnButton ref={backButton} label="Turn back" onClick={() => turnTo(false)} />}
+          />
+        </div>
+      </div>
+    </div>
   )
 }

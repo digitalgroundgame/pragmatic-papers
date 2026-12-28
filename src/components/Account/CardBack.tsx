@@ -21,7 +21,6 @@ export const CardBack: React.FC<CardBackProps> = ({
   name,
   background,
   design,
-  minHeight,
   achievements,
   signature,
   turn,
@@ -31,17 +30,16 @@ export const CardBack: React.FC<CardBackProps> = ({
     background={background}
     // The strip would cover part of a trim.
     design={design && { ...design, trim: undefined }}
-    minHeight={minHeight}
     back
   >
     <div
       aria-hidden="true"
-      className="relative mt-6 -mr-(--card-margin,0px) h-14 bg-[linear-gradient(#2a2725,#171514_12%,#23201e_50%,#141211_88%,#2a2725)] sm:h-16"
+      className="relative mt-4 -mr-(--card-margin,0px) h-12 shrink-0 bg-[linear-gradient(#2a2725,#171514_12%,#23201e_50%,#141211_88%,#2a2725)] sm:mt-6 sm:h-16"
     />
-    <div className="relative flex grow flex-col gap-6 p-6 md:p-8">
+    <div className="relative flex min-h-0 grow flex-col gap-4 p-6 md:gap-5 md:p-8 md:pt-6">
       {signature === undefined ? null : (
-        <div className="max-w-md space-y-1.5">
-          <div className="relative h-16 bg-[#f7f4ea] bg-[repeating-linear-gradient(135deg,#8aa0a840_0_1px,transparent_1px_7px)] text-[#1b2a4a] shadow-inner">
+        <div className="max-w-md shrink-0 space-y-1">
+          <div className="relative h-12 bg-[#f7f4ea] bg-[repeating-linear-gradient(135deg,#8aa0a840_0_1px,transparent_1px_7px)] text-[#1b2a4a] shadow-inner">
             {signature ? (
               <svg
                 viewBox="0 0 320 64"
@@ -68,18 +66,24 @@ export const CardBack: React.FC<CardBackProps> = ({
         </div>
       )}
       {achievements.length ? (
-        <div className="space-y-4">
+        // A long list scrolls, since the back can't be taller than the front.
+        <div
+          role="group"
+          aria-label="Achievements"
+          tabIndex={0}
+          className="min-h-0 space-y-3 overflow-y-auto [mask-image:linear-gradient(#000_calc(100%-1rem),#0000)] pb-4"
+        >
           <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
             Achievements
           </h2>
-          <ul className="grid gap-6 sm:grid-cols-2">
+          <ul className="grid gap-4 sm:grid-cols-2 sm:gap-x-6">
             {achievements.map((achievement) => (
               <AchievementItem key={achievement.key} achievement={achievement} />
             ))}
           </ul>
         </div>
       ) : null}
-      <div className="mt-auto flex min-h-8 items-center justify-between gap-4">
+      <div className="mt-auto flex min-h-8 shrink-0 items-center justify-between gap-4">
         <LogomarkIcon className="h-4 w-auto" />
         {turn}
       </div>

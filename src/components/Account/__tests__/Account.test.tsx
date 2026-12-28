@@ -446,13 +446,12 @@ describe("Account", () => {
     const items = within(await card()).getAllByRole("listitem")
     expect(items.map((item) => item.textContent)).toEqual(["Early member", "Email verified"])
 
-    // jsdom has no layout, so every element is 0 tall.
-    Object.defineProperty(await card(), "offsetHeight", { value: 465 })
+    // Both sides are always there for the flip, so the one facing away can't be reached.
+    expect(screen.queryByRole("region", { name: "Back of your card" })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Turn over" }))
     const back = within(screen.getByRole("region", { name: "Back of your card" }))
-    expect(screen.getByRole("region", { name: "Back of your card" })).toHaveStyle({
-      minHeight: "465px",
-    })
+    expect(screen.queryByRole("region", { name: "Your card" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Turn over" })).not.toBeInTheDocument()
     const [early, email] = back.getAllByRole("listitem")
     expect(early).toHaveTextContent("Earned October 18, 2026.")
     expect(email).toHaveTextContent(verified.description)

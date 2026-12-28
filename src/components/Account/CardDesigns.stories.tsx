@@ -60,10 +60,9 @@ const SIGNATURE =
 
 type MarkChoice = CardMarkName | "none"
 
-interface CardExampleProps {
+interface CardExampleProps extends Partial<Record<CardWearName, boolean>> {
   paper: CardPaperName
   trim: CardTrimName | "none"
-  wear: CardWearName | "none"
   firstMark: MarkChoice
   secondMark: MarkChoice
   thirdMark: MarkChoice
@@ -78,7 +77,6 @@ interface CardExampleProps {
 const CardExample: React.FC<CardExampleProps> = ({
   paper,
   trim,
-  wear,
   firstMark,
   secondMark,
   thirdMark,
@@ -87,11 +85,12 @@ const CardExample: React.FC<CardExampleProps> = ({
   name,
   photo,
   earnedCount,
+  ...worn
 }) => {
   const design: CardDesign = {
     paper,
     trim: trim === "none" ? undefined : trim,
-    wear: wear === "none" ? undefined : wear,
+    wear: wears.filter((wear) => worn[wear]),
     marks: [firstMark, secondMark, thirdMark].filter((mark) => mark !== "none"),
   }
   const account: AccountSummary = {
@@ -129,6 +128,8 @@ const markControl = {
   },
 } as const
 
+const unworn = Object.fromEntries(wears.map((wear) => [wear, false]))
+
 /**
  * A reader's card is made of layers: one paper, a trim if they have one, up to three marks
  * (seals, postage stamps, ink stamps), and what it's been through. Change the controls under the first card to try a mix.
@@ -140,7 +141,7 @@ const meta = {
   args: {
     paper: "blueprint",
     trim: "gold",
-    wear: "folded",
+    ...unworn,
     firstMark: "elections",
     secondMark: "waxSeal",
     thirdMark: "none",
@@ -168,16 +169,6 @@ const meta = {
         },
       },
     },
-    wear: {
-      options: ["none", ...wears],
-      control: {
-        type: "select",
-        labels: {
-          none: "None",
-          ...Object.fromEntries(wears.map((wear) => [wear, CARD_WEAR[wear].label])),
-        },
-      },
-    },
     firstMark: { name: "first mark", ...markControl },
     secondMark: { name: "second mark", ...markControl },
     thirdMark: { name: "third mark", ...markControl },
@@ -189,6 +180,16 @@ const meta = {
       name: "achievements",
       control: { type: "range", min: 0, max: achievements.length },
     },
+    ...Object.fromEntries(
+      wears.map((wear) => [
+        wear,
+        {
+          name: CARD_WEAR[wear].label.toLowerCase(),
+          control: "boolean",
+          table: { category: "Wear" },
+        },
+      ]),
+    ),
   },
   decorators: [
     (Story) => (
@@ -208,10 +209,11 @@ const sources = (canvasElement: HTMLElement) =>
   )
 
 export const TryYourOwn: Story = {
+  args: { folds: true, corner: true },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector("[data-paper=blueprint]")).toBeInTheDocument()
     await expect(canvasElement.querySelector("[data-trim=gold]")).toBeInTheDocument()
-    await expect(canvasElement.querySelector("[data-wear=folded]")).toBeInTheDocument()
+    await expect(canvasElement.querySelector("[data-wear='corner folds']")).toBeInTheDocument()
     await expect(sources(canvasElement)).toEqual([
       "/cards/stamp-elections.webp",
       "/cards/wax-seal.webp",
@@ -222,36 +224,60 @@ export const TryYourOwn: Story = {
 const none = { secondMark: "none", thirdMark: "none" } as const
 
 export const GreenClothAndGold: Story = {
-  args: { paper: "cloth", trim: "gold", wear: "none", firstMark: "goldSeal", ...none },
+  args: { paper: "cloth", trim: "gold", firstMark: "goldSeal", ...none },
 }
 
 export const Telegram: Story = {
-  args: { paper: "telegram", trim: "none", wear: "folded", firstMark: "telegram", ...none },
+  args: {
+    paper: "telegram",
+    trim: "none",
+    folds: true,
+    dirt: true,
+    firstMark: "telegram",
+    ...none,
+  },
 }
 
 export const MarbledWithABookplate: Story = {
-  args: { paper: "marbled", trim: "copper", wear: "none", firstMark: "bookplate", ...none },
+  args: { paper: "marbled", trim: "copper", firstMark: "bookplate", ...none },
 }
 
 export const LooseLeaf: Story = {
-  args: { paper: "looseLeaf", trim: "none", wear: "coffee", firstMark: "coffee", ...none },
+  args: {
+    paper: "looseLeaf",
+    trim: "none",
+    coffee: true,
+    creases: true,
+    firstMark: "coffee",
+    ...none,
+  },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(canvasElement.querySelector("[data-punched=left]")).toBeInTheDocument()
+    // By label, because the side that faces away is hidden from roles.
+    const side = (label: string) => canvasElement.querySelector(`section[aria-label="${label}"]`)!
+    const front = side("Your card")
+    const back = side("Back of your card")
+    await expect(front.querySelector("[data-punched=left]")).toBeInTheDocument()
+    await expect(back.querySelector("[data-punched=right]")).toBeInTheDocument()
+    await expect(back.clientHeight).toBe(front.clientHeight)
     await userEvent.click(canvas.getByRole("button", { name: "Turn over" }))
-    await expect(canvasElement.querySelector("[data-punched=right]")).toBeInTheDocument()
+    await expect(canvas.getByRole("button", { name: "Turn back" })).toHaveFocus()
+    await expect(canvas.queryByRole("button", { name: "Turn over" })).not.toBeInTheDocument()
     await userEvent.click(canvas.getByRole("button", { name: "Turn back" }))
   },
 }
 
 export const TobaccoLeaf: Story = {
-  args: { paper: "tobacco", trim: "stitched", wear: "handled", firstMark: "waxHoney", ...none },
+  args: { paper: "tobacco", trim: "stitched", scuffs: true, firstMark: "waxHoney", ...none },
 }
 
 export const KraftInThePost: Story = {
   args: {
     paper: "kraft",
     trim: "none",
-    wear: "posted",
+    mail: true,
+    creases: true,
+    corner: true,
+    scuffs: true,
     firstMark: "newsletter",
     secondMark: "waxSeal",
     thirdMark: "postmark",
@@ -262,7 +288,8 @@ export const CreamEmbossed: Story = {
   args: {
     paper: "cream",
     trim: "none",
-    wear: "damp",
+    water: true,
+    tears: true,
     firstMark: "embossedSeal",
     secondMark: "waxSeal",
     thirdMark: "none",
@@ -270,14 +297,16 @@ export const CreamEmbossed: Story = {
 }
 
 export const CreamAndGold: Story = {
-  args: { paper: "cream", trim: "gold", wear: "none", firstMark: "goldSeal", ...none },
+  args: { paper: "cream", trim: "gold", firstMark: "goldSeal", ...none },
 }
 
 export const LibraryCard: Story = {
   args: {
     paper: "library",
     trim: "none",
-    wear: "coffee",
+    coffee: true,
+    dirt: true,
+    scuffs: true,
     firstMark: "lateEdition",
     secondMark: "firstEdition",
     thirdMark: "none",
@@ -285,7 +314,7 @@ export const LibraryCard: Story = {
 }
 
 export const PlasticLibraryCard: Story = {
-  args: { paper: "plastic", trim: "none", wear: "none", firstMark: "barcode", ...none },
+  args: { paper: "plastic", trim: "none", firstMark: "barcode", ...none },
 }
 
 export const SignedBack: Story = {
@@ -310,7 +339,7 @@ export const NightReader: Story = {
   args: {
     paper: "plastic",
     trim: "silver",
-    wear: "none",
+
     firstMark: "nightOwl",
     secondMark: "none",
     thirdMark: "none",
@@ -321,7 +350,7 @@ export const Scrapbook: Story = {
   args: {
     paper: "kraft",
     trim: "corners",
-    wear: "none",
+
     firstMark: "wholeThing",
     secondMark: "waxNavy",
     thirdMark: "wellRead",
@@ -332,7 +361,8 @@ export const StitchedCloth: Story = {
   args: {
     paper: "cloth",
     trim: "stitched",
-    wear: "handled",
+    scuffs: true,
+    folds: true,
     firstMark: "copperSeal",
     secondMark: "waxHoney",
     thirdMark: "none",
@@ -373,20 +403,29 @@ export const EveryTrim: Story = {
   ),
 }
 
+const WornSwatch: React.FC<{ design: CardDesign; label: string }> = ({ design, label }) => (
+  <li className="space-y-2 text-sm">
+    <WornEdge design={design}>
+      <div className="relative aspect-2/3 sm:aspect-3/2">
+        <DesignPaper design={design} />
+      </div>
+    </WornEdge>
+    {label}
+  </li>
+)
+
 export const EveryWear: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
-    <ul className="grid gap-8 sm:grid-cols-2">
-      {(["cloth", "blueprint", "kraft", "library", "cream"] as const).map((paper, i) => (
-        <li key={paper} className="space-y-2 text-sm">
-          <WornEdge design={{ paper, wear: wears[i] }}>
-            <div className="relative aspect-2/3 sm:aspect-3/2">
-              <DesignPaper design={{ paper, wear: wears[i] }} />
-            </div>
-          </WornEdge>
-          {CARD_WEAR[wears[i]!].label}
-        </li>
+    <ul className="grid grid-cols-2 gap-8">
+      {wears.map((wear) => (
+        <WornSwatch
+          key={wear}
+          design={{ paper: "kraft", wear: [wear] }}
+          label={CARD_WEAR[wear].label}
+        />
       ))}
+      <WornSwatch design={{ paper: "kraft", wear: wears }} label="All of them" />
     </ul>
   ),
 }

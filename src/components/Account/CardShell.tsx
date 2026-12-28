@@ -18,8 +18,7 @@ export interface CardShellProps {
   background?: CardBackground
   /** Shown instead of the background. */
   design?: CardDesign
-  minHeight?: number
-  /** This is the card's other side. */
+  /** The card's other side, as tall as the box it's in. */
   back?: boolean
 }
 
@@ -28,19 +27,19 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
   label,
   background = "plain",
   design,
-  minHeight,
   back,
   children,
 }) => {
   const paper = design && paperOf(design)
   const backing = design && trimOf(design)?.backing
   return (
-    <WornEdge design={design}>
+    <WornEdge design={design} back={back}>
       <section
         aria-label={label}
         className={cn(
           "bg-card text-card-foreground relative isolate flex flex-col overflow-hidden rounded-sm shadow-lg",
           // `DesignPaper` draws a design's stripe, so that it wears and lies under leather corners.
+          back && "h-full",
           !design && "border-t-brand border border-t-8",
           design && (backing ? "p-2 pt-4" : "pt-2"),
           paper?.punched && [
@@ -55,7 +54,6 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
         )}
         style={
           {
-            minHeight,
             ...paper?.colors,
             ...(paper?.porous
               ? { ...soakedInk, "--ink-grain": soakedInk["--ink-grain"][paper.theme] }

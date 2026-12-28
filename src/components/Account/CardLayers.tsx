@@ -28,7 +28,7 @@ export const DesignPaper: React.FC<{ design: CardDesign }> = ({ design }) => {
         <span
           data-trim={design.trim}
           className={cn(
-            "absolute inset-0 border-40 border-transparent",
+            "absolute inset-x-0 top-2.5 bottom-0 border-40 border-transparent",
             paper.theme === "theme-light" && trim.onLight,
           )}
           style={{ borderImage: `url(${trim.image}) 80 / 40px round` }}
@@ -87,16 +87,35 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) =>
     />
   ))
 
-/** What a postcard has printed on it: its title, and a box for the stamp while there's none. */
-export const PostcardPrint: React.FC<{ stamped: boolean }> = ({ stamped }) => (
-  <span aria-hidden="true" className="text-[#6b5334] max-sm:hidden">
-    <span className="absolute top-7 left-1/2 -translate-x-1/2 font-serif text-lg font-bold tracking-[0.35em] uppercase">
-      Post card
-    </span>
-    {stamped ? null : (
-      <span className="absolute top-18 right-8 flex h-32 w-26 items-center justify-center border border-dashed border-current p-2 text-center font-serif text-xs font-bold tracking-widest uppercase">
-        Place stamp here
-      </span>
-    )}
-  </span>
+/** The orange strip along the top: glossy plastic, thick enough to catch light and drop a shadow. */
+export const DesignStrip: React.FC = () => (
+  <span
+    aria-hidden="true"
+    data-strip
+    className="bg-brand relative z-10 block h-2.5 bg-[linear-gradient(100deg,#fff0_8%,#ffffff52_15%,#ffffff1f_19%,#fff0_19.5%,#fff0_61%,#ffffff40_70%,#fff0_78%),linear-gradient(#ffffff80_0,#ffffff26_22%,#fff0_45%,#0000_62%,#00000038)] shadow-[0_1px_1px_#00000073,0_2px_5px_#0000004d]"
+  />
 )
+
+/** Between the card's two parts: holes punched through paper, or a line pressed into plastic. */
+export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) =>
+  paperOf(design).porous ? (
+    <span
+      aria-hidden="true"
+      data-divider="punched"
+      className="absolute inset-x-0 -top-1.25 h-2.5 bg-[length:144px_10px] bg-repeat-x"
+      style={{ backgroundImage: "url(/cards/perforation.webp)" }}
+    />
+  ) : (
+    <span
+      aria-hidden="true"
+      data-divider="pressed"
+      className="absolute inset-x-6 top-0 h-px bg-black/35 shadow-[0_1px_0_#ffffff33] md:inset-x-8"
+    />
+  )
+
+/**
+ * Large print on a design: the paper's grain shows through the ink, which spreads a hair past
+ * the letters. `CardShell` sets the variables, so it does nothing on plastic or a plain card.
+ */
+export const PRINTED =
+  "[mask-image:var(--ink-grain,none)] [mask-size:240px] [text-shadow:var(--ink-spread,none)]"

@@ -9,49 +9,54 @@ export interface CardPaperLayer {
   surface: CSSProperties
   /** Only plastic is cut with rounded corners. */
   corners?: string
+  /** Ink soaks into paper and cloth, and they can be perforated. Plastic does neither. */
+  porous: boolean
 }
 
 /** Rendered textures are twice their CSS size and repeat, since a card's height varies. */
-const texture = (name: string, size = 380, tint?: string): CSSProperties => ({
+const texture = (name: string, size: number): CSSProperties => ({
   backgroundImage: `url(/cards/${name}-paper.webp)`,
   backgroundSize: `${size}px`,
-  ...(tint ? { backgroundColor: tint, backgroundBlendMode: "multiply" } : null),
 })
 
-const brownInk = { "--muted-foreground": "#3a3226" }
+const brownInk = { "--card-foreground": "#231b13", "--muted-foreground": "#3a3226" }
 
 /** What a card is made of. A design has one. */
 export const CARD_PAPERS = {
-  cream: { label: "Cream paper", theme: "theme-light", surface: texture("cream") },
+  cream: {
+    label: "Cream paper",
+    theme: "theme-light",
+    colors: { "--card-foreground": "#1f1c18", "--muted-foreground": "#57524a" },
+    surface: texture("cream", 560),
+    porous: true,
+  },
   kraft: {
     label: "Kraft paper",
     theme: "theme-light",
     colors: brownInk,
-    surface: texture("kraft"),
+    surface: texture("kraft", 560),
+    porous: true,
   },
   library: {
     label: "Library card",
     theme: "theme-light",
     colors: brownInk,
-    surface: texture("library", 392),
-  },
-  postcard: {
-    label: "Postcard",
-    theme: "theme-light",
-    colors: brownInk,
-    surface: texture("cream", 260, "#fdf0d2"),
+    surface: texture("library", 560),
+    porous: true,
   },
   cloth: {
     label: "Green cloth",
     theme: "dark",
     colors: { "--card-foreground": "#f2ead6", "--muted-foreground": "#cfc7ae" },
-    surface: texture("cloth"),
+    surface: texture("cloth", 380),
+    porous: true,
   },
   blueprint: {
     label: "Blueprint",
     theme: "dark",
     colors: { "--card-foreground": "#f3f6f8", "--muted-foreground": "#dbe6ed" },
     surface: texture("blueprint", 400),
+    porous: true,
   },
   plastic: {
     label: "Plastic library card",
@@ -67,6 +72,7 @@ export const CARD_PAPERS = {
       boxShadow: "inset 0 0 0 1px #ffffff2e, inset 0 -2px 3px #00000059",
     },
     corners: "rounded-2xl",
+    porous: false,
   },
 } satisfies Record<string, CardPaperLayer>
 

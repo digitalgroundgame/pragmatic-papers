@@ -5,15 +5,33 @@ import type { HeldAchievement } from "@/plugins/achievements"
 import { formatLongDate } from "@/utilities/formatDate"
 import { cn } from "@/utilities/utils"
 
-export const AchievementItem: React.FC<{ achievement: HeldAchievement }> = ({
-  achievement: { label, description, starter, earnedAt },
-}) => {
+interface AchievementProps {
+  achievement: HeldAchievement
+}
+
+const Badge: React.FC<AchievementProps> = ({ achievement: { starter, label } }) => {
   const { icon: Icon, className } = badgeLook({ key: starter, label })
   return (
+    <span className="bg-background flex size-9 shrink-0 items-center justify-center rounded-full border">
+      <Icon aria-hidden="true" className={cn("size-5", className)} />
+    </span>
+  )
+}
+
+/** An achievement on the card's front: its badge and name, so there's room for many. */
+export const AchievementBadge: React.FC<AchievementProps> = ({ achievement }) => (
+  <li className="flex items-center gap-2 text-sm font-semibold">
+    <Badge achievement={achievement} />
+    {achievement.label}
+  </li>
+)
+
+/** An achievement on the card's back, with what it was for. */
+export const AchievementItem: React.FC<AchievementProps> = ({ achievement }) => {
+  const { label, description, earnedAt } = achievement
+  return (
     <li className="flex gap-3 text-sm">
-      <span className="bg-background flex size-10 shrink-0 items-center justify-center rounded-full border">
-        <Icon aria-hidden="true" className={cn("size-5", className)} />
-      </span>
+      <Badge achievement={achievement} />
       <div>
         <p className="font-semibold">{label}</p>
         <p className="text-muted-foreground">

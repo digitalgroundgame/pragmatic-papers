@@ -5,7 +5,6 @@ import { expect, fn, within } from "storybook/test"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
-import { CardBack } from "./CardBack"
 import { DesignMark, DesignPaper } from "./CardLayers"
 import {
   CARD_MARKS,
@@ -33,23 +32,24 @@ const reading: MyReading = {
   recent: [],
 }
 
+const earned = (label: string, description: string, starter: string | null = null) => ({
+  key: label,
+  label,
+  description,
+  starter,
+  badge: null,
+  earnedAt: "2026-10-18T12:00:00.000Z",
+})
+
+/** The first two are real; the rest show how a full card looks. */
 const achievements: HeldAchievement[] = [
-  {
-    key: "1",
-    label: "Early member",
-    description: "One of the first readers to make an account.",
-    starter: "early-member",
-    badge: null,
-    earnedAt: "2026-10-18T12:00:00.000Z",
-  },
-  {
-    key: "2",
-    label: "Email verified",
-    description: "Your sign-in provider verified your email address.",
-    starter: "verified",
-    badge: null,
-    earnedAt: null,
-  },
+  earned("Early member", "One of the first readers to make an account.", "early-member"),
+  earned("Email verified", "Your sign-in provider verified your email address.", "verified"),
+  earned("First article", "Read an article to the end."),
+  earned("Cover to cover", "Read every article in a volume."),
+  earned("First comment", "Joined the discussion under an article."),
+  earned("Night owl", "Finished an article after midnight."),
+  earned("Listener", "Listened to an article to the end."),
 ]
 
 const SIGNATURE =
@@ -67,6 +67,7 @@ interface CardExampleProps {
   signed: boolean
   name: string
   photo: boolean
+  earnedCount: number
 }
 
 /** One card, from the choices in the controls. */
@@ -80,6 +81,7 @@ const CardExample: React.FC<CardExampleProps> = ({
   signed,
   name,
   photo,
+  earnedCount,
 }) => {
   const design: CardDesign = {
     paper,
@@ -96,20 +98,16 @@ const CardExample: React.FC<CardExampleProps> = ({
     choices: { cardBackground: [] },
     managedInAdmin: false,
   }
-  return side === "back" ? (
-    <CardBack
-      name={name}
-      design={design}
-      achievements={achievements}
-      signature={signed ? SIGNATURE : undefined}
-    />
-  ) : (
+  return (
     <ReaderCard
+      key={side}
       account={account}
       reading={reading}
-      achievements={{ achievements }}
+      achievements={{ achievements: achievements.slice(0, earnedCount) }}
       onVerifyEmail={fn()}
       design={design}
+      startsTurned={side === "back"}
+      signature={signed ? SIGNATURE : null}
     />
   )
 }
@@ -143,6 +141,7 @@ const meta = {
     signed: true,
     name: "Morgan Reader",
     photo: true,
+    earnedCount: 5,
   },
   argTypes: {
     paper: {
@@ -169,6 +168,10 @@ const meta = {
     signed: { control: "boolean", description: "Shown on the back" },
     name: { control: "text" },
     photo: { control: "boolean" },
+    earnedCount: {
+      name: "achievements",
+      control: { type: "range", min: 0, max: achievements.length },
+    },
   },
   decorators: [
     (Story) => (
@@ -236,27 +239,6 @@ export const LibraryCard: Story = {
     secondMark: "firstEdition",
     thirdMark: "none",
   },
-}
-
-export const Postcard: Story = {
-  args: {
-    paper: "postcard",
-    trim: "none",
-    firstMark: "floorTime",
-    secondMark: "none",
-    thirdMark: "postmark",
-  },
-}
-
-export const PostcardWithoutAStamp: Story = {
-  args: { paper: "postcard", trim: "none", firstMark: "none", ...none },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Place stamp here")).toBeInTheDocument()
-  },
-}
-
-export const PostcardPicture: Story = {
-  args: { ...Postcard.args, side: "back" },
 }
 
 export const PlasticLibraryCard: Story = {

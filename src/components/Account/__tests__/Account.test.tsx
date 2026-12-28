@@ -423,7 +423,7 @@ describe("Account", () => {
     expect(screen.queryByRole("heading", { name: "Achievements" })).not.toBeInTheDocument()
   })
 
-  it("lists a member's achievements on their card", async () => {
+  it("names a member's achievements on their card, and says what they're for on its back", async () => {
     route({
       "GET /api/account": () => Response.json(member),
       "GET /api/achievements/mine": () =>
@@ -444,10 +444,25 @@ describe("Account", () => {
     render(<Account />)
     expect(await screen.findByRole("heading", { name: "Achievements" })).toBeInTheDocument()
     const items = within(await card()).getAllByRole("listitem")
-    expect(items[0]).toHaveTextContent("Early member")
-    expect(items[0]).toHaveTextContent("Earned October 18, 2026.")
-    expect(items[1]).toHaveTextContent("Email verified")
-    expect(items[1]).not.toHaveTextContent("Earned")
+    expect(items.map((item) => item.textContent)).toEqual(["Early member", "Email verified"])
+
+    // jsdom has no layout, so every element is 0 tall.
+    Object.defineProperty(await card(), "offsetHeight", { value: 465 })
+    fireEvent.click(screen.getByRole("button", { name: "Turn over" }))
+    const back = within(screen.getByRole("region", { name: "Back of your card" }))
+    expect(screen.getByRole("region", { name: "Back of your card" })).toHaveStyle({
+      minHeight: "465px",
+    })
+    const [early, email] = back.getAllByRole("listitem")
+    expect(early).toHaveTextContent("Earned October 18, 2026.")
+    expect(email).toHaveTextContent(verified.description)
+    expect(email).not.toHaveTextContent("Earned")
+    expect(back.queryByText("Not signed yet")).not.toBeInTheDocument()
+
+    const turnBack = back.getByRole("button", { name: "Turn back" })
+    expect(turnBack).toHaveFocus()
+    fireEvent.click(turnBack)
+    expect(screen.getByRole("button", { name: "Turn over" })).toHaveFocus()
   })
 
   it("adds up a member's reading, and names what's next", async () => {

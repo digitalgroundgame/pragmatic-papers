@@ -9,7 +9,7 @@ import type { MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
 import { CardBack } from "../CardBack"
-import { DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
+import { DesignDivider, DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
 import {
   CARD_MARKS,
   CARD_PAPERS,
@@ -23,6 +23,7 @@ import {
   placeMarks,
 } from "../cardLayers"
 import { CardMark, CardPaper } from "../CardPaper"
+import { CardShell } from "../CardShell"
 import { ReaderCard } from "../ReaderCard"
 
 const papers = Object.keys(CARD_PAPERS) as CardPaperName[]
@@ -91,6 +92,23 @@ describe("layers", () => {
     expect(trim("cloth")).not.toHaveClass("brightness-[.68]")
   })
 
+  it("soaks ink into paper and punches it, but not plastic", () => {
+    const card = (paper: CardPaperName) =>
+      render(
+        <CardShell label={paper} design={{ paper }}>
+          <DesignDivider design={{ paper }} />
+        </CardShell>,
+      ).container.querySelector("section")!
+    expect(card("kraft").style.getPropertyValue("--ink-grain")).toContain("ink-grain.webp")
+    expect(card("kraft").querySelector("[data-divider=punched]")).toBeInTheDocument()
+    expect(card("plastic").style.getPropertyValue("--ink-grain")).toBe("")
+    expect(card("plastic").querySelector("[data-divider=pressed]")).toBeInTheDocument()
+  })
+
+  it.each(["/cards/perforation.webp", "/cards/ink-grain.webp"])("%s exists", async (url) => {
+    expect((await sizeOf(url)).width).toBeGreaterThan(200)
+  })
+
   it("leaves the trim off a design without it", () => {
     const { container } = render(<DesignPaper design={{ paper: "cream" }} />)
     expect(container.querySelector("[data-trim]")).not.toBeInTheDocument()
@@ -155,6 +173,12 @@ describe("ReaderCard", () => {
     expect(swatch.querySelector("svg")).toBeInTheDocument()
   })
 
+  it("keeps a plain background free of a design's art", () => {
+    const container = card("graph")
+    expect(container.innerHTML).not.toContain("/cards/")
+    expect(container.querySelector("[data-strip]")).not.toBeInTheDocument()
+  })
+
   it("shows a design over the background they picked", () => {
     const container = card("gilt", { paper: "plastic", marks: ["barcode"] })
     expect(container.querySelector("[data-paper=plastic]")).toBeInTheDocument()
@@ -180,24 +204,16 @@ describe("ReaderCard", () => {
     expect(total({ paper: "cream", trim: "silver" })).not.toContain(CARD_TRIMS.silver.totals)
     expect(total({ paper: "cloth" })).not.toContain("text-[")
   })
-
-  it("asks for a stamp on a postcard with none", () => {
-    card(null, { paper: "postcard" })
-    expect(screen.getByText("Place stamp here")).toBeInTheDocument()
-  })
-
-  it("covers a postcard's stamp box with its stamp", () => {
-    card(null, { paper: "postcard", marks: ["courts"] })
-    expect(screen.queryByText("Place stamp here")).not.toBeInTheDocument()
-  })
 })
 
 describe("CardBack", () => {
-  it("shows a signature, or says there's none", () => {
+  it("shows a signature, says there's none, or leaves it out", () => {
     const { rerender } = render(<CardBack name="Ada" achievements={[]} signature="M0 0L9 9" />)
     expect(screen.getByRole("img", { name: "Signed by Ada" })).toBeInTheDocument()
-    rerender(<CardBack name="Ada" achievements={[]} />)
+    rerender(<CardBack name="Ada" achievements={[]} signature={null} />)
     expect(screen.getByText("Not signed yet")).toBeInTheDocument()
+    rerender(<CardBack name="Ada" achievements={[]} />)
+    expect(screen.queryByText("Not signed yet")).not.toBeInTheDocument()
     expect(screen.queryByText("Achievements")).not.toBeInTheDocument()
   })
 
@@ -207,10 +223,5 @@ describe("CardBack", () => {
     )
     expect(container.querySelector("[data-paper=cloth]")).toBeInTheDocument()
     expect(container.querySelector("[data-trim]")).not.toBeInTheDocument()
-  })
-
-  it("puts the picture on a postcard's back", () => {
-    render(<CardBack name="Ada" design={{ paper: "postcard" }} achievements={[]} />)
-    expect(screen.getByText(/Greetings from/)).toBeInTheDocument()
   })
 })

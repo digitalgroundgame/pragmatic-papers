@@ -1,6 +1,7 @@
 "use client"
 
-import React from "react"
+import { RotateCwIcon } from "lucide-react"
+import React, { useEffect, useRef, useState } from "react"
 
 import { BetaBadge } from "@/components/BetaBadge"
 import { LogomarkIcon } from "@/components/Logo/icons/LogomarkIcon"
@@ -13,9 +14,10 @@ import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 import { getInitials } from "@/utilities/getInitials"
 import { cn } from "@/utilities/utils"
 
-import { AchievementItem } from "./AchievementItem"
+import { AchievementBadge } from "./AchievementItem"
+import { CardBack } from "./CardBack"
 import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
-import { DesignMarks, PostcardPrint } from "./CardLayers"
+import { DesignDivider, DesignMarks, PRINTED } from "./CardLayers"
 import { type CardDesign, paperOf, placeMarks, trimOf } from "./cardLayers"
 import { CardShell } from "./CardShell"
 
@@ -47,6 +49,7 @@ const Stats: React.FC<{ reading: MyReading | undefined; className?: string }> = 
           <dd
             className={cn(
               "font-display text-5xl leading-none font-bold tracking-wide md:text-6xl",
+              PRINTED,
               className,
             )}
           >
@@ -71,6 +74,9 @@ export interface ReaderCardProps {
   onVerifyEmail: () => void
   /** Shown instead of the background they picked. */
   design?: CardDesign
+  startsTurned?: boolean
+  /** See `CardBack`. */
+  signature?: string | null
 }
 
 /** Keeps a long name clear of the marks beside it. */
@@ -79,7 +85,7 @@ function nameRoom(design: CardDesign | undefined): string | undefined {
   const placed = placeMarks(design.marks)
   if (placed.some(({ spot }) => spot === "beside")) return "sm:pr-36 md:pr-72"
   if (placed[0]?.name === "postmark") return "sm:pr-60"
-  return placed.length || design.paper === "postcard" ? "sm:pr-36" : undefined
+  return placed.length ? "sm:pr-36" : undefined
 }
 
 /** The signed-in reader's card: who they are, what they've read and what they've earned. */
@@ -89,15 +95,54 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   achievements,
   onVerifyEmail,
   design: shown,
+  startsTurned = false,
+  signature,
 }) => {
+  const [turned, setTurned] = useState(startsTurned)
+  const [frontHeight, setFrontHeight] = useState<number>()
+  const turnButton = useRef<HTMLButtonElement>(null)
+  const pressed = useRef(false)
+  // Each side has its own button, so focus follows from the one that just went.
+  useEffect(() => {
+    if (pressed.current) turnButton.current?.focus()
+    pressed.current = false
+  }, [turned])
   const { name, image, joinedAt, role, email, settings } = account
   const background = isCardBackground(settings.cardBackground) ? settings.cardBackground : "plain"
   const design = shown ?? CARD_BACKGROUND_LOOKS[background].special?.design
   const totals = design && paperOf(design).theme === "dark" ? trimOf(design)?.totals : undefined
   const held = achievements?.achievements
+  const turn = (
+    <Button
+      ref={turnButton}
+      variant="ghost"
+      size="sm"
+      className="-mr-3 hover:bg-current/10 hover:text-current"
+      onClick={(event) => {
+        pressed.current = true
+        if (!turned) setFrontHeight(event.currentTarget.closest("section")?.offsetHeight)
+        setTurned(!turned)
+      }}
+    >
+      <RotateCwIcon aria-hidden="true" />
+      {turned ? "Turn back" : "Turn over"}
+    </Button>
+  )
+  if (turned) {
+    return (
+      <CardBack
+        name={name}
+        background={background}
+        design={design}
+        minHeight={frontHeight}
+        achievements={held ?? []}
+        signature={signature}
+        turn={turn}
+      />
+    )
+  }
   return (
     <CardShell label="Your card" background={background} design={design}>
-      {design?.paper === "postcard" ? <PostcardPrint stamped={!!design.marks?.length} /> : null}
       <div className="relative space-y-8 p-6 md:p-8">
         <div className="flex items-center justify-between gap-4">
           <LogomarkIcon className="h-4 w-auto sm:h-5" />
@@ -114,7 +159,12 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 space-y-2">
-            <p className="font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:text-6xl">
+            <p
+              className={cn(
+                "font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:text-6xl",
+                PRINTED,
+              )}
+            >
               {name}
             </p>
             {joinedAt ? (
@@ -128,10 +178,11 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
       {held || (achievements === null && !email) ? (
         <div
           className={cn(
-            "relative space-y-4 border-t border-dashed p-6 md:px-8",
-            design ? null : "bg-muted/60",
+            "relative space-y-4 p-6 md:px-8",
+            design ? null : "bg-muted/60 border-t border-dashed",
           )}
         >
+          {design ? <DesignDivider design={design} /> : null}
           {held ? (
             <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
               Achievements
@@ -139,11 +190,14 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             </h2>
           ) : null}
           {held?.length ? (
-            <ul className="grid gap-6 sm:grid-cols-2">
-              {held.map((achievement) => (
-                <AchievementItem key={achievement.key} achievement={achievement} />
-              ))}
-            </ul>
+            <div className="flex flex-wrap items-end justify-between gap-4 sm:flex-nowrap">
+              <ul className="flex flex-wrap gap-x-6 gap-y-3">
+                {held.map((achievement) => (
+                  <AchievementBadge key={achievement.key} achievement={achievement} />
+                ))}
+              </ul>
+              <div className="ml-auto">{turn}</div>
+            </div>
           ) : null}
           {email && held?.length === 0 ? (
             <p className="text-muted-foreground text-sm">The ones you earn go here.</p>

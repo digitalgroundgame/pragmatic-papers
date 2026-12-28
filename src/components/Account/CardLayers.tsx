@@ -12,6 +12,7 @@ import {
   paperOf,
   perforationWear,
   placeMarks,
+  stripWear,
   trimOf,
   wearOf,
 } from "./cardLayers"
@@ -241,6 +242,36 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
         style={{ backgroundImage: `url(/cards/perforation-${perforation}.webp)` }}
       />
     </span>
+  )
+}
+
+/**
+ * The back's magnetic strip: tape, stuck over the paper and its wear, with dents and scratches of
+ * its own.
+ */
+export const MagneticStrip: React.FC<{ design?: CardDesign; className?: string }> = ({
+  design,
+  className,
+}) => {
+  const worn = design ? stripWear(design) : []
+  return (
+    <div
+      aria-hidden="true"
+      data-strip={worn.join(" ")}
+      className={cn(
+        "relative z-6 bg-[linear-gradient(#2a2725,#171514_12%,#23201e_50%,#141211_88%,#2a2725)]",
+        className,
+      )}
+    >
+      {worn.length ? (
+        <span
+          className="absolute inset-0 -scale-x-100 bg-[length:100%_100%]"
+          style={{
+            backgroundImage: worn.map((name) => `url(/cards/strip-worn-${name}.webp)`).join(", "),
+          }}
+        />
+      ) : null}
+    </div>
   )
 }
 

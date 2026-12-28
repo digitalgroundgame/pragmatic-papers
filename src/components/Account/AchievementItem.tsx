@@ -1,34 +1,33 @@
+import Image from "next/image"
 import React from "react"
 
-import { badgeLook } from "@/components/Comments/AuthorBadges"
 import type { HeldAchievement } from "@/plugins/achievements"
 import { formatLongDate } from "@/utilities/formatDate"
 import { cn } from "@/utilities/utils"
 
+import { pinOf } from "./achievementPins"
 import { OVER_WEAR, PRINTED_SMALL } from "./CardLayers"
 
 interface AchievementProps {
   achievement: HeldAchievement
 }
 
-const Badge: React.FC<AchievementProps> = ({ achievement: { starter, label } }) => {
-  const { icon: Icon, className } = badgeLook({ key: starter, label })
-  return (
-    <span
-      className={cn(
-        "bg-background flex size-9 shrink-0 items-center justify-center rounded-full border",
-        OVER_WEAR,
-      )}
-    >
-      <Icon aria-hidden="true" className={cn("size-5", className)} />
-    </span>
-  )
-}
+/** Pinned on when it was earned, so it's over the card's wear. */
+const Pin: React.FC<AchievementProps> = ({ achievement: { starter } }) => (
+  <Image
+    src={`/cards/pin-${pinOf(starter)}.webp`}
+    width={132}
+    height={132}
+    alt=""
+    unoptimized
+    className={cn("mb-0! size-11 shrink-0", OVER_WEAR)}
+  />
+)
 
-/** An achievement on the card's front: its badge and name, so there's room for many. */
+/** An achievement on the card's front: its pin and name, so there's room for many. */
 export const AchievementBadge: React.FC<AchievementProps> = ({ achievement }) => (
   <li className="flex items-center gap-2 text-sm font-semibold">
-    <Badge achievement={achievement} />
+    <Pin achievement={achievement} />
     <span className={PRINTED_SMALL}>{achievement.label}</span>
   </li>
 )
@@ -38,7 +37,7 @@ export const AchievementItem: React.FC<AchievementProps> = ({ achievement }) => 
   const { label, description, earnedAt } = achievement
   return (
     <li className="flex gap-3 text-sm">
-      <Badge achievement={achievement} />
+      <Pin achievement={achievement} />
       <div className={PRINTED_SMALL}>
         <p className="font-semibold">{label}</p>
         <p className="text-muted-foreground">

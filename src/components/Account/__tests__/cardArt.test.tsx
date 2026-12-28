@@ -8,6 +8,8 @@ import type { CardBackground } from "@/collections/Users/cardBackground"
 import type { MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
+import { PINS, pinOf } from "../achievementPins"
+import { AchievementBadge } from "../AchievementItem"
 import { CardBack } from "../CardBack"
 import { DesignDivider, DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
 import {
@@ -24,12 +26,14 @@ import {
   type CardPerforationName,
   type CardTrimName,
   type CardWearName,
+  lostCorner,
   markOf,
   markWidth,
   paperOf,
   placeMarks,
 } from "../cardLayers"
 import { CardMark, CardPaper } from "../CardPaper"
+import { CardPhoto } from "../CardPhoto"
 import { CardShell } from "../CardShell"
 import { ReaderCard } from "../ReaderCard"
 
@@ -563,5 +567,86 @@ describe("CardBack", () => {
     )
     expect(container.querySelector("[data-paper=cloth]")).toBeInTheDocument()
     expect(container.querySelector("[data-trim]")).not.toBeInTheDocument()
+  })
+})
+
+describe("the magnetic strip", () => {
+  const strip = (design: CardDesign) =>
+    render(
+      <CardBack name="Morgan Reader" achievements={[]} design={design} />,
+    ).container.querySelector<HTMLElement>("[data-strip]")!
+
+  it("lies over the paper's wear, with dents and scratches of its own", () => {
+    const worn = strip({ paper: "kraft", wear: ["coffee", "dirt", "folds", "scuffs", "tears"] })
+    expect(worn).toHaveClass("z-6")
+    expect(worn).toHaveAttribute("data-strip", "scuffs folds")
+    // Turned round, so a dent meets the fold it's from.
+    expect(worn.firstElementChild).toHaveClass("-scale-x-100")
+  })
+
+  it("is smooth on a new card, a stained one and plastic", () => {
+    for (const design of [
+      { paper: "kraft" },
+      { paper: "kraft", wear: ["coffee"] },
+      { paper: "plastic", wear: ["folds"] },
+    ] satisfies CardDesign[])
+      expect(strip(design)).toBeEmptyDOMElement()
+  })
+
+  it.each(wears.filter((wear) => "strip" in CARD_WEAR[wear]))(
+    "%s has its picture",
+    async (wear) => {
+      expect(await sizeOf(`/cards/strip-worn-${wear}.webp`)).toEqual({ width: 1536, height: 128 })
+    },
+  )
+})
+
+describe("pins and photo", () => {
+  it.each(PINS)("the %s pin has its picture", async (pin) => {
+    expect(await sizeOf(`/cards/pin-${pin}.webp`)).toEqual({ width: 132, height: 132 })
+  })
+
+  it("pins the rosette for an achievement that editors added", () => {
+    expect(pinOf("early-member")).toBe("medal")
+    expect(pinOf(null)).toBe("award")
+    expect(pinOf("toString")).toBe("award")
+  })
+
+  it("pins an achievement over the wear, and names it in words", () => {
+    const { container } = render(
+      <AchievementBadge
+        achievement={{
+          key: "a",
+          label: "Email verified",
+          description: "",
+          starter: "verified",
+          badge: null,
+          earnedAt: null,
+        }}
+      />,
+    )
+    expect(pictures(container)).toEqual(["/cards/pin-mail.webp"])
+    expect(container.querySelector("img")).toHaveClass("z-6")
+    expect(screen.getByText("Email verified")).toBeInTheDocument()
+  })
+
+  it("glues a print to paper, prints on plastic, and leaves a plain card's photo round", () => {
+    const photo = (design?: CardDesign) =>
+      render(
+        <CardPhoto name="Morgan Reader" image={null} design={design} />,
+      ).container.querySelector("[data-photo]")
+    expect(photo({ paper: "kraft" })).toHaveAttribute("data-photo", "glued")
+    // Over the wear, so no stain changes its colors.
+    expect(photo({ paper: "kraft" })).toHaveClass("z-6", "-rotate-2")
+    expect(photo({ paper: "plastic" })).toHaveAttribute("data-photo", "printed")
+    expect(photo({ paper: "plastic" })).not.toHaveClass("-rotate-2")
+    expect(photo()).not.toBeInTheDocument()
+    expect(screen.getAllByText("MR")).toHaveLength(5)
+  })
+
+  it("knows when a corner is gone, which leather prevents", () => {
+    expect(lostCorner({ paper: "kraft", wear: ["corner"] })).toBe(true)
+    expect(lostCorner({ paper: "kraft", corners: "leather", wear: ["corner"] })).toBe(false)
+    expect(lostCorner(undefined)).toBe(false)
   })
 })

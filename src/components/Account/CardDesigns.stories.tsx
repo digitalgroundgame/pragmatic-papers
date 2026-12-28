@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import React from "react"
+import React, { useState } from "react"
+import { useArgs } from "storybook/preview-api"
 import { expect, fn, within } from "storybook/test"
 
+import { Button } from "@/components/ui/button"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
@@ -21,6 +23,7 @@ import {
   type CardTrimName,
   type CardWearName,
 } from "./cardLayers"
+import { describeCard, randomCard } from "./randomCard"
 import { ReaderCard } from "./ReaderCard"
 
 const papers = Object.keys(CARD_PAPERS) as CardPaperName[]
@@ -54,11 +57,11 @@ const earned = (label: string, description: string, starter: string | null = nul
 const achievements: HeldAchievement[] = [
   earned("Early member", "One of the first readers to make an account.", "early-member"),
   earned("Email verified", "Your sign-in provider verified your email address.", "verified"),
-  earned("First article", "Read an article to the end."),
-  earned("Cover to cover", "Read every article in a volume."),
-  earned("First comment", "Joined the discussion under an article."),
-  earned("Night owl", "Finished an article after midnight."),
-  earned("Listener", "Listened to an article to the end."),
+  earned("First article", "Read an article to the end.", "first-article"),
+  earned("Cover to cover", "Read every article in a volume.", "cover-to-cover"),
+  earned("First comment", "Joined the discussion under an article.", "first-comment"),
+  earned("Night owl", "Finished an article after midnight.", "night-owl"),
+  earned("Listener", "Listened to an article to the end.", "listener"),
 ]
 
 const SIGNATURE =
@@ -81,30 +84,30 @@ interface CardExampleProps extends Partial<Record<CardWearName, boolean>> {
   earnedCount: number
 }
 
+const designOf = (args: CardExampleProps): CardDesign => ({
+  paper: args.paper,
+  trim: args.trim === "none" ? undefined : args.trim,
+  corners: args.corners === "none" ? undefined : args.corners,
+  perforation: args.perforation === "none" ? undefined : args.perforation,
+  wear: wears.filter((wear) => args[wear]),
+  marks: [args.firstMark, args.secondMark, args.thirdMark].filter((mark) => mark !== "none"),
+})
+
+/** The controls' choices that make a design. */
+const choicesOf = ({ marks: [first, second, third] = [], wear, ...rest }: CardDesign) => ({
+  trim: "none" as const,
+  corners: "none" as const,
+  perforation: "none" as const,
+  ...Object.fromEntries(Object.entries(rest).filter(([, choice]) => choice)),
+  firstMark: first ?? "none",
+  secondMark: second ?? "none",
+  thirdMark: third ?? "none",
+  ...Object.fromEntries(wears.map((name) => [name, wear?.includes(name) ?? false])),
+})
+
 /** One card, from the choices in the controls. */
-const CardExample: React.FC<CardExampleProps> = ({
-  paper,
-  trim,
-  corners: held,
-  perforation,
-  firstMark,
-  secondMark,
-  thirdMark,
-  side,
-  signed,
-  name,
-  photo,
-  earnedCount,
-  ...worn
-}) => {
-  const design: CardDesign = {
-    paper,
-    trim: trim === "none" ? undefined : trim,
-    corners: held === "none" ? undefined : held,
-    perforation: perforation === "none" ? undefined : perforation,
-    wear: wears.filter((wear) => worn[wear]),
-    marks: [firstMark, secondMark, thirdMark].filter((mark) => mark !== "none"),
-  }
+const CardExample: React.FC<CardExampleProps> = (args) => {
+  const { side, signed, name, photo, earnedCount } = args
   const account: AccountSummary = {
     name,
     email: "morgan@example.com",
@@ -122,10 +125,44 @@ const CardExample: React.FC<CardExampleProps> = ({
       reading={reading}
       achievements={{ achievements: achievements.slice(0, earnedCount) }}
       onVerifyEmail={fn()}
-      design={design}
+      design={designOf(args)}
       startsTurned={side === "back"}
       signature={signed ? SIGNATURE : null}
     />
+  )
+}
+
+/** Deals a card at random, to look for layers that don't work together. */
+const Randomize: React.FC<{ design: CardDesign; onDeal: (design: CardDesign) => void }> = ({
+  design,
+  onDeal,
+}) => {
+  const [past, setPast] = useState<CardDesign[]>([])
+  const last = past.at(-1)
+  return (
+    <div className="mb-6 space-y-3">
+      <div className="flex gap-3">
+        <Button
+          onClick={() => {
+            setPast([...past, design])
+            onDeal(randomCard())
+          }}
+        >
+          Randomize
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!last}
+          onClick={() => {
+            if (last) onDeal(last)
+            setPast(past.slice(0, -1))
+          }}
+        >
+          Previous
+        </Button>
+      </div>
+      <p className="text-muted-foreground min-h-10 text-sm">{describeCard(design)}</p>
+    </div>
   )
 }
 
@@ -144,8 +181,8 @@ const unworn = Object.fromEntries(wears.map((wear) => [wear, false]))
 
 /**
  * A reader's card is made of layers: one paper, a trim if they have one, up to three marks
- * (seals, postage stamps, ink stamps), and what it's been through. Change the controls under the first card to try a mix.
- * This page is the easiest place to do it on a phone, where a single story hides them.
+ * (seals, postage stamps, ink stamps), and what it's been through. Press Randomize, or change the
+ * controls under the first card, to try a mix. The line under the button names what's on it. This page is the easiest place to do it on a phone, where a single story hides them.
  */
 const meta = {
   title: "Components/Account/Card designs",
@@ -238,13 +275,27 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const sources = (canvasElement: HTMLElement) =>
-  [...canvasElement.querySelectorAll("section img[src^='/cards/']")].map((img) =>
+  [...canvasElement.querySelectorAll("section img[data-mark]")].map((img) =>
     img.getAttribute("src"),
   )
 
 export const TryYourOwn: Story = {
   args: { folds: true, corner: true },
-  play: async ({ canvasElement }) => {
+  render: function Render(args) {
+    const [, updateArgs] = useArgs<CardExampleProps>()
+    return (
+      <>
+        <Randomize
+          design={designOf(args)}
+          onDeal={(design) => updateArgs(choicesOf(design) as Partial<CardExampleProps>)}
+        />
+        <CardExample {...args} />
+      </>
+    )
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole("button", { name: "Randomize" })).toBeEnabled()
+    await expect(canvas.getByText(/^Blueprint · Gold foil · Pinholes/)).toBeInTheDocument()
     await expect(canvasElement.querySelector("[data-paper=blueprint]")).toBeInTheDocument()
     await expect(canvasElement.querySelector("[data-trim=gold]")).toBeInTheDocument()
     await expect(canvasElement.querySelector("[data-wear='corner folds']")).toBeInTheDocument()

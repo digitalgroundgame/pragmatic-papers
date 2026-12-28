@@ -6,13 +6,11 @@ import { flushSync } from "react-dom"
 
 import { BetaBadge } from "@/components/BetaBadge"
 import { LogomarkIcon } from "@/components/Logo/icons/LogomarkIcon"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { isCardBackground } from "@/collections/Users/cardBackground"
 import type { MyAchievements, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
-import { getInitials } from "@/utilities/getInitials"
 import { cn } from "@/utilities/utils"
 
 import { AchievementBadge } from "./AchievementItem"
@@ -29,12 +27,14 @@ import {
 } from "./CardLayers"
 import {
   type CardDesign,
+  lostCorner,
   type MarkSpot,
   markWidth,
   paperOf,
   placeMarks,
   trimOf,
 } from "./cardLayers"
+import { CardPhoto } from "./CardPhoto"
 import { CardShell } from "./CardShell"
 
 const monthAndYear = (date: string) =>
@@ -174,12 +174,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 className="flex items-center gap-4 sm:pr-(--name-room,0px) md:pr-(--name-room-wide,0px)"
                 style={nameRoom(design)}
               >
-                <Avatar aria-hidden="true" className="size-20 md:size-24">
-                  {image ? <AvatarImage src={image} alt="" referrerPolicy="no-referrer" /> : null}
-                  <AvatarFallback className="font-display text-3xl font-bold md:text-4xl">
-                    {getInitials(name)}
-                  </AvatarFallback>
-                </Avatar>
+                <CardPhoto name={name} image={image} design={design} />
                 <div className="min-w-0 space-y-2">
                   <p
                     className={cn(
@@ -220,7 +215,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                         <AchievementBadge key={achievement.key} achievement={achievement} />
                       ))}
                     </ul>
-                    <div className="ml-auto">
+                    <div className={cn("ml-auto", lostCorner(design) && "sm:mr-8")}>
                       <TurnButton
                         ref={frontButton}
                         label="Turn over"

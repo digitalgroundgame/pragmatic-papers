@@ -5,7 +5,8 @@ import type { HeldAchievement } from "@/plugins/achievements"
 import { cn } from "@/utilities/utils"
 
 import { AchievementItem } from "./AchievementItem"
-import { OVER_WEAR, PRINTED_LOGO, PRINTED_SMALL, UNEVEN_INK } from "./CardLayers"
+import { MagneticStrip, OVER_WEAR, PRINTED_LOGO, PRINTED_SMALL, UNEVEN_INK } from "./CardLayers"
+import { lostCorner } from "./cardLayers"
 import { CardShell, type CardShellProps } from "./CardShell"
 
 export interface CardBackProps extends Omit<CardShellProps, "back"> {
@@ -34,14 +35,15 @@ export const CardBack: React.FC<CardBackProps> = ({
     design={design && { ...design, trim: undefined }}
     back
   >
-    <div
-      aria-hidden="true"
-      className="relative mt-4 -mr-(--card-margin,0px) h-12 shrink-0 bg-[linear-gradient(#2a2725,#171514_12%,#23201e_50%,#141211_88%,#2a2725)] sm:mt-6 sm:h-16"
+    <MagneticStrip
+      design={design}
+      className="mt-4 -mr-(--card-margin,0px) h-12 shrink-0 sm:mt-6 sm:h-16"
     />
     <div className="relative flex min-h-0 grow flex-col gap-4 p-6 md:gap-5 md:p-8 md:pt-6">
       {signature === undefined ? null : (
         <div className="max-w-md shrink-0 space-y-1">
-          <div className="relative h-12 bg-[#f7f4ea] bg-[repeating-linear-gradient(135deg,#8aa0a840_0_1px,transparent_1px_7px)] text-[#1b2a4a] shadow-inner">
+          {/* A label, so the wear stops at it, and at what's signed on it. */}
+          <div className="relative z-6 h-12 bg-[#f7f4ea] bg-[repeating-linear-gradient(135deg,#8aa0a840_0_1px,transparent_1px_7px)] text-[#1b2a4a] shadow-inner">
             {signature ? (
               <svg
                 viewBox="0 0 320 64"
@@ -89,7 +91,9 @@ export const CardBack: React.FC<CardBackProps> = ({
         </div>
       ) : null}
       <div className="mt-auto flex min-h-8 shrink-0 items-center justify-between gap-4">
-        <LogomarkIcon className={cn("h-4 w-auto", PRINTED_LOGO)} />
+        <LogomarkIcon
+          className={cn("h-4 w-auto", PRINTED_LOGO, lostCorner(design) && "sm:ml-10")}
+        />
         {turn}
       </div>
     </div>

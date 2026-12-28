@@ -179,6 +179,8 @@ interface CardWearLayer {
   label: string
   /** It splits, scuffs or dirties a perforated line, so it has a strip that follows the holes. */
   perforation?: boolean
+  /** It dents or scratches the back's magnetic strip, as `strip-worn-<name>`. */
+  strip?: boolean
   /** It changes the card's outline, so it has a mask of what's left. */
   outline?: boolean
 }
@@ -192,9 +194,9 @@ interface CardWearLayer {
 export const CARD_WEAR = {
   corner: { label: "Torn corner", outline: true },
   tears: { label: "Torn edges", outline: true, perforation: true },
-  scuffs: { label: "Scuffs", outline: true, perforation: true },
-  folds: { label: "Folds", perforation: true },
-  creases: { label: "Creases", perforation: true },
+  scuffs: { label: "Scuffs", outline: true, perforation: true, strip: true },
+  folds: { label: "Folds", perforation: true, strip: true },
+  creases: { label: "Creases", perforation: true, strip: true },
   mail: { label: "Marks from the mail" },
   dirt: { label: "Dirt", perforation: true },
   coffee: { label: "Coffee ring" },
@@ -354,6 +356,14 @@ export function wearOf(design: CardDesign): { worn: CardWearName[]; outline: Car
     outline: design.corners ? [] : names.filter(cuts),
   }
 }
+
+/** The strip is tape, so stains don't soak into it and its folds don't fray. */
+export const stripWear = (design: CardDesign): CardWearName[] =>
+  wearOf(design).worn.filter((name) => "strip" in CARD_WEAR[name])
+
+/** Whether a corner is gone: the front's bottom right, which is the back's bottom left. */
+export const lostCorner = (design: CardDesign | undefined): boolean =>
+  !!design && wearOf(design).outline.includes("corner")
 
 /** Which of a card's wear has reached the holes of its perforated line. */
 export const perforationWear = (design: CardDesign): CardWearName[] =>

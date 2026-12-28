@@ -25,8 +25,9 @@ export interface CardBackgroundLook {
     markColor?: string
     /** Keeps a long name clear of the mark. */
     room: string
-    /** Rendered pictures for the full-size card, by art/cards/render.py. The picker's small
-     * swatches keep the drawn versions above. */
+    /** Rendered pictures for the full-size card, at twice their CSS size: a paper that repeats
+     * every 380px, a frame sliced as a border image, and a mark with a clear background. The
+     * picker's small swatches keep the drawn versions above. */
     art: { paper: string; frame?: string; mark: { src: string; width: number; height: number } }
   }
 }

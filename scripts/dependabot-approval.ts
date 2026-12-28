@@ -19,7 +19,8 @@
  * - The new lockfile adds no package (name, version and integrity) that the approved one
  *   didn't, so an indirect dependency released since then needs a new approval.
  *
- * It also outputs the PR's node ID as `queue` if it was queued and nobody took it out;
+ * It also outputs the PR's node ID as `queue` if it was queued, nobody took it
+ * out and its checks didn't fail there;
  * STEP=queue, given that as PULL_ID, turns auto-merge back on. That step needs the release App's token: the queue's checks don't start for a PR the
  * workflow's own token queued. The status needs the workflow's own token, the only one the
  * ruleset accepts it from.
@@ -56,6 +57,7 @@ export interface Review {
 
 export interface TimelineEvent {
   event?: string
+  created_at?: string
   actor?: { login: string } | null
   dismissed_review?: { review_id: number; state: string; dismissal_commit_id?: string }
 }
@@ -129,33 +131,32 @@ export function lockedPackages(lockfile: string): Set<string> {
 }
 
 /**
- * Whether the PR was on its way into the queue when Dependabot last pushed. Only the queue
- * itself may have taken it out, and nothing may have touched it since that push, so a PR
- * whose checks fail in the queue isn't put back.
+ * When the PR last joined the queue, if it was on its way in as Dependabot pushed: nothing
+ * but the queue itself took it out, and nothing has touched it since that push.
  */
-export function wasQueued(timeline: TimelineEvent[]): boolean {
-  let queued = false
+export function queuedAt(timeline: TimelineEvent[]): string | undefined {
+  let queued: string | undefined
   let touched = false
-  for (const { event, actor } of timeline) {
+  for (const { event, actor, created_at } of timeline) {
     if (event === "head_ref_force_pushed") touched = false
     else if (event === "auto_merge_enabled" || event === "added_to_merge_queue") {
-      queued = true
+      queued = created_at
       touched = true
     } else if (event === "auto_merge_disabled") {
-      queued = false
+      queued = undefined
       touched = true
     } else if (event === "removed_from_merge_queue") {
-      if (actor?.login !== QUEUE) queued = false
+      if (actor?.login !== QUEUE) queued = undefined
       touched = true
     }
   }
-  return queued && !touched
+  return touched ? undefined : queued
 }
 
 function api({ github, env }: Deps) {
   const [owner = "", repo = ""] = (env.GITHUB_REPOSITORY ?? "").split("/")
   const at = { owner, repo }
-  const { issues, pulls, repos } = github.rest
+  const { actions, issues, pulls, repos } = github.rest
   return {
     openPull: async (branch: string) =>
       (await pulls.list({ ...at, head: `${owner}:${branch}`, base: "dev", state: "open" })).data[0],
@@ -184,6 +185,22 @@ function api({ github, env }: Deps) {
     },
     acknowledge: (sha: string, description: string) =>
       repos.createCommitStatus({ ...at, sha, state: "success", context: ACK, description }),
+    /**
+     * Whether the PR's checks failed in the queue since `since`. The timeline doesn't say why
+     * the queue dropped a PR, but one dropped for a conflict has no failed run on its branch.
+     */
+    failedInQueue: async (pull: number, since: string) => {
+      const { data } = await actions.listWorkflowRunsForRepo({
+        ...at,
+        event: "merge_group",
+        status: "failure",
+        created: `>=${since}`,
+        per_page: 100,
+      })
+      return data.workflow_runs.some((run) =>
+        run.head_branch?.startsWith(`gh-readonly-queue/dev/pr-${pull}-`),
+      )
+    },
     lockfile: async (ref: string) =>
       (
         await repos.getContent({
@@ -201,7 +218,6 @@ type Api = ReturnType<typeof api>
 const without = (all: Set<string>, seen: Set<string>): Set<string> =>
   new Set([...all].filter((entry) => !seen.has(entry)))
 
-/** The packages a commit adds to the lockfile. */
 async function addedPackages(gh: Api, sha: string, commit: Commit): Promise<Set<string>> {
   if (!commit.files?.some((file) => file.filename === LOCKFILE)) return new Set()
   const [before, after] = await Promise.all([gh.lockfile(commit.parents[0]!.sha), gh.lockfile(sha)])
@@ -262,8 +278,12 @@ export async function carry(deps: Deps): Promise<void> {
     )
     log(`Kept ${user!.login}'s approval on #${pull.number}.`)
   }
-  if (!pull.auto_merge && wasQueued(await gh.timeline(pull.number)))
-    deps.setOutput?.("queue", pull.node_id)
+  if (pull.auto_merge) return
+  const since = queuedAt(await gh.timeline(pull.number))
+  if (!since) return
+  if (await gh.failedInQueue(pull.number, since))
+    return log(`#${pull.number} failed its checks in the merge queue; queue it by hand.`)
+  deps.setOutput?.("queue", pull.node_id)
 }
 
 /** Turns auto-merge back on for the PR `carry` named. */

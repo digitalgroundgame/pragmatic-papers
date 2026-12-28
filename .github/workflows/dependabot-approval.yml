@@ -12,6 +12,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [requested, completed]
+    branches: ["dependabot/**"]
 
 concurrency:
   group: dependabot-approval-${{ github.event.workflow_run.head_branch }}
@@ -27,6 +28,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       issues: read
       pull-requests: read

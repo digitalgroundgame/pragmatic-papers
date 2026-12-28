@@ -78,6 +78,6 @@ record that a person read the change; say it's waiting on them instead.
 
 A Dependabot PR keeps its approval when Dependabot rebases it, which it does whenever
 another Dependabot PR lands first (they all change `pnpm-lock.yaml`), and goes back in the
-merge queue if it was there: `dependabot-approval.yml`, `scripts/dependabot-approval.ts`.
+merge queue if it was there and its checks didn't fail in it: `dependabot-approval.yml`, `scripts/dependabot-approval.ts`.
 A different version, or a lockfile that adds a package the approved one didn't, needs a new
 approval.

@@ -11,7 +11,7 @@ import {
   run,
   sameChange,
   type TimelineEvent,
-  wasQueued,
+  queuedAt,
 } from "../../scripts/dependabot-approval"
 import { fakeOctokit } from "./octokit"
 
@@ -67,7 +67,12 @@ const dismissal: TimelineEvent = {
   dismissed_review: { review_id: 1, state: "approved", dismissal_commit_id: HEAD },
 }
 
-const by = (event: string, login = "tadjh"): TimelineEvent => ({ event, actor: { login } })
+const AT = "2026-12-23T06:43:13Z"
+const by = (event: string, login = "tadjh"): TimelineEvent => ({
+  event,
+  created_at: AT,
+  actor: { login },
+})
 const PUSH = by("head_ref_force_pushed", "dependabot[bot]")
 const DROPPED = by("removed_from_merge_queue", "github-merge-queue[bot]")
 const QUEUED = [by("auto_merge_enabled"), by("added_to_merge_queue"), DROPPED, dismissal, PUSH]
@@ -81,6 +86,8 @@ interface World {
   commits: Record<string, Commit>
   lockfiles: Record<string, string>
   acknowledged: Record<string, string>
+  /** Branches of failed merge queue runs. */
+  failedRuns: string[]
 }
 
 const world = (over: Partial<World> = {}): World => ({
@@ -97,6 +104,7 @@ const world = (over: Partial<World> = {}): World => ({
     [HEAD]: lockfile("postcss@8.5.35", "shadcn@4.24.1"),
   },
   acknowledged: { [APPROVED]: "github-actions[bot]" },
+  failedRuns: ["gh-readonly-queue/dev/pr-71-abc"],
   ...over,
 })
 
@@ -123,6 +131,17 @@ async function carry(state: World) {
           auto_merge: state.autoMerge,
         },
       ])
+    if (path === "/actions/runs") {
+      expect(Object.fromEntries(url.searchParams)).toMatchObject({
+        event: "merge_group",
+        status: "failure",
+        created: `>=${AT}`,
+      })
+      return Response.json({
+        total_count: state.failedRuns.length,
+        workflow_runs: state.failedRuns.map((head_branch) => ({ head_branch })),
+      })
+    }
     if (path === "/pulls/7/reviews") return Response.json(state.reviews)
     if (path === "/issues/7/timeline") return Response.json(state.timeline)
     if (path.endsWith("/statuses")) {
@@ -169,6 +188,15 @@ describe("carrying an approval over a rebase", () => {
     const { statuses, outputs } = await carry(world({ timeline: [dismissal, PUSH] }))
     expect(statuses).toHaveLength(1)
     expect(outputs).toEqual({})
+  })
+
+  it("keeps the approval but doesn't queue a PR whose checks failed in the queue", async () => {
+    const { statuses, outputs, log } = await carry(
+      world({ failedRuns: ["gh-readonly-queue/dev/pr-7-abc"] }),
+    )
+    expect(statuses).toHaveLength(1)
+    expect(outputs).toEqual({})
+    expect(log).toContain("failed its checks in the merge queue")
   })
 
   it("doesn't ask for auto-merge that is still on", async () => {
@@ -325,7 +353,7 @@ describe("lockedPackages", () => {
   })
 })
 
-describe("wasQueued", () => {
+describe("queuedAt", () => {
   const app = "release-app[bot]"
   it.each<[string, boolean, TimelineEvent[]]>([
     ["the queue dropped it before the rebase", true, QUEUED],
@@ -346,12 +374,12 @@ describe("wasQueued", () => {
       [by("auto_merge_enabled"), by("auto_merge_disabled"), PUSH],
     ],
     [
-      "its checks failed in the queue after the rebase",
+      "the queue dropped it after the rebase",
       false,
       [...QUEUED, by("added_to_merge_queue", app), DROPPED],
     ],
   ])("%s: %s", (_, expected, timeline) => {
-    expect(wasQueued(timeline)).toBe(expected)
+    expect(queuedAt(timeline)).toBe(expected ? AT : undefined)
   })
 })
 

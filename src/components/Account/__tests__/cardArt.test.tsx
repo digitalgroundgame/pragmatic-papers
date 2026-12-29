@@ -25,6 +25,7 @@ import {
   type CardDesign,
   type CardFoldName,
   type CardMarkName,
+  type CardPieceAge,
   type CardPaperName,
   type CardPerforationName,
   type CardTrimName,
@@ -517,12 +518,29 @@ describe("layers", () => {
     expect(container.querySelector("[data-mark]")!.className).not.toContain("drop-shadow")
   })
 
-  it.each(["bends", "scratches", "rubbed", "ripped", "ripped-edge"])(
-    "has the picture of a piece's %s",
-    async (name) => {
-      expect((await sizeOf(`/cards/piece-${name}.webp`)).width).toBeGreaterThan(300)
-    },
-  )
+  it.each([
+    "bends",
+    "scratches",
+    "rubbed",
+    "ripped",
+    "ripped-edge",
+    "ripped-back",
+    "ripped-edge-back",
+  ])("has the picture of a piece's %s", async (name) => {
+    expect((await sizeOf(`/cards/piece-${name}.webp`)).width).toBeGreaterThan(300)
+  })
+
+  it("bends and tears no two stamps, stickers or labels alike", () => {
+    const stuck = marks.filter((mark) => markOf(mark).kind === "stuck")
+    const looks = (age: CardPieceAge, wear: string) =>
+      stuck.map((mark) => {
+        const { container } = render(<DesignMark name={mark} age={age} />)
+        const { style } = container.querySelector<HTMLElement>(`[data-piece-wear=${wear}]`)!
+        return [style.backgroundImage, style.backgroundPosition, style.height].join(" ")
+      })
+    expect(new Set(looks("used", "bend")).size).toBe(stuck.length)
+    expect(new Set(looks("ripped", "ripped")).size).toBe(stuck.length)
+  })
 
   it("gives every piece that ages the corners that bend", () => {
     for (const mark of marks)

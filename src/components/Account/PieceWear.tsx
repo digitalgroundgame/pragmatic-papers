@@ -4,11 +4,14 @@ import React from "react"
 import { CARD_MARKS, type CardMarkName, type CardPieceAge, markOf } from "./cardDesign"
 
 const CORNERS = {
-  topLeft: { top: 0, left: 0, backgroundPosition: "0 0" },
-  topRight: { top: 0, right: 0, backgroundPosition: "100% 0" },
-  bottomLeft: { bottom: 0, left: 0, backgroundPosition: "0 100%" },
-  bottomRight: { bottom: 0, right: 0, backgroundPosition: "100% 100%" },
+  topLeft: { top: 0, left: 0 },
+  topRight: { top: 0, right: 0 },
+  bottomLeft: { bottom: 0, left: 0 },
+  bottomRight: { bottom: 0, right: 0 },
 }
+/** The picture of bends has a column for each corner, and a row for each way to fold it. */
+const COLUMNS = Object.keys(CORNERS)
+const FOLDS = 5
 
 const file = (name: string) => `url(/cards/piece-${name}.webp)`
 
@@ -16,11 +19,13 @@ const file = (name: string) => `url(/cards/piece-${name}.webp)`
 const tile = (name: string, x: number, y: number): React.CSSProperties => ({
   backgroundImage: file(name),
   backgroundSize: "calc(var(--tall) * 1.15)",
-  backgroundPosition: `${x % 100}% ${y % 100}%`,
+  // Not a percentage, which would only move it by how much it's larger than the piece.
+  backgroundPosition: `calc(var(--tall) * ${(x % 100) / 87}) calc(var(--tall) * ${(y % 100) / 87})`,
 })
 
-/** Larger than the piece, so that no two are torn along the same stretch. */
+/** One of two tears, larger than the piece, so that no two are torn along the same stretch. */
 const tear = (place: number) => ({
+  way: place % 2 ? "-back" : "",
   size: "150%",
   at: `${30 + ((place * 23) % 40)}% ${(place * 37) % 100}%`,
 })
@@ -42,9 +47,15 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
   const old = age === "old"
   const shape = `url(${image.src})`
   const ripped = age === "ripped" ? tear(place) : undefined
+  // Two pieces fold the same way only at different places.
+  const reach = 1 + (Math.floor(place / FOLDS) % 3) * 0.2
   const bent = [
-    { corner: bends?.[0], size: round ? 62 : 40 },
-    { corner: old ? bends?.[1] : undefined, size: round ? 50 : 28 },
+    { corner: bends?.[0], size: (round ? 54 : 34) * reach, fold: place % FOLDS },
+    {
+      corner: old ? bends?.[1] : undefined,
+      size: (round ? 44 : 26) * reach,
+      fold: (place + 2) % FOLDS,
+    },
   ]
   return (
     <span
@@ -53,7 +64,7 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
       className="absolute inset-0 mask-no-clip"
       style={
         ripped && {
-          maskImage: file("ripped-edge"),
+          maskImage: file(`ripped-edge${ripped.way}`),
           maskSize: ripped.size,
           maskPosition: ripped.at,
         }
@@ -78,13 +89,19 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
             maskComposite: "exclude",
           }}
         />
-        {bent.map(({ corner, size }) =>
+        {bent.map(({ corner, size, fold }) =>
           corner ? (
             <span
               key={corner}
               data-piece-wear="bend"
-              className="absolute aspect-square bg-size-[200%_200%]"
-              style={{ ...CORNERS[corner], height: `${size}%`, backgroundImage: file("bends") }}
+              className="absolute aspect-square"
+              style={{
+                ...CORNERS[corner],
+                height: `${size}%`,
+                backgroundImage: file("bends"),
+                backgroundSize: `${COLUMNS.length * 100}% ${FOLDS * 100}%`,
+                backgroundPosition: `${(COLUMNS.indexOf(corner) / (COLUMNS.length - 1)) * 100}% ${(fold / (FOLDS - 1)) * 100}%`,
+              }}
             />
           ) : null,
         )}
@@ -93,7 +110,7 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
           <Layer
             name="ripped"
             style={{
-              backgroundImage: file("ripped"),
+              backgroundImage: file(`ripped${ripped.way}`),
               backgroundSize: ripped.size,
               backgroundPosition: ripped.at,
             }}

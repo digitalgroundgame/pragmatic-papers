@@ -90,6 +90,14 @@ export const CARD_PAPERS = {
     surface: { ...texture("tobacco", 0), backgroundSize: "cover", backgroundPosition: "center" },
     porous: true,
   },
+  banknote: {
+    label: "Banknote paper",
+    theme: "theme-light",
+    colors: { "--card-foreground": "#1b221e", "--muted-foreground": "#36413b" },
+    // One engraved flower, so it covers the card too.
+    surface: { ...texture("banknote", 0), backgroundSize: "cover", backgroundPosition: "center" },
+    porous: true,
+  },
   plastic: {
     label: "Plastic library card",
     theme: "dark",

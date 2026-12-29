@@ -22254,7 +22254,7 @@
     "public.enum_users_special_cards": {
       "name": "enum_users_special_cards",
       "schema": "public",
-      "values": ["postmarked", "gilt", "embossed", "banknote"]
+      "values": ["postmarked", "gilt", "embossed", "engraved"]
     },
     "public.enum_users_default_commenting": {
       "name": "enum_users_default_commenting",
@@ -22414,6 +22414,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "3189c4aa-c815-4e53-a31e-0c02f6cc61b1",
+  "id": "e675fab3-041b-4c9f-a378-8be4a334feed",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

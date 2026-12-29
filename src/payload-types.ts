@@ -644,7 +644,7 @@ export interface User {
   /**
    * Extra backgrounds they can pick for their card on /account.
    */
-  specialCards?: ('postmarked' | 'gilt' | 'embossed' | 'banknote')[] | null;
+  specialCards?: ('postmarked' | 'gilt' | 'embossed' | 'engraved')[] | null;
   cardRole?: string | null;
   /**
    * Keeps /contributors/<slug> public whatever the roles. Turned on when an article or narration credits this user.

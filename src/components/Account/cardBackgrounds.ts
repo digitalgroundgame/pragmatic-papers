@@ -12,7 +12,7 @@ export interface CardBackgroundLook {
   tint: string
   /** The pattern, as a mask the ink shows through. */
   pattern?: CSSProperties
-  /** The layers and seal of a special card that has them. */
+  /** What only a special card has. */
   special?: {
     /** The layers it's made of, on the full-size card. The picker's small swatches keep the
      * drawn versions below. */
@@ -61,6 +61,12 @@ export const CARD_BACKGROUND_LOOKS: Record<CardBackground, CardBackgroundLook> =
       `<g fill="#000" stroke="none"><circle cx="2" cy="2" r="1"/><circle cx="6" cy="6" r="1"/></g>`,
     ),
   },
+  banknote: {
+    label: "Banknote",
+    ink: "bg-teal-700/30 dark:bg-teal-300/20",
+    tint: "bg-teal-500/5",
+    pattern: tile(40, 20, waves),
+  },
   bookcloth: {
     label: "Bookcloth",
     ink: "bg-violet-700/20 dark:bg-violet-300/15",
@@ -97,10 +103,15 @@ export const CARD_BACKGROUND_LOOKS: Record<CardBackground, CardBackgroundLook> =
       Mark: PressedSeal,
     },
   },
-  banknote: {
-    label: SPECIAL_CARDS.banknote,
-    ink: "bg-teal-700/30 dark:bg-teal-300/20",
-    tint: "bg-teal-500/5",
+  engraved: {
+    label: SPECIAL_CARDS.engraved,
+    ink: "bg-[#3c7c7a]/45",
+    tint: "bg-[#dfe8da]",
     pattern: tile(40, 20, waves),
+    special: {
+      design: { paper: "banknote", marks: ["goldSeal"] },
+      Mark: Seal,
+      markColor: "text-[#8a6a1f]",
+    },
   },
 }

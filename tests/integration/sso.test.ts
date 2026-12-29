@@ -713,27 +713,6 @@ describe("members", () => {
     })
   })
 
-  it("keeps Banknote for those given it, even from a reader who had picked it", async () => {
-    const editor = await createUser("editor")
-    const cookie = await passwordLogin(editor)
-    const update = (data: Partial<User>) =>
-      payload.update({
-        collection: "users",
-        id: editor.id,
-        data,
-        context: { disableRevalidate: true },
-      })
-    const read = async () => (await (await account(cookie)).json()) as AccountSummary
-
-    await update({ cardBackground: "banknote" })
-    const without = await read()
-    expect(without.settings).toMatchObject({ cardBackground: null })
-    expect(without.choices.cardBackground).not.toContain("banknote")
-
-    await update({ specialCards: ["banknote"] })
-    expect((await read()).settings).toMatchObject({ cardBackground: "banknote" })
-  })
-
   it("lets staff with several roles pick one of their own for the card", async () => {
     const editor = await createUser("editor")
     const cookie = await passwordLogin(editor)

@@ -1,0 +1,331 @@
+import Image from "next/image"
+import React from "react"
+
+import { cn } from "@/utilities/utils"
+
+import {
+  CARD_CORNERS,
+  CARD_INKS,
+  type CardDesign,
+  type CardInkName,
+  type CardMarkName,
+  type CardPieceAge,
+  markOf,
+  type MarkSpot,
+  type PlacedMark,
+  paperOf,
+  perforationWear,
+  placeMarks,
+  stripWear,
+  trimOf,
+  wearOf,
+} from "./cardDesign"
+import { AgedPiece } from "./PieceWear"
+import { CUT, linePictures, outlinePictures, wearPictures, wearStyle, WORN } from "./wearPictures"
+
+/**
+ * Cuts a worn card to the shape that's left. It cuts off a box shadow too, so shade a parent. A
+ * corner torn off the right of the front is off the left of the back.
+ */
+export const WornEdge: React.FC<{
+  design: CardDesign | undefined
+  back?: boolean
+  children: React.ReactNode
+}> = ({ design, back, children }) => {
+  const outline = design ? wearOf(design).outline : []
+  if (!outline.length) return children
+  return (
+    <div className="h-full drop-shadow-lg">
+      <div
+        data-edge={outline.join(" ")}
+        className={cn("h-full", CUT, back && "-scale-x-100")}
+        style={wearStyle(outlinePictures(design!, outline))}
+      >
+        {back ? <div className="h-full -scale-x-100">{children}</div> : children}
+      </div>
+    </div>
+  )
+}
+
+const HOLE = "url(/cards/loose-leaf-hole.webp)"
+
+/**
+ * Three holes and a margin line, on the other side when the sheet is turned over. The holes are
+ * over the wear, since there's no paper in them to crease or stain.
+ */
+const PunchedEdge: React.FC<{ right?: boolean; inset?: boolean }> = ({ right, inset }) => {
+  const place = cn(
+    "absolute inset-y-0 w-9",
+    right ? (inset ? "right-2" : "right-0") : inset ? "left-2" : "left-0",
+  )
+  return (
+    <>
+      <span
+        data-punched={right ? "right" : "left"}
+        className={cn(place, "border-[#d98a93]", right ? "border-l" : "border-r")}
+      />
+      <span
+        data-holes
+        className={cn(place, "z-6")}
+        style={{
+          backgroundImage: `${HOLE}, ${HOLE}, ${HOLE}`,
+          backgroundPosition: "50% 12%, 50% 50%, 50% 88%",
+          backgroundRepeat: "no-repeat",
+          backgroundSize: "36px",
+        }}
+      />
+    </>
+  )
+}
+
+/** A design's paper, stripe, trim and corners, behind what's in the nearest positioned box. */
+export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ design, back }) => {
+  const paper = paperOf(design)
+  const trim = trimOf(design)
+  const { corners } = design
+  return (
+    <span
+      aria-hidden="true"
+      data-paper={design.paper}
+      className="pointer-events-none absolute inset-0"
+      style={paper.surface}
+    >
+      {/* One lamp at the top left, where the pictures' light comes from. Only the paper needs it. */}
+      <span
+        data-light
+        className={cn(
+          "absolute inset-0 bg-[radial-gradient(110%_130%_at_10%_0%,var(--glow)_0%,#fff0_55%),linear-gradient(128deg,#0000_50%,#0006_118%)] mix-blend-soft-light",
+          // Pale print is under the glow, so it's weaker there.
+          paper.theme === "dark" ? "[--glow:#fff4]" : "[--glow:#fff9]",
+        )}
+      />
+      {paper.punched ? <PunchedEdge right={back} inset={!!corners} /> : null}
+      <span
+        data-stripe
+        className={cn("bg-brand absolute h-2", corners ? "inset-x-2 top-2" : "inset-x-0 top-0")}
+      />
+      {trim ? (
+        <span
+          data-trim={design.trim}
+          className={cn(
+            "absolute border-40 border-transparent",
+            corners ? "inset-x-2 top-4 bottom-2" : "inset-x-0 top-2 bottom-0",
+            paper.theme === "theme-light" && trim.onLight,
+          )}
+          style={{ borderImage: `url(${trim.image}) 80 / 40px repeat` }}
+        />
+      ) : null}
+      {corners ? (
+        // They wrap over the card, so they cover its trim and its wear, holes and all.
+        <span
+          data-corners={corners}
+          className="absolute inset-0 z-7 border-64 border-transparent"
+          style={{ borderImage: `url(${CARD_CORNERS[corners].image}) 128 / 64px round` }}
+        />
+      ) : null}
+    </span>
+  )
+}
+
+/**
+ * A design's wear, over all that was on the card when it happened: the large print, foil, ink
+ * and postage. Stickers, labels and wax lie over it, since readers add them later.
+ */
+export const DesignWear: React.FC<{ design: CardDesign; back?: boolean }> = ({ design, back }) => {
+  const wear = wearOf(design).worn
+  if (!wear.length) return null
+  return (
+    <span
+      aria-hidden="true"
+      data-wear={wear.join(" ")}
+      className={cn(
+        "pointer-events-none absolute z-5",
+        WORN,
+        design.corners ? "inset-2" : "inset-0",
+        back && "-scale-x-100",
+      )}
+      style={wearStyle(wearPictures(design, wear))}
+    />
+  )
+}
+
+const SPOTS: Record<MarkSpot, string> = {
+  // On a phone it sits over the line above the achievements, clear of the name.
+  top: "right-6 -bottom-12 sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
+  below: "top-54 right-(--mark-right) max-sm:hidden",
+  beside: "top-24 right-(--mark-right) max-md:hidden",
+}
+
+export const DesignMark: React.FC<{
+  name: CardMarkName
+  onDark?: boolean
+  className?: string
+  right?: number
+  ink?: CardInkName
+  age?: CardPieceAge
+}> = ({ name, onDark, className, right, ink, age = "used" }) => {
+  const { kind, image, size, tilt, onLight, ink: own } = markOf(name)
+  const color = ink ?? own
+  const place = cn(
+    "pointer-events-none mb-0! h-[calc(var(--mark)/2)] w-auto max-w-none sm:h-(--mark)",
+    className,
+  )
+  const style = {
+    "--mark": `${size}px`,
+    "--mark-right": right === undefined ? undefined : `${right}px`,
+    rotate: tilt ? `${tilt}deg` : undefined,
+  } as React.CSSProperties
+  if (color)
+    return (
+      <span
+        aria-hidden="true"
+        data-mark={name}
+        data-ink={color}
+        className={cn("block [mask-size:100%_100%]", place)}
+        style={{
+          ...style,
+          aspectRatio: `${image.width} / ${image.height}`,
+          backgroundColor: CARD_INKS[color].color,
+          maskImage: `url(${image.src})`,
+        }}
+      />
+    )
+  if (kind === "stuck")
+    return (
+      <span
+        aria-hidden="true"
+        data-mark={name}
+        data-age={age}
+        className={cn("relative block [--tall:calc(var(--mark)/2)] sm:[--tall:var(--mark)]", place)}
+        style={{ ...style, aspectRatio: `${image.width} / ${image.height}` }}
+      >
+        <AgedPiece name={name} age={age} />
+      </span>
+    )
+  return (
+    <Image
+      {...image}
+      alt=""
+      unoptimized
+      data-mark={name}
+      className={cn(
+        !onDark && onLight,
+        name === "embossedSeal" && onDark && "opacity-70 mix-blend-hard-light",
+        place,
+      )}
+      style={style}
+    />
+  )
+}
+
+/** Every mark of a design, over the card's top part. */
+export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
+  const punched = design.perforation && paperOf(design).porous
+  // The line's holes are over the wear, so a stamp stuck across them has to be too.
+  const coversHoles = ({ name, spot }: PlacedMark) =>
+    punched && spot === "below" && markOf(name).kind === "stuck"
+  return placeMarks(design.marks).map((mark) => {
+    const { name, spot, right, added } = mark
+    return (
+      <DesignMark
+        key={name}
+        name={name}
+        onDark={paperOf(design).theme === "dark"}
+        ink={markOf(name).ink && design.inks?.[name]}
+        age={design.ages?.[name]}
+        right={right}
+        className={cn("absolute", added || coversHoles(mark) ? "z-10" : "z-1", SPOTS[spot])}
+      />
+    )
+  })
+}
+
+/**
+ * Between the card's two parts, on a design that has one: a line punched through paper, or one pressed into plastic. Paper
+ * wears along its holes, and the holes stay open through any fold or stain.
+ */
+export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
+  const { perforation } = design
+  if (!perforation) return null
+  if (!paperOf(design).porous)
+    return (
+      <span
+        aria-hidden="true"
+        data-divider="pressed"
+        className="absolute inset-x-6 top-0 h-px bg-black/35 shadow-[0_1px_0_#ffffff33] md:inset-x-8"
+      />
+    )
+  const worn = perforationWear(design)
+  return (
+    <span
+      aria-hidden="true"
+      data-divider="punched"
+      className="pointer-events-none absolute -top-5 right-0 -left-(--card-margin,0px) z-6 h-10"
+    >
+      {worn.length ? (
+        <span
+          data-worn={worn.join(" ")}
+          className={cn("absolute inset-0", WORN)}
+          style={wearStyle(linePictures(design, worn, "perforation"))}
+        />
+      ) : null}
+      <span
+        data-perforation={perforation}
+        className="absolute inset-0 bg-[length:144px_14px] bg-left bg-repeat-x"
+        style={{ backgroundImage: `url(/cards/perforation-${perforation}.webp)` }}
+      />
+    </span>
+  )
+}
+
+/**
+ * The back's magnetic strip: tape, stuck over the paper and its wear, with dents and scratches of
+ * its own.
+ */
+export const MagneticStrip: React.FC<{ design?: CardDesign; className?: string }> = ({
+  design,
+  className,
+}) => {
+  const worn = design ? stripWear(design) : []
+  return (
+    <div
+      aria-hidden="true"
+      data-strip={worn.join(" ")}
+      className={cn(
+        "relative z-6 bg-[linear-gradient(#2a2725,#171514_12%,#23201e_50%,#141211_88%,#2a2725)]",
+        className,
+      )}
+    >
+      {worn.length ? (
+        <span
+          className={cn("absolute inset-0 -scale-x-100", WORN)}
+          style={wearStyle(linePictures(design!, worn, "strip"))}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * Large print on a design: the paper's grain shows through the ink, which spreads a hair past
+ * the letters. `CardShell` sets the variables, so it does nothing on plastic or a plain card.
+ * A mask cuts off a focus ring, so put these on the words, not on a button. It also cuts off a
+ * g that hangs below a tight line, so large print needs it on a span, whose box is the font's.
+ */
+export const PRINTED =
+  "[mask-image:var(--ink-grain,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread,none)]"
+
+/** Above the wear, for what was added since, and the signature. */
+export const OVER_WEAR = "relative z-6"
+
+/** Small print: a finer grain and less spread. It was there first, so wear crosses it too. */
+export const PRINTED_SMALL =
+  "[mask-image:var(--ink-grain-small,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread-small,none)]"
+
+/** The logo, which is a drawing, so a text shadow can't spread its ink. */
+export const PRINTED_LOGO =
+  "[filter:var(--ink-spread-drawn,none)] [mask-image:var(--ink-grain,none)] [mask-size:130px]"
+
+/** On a list, so that its entries don't all wear in the same places. */
+export const UNEVEN_INK =
+  "[&>:nth-child(3n+2)]:[--ink-at:-67px_-41px] [&>:nth-child(3n)]:[--ink-at:-23px_-97px]"

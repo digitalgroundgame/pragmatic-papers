@@ -15,9 +15,9 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: pr-title-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
+# No concurrency group: Dependabot's rebase edits the title and pushes at the same
+# moment, and if the run GitHub counts is the one cancelled, this required check
+# blocks the PR.
 
 jobs:
   title:

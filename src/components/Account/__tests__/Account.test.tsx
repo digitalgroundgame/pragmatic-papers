@@ -423,7 +423,7 @@ describe("Account", () => {
     expect(screen.queryByRole("heading", { name: "Achievements" })).not.toBeInTheDocument()
   })
 
-  it("lists a member's achievements on their card", async () => {
+  it("names a member's achievements on their card, and says what they're for on its back", async () => {
     route({
       "GET /api/account": () => Response.json(member),
       "GET /api/achievements/mine": () =>
@@ -444,10 +444,27 @@ describe("Account", () => {
     render(<Account />)
     expect(await screen.findByRole("heading", { name: "Achievements" })).toBeInTheDocument()
     const items = within(await card()).getAllByRole("listitem")
-    expect(items[0]).toHaveTextContent("Early member")
-    expect(items[0]).toHaveTextContent("Earned October 18, 2026.")
-    expect(items[1]).toHaveTextContent("Email verified")
-    expect(items[1]).not.toHaveTextContent("Earned")
+    expect(items.map((item) => item.textContent)).toEqual(["Early member", "Email verified"])
+
+    // Both sides are always there for the flip, so the one facing away can't be reached.
+    expect(screen.queryByRole("region", { name: "Back of your card" })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Flip to the back" }))
+    const back = within(screen.getByRole("region", { name: "Back of your card" }))
+    expect(screen.queryByRole("region", { name: "Your card" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Flip to the back" })).not.toBeInTheDocument()
+    const [early, email] = back.getAllByRole("listitem")
+    expect(early).toHaveTextContent("Earned October 18, 2026.")
+    expect(email).toHaveTextContent(verified.description)
+    expect(email).not.toHaveTextContent("Earned")
+    expect(back.queryByText("Not signed yet")).not.toBeInTheDocument()
+
+    const turnBack = back.getByRole("button", { name: "Flip to the front" })
+    expect(turnBack).toHaveFocus()
+    // The words are printed under the wear, which can take them; the icon stays over it.
+    expect(turnBack.querySelector("svg")).toHaveClass("z-6")
+    expect(within(turnBack).getByText("Flip")).not.toHaveClass("z-6")
+    fireEvent.click(turnBack)
+    expect(screen.getByRole("button", { name: "Flip to the back" })).toHaveFocus()
   })
 
   it("adds up a member's reading, and names what's next", async () => {

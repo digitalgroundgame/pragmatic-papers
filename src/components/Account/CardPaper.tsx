@@ -23,7 +23,7 @@ export const CardPaper: React.FC<{ background: CardBackground }> = ({ background
   )
 }
 
-/** A special card's seal or postmark. */
+/** A special card's seal or postmark, drawn, for the picker's swatches. */
 export const CardMark: React.FC<{ background: CardBackground; className?: string }> = ({
   background,
   className,

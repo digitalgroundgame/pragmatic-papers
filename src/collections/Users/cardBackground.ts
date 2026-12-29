@@ -3,20 +3,14 @@ import type { SelectField, TextField } from "payload"
 import { adminFieldLevel } from "@/access/fields"
 
 /** The backgrounds any reader can put on their card, on the account page. */
-export const OPEN_CARD_BACKGROUNDS = [
-  "plain",
-  "ruled",
-  "graph",
-  "newsprint",
-  "banknote",
-  "bookcloth",
-] as const
+export const OPEN_CARD_BACKGROUNDS = ["plain", "ruled", "graph", "newsprint", "bookcloth"] as const
 
 /** The cards only the readers given one can use, by their names. */
 export const SPECIAL_CARDS = {
   postmarked: "Postmarked",
   gilt: "Gilt",
   embossed: "Embossed",
+  banknote: "Banknote",
 } as const
 
 export type SpecialCard = keyof typeof SPECIAL_CARDS

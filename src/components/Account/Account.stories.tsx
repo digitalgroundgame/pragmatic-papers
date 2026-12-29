@@ -165,7 +165,7 @@ export const Member: Story = {
 }
 
 export const Settings: Story = {
-  beforeEach: serve({ ...member, settings: { cardBackground: "banknote" } }),
+  beforeEach: serve({ ...member, settings: { cardBackground: "graph" } }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole("tab", { name: "Settings" }))
@@ -176,7 +176,7 @@ export const Settings: Story = {
     await expect(await canvas.findByText("Saved.")).toBeInTheDocument()
     await expect(canvas.getByRole("region", { name: "Your card" })).toHaveTextContent("Ada L.")
 
-    await expect(canvas.getByRole("radio", { name: "Banknote" })).toBeChecked()
+    await expect(canvas.getByRole("radio", { name: "Graph paper" })).toBeChecked()
     await userEvent.click(canvas.getByRole("radio", { name: "Bookcloth" }))
     await expect(canvas.getByRole("radio", { name: "Bookcloth" })).toBeChecked()
 
@@ -195,9 +195,17 @@ const withCard = (cardBackground: SpecialCard) => ({
   choices: { cardBackground: [...OPEN_CARD_BACKGROUNDS, cardBackground] },
 })
 
-/** Special cards look the same in both of the site's themes: try them with the toolbar's. */
+/** All but Banknote look the same in both of the site's themes: try them with the toolbar's. */
 export const Postmarked: Story = { beforeEach: serve(withCard("postmarked")) }
 export const Gilt: Story = { beforeEach: serve(withCard("gilt")) }
+export const Banknote: Story = {
+  beforeEach: serve(withCard("banknote")),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole("tab", { name: "Settings" }))
+    await expect(canvas.getByRole("radio", { name: "Banknote" })).toBeChecked()
+  },
+}
 export const Embossed: Story = {
   beforeEach: serve(withCard("embossed")),
   play: async ({ canvasElement }) => {

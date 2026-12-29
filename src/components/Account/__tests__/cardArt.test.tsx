@@ -217,6 +217,24 @@ describe("layers", () => {
     expect(await sizeOf(CARD_CORNERS[name].image)).toEqual({ width: 512, height: 512 })
   })
 
+  it.each<Partial<CardDesign>>([
+    {},
+    { wear: ["corner"] },
+    { corners: "leather" },
+    { paper: "looseLeaf" },
+    { paper: "looseLeaf", corners: "leather" },
+  ])("has its turn button in the same place on both sides: %o", (design) => {
+    const spot = (back: boolean) =>
+      render(
+        <CardShell label="Card" design={{ paper: "kraft", ...design }} back={back} turn="Turn">
+          Name
+        </CardShell>,
+      ).container.querySelector("[data-turn]")!.className
+    expect(spot(true)).toBe(spot(false))
+    // Further in where a corner or a hole is in the way.
+    expect(spot(false)).toContain(Object.keys(design).length ? "right-11" : "right-3")
+  })
+
   it("holds a card by leather corners, over its trim, stripe and wear", () => {
     const card = (design: Omit<CardDesign, "paper">) =>
       render(

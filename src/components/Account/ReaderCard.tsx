@@ -27,7 +27,6 @@ import {
 } from "./CardLayers"
 import {
   type CardDesign,
-  lostCorner,
   markOf,
   type MarkSpot,
   markWidth,
@@ -171,7 +170,16 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
         )}
       >
         <div inert={turned} aria-hidden={turned} className="flow-root backface-hidden">
-          <CardShell label="Your card" background={background} design={design}>
+          <CardShell
+            label="Your card"
+            background={background}
+            design={design}
+            turn={
+              held?.length ? (
+                <TurnButton ref={frontButton} label="Turn over" onClick={() => turnTo(true)} />
+              ) : null
+            }
+          >
             <div className="relative space-y-8 p-6 md:px-(--card-padding,2rem) md:py-8">
               <div
                 className={cn(
@@ -236,19 +244,8 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                         <AchievementBadge key={achievement.key} achievement={achievement} />
                       ))}
                     </ul>
-                    <div
-                      className={cn(
-                        "ml-auto",
-                        lostCorner(design) && "sm:-translate-x-8",
-                        design?.corners && "-translate-x-5",
-                      )}
-                    >
-                      <TurnButton
-                        ref={frontButton}
-                        label="Turn over"
-                        onClick={() => turnTo(true)}
-                      />
-                    </div>
+                    {/* Room for the button, which `CardShell` places. */}
+                    <span className="ml-auto size-5 shrink-0" />
                   </div>
                 ) : null}
                 {email && held?.length === 0 ? (
@@ -257,7 +254,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   </p>
                 ) : null}
                 {email ? null : (
-                  <p className={cn("text-muted-foreground -m-1 p-1 text-sm", PRINTED_SMALL)}>
+                  <p className={cn("text-muted-foreground -m-1 p-1 pr-16 text-sm", PRINTED_SMALL)}>
                     Verify your email
                     {held ? ` to earn ${held.length ? "another" : "your first"}` : null}: connect
                     Google or Discord in{" "}

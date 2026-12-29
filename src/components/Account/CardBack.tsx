@@ -34,12 +34,13 @@ export const CardBack: React.FC<CardBackProps> = ({
     // The strip would cover part of a trim.
     design={design && { ...design, trim: undefined }}
     back
+    turn={turn}
   >
     <MagneticStrip
       design={design}
       className="mt-4 -mr-(--card-margin,0px) h-12 shrink-0 sm:mt-6 sm:h-16"
     />
-    <div className="relative flex min-h-0 grow flex-col gap-4 p-6 md:gap-5 md:p-8 md:pt-6">
+    <div className="relative flex min-h-0 grow flex-col gap-4 p-6 md:gap-5 md:px-8">
       {signature === undefined ? null : (
         <div className="max-w-md shrink-0 space-y-1">
           {/* A label, so the wear stops at it, and at what's signed on it. */}
@@ -90,11 +91,10 @@ export const CardBack: React.FC<CardBackProps> = ({
           </ul>
         </div>
       ) : null}
-      <div className="mt-auto flex min-h-8 shrink-0 items-center justify-between gap-4">
+      <div className="mt-auto flex h-5 shrink-0 items-center">
         <LogomarkIcon
           className={cn("h-4 w-auto", PRINTED_LOGO, lostCorner(design) && "sm:ml-10")}
         />
-        {turn}
       </div>
     </div>
   </CardShell>

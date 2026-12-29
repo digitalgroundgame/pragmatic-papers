@@ -4,7 +4,7 @@ import type { CardBackground } from "@/collections/Users/cardBackground"
 import { cn } from "@/utilities/utils"
 
 import { DesignPaper, DesignWear, WornEdge } from "./CardLayers"
-import { type CardDesign, paperOf } from "./cardLayers"
+import { type CardDesign, lostCorner, paperOf } from "./cardLayers"
 import { CardPaper } from "./CardPaper"
 
 const grain = "url(/cards/ink-grain.webp)"
@@ -23,6 +23,8 @@ export interface CardShellProps {
   design?: CardDesign
   /** The card's other side, as tall as the box it's in. */
   back?: boolean
+  /** The button that turns the card over. It's in one place on both sides, so it can be pressed again. */
+  turn?: React.ReactNode
 }
 
 /** The card itself, before anything is written on it. */
@@ -31,6 +33,7 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
   background = "plain",
   design,
   back,
+  turn,
   children,
 }) => {
   const paper = design && paperOf(design)
@@ -72,6 +75,21 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
           <CardPaper background={background} />
         )}
         {children}
+        {turn ? (
+          <div
+            data-turn
+            className={cn(
+              "absolute",
+              corners ? "bottom-5" : "bottom-3",
+              // Clear of a torn or held corner, and of the holes, which are on the back's right.
+              design && (corners || paper?.punched || lostCorner(design))
+                ? "right-11 md:right-13"
+                : "right-3 md:right-5",
+            )}
+          >
+            {turn}
+          </div>
+        ) : null}
         {design ? <DesignWear design={design} back={back} /> : null}
       </section>
     </WornEdge>

@@ -460,6 +460,12 @@ export const LooseLeaf: Story = {
     await expect(front.querySelector("[data-punched=left]")).toBeInTheDocument()
     await expect(back.querySelector("[data-punched=right]")).toBeInTheDocument()
     await expect(back.clientHeight).toBe(front.clientHeight)
+    // The turn button is in one place, so a card can be flipped back and forth without moving.
+    const spot = (card: Element) => {
+      const { offsetLeft, offsetTop } = card.querySelector<HTMLElement>("[data-turn]")!
+      return [offsetLeft, offsetTop]
+    }
+    await expect(spot(back)).toEqual(spot(front))
     await userEvent.click(canvas.getByRole("button", { name: "Turn over" }))
     await expect(canvas.getByRole("button", { name: "Turn back" })).toHaveFocus()
     await expect(canvas.queryByRole("button", { name: "Turn over" })).not.toBeInTheDocument()

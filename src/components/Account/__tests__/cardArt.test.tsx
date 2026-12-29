@@ -643,6 +643,31 @@ describe("CardBack", () => {
     expect(signed.parentElement).not.toHaveClass("z-6")
   })
 
+  it("wears the small print, and leaves the pins on it over the wear", () => {
+    const { container } = render(
+      <CardBack
+        name="Ada"
+        design={{ paper: "kraft", wear: ["folds"] }}
+        achievements={[
+          {
+            key: "a",
+            label: "Email verified",
+            description: "Your sign-in provider verified it.",
+            starter: "verified",
+            badge: null,
+            earnedAt: null,
+          },
+        ]}
+        signature={null}
+      />,
+    )
+    for (const words of ["Email verified", /^Your sign-in/, "Achievements", "Not signed yet"])
+      expect(screen.getByText(words).closest(".z-6")).toBeNull()
+    expect(container.querySelector("img[src*=pin-]")).toHaveClass("z-6")
+    // A mask on the list would hold its pins on the words' level, under the wear.
+    expect(screen.getByRole("group", { name: "Achievements" }).className).not.toContain("mask")
+  })
+
   it("leaves the trim to the front, where nothing covers it", () => {
     const { container } = render(
       <CardBack name="Ada" design={{ paper: "cloth", trim: "gold" }} achievements={[]} />,
@@ -799,7 +824,7 @@ describe("wear that slides", () => {
     expect(placeOf(kraft(["tears"], slide), "tears")).toMatchObject(slide.tears)
   })
 
-  it.each(["half", "thirds", "quarters", "sixths"] as const)(
+  it.each(["half", "thirds", "quarters", "sixths", "sixteenths"] as const)(
     "has its pictures for a card folded in %s",
     async (fold) => {
       const design: CardDesign = { paper: "kraft", wear: ["folds"], fold }
@@ -814,12 +839,13 @@ describe("wear that slides", () => {
     },
   )
 
-  it("starts the tear at the middle of a card folded in half", () => {
+  it("starts the tear at the middle of a card that was folded in half first", () => {
     const torn = (fold: CardFoldName) =>
       wearPictures({ paper: "kraft", wear: ["folds", "tears"], fold }, ["tears"])[0]!.at
     // It's drawn at 33.4%, and half of a picture that's drawn twice is 100%.
     expect(torn("half")).toBe("83.4% 50%")
     expect(torn("quarters")).toBe("83.4% 50%")
+    expect(torn("sixteenths")).toBe("83.4% 50%")
     expect(torn("thirds")).toBe("0% 50%")
   })
 

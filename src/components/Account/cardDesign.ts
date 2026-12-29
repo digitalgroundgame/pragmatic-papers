@@ -264,7 +264,7 @@ interface CardFoldLayer {
   /** The folds, and what they do to the holes and the strip they cross. */
   picture: string
   line: string
-  /** Where the first fold down the card is drawn, in percent. A tear starts there. */
+  /** Where the deepest fold down the card is drawn, in percent. A tear starts there. */
   x: number
   /** Whether a fold runs across the card too. */
   across: boolean
@@ -281,6 +281,13 @@ export const CARD_FOLDS = {
     across: true,
   },
   sixths: { label: "in sixths", picture: "folds", line: "folds", x: 33.4, across: true },
+  sixteenths: {
+    label: "in sixteenths",
+    picture: "folds-sixteenths",
+    line: "folds-sixteenths",
+    x: 50,
+    across: true,
+  },
 } as const satisfies Record<string, CardFoldLayer>
 
 export type CardFoldName = keyof typeof CARD_FOLDS

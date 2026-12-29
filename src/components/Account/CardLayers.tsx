@@ -302,12 +302,12 @@ export const MagneticStrip: React.FC<{ design?: CardDesign; className?: string }
 export const PRINTED =
   "[mask-image:var(--ink-grain,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread,none)]"
 
-/** Above the wear, for what has to stay easy to read or was earned since. */
+/** Above the wear, for what was added since, and the signature. */
 export const OVER_WEAR = "relative z-6"
 
-/** Small print: a finer grain, less spread and no crease through it, so it stays easy to read. */
+/** Small print: a finer grain and less spread. It was there first, so wear crosses it too. */
 export const PRINTED_SMALL =
-  "relative z-6 [mask-image:var(--ink-grain-small,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread-small,none)]"
+  "[mask-image:var(--ink-grain-small,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread-small,none)]"
 
 /** The logo, which is a drawing, so a text shadow can't spread its ink. */
 export const PRINTED_LOGO =

@@ -11,6 +11,7 @@ import {
   type CardMarkName,
   type CardPieceAge,
   markOf,
+  markWidth,
   type MarkSpot,
   type PlacedMark,
   paperOf,
@@ -220,10 +221,6 @@ export const DesignMark: React.FC<{
 
 /** Every mark of a design, over the card's top part. */
 export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
-  const punched = design.perforation && paperOf(design).porous
-  // The line's holes are over the wear, so anything stuck across them has to be too.
-  const coversHoles = ({ name, spot }: PlacedMark) =>
-    punched && spot === "below" && markOf(name).kind === "stuck"
   return placeMarks(design.marks).map((mark) => {
     const { name, spot, right, raised } = mark
     return (
@@ -234,10 +231,29 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
         ink={markOf(name).ink && design.inks?.[name]}
         age={design.ages?.[name]}
         right={right}
-        className={cn("absolute", raised || coversHoles(mark) ? "z-10" : "z-1", SPOTS[spot])}
+        className={cn("absolute", raised ? "z-10" : "z-1", SPOTS[spot])}
       />
     )
   })
+}
+
+/** Room for a piece's tilt, on each side of it. */
+const TILT = 8
+
+/**
+ * Where the piece stuck across the line is, from the card's right edge: on a phone the first one,
+ * and on a wider card the one below. Both are 0 when nothing is. `SPOTS` puts them there.
+ */
+function pieceOverLine(design: CardDesign): Record<`--${string}`, string> {
+  const span = (spot: PlacedMark["spot"], scale: number, edge?: number) => {
+    const mark = placeMarks(design.marks).find((placed) => placed.spot === spot)
+    if (!mark || markOf(mark.name).kind !== "stuck") return ["0px", "0px"] as const
+    const from = edge ?? mark.right
+    return [`${from - TILT}px`, `${from + markWidth(mark.name) * scale + TILT}px`] as const
+  }
+  const [from, to] = span("top", 0.5, 24)
+  const [wideFrom, wideTo] = span("below", 1)
+  return { "--from": from, "--to": to, "--wide-from": wideFrom, "--wide-to": wideTo }
 }
 
 /**
@@ -256,12 +272,8 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
       />
     )
   const worn = perforationWear(design)
-  return (
-    <span
-      aria-hidden="true"
-      data-divider="punched"
-      className="pointer-events-none absolute -top-5 right-0 -left-(--card-margin,0px) z-6 h-10"
-    >
+  const line = (
+    <>
       {worn.length ? (
         <span
           data-worn={worn.join(" ")}
@@ -274,7 +286,44 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
         className="absolute inset-0 bg-[length:144px_14px] bg-left bg-repeat-x"
         style={{ backgroundImage: `url(/cards/perforation-${perforation}.webp)` }}
       />
-    </span>
+    </>
+  )
+  const box = "pointer-events-none absolute -top-5 right-0 -left-(--card-margin,0px) h-10"
+  const over = pieceOverLine(design)
+  if (over["--to"] === "0px" && over["--wide-to"] === "0px")
+    return (
+      <span aria-hidden="true" data-divider="punched" className={cn(box, "z-6")}>
+        {line}
+      </span>
+    )
+  // The holes are over the card's wear and its wear is over the piece, so no one depth puts them
+  // under the piece. They're drawn in two parts: under it where
+  // it is, and over the wear everywhere else.
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        data-divider="under"
+        className={cn(
+          box,
+          "z-0 mask-[linear-gradient(to_left,#0000_var(--from),#000_0,#000_var(--to),#0000_0)] sm:mask-[linear-gradient(to_left,#0000_var(--wide-from),#000_0,#000_var(--wide-to),#0000_0)]",
+        )}
+        style={over as React.CSSProperties}
+      >
+        {line}
+      </span>
+      <span
+        aria-hidden="true"
+        data-divider="punched"
+        className={cn(
+          box,
+          "z-6 mask-[linear-gradient(to_left,#000_var(--from),#0000_0,#0000_var(--to),#000_0)] sm:mask-[linear-gradient(to_left,#000_var(--wide-from),#0000_0,#0000_var(--wide-to),#000_0)]",
+        )}
+        style={over as React.CSSProperties}
+      >
+        {line}
+      </span>
+    </>
   )
 }
 

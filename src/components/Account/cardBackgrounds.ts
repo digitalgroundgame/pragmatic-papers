@@ -2,7 +2,7 @@ import type { CSSProperties, FC } from "react"
 
 import { type CardBackground, SPECIAL_CARDS } from "@/collections/Users/cardBackground"
 
-import type { CardDesign } from "./cardLayers"
+import type { CardDesign } from "./cardDesign"
 import { Postmark, PressedSeal, Seal } from "./cardMarks"
 
 export interface CardBackgroundLook {

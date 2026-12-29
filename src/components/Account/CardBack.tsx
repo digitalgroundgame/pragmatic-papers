@@ -6,7 +6,7 @@ import { cn } from "@/utilities/utils"
 
 import { AchievementItem } from "./AchievementItem"
 import { MagneticStrip, OVER_WEAR, PRINTED_LOGO, PRINTED_SMALL, UNEVEN_INK } from "./CardLayers"
-import { lostCorner } from "./cardLayers"
+import { lostCorner } from "./cardDesign"
 import { CardShell, type CardShellProps } from "./CardShell"
 
 export interface CardBackProps extends Omit<CardShellProps, "back"> {

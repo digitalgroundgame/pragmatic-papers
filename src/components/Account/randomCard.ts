@@ -6,7 +6,7 @@ import {
   CARD_TRIMS,
   CARD_WEAR,
   type CardDesign,
-} from "./cardLayers"
+} from "./cardDesign"
 
 const keys = <Name extends string>(list: Record<Name, unknown>) => Object.keys(list) as Name[]
 

@@ -22,7 +22,7 @@ import {
   type CardPerforationName,
   type CardTrimName,
   type CardWearName,
-} from "./cardLayers"
+} from "./cardDesign"
 import { describeCard, randomCard } from "./randomCard"
 import { ReaderCard } from "./ReaderCard"
 

@@ -15,7 +15,7 @@ import {
   stripWear,
   trimOf,
   wearOf,
-} from "./cardLayers"
+} from "./cardDesign"
 
 /** One background or mask for all of a card's wear, in the shape that fits the screen. */
 const wearPictures = (names: string[]) => {

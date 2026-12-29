@@ -330,8 +330,8 @@ export interface CardMarkLayer {
   ink?: CardInkName
   /** Postage: stuck on before the card traveled, so it wears with the paper. */
   posted?: boolean
-  /** The corners that bend as it ages, the first one first. Clear of our name. */
-  bends?: readonly [PieceCorner, PieceCorner]
+  /** The corner that bends as it's used. Clear of our name. */
+  bend?: PieceCorner
   /** It has no corners, so the bend is drawn larger to reach it. */
   round?: boolean
   image: { src: string; width: number; height: number }
@@ -363,7 +363,7 @@ const postage = (label: string, name: string, tilt: number): CardMarkLayer => ({
   kind: "stuck",
   image: { src: `/cards/stamp-${name}.webp`, width: 232, height: 280 },
   posted: true,
-  bends: tilt > 0 ? ["bottomRight", "topRight"] : ["topRight", "bottomLeft"],
+  bend: tilt > 0 ? "bottomRight" : "topRight",
   size: 132,
   tilt,
 })
@@ -372,7 +372,7 @@ const sticker = (label: string, name: string, tilt: number): CardMarkLayer => ({
   label: `Sticker: ${label}`,
   kind: "stuck",
   image: { src: `/cards/sticker-${name}.webp`, width: 256, height: 256 },
-  bends: tilt > 0 ? ["topRight", "bottomLeft"] : ["topLeft", "bottomRight"],
+  bend: tilt > 0 ? "topRight" : "topLeft",
   round: true,
   size: 120,
   tilt,
@@ -430,7 +430,7 @@ export const CARD_MARKS = {
     label: "Label: Barcode",
     kind: "stuck",
     image: { src: "/cards/label-barcode.webp", width: 376, height: 156 },
-    bends: ["topLeft", "bottomRight"],
+    bend: "topLeft",
     size: 80,
     tilt: 1.5,
   },
@@ -438,7 +438,7 @@ export const CARD_MARKS = {
     label: "Label: Bookplate",
     kind: "stuck",
     image: { src: "/cards/label-bookplate.webp", width: 232, height: 277 },
-    bends: ["topLeft", "bottomRight"],
+    bend: "topLeft",
     size: 132,
     tilt: -2,
   },

@@ -50,7 +50,7 @@ const Layer: React.FC<{ name: string; style: React.CSSProperties }> = ({ name, s
 
 /** A sticker, postage stamp or label, and what has happened to it since it was stuck on. */
 export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({ name, age }) => {
-  const { image, bends, round } = markOf(name)
+  const { image, bend, round } = markOf(name)
   const picture = <Image {...image} alt="" unoptimized className="mb-0! size-full max-w-none" />
   if (age === "new") return <span className={cn("absolute inset-0", SHADOW)}>{picture}</span>
   const place = Object.keys(CARD_MARKS).indexOf(name)
@@ -61,15 +61,7 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
   const inner = `calc(100% - var(--tall) * ${old ? 0.12 : 0.07})`
   const grime = tile("grime", place + 5)
   // Two pieces fold the same way only at different places.
-  const reach = 1 + (Math.floor(place / FOLDS) % 3) * 0.2
-  const bent = [
-    { corner: bends?.[0], size: (round ? 54 : 34) * reach, fold: place % FOLDS },
-    {
-      corner: old ? bends?.[1] : undefined,
-      size: (round ? 44 : 26) * reach,
-      fold: (place + 2) % FOLDS,
-    },
-  ]
+  const reach = (round ? 54 : 34) * (1 + (Math.floor(place / FOLDS) % 3) * 0.2)
   return (
     <span
       // The tear cuts the shadow too: the paper left there is too thin to drop one. Without
@@ -104,7 +96,7 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
             }}
           />
           {old ? <Layer name="wrinkles" style={background(tile("wrinkles", place + 7))} /> : null}
-          {old && place % 2 ? (
+          {old && place % 5 === 0 ? (
             <span
               data-piece-wear="crack"
               className="absolute inset-x-0 bg-size-[100%_100%]"
@@ -115,29 +107,26 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
               }}
             />
           ) : null}
-          {bent.map(({ corner, size, fold }) =>
-            corner ? (
-              <span
-                key={corner}
-                data-piece-wear="bend"
-                className="absolute aspect-square"
-                style={{
-                  ...CORNERS[corner],
-                  height: `${size}%`,
-                  backgroundImage: file("bends"),
-                  backgroundSize: `${COLUMNS.length * 100}% ${FOLDS * 100}%`,
-                  backgroundPosition: `${(COLUMNS.indexOf(corner) / (COLUMNS.length - 1)) * 100}% ${(fold / (FOLDS - 1)) * 100}%`,
-                }}
-              />
-            ) : null,
-          )}
+          {bend ? (
+            <span
+              data-piece-wear="bend"
+              className="absolute aspect-square"
+              style={{
+                ...CORNERS[bend],
+                height: `${reach}%`,
+                backgroundImage: file("bends"),
+                backgroundSize: `${COLUMNS.length * 100}% ${FOLDS * 100}%`,
+                backgroundPosition: `${(COLUMNS.indexOf(bend) / (COLUMNS.length - 1)) * 100}% ${((place % FOLDS) / (FOLDS - 1)) * 100}%`,
+              }}
+            />
+          ) : null}
           {old ? (
             <span className="absolute inset-0 mix-blend-multiply">
               <Layer name="stains" style={background(tile("stains", place + 1))} />
               <Layer
                 name="grime"
                 style={{
-                  boxShadow: "inset 0 0 calc(var(--tall) * 0.13) calc(var(--tall) * 0.015) #8a5a2a",
+                  boxShadow: "inset 0 0 calc(var(--tall) * 0.13) calc(var(--tall) * 0.01) #a5794a",
                   borderRadius: round ? "50%" : undefined,
                   maskImage: grime.image,
                   maskSize: grime.size,

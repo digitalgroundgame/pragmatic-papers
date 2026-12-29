@@ -497,7 +497,7 @@ describe("layers", () => {
     ])
     const old = wear({ ...creased, ages: { coffee: "old" } }, "coffee")
     expect(old).toEqual(expect.arrayContaining(["flaked", "wrinkles", "stains", "grime"]))
-    expect(old.filter((layer) => layer === "bend")).toHaveLength(2)
+    expect(old.filter((layer) => layer === "bend")).toHaveLength(1)
   })
 
   it("rips part of a sticker off, and shows its paper where the print came away", () => {
@@ -547,9 +547,9 @@ describe("layers", () => {
     expect(new Set(looks("ripped", "ripped")).size).toBe(stuck.length)
   })
 
-  it("gives every piece that ages the corners that bend", () => {
+  it("gives every piece that ages a corner that bends", () => {
     for (const mark of marks)
-      if (markOf(mark).kind === "stuck") expect(markOf(mark).bends, mark).toHaveLength(2)
+      if (markOf(mark).kind === "stuck") expect(markOf(mark).bend, mark).toBeDefined()
   })
 
   it("inks stamps only, never a seal or a sticker", () => {

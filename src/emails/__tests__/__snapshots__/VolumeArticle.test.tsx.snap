@@ -164,7 +164,7 @@ exports[`VolumeArticleEmail > renders the full email 1`] = `
                       </tbody>
                     </table>
                     <hr
-                      style="width:100%;border:none;border-color:rgb(229,229,229);border-top:1px solid #eaeaea;margin-bottom:2rem;margin-top:2rem" />
+                      style="width:100%;border:none;border-top:1px solid #eaeaea;margin-bottom:2rem;margin-top:2rem;border-color:rgb(229,229,229)" />
                     <p
                       style="font-size:0.75rem;line-height:1.3333333333333333;color:rgb(82,82,82);margin-top:16px;margin-bottom:16px">
                       You&#x27;re receiving this because you subscribed to The

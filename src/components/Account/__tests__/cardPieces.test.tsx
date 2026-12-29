@@ -20,6 +20,7 @@ import {
   placeMarks,
   trimOf,
 } from "../cardDesign"
+import { DesignDivider } from "../CardLayers"
 import { type CardPieces, toCardPieces } from "../cardPieces"
 import { getCardPieces } from "../getCardPieces"
 import { ReaderCard } from "../ReaderCard"
@@ -124,6 +125,25 @@ describe("published pieces", () => {
       placeMarks(["goldSeal", "courts"], published).map(({ name }) => name)
     expect(order()).toEqual(["goldSeal", "courts"])
     expect(order(wax)).toEqual(["courts", "goldSeal"])
+  })
+
+  it("keep the perforated line under a stamp by its published width and finish", () => {
+    const gap = (settings: Partial<Doc>) => {
+      const design: CardDesign = {
+        paper: "kraft",
+        perforation: "fine",
+        marks: ["goldSeal", "courts"],
+        pieces: toCardPieces([doc("stamp-courts", "mark", settings)]),
+      }
+      const { container } = render(<DesignDivider design={design} />)
+      const under = container.querySelector<HTMLElement>("[data-divider=under]")
+      if (!under) return null
+      const at = (name: string) => parseFloat(under.style.getPropertyValue(name))
+      return at("--wide-to") - at("--wide-from")
+    }
+    // Each picture is twice as wide as it's tall.
+    expect(gap({ finish: "postage", size: 60 })! - gap({ finish: "postage", size: 40 })!).toBe(40)
+    expect(gap({ finish: "foil", size: 60 })).toBeNull()
   })
 
   it("are on both sides of a reader's card", () => {

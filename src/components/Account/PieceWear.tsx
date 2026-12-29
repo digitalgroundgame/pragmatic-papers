@@ -44,7 +44,8 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
   const picture = <Image {...image} alt="" unoptimized className={SHADOW} />
   if (age === "new") return picture
   const place = Object.keys(CARD_MARKS).indexOf(name)
-  const old = age === "old"
+  // Nobody rips off a sticker that still looks new.
+  const old = age !== "used"
   const shape = `url(${image.src})`
   const ripped = age === "ripped" ? tear(place) : undefined
   // Two pieces fold the same way only at different places.

@@ -1,0 +1,77 @@
+import React from "react"
+
+import type { CardBackground } from "@/collections/Users/cardBackground"
+import { cn } from "@/utilities/utils"
+
+import { DesignPaper, DesignWear, WornEdge } from "./CardLayers"
+import { type CardDesign, paperOf } from "./cardDesign"
+import { CardPaper } from "./CardPaper"
+
+const grain = "url(/cards/ink-grain.webp)"
+const soakedInk = {
+  // Pale letters show every gap against dark paper, so a layer under the grain fills most of each.
+  "--ink-grain": { "theme-light": grain, dark: `${grain}, linear-gradient(#0009, #0009)` },
+  "--ink-grain-small": "url(/cards/ink-grain-small.webp)",
+  "--ink-spread": "0 0 0.7px currentColor",
+  "--ink-spread-small": "0 0 0.4px currentColor",
+  "--ink-spread-drawn": "drop-shadow(0 0 0.3px currentColor)",
+}
+
+export interface CardShellProps {
+  background?: CardBackground
+  /** Shown instead of the background. */
+  design?: CardDesign
+  /** The card's other side, as tall as the box it's in. */
+  back?: boolean
+}
+
+/** The card itself, before anything is written on it. */
+export const CardShell: React.FC<CardShellProps & { label: string; children: React.ReactNode }> = ({
+  label,
+  background = "plain",
+  design,
+  back,
+  children,
+}) => {
+  const paper = design && paperOf(design)
+  const corners = design?.corners
+  return (
+    <WornEdge design={design} back={back}>
+      <section
+        aria-label={label}
+        className={cn(
+          "bg-card text-card-foreground relative isolate flex flex-col overflow-hidden rounded-sm shadow-lg",
+          // `DesignPaper` draws a design's stripe, so that it wears and lies under leather corners.
+          back && "h-full",
+          !design && "border-t-brand border border-t-8",
+          design && (corners ? "p-2 pt-4" : "pt-2"),
+          paper?.punched && [
+            "[--card-margin:20px]",
+            back
+              ? "pr-(--card-margin)"
+              : corners
+                ? "pl-[calc(var(--card-margin)+0.5rem)]"
+                : "pl-(--card-margin)",
+          ],
+          paper && [paper.theme, paper.rounded],
+        )}
+        style={
+          {
+            ...paper?.colors,
+            ...(paper?.porous
+              ? { ...soakedInk, "--ink-grain": soakedInk["--ink-grain"][paper.theme] }
+              : null),
+          } as React.CSSProperties
+        }
+      >
+        {design ? (
+          <DesignPaper design={design} back={back} />
+        ) : (
+          <CardPaper background={background} />
+        )}
+        {children}
+        {design ? <DesignWear design={design} back={back} /> : null}
+      </section>
+    </WornEdge>
+  )
+}

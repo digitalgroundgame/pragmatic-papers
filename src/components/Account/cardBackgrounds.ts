@@ -2,6 +2,7 @@ import type { CSSProperties, FC } from "react"
 
 import { type CardBackground, SPECIAL_CARDS } from "@/collections/Users/cardBackground"
 
+import type { CardDesign } from "./cardDesign"
 import { Postmark, PressedSeal, Seal } from "./cardMarks"
 
 export interface CardBackgroundLook {
@@ -13,18 +14,13 @@ export interface CardBackgroundLook {
   pattern?: CSSProperties
   /** What only a special card has. */
   special?: {
-    /** Every special card looks the same in both of the site's themes, so it has its own. */
-    theme: "theme-light" | "dark"
-    /** The card's text colors on this paper, inline to win over the theme's own. */
-    colors?: Record<`--${string}`, string>
-    /** The totals' color, where it isn't the text's. */
-    totals?: string
+    /** The layers it's made of, on the full-size card. The picker's small swatches keep the
+     * drawn versions below. */
+    design: CardDesign
     /** A line printed inside the card's edge. */
     frame?: string
     Mark: FC<{ className?: string }>
     markColor?: string
-    /** Keeps a long name clear of the mark. */
-    room: string
   }
 }
 
@@ -82,11 +78,9 @@ export const CARD_BACKGROUND_LOOKS: Record<CardBackground, CardBackgroundLook> =
     ink: "",
     tint: "bg-[#d2aa74]",
     special: {
-      theme: "theme-light",
-      colors: { "--muted-foreground": "#3a3226" },
+      design: { paper: "kraft", perforation: "pinholes", marks: ["postmark"] },
       Mark: Postmark,
       markColor: "text-[#263e60]",
-      room: "sm:pr-60",
     },
   },
   gilt: {
@@ -94,19 +88,19 @@ export const CARD_BACKGROUND_LOOKS: Record<CardBackground, CardBackgroundLook> =
     ink: "",
     tint: "bg-[#18382b]",
     special: {
-      theme: "dark",
-      colors: { "--card-foreground": "#f2ead6", "--muted-foreground": "#cfc7ae" },
-      totals: "text-[#e6c67c]",
+      design: { paper: "cloth", trim: "gold", perforation: "pinholes", marks: ["goldSeal"] },
       frame: "border-[#c9a75a]",
       Mark: Seal,
       markColor: "text-[#d9b768]",
-      room: "sm:pr-36",
     },
   },
   embossed: {
     label: SPECIAL_CARDS.embossed,
     ink: "",
     tint: "bg-[#f3eee2]",
-    special: { theme: "theme-light", Mark: PressedSeal, room: "sm:pr-36" },
+    special: {
+      design: { paper: "cream", perforation: "pinholes", marks: ["embossedSeal"] },
+      Mark: PressedSeal,
+    },
   },
 }

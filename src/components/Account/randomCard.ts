@@ -1,12 +1,17 @@
 import {
   CARD_CORNERS,
+  CARD_FOLDS,
+  CARD_INKS,
   CARD_MARKS,
   CARD_PAPERS,
   CARD_PERFORATIONS,
   CARD_TRIMS,
   CARD_WEAR,
   type CardDesign,
+  type CardWearName,
+  markOf,
 } from "./cardDesign"
+import { placeOf } from "./wearPictures"
 
 const keys = <Name extends string>(list: Record<Name, unknown>) => Object.keys(list) as Name[]
 
@@ -21,32 +26,58 @@ export function randomCard(random: () => number = Math.random): CardDesign {
     () => bag.splice(Math.floor(random() * bag.length), 1)[0]!,
   )
   const paper = pick(keys(CARD_PAPERS))
+  const wear = CARD_PAPERS[paper].porous
+    ? keys(CARD_WEAR).filter((): boolean => random() < 0.25)
+    : []
+  const between = ([least, most]: readonly [number, number]) =>
+    Math.round(least + random() * (most - least))
+  const placed: CardDesign["placed"] = {}
+  for (const name of wear) {
+    const layer = CARD_WEAR[name]
+    placed[name] = {
+      ...("slides" in layer && { x: between(layer.slides.x), y: between(layer.slides.y) }),
+      ...("scales" in layer && { scale: between(layer.scales) }),
+    }
+  }
+  // White would vanish on pale paper.
+  const visible = keys(CARD_INKS).filter(
+    (ink) => ink !== "white" || CARD_PAPERS[paper].theme === "dark",
+  )
+  const inks: CardDesign["inks"] = {}
+  for (const mark of marks) if (markOf(mark).ink) inks[mark] = pick(visible)
   return {
     paper,
     trim: maybe(0.7, keys(CARD_TRIMS)),
     corners: maybe(0.3, keys(CARD_CORNERS)),
     perforation: maybe(0.75, keys(CARD_PERFORATIONS)),
     marks,
-    wear: CARD_PAPERS[paper].porous ? keys(CARD_WEAR).filter((): boolean => random() < 0.25) : [],
+    inks,
+    wear,
+    placed,
+    fold: wear.includes("folds") ? pick(keys(CARD_FOLDS)) : undefined,
   }
 }
 
-/** A card in words, to say which one looks wrong. */
-export function describeCard({
-  paper,
-  trim,
-  corners,
-  perforation,
-  marks,
-  wear,
-}: CardDesign): string {
+/** A card in words, to say which one looks wrong, with how far its wear moved across and down, and its size. */
+export function describeCard(design: CardDesign): string {
+  const { paper, trim, corners, perforation, marks, wear } = design
+  const moved = (name: CardWearName) => {
+    const { x, y, scale } = placeOf(design, name)
+    return (x || y ? ` (${x}, ${y})` : "") + (scale === 100 ? "" : ` at ${scale}%`)
+  }
+  const folded = (name: CardWearName) =>
+    CARD_WEAR[name].label +
+    (name === "folds" && design.fold ? ` ${CARD_FOLDS[design.fold].label}` : "")
   return [
     CARD_PAPERS[paper].label,
     trim && CARD_TRIMS[trim].label,
     corners && `${CARD_CORNERS[corners].label} corners`,
     perforation && CARD_PERFORATIONS[perforation].label,
-    ...(marks ?? []).map((mark) => CARD_MARKS[mark].label),
-    ...(wear ?? []).map((name) => CARD_WEAR[name].label),
+    ...(marks ?? []).map((mark) => {
+      const ink = design.inks?.[mark]
+      return CARD_MARKS[mark].label + (ink ? ` in ${CARD_INKS[ink].label.toLowerCase()}` : "")
+    }),
+    ...(wear ?? []).map((name) => folded(name) + moved(name)),
   ]
     .filter(Boolean)
     .join(" · ")

@@ -6,7 +6,6 @@ import { cn } from "@/utilities/utils"
 
 import { AchievementItem } from "./AchievementItem"
 import { MagneticStrip, OVER_WEAR, PRINTED_LOGO, PRINTED_SMALL, UNEVEN_INK } from "./CardLayers"
-import { lostCorner } from "./cardDesign"
 import { CardShell, type CardShellProps } from "./CardShell"
 
 export interface CardBackProps extends Omit<CardShellProps, "back"> {
@@ -34,22 +33,23 @@ export const CardBack: React.FC<CardBackProps> = ({
     // The strip would cover part of a trim.
     design={design && { ...design, trim: undefined }}
     back
+    turn={turn}
   >
     <MagneticStrip
       design={design}
       className="mt-4 -mr-(--card-margin,0px) h-12 shrink-0 sm:mt-6 sm:h-16"
     />
-    <div className="relative flex min-h-0 grow flex-col gap-4 p-6 md:gap-5 md:p-8 md:pt-6">
+    <div className="relative flex min-h-0 grow flex-col gap-4 p-6 md:gap-5 md:px-8">
       {signature === undefined ? null : (
         <div className="max-w-md shrink-0 space-y-1">
-          {/* A label, so the wear stops at it, and at what's signed on it. */}
-          <div className="relative z-6 h-12 bg-[#f7f4ea] bg-[repeating-linear-gradient(135deg,#8aa0a840_0_1px,transparent_1px_7px)] text-[#1b2a4a] shadow-inner">
+          {/* It wears with the card. What's signed on it lies over the wear, so it stays readable. */}
+          <div className="relative h-12 bg-[#f7f4ea] bg-[repeating-linear-gradient(135deg,#8aa0a840_0_1px,transparent_1px_7px)] text-[#1b2a4a] shadow-inner">
             {signature ? (
               <svg
                 viewBox="0 0 320 64"
                 role="img"
                 aria-label={`Signed by ${name}`}
-                className="h-full"
+                className={cn("h-full", OVER_WEAR)}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2.2"
@@ -90,11 +90,8 @@ export const CardBack: React.FC<CardBackProps> = ({
           </ul>
         </div>
       ) : null}
-      <div className="mt-auto flex min-h-8 shrink-0 items-center justify-between gap-4">
-        <LogomarkIcon
-          className={cn("h-4 w-auto", PRINTED_LOGO, lostCorner(design) && "sm:ml-10")}
-        />
-        {turn}
+      <div className="mt-auto flex h-5 shrink-0 items-center">
+        <LogomarkIcon className={cn("h-4 w-auto", PRINTED_LOGO)} />
       </div>
     </div>
   </CardShell>

@@ -142,11 +142,6 @@ export const CARD_TRIMS = {
     onLight: "brightness-[.8]",
     totals: "text-[#e9b795]",
   },
-  stitched: {
-    label: "Stitching",
-    image: "/cards/stitched-trim.webp",
-    onLight: "brightness-[.8] saturate-[1.3]",
-  },
 } satisfies Record<string, CardTrimLayer>
 
 export type CardTrimName = keyof typeof CARD_TRIMS
@@ -181,6 +176,17 @@ interface CardWearLayer {
   perforation?: boolean
   /** It dents or scratches the back's magnetic strip, as `strip-worn-<name>`. */
   strip?: boolean
+  /** A stain: how wide its picture is, and where its middle is before it slides, in percent. */
+  spot?: { size: number; x: number; y: number }
+  /** How far it can move across and down, in percent of the card. Without it, it stays put. */
+  slides?: Record<"x" | "y", readonly [number, number]>
+  /** How small and how large it gets, in percent of how it's drawn. */
+  scales?: readonly [number, number]
+  /**
+   * For wear that comes in from an edge: how much its picture outgrows the card at its smallest,
+   * which pushes the wear back out over the edge, and the point the picture grows from.
+   */
+  trim?: { x: number; y: number; from: string }
   /** It changes the card's outline, so it has a mask of what's left. */
   outline?: boolean
 }
@@ -188,22 +194,111 @@ interface CardWearLayer {
 /**
  * What a card has been through, one thing each, so that any of them stack: the first here lies on
  * top. Each is `wear-<name>-wide.webp`, and `-tall` for a phone, stretched over any paper, and
- * one with an outline has the same two as `wear-<name>-edge`. A perforated line's place depends
- * on the card's height, so its strips are pictures of their own, `perforation-worn-<name>`.
+ * one with an outline has the same two as `wear-<name>-edge`. A spot is one picture, and the tears
+ * are two of each: those that slide across and those that slide down. A perforated line's place
+ * depends on the card's height, so its strips are pictures of their own, `perforation-worn-<name>`.
  */
 export const CARD_WEAR = {
-  corner: { label: "Torn corner", outline: true },
-  tears: { label: "Torn edges", outline: true, perforation: true },
-  scuffs: { label: "Scuffs", outline: true, perforation: true, strip: true },
-  folds: { label: "Folds", perforation: true, strip: true },
-  creases: { label: "Creases", perforation: true, strip: true },
-  mail: { label: "Marks from the mail" },
-  dirt: { label: "Dirt", perforation: true },
-  coffee: { label: "Coffee ring" },
-  water: { label: "Water stain" },
-} satisfies Record<string, CardWearLayer>
+  corner: {
+    label: "Torn corner",
+    outline: true,
+    scales: [50, 100],
+    trim: { x: 0.03, y: 0.03, from: "0% 0%" },
+  },
+  tears: {
+    label: "Torn edges",
+    outline: true,
+    perforation: true,
+    slides: { x: [-14, 14], y: [-25, 25] },
+    scales: [50, 100],
+    trim: { x: 0.045, y: 0.1, from: "50% 50%" },
+  },
+  scuffs: {
+    label: "Scuffs",
+    outline: true,
+    perforation: true,
+    strip: true,
+    scales: [50, 100],
+    trim: { x: 0.015, y: 0.015, from: "50% 50%" },
+  },
+  folds: { label: "Folds", perforation: true, strip: true, slides: { x: [-14, 14], y: [-25, 25] } },
+  // Across only: the holes and the strip have pictures of where they're crossed.
+  creases: { label: "Creases", perforation: true, strip: true, scales: [100, 130] },
+  mail: {
+    label: "Marks from the mail",
+    slides: { x: [-50, 50], y: [-50, 50] },
+    scales: [100, 140],
+  },
+  dirt: {
+    label: "Dirt",
+    perforation: true,
+    scales: [50, 150],
+    trim: { x: 0.3, y: 0.3, from: "50% 50%" },
+  },
+  coffee: {
+    label: "Coffee ring",
+    spot: { size: 360, x: 54, y: 86 },
+    slides: { x: [-54, 46], y: [-86, 14] },
+    scales: [70, 140],
+  },
+  water: {
+    label: "Water stain",
+    spot: { size: 450, x: 2, y: 97 },
+    slides: { x: [-2, 98], y: [-97, 3] },
+    scales: [60, 150],
+  },
+} as const satisfies Record<string, CardWearLayer>
 
 export type CardWearName = keyof typeof CARD_WEAR
+
+export interface CardWearPlace {
+  /** How far it has moved from where it's drawn, in percent of the card. */
+  x?: number
+  y?: number
+  /** Its size, in percent of how it's drawn. */
+  scale?: number
+}
+
+interface CardFoldLayer {
+  label: string
+  /** The folds, and what they do to the holes and the strip they cross. */
+  picture: string
+  line: string
+  /** Where the first fold down the card is drawn, in percent. A tear starts there. */
+  x: number
+  /** Whether a fold runs across the card too. */
+  across: boolean
+}
+
+export const CARD_FOLDS = {
+  half: { label: "in half", picture: "folds-half", line: "folds-half", x: 50, across: false },
+  thirds: { label: "in thirds", picture: "folds-thirds", line: "folds", x: 33.4, across: false },
+  quarters: {
+    label: "in quarters",
+    picture: "folds-quarters",
+    line: "folds-half",
+    x: 50,
+    across: true,
+  },
+  sixths: { label: "in sixths", picture: "folds", line: "folds", x: 33.4, across: true },
+} as const satisfies Record<string, CardFoldLayer>
+
+export type CardFoldName = keyof typeof CARD_FOLDS
+
+/**
+ * Real stamp pads' colors, dark enough for any pale paper and quiet on a dark one. White is the loud
+ * one there. No gold or silver: those are the foil seals'.
+ */
+export const CARD_INKS = {
+  black: { label: "Black", color: "#19191a" },
+  blue: { label: "Blue", color: "#1c2e47" },
+  red: { label: "Red", color: "#5c1d12" },
+  green: { label: "Green", color: "#1a412e" },
+  purple: { label: "Purple", color: "#402957" },
+  white: { label: "White", color: "#efe8d8" },
+} satisfies Record<string, { label: string; color: string }>
+
+export type CardInkName = keyof typeof CARD_INKS
 
 export interface CardMarkLayer {
   label: string
@@ -212,6 +307,8 @@ export interface CardMarkLayer {
    * thick. A higher one lies over a flatter one.
    */
   kind: "ink" | "pressed" | "stuck" | "wax"
+  /** An ink stamp's color unless a design picks another. Only the shape of its picture is used. */
+  ink?: CardInkName
   /** Postage: stuck on before the card traveled, so it wears with the paper. */
   posted?: boolean
   image: { src: string; width: number; height: number }
@@ -261,9 +358,11 @@ const ink = (
   [width, height]: [number, number],
   size: number,
   tilt: number,
+  color: CardInkName,
 ): CardMarkLayer => ({
   label: `Ink: ${label}`,
   kind: "ink",
+  ink: color,
   image: { src: `/cards/ink-${name}.webp`, width, height },
   size,
   tilt,
@@ -318,15 +417,16 @@ export const CARD_MARKS = {
   postmark: {
     label: "Ink: Postmark",
     kind: "ink",
+    ink: "blue",
     image: { src: "/cards/postmark.webp", width: 606, height: 279 },
     size: 112,
   },
-  lateEdition: ink("Late edition", "late-edition", [280, 280], 128, -4),
-  hotOffPress: ink("Hot off press", "hot-off-press", [400, 163], 76, -6),
-  coverToCover: ink("Cover to cover", "cover-to-cover", [280, 280], 124, -9),
-  wellRead: ink("Well read", "well-read", [380, 211], 96, 5),
-  firstComment: ink("First comment", "first-comment", [320, 245], 108, -5),
-  telegram: ink("Telegram", "telegram", [400, 242], 104, -3),
+  lateEdition: ink("Late edition", "late-edition", [280, 280], 128, -4, "black"),
+  hotOffPress: ink("Hot off press", "hot-off-press", [400, 163], 76, -6, "purple"),
+  coverToCover: ink("Cover to cover", "cover-to-cover", [280, 280], 124, -9, "blue"),
+  wellRead: ink("Well read", "well-read", [380, 211], 96, 5, "green"),
+  firstComment: ink("First comment", "first-comment", [320, 245], 108, -5, "red"),
+  telegram: ink("Telegram", "telegram", [400, 242], 104, -3, "red"),
 } satisfies Record<string, CardMarkLayer>
 
 export type CardMarkName = keyof typeof CARD_MARKS
@@ -339,8 +439,14 @@ export interface CardDesign {
   perforation?: CardPerforationName
   /** Up to three. A phone has room for the first only. */
   marks?: CardMarkName[]
+  /** The ink a stamp is struck in, if it isn't its own. */
+  inks?: Partial<Record<CardMarkName, CardInkName>>
   /** Any of them, in any order. Only paper and cloth wear, so plastic ignores it. */
   wear?: CardWearName[]
+  /** How it was folded, if it has folds. In sixths unless it's set. */
+  fold?: CardFoldName
+  /** Where each kind of wear is and how big. */
+  placed?: Partial<Record<CardWearName, CardWearPlace>>
 }
 
 export const paperOf = ({ paper }: CardDesign): CardPaperLayer => CARD_PAPERS[paper]
@@ -362,13 +468,11 @@ export function wearOf(design: CardDesign): { worn: CardWearName[]; outline: Car
 export const stripWear = (design: CardDesign): CardWearName[] =>
   wearOf(design).worn.filter((name) => "strip" in CARD_WEAR[name])
 
-/** Whether a corner is gone: the front's bottom right, which is the back's bottom left. */
-export const lostCorner = (design: CardDesign | undefined): boolean =>
-  !!design && wearOf(design).outline.includes("corner")
-
 /** Which of a card's wear has reached the holes of its perforated line. */
 export const perforationWear = (design: CardDesign): CardWearName[] =>
   wearOf(design).worn.filter((name) => "perforation" in CARD_WEAR[name])
+
+export const foldOf = ({ fold = "sixths" }: CardDesign): CardFoldLayer => CARD_FOLDS[fold]
 
 export const markOf = (name: CardMarkName): CardMarkLayer => CARD_MARKS[name]
 

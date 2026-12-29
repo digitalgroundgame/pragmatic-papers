@@ -5,10 +5,13 @@ import { cn } from "@/utilities/utils"
 
 import {
   CARD_CORNERS,
+  CARD_INKS,
   type CardDesign,
+  type CardInkName,
   type CardMarkName,
   markOf,
   type MarkSpot,
+  type PlacedMark,
   paperOf,
   perforationWear,
   placeMarks,
@@ -16,16 +19,7 @@ import {
   trimOf,
   wearOf,
 } from "./cardDesign"
-
-/** One background or mask for all of a card's wear, in the shape that fits the screen. */
-const wearPictures = (names: string[]) => {
-  const pictures = (shape: "wide" | "tall") =>
-    names.map((name) => `url(/cards/${name}-${shape}.webp)`).join(", ")
-  return {
-    "--wear-wide": pictures("wide"),
-    "--wear-tall": pictures("tall"),
-  } as React.CSSProperties
-}
+import { CUT, linePictures, outlinePictures, wearPictures, wearStyle, WORN } from "./wearPictures"
 
 /**
  * Cuts a worn card to the shape that's left. It cuts off a box shadow too, so shade a parent. A
@@ -42,11 +36,8 @@ export const WornEdge: React.FC<{
     <div className="h-full drop-shadow-lg">
       <div
         data-edge={outline.join(" ")}
-        className={cn(
-          "h-full [mask-image:var(--wear-tall)] mask-intersect [mask-size:100%_100%] sm:[mask-image:var(--wear-wide)]",
-          back && "-scale-x-100",
-        )}
-        style={wearPictures(outline.map((name) => `wear-${name}-edge`))}
+        className={cn("h-full", CUT, back && "-scale-x-100")}
+        style={wearStyle(outlinePictures(design!, outline))}
       >
         {back ? <div className="h-full -scale-x-100">{children}</div> : children}
       </div>
@@ -119,7 +110,7 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
             corners ? "inset-x-2 top-4 bottom-2" : "inset-x-0 top-2 bottom-0",
             paper.theme === "theme-light" && trim.onLight,
           )}
-          style={{ borderImage: `url(${trim.image}) 80 / 40px round` }}
+          style={{ borderImage: `url(${trim.image}) 80 / 40px repeat` }}
         />
       ) : null}
       {corners ? (
@@ -146,11 +137,12 @@ export const DesignWear: React.FC<{ design: CardDesign; back?: boolean }> = ({ d
       aria-hidden="true"
       data-wear={wear.join(" ")}
       className={cn(
-        "pointer-events-none absolute z-5 bg-(image:--wear-tall) bg-[length:100%_100%] sm:bg-(image:--wear-wide)",
+        "pointer-events-none absolute z-5",
+        WORN,
         design.corners ? "inset-2" : "inset-0",
         back && "-scale-x-100",
       )}
-      style={wearPictures(wear.map((name) => `wear-${name}`))}
+      style={wearStyle(wearPictures(design, wear))}
     />
   )
 }
@@ -167,8 +159,34 @@ export const DesignMark: React.FC<{
   onDark?: boolean
   className?: string
   right?: number
-}> = ({ name, onDark, className, right }) => {
-  const { kind, image, size, tilt, onLight } = markOf(name)
+  ink?: CardInkName
+}> = ({ name, onDark, className, right, ink }) => {
+  const { kind, image, size, tilt, onLight, ink: own } = markOf(name)
+  const color = ink ?? own
+  const place = cn(
+    "pointer-events-none mb-0! h-[calc(var(--mark)/2)] w-auto max-w-none sm:h-(--mark)",
+    className,
+  )
+  const style = {
+    "--mark": `${size}px`,
+    "--mark-right": right === undefined ? undefined : `${right}px`,
+    rotate: tilt ? `${tilt}deg` : undefined,
+  } as React.CSSProperties
+  if (color)
+    return (
+      <span
+        aria-hidden="true"
+        data-mark={name}
+        data-ink={color}
+        className={cn("block [mask-size:100%_100%]", place)}
+        style={{
+          ...style,
+          aspectRatio: `${image.width} / ${image.height}`,
+          backgroundColor: CARD_INKS[color].color,
+          maskImage: `url(${image.src})`,
+        }}
+      />
+    )
   return (
     <Image
       {...image}
@@ -176,36 +194,38 @@ export const DesignMark: React.FC<{
       unoptimized
       data-mark={name}
       className={cn(
-        "pointer-events-none mb-0! h-[calc(var(--mark)/2)] w-auto max-w-none sm:h-(--mark)",
         // As thin as the sticker is: a softer or longer shadow lifts it off the paper.
         kind === "stuck" &&
           "[filter:drop-shadow(0_0_0.5px_#0006)_drop-shadow(0.6px_0.8px_0.4px_#0006)]",
         !onDark && onLight,
         name === "embossedSeal" && onDark && "opacity-70 mix-blend-hard-light",
-        className,
+        place,
       )}
-      style={
-        {
-          "--mark": `${size}px`,
-          "--mark-right": right === undefined ? undefined : `${right}px`,
-          rotate: tilt ? `${tilt}deg` : undefined,
-        } as React.CSSProperties
-      }
+      style={style}
     />
   )
 }
 
 /** Every mark of a design, over the card's top part. */
-export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) =>
-  placeMarks(design.marks).map(({ name, spot, right, added }) => (
-    <DesignMark
-      key={name}
-      name={name}
-      onDark={paperOf(design).theme === "dark"}
-      right={right}
-      className={cn("absolute", added ? "z-10" : "z-1", SPOTS[spot])}
-    />
-  ))
+export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
+  const punched = design.perforation && paperOf(design).porous
+  // The line's holes are over the wear, so a stamp stuck across them has to be too.
+  const coversHoles = ({ name, spot }: PlacedMark) =>
+    punched && spot === "below" && markOf(name).kind === "stuck"
+  return placeMarks(design.marks).map((mark) => {
+    const { name, spot, right, added } = mark
+    return (
+      <DesignMark
+        key={name}
+        name={name}
+        onDark={paperOf(design).theme === "dark"}
+        ink={markOf(name).ink && design.inks?.[name]}
+        right={right}
+        className={cn("absolute", added || coversHoles(mark) ? "z-10" : "z-1", SPOTS[spot])}
+      />
+    )
+  })
+}
 
 /**
  * Between the card's two parts, on a design that has one: a line punched through paper, or one pressed into plastic. Paper
@@ -232,8 +252,8 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
       {worn.length ? (
         <span
           data-worn={worn.join(" ")}
-          className="absolute inset-0 bg-(image:--wear-tall) bg-[length:100%_100%] sm:bg-(image:--wear-wide)"
-          style={wearPictures(worn.map((name) => `perforation-worn-${name}`))}
+          className={cn("absolute inset-0", WORN)}
+          style={wearStyle(linePictures(design, worn, "perforation"))}
         />
       ) : null}
       <span
@@ -265,10 +285,8 @@ export const MagneticStrip: React.FC<{ design?: CardDesign; className?: string }
     >
       {worn.length ? (
         <span
-          className="absolute inset-0 -scale-x-100 bg-[length:100%_100%]"
-          style={{
-            backgroundImage: worn.map((name) => `url(/cards/strip-worn-${name}.webp)`).join(", "),
-          }}
+          className={cn("absolute inset-0 -scale-x-100", WORN)}
+          style={wearStyle(linePictures(design!, worn, "strip"))}
         />
       ) : null}
     </div>

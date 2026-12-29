@@ -27,7 +27,7 @@ import {
 } from "./CardLayers"
 import {
   type CardDesign,
-  lostCorner,
+  markOf,
   type MarkSpot,
   markWidth,
   paperOf,
@@ -98,34 +98,43 @@ export interface ReaderCardProps {
 
 const TurnButton: React.FC<{
   ref: React.Ref<HTMLButtonElement>
-  label: string
+  to: "back" | "front"
   onClick: () => void
-}> = ({ ref, label, onClick }) => (
+}> = ({ ref, to, onClick }) => (
   <Button
     ref={ref}
     variant="ghost"
-    size="sm"
-    className={cn("-mr-3 hover:bg-current/10 hover:text-current", OVER_WEAR)}
+    aria-label={`Flip to the ${to}`}
+    className="h-11 w-19 justify-start gap-2 px-2.5 font-normal hover:bg-current/10 hover:text-current"
     onClick={onClick}
   >
-    <RotateCwIcon aria-hidden="true" />
-    <span className={PRINTED_SMALL}>{label}</span>
+    <RotateCwIcon aria-hidden="true" className={cn("size-5", OVER_WEAR)} />
+    {/* Under the wear, so a tear or a leather corner takes the word and leaves the icon. */}
+    <span className={cn(PRINTED_SMALL, "z-auto")}>Flip</span>
   </Button>
 )
 
-/** Keeps a long name clear of the marks beside it. */
-function nameRoom(design: CardDesign | undefined): React.CSSProperties | undefined {
+/** The narrowest the space beside the photo gets once the name is at its largest, in pixels. */
+const NAME_SPACE = 560
+const LETTER = 24
+
+/**
+ * Marks never make the card taller. Ink and embossing print over a long name, and a name that would
+ * run under a sticker or wax, or off the card, takes two lines at half the size, as tall as one.
+ */
+function fitName(name: string, design: CardDesign | undefined) {
   const reach = (spot: MarkSpot) => {
     const mark = placeMarks(design?.marks).find((placed) => placed.spot === spot)
+    if (!mark || !["stuck", "wax"].includes(markOf(mark.name).kind)) return 0
     // Measured from the card's 32px padding.
-    return mark ? mark.right + markWidth(mark.name) - 32 : 0
+    return mark.right + markWidth(mark.name) - 32
   }
   const top = reach("top")
-  if (!top) return undefined
+  const wide = Math.max(top, reach("beside"))
   return {
-    "--name-room": `${top}px`,
-    "--name-room-wide": `${Math.max(top, reach("beside"))}px`,
-  } as React.CSSProperties
+    small: name.length * LETTER > NAME_SPACE - wide,
+    room: { "--name-room": `${top}px`, "--name-room-wide": `${wide}px` } as React.CSSProperties,
+  }
 }
 
 /** The signed-in reader's card: who they are, what they've read and what they've earned. */
@@ -150,6 +159,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   const background = isCardBackground(settings.cardBackground) ? settings.cardBackground : "plain"
   const design = shown ?? CARD_BACKGROUND_LOOKS[background].special?.design
   const totals = design && paperOf(design).theme === "dark" ? trimOf(design)?.totals : undefined
+  const { small, room } = fitName(name, design)
   const held = achievements?.achievements
   return (
     <div className="perspective-[2400px]">
@@ -159,10 +169,24 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
           turned && "rotate-y-180",
         )}
       >
-        <div inert={turned} aria-hidden={turned} className="backface-hidden">
-          <CardShell label="Your card" background={background} design={design}>
-            <div className="relative space-y-8 p-6 md:p-8">
-              <div className="flex items-center justify-between gap-4">
+        <div inert={turned} aria-hidden={turned} className="flow-root backface-hidden">
+          <CardShell
+            label="Your card"
+            background={background}
+            design={design}
+            turn={
+              held?.length ? (
+                <TurnButton ref={frontButton} to="back" onClick={() => turnTo(true)} />
+              ) : null
+            }
+          >
+            <div className="relative space-y-8 p-6 md:px-(--card-padding,2rem) md:py-8">
+              <div
+                className={cn(
+                  "flex items-center justify-between gap-4",
+                  design?.corners && "max-sm:px-3",
+                )}
+              >
                 <LogomarkIcon className={cn("h-4 w-auto sm:h-5", PRINTED_LOGO)} />
                 <p className="flex items-center font-serif text-xs font-bold tracking-widest whitespace-nowrap uppercase">
                   <span className={PRINTED_SMALL}>{role ?? "Reader"}</span>
@@ -170,12 +194,17 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 </p>
               </div>
               <div
-                className="flex items-center gap-4 sm:pr-(--name-room,0px) md:pr-(--name-room-wide,0px)"
-                style={nameRoom(design)}
+                className="flex items-center gap-4 sm:pr-(--name-room) md:pr-(--name-room-wide)"
+                style={room}
               >
                 <CardPhoto name={name} image={image} design={design} />
                 <div className="min-w-0 space-y-2">
-                  <p className="font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:text-6xl">
+                  <p
+                    className={cn(
+                      "font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere",
+                      small ? "md:min-h-15 md:content-center md:text-3xl" : "md:text-6xl",
+                    )}
+                  >
                     <span className={PRINTED}>{name}</span>
                   </p>
                   {joinedAt ? (
@@ -191,7 +220,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             {held || (achievements === null && !email) ? (
               <div
                 className={cn(
-                  "relative space-y-4 p-6 md:px-8",
+                  "relative space-y-4 p-6 md:px-(--card-padding,2rem)",
                   design ? null : "bg-muted/60 border-t border-dashed",
                 )}
               >
@@ -203,20 +232,13 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   </h2>
                 ) : null}
                 {held?.length ? (
-                  <div className="flex flex-wrap items-end justify-between gap-4 sm:flex-nowrap">
-                    <ul className={cn("flex flex-wrap gap-x-6 gap-y-3", UNEVEN_INK)}>
-                      {held.map((achievement) => (
-                        <AchievementBadge key={achievement.key} achievement={achievement} />
-                      ))}
-                    </ul>
-                    <div className={cn("ml-auto", lostCorner(design) && "sm:mr-8")}>
-                      <TurnButton
-                        ref={frontButton}
-                        label="Turn over"
-                        onClick={() => turnTo(true)}
-                      />
-                    </div>
-                  </div>
+                  <ul className={cn("flex flex-wrap gap-x-2 gap-y-3 sm:gap-x-6", UNEVEN_INK)}>
+                    {held.map((achievement) => (
+                      <AchievementBadge key={achievement.key} achievement={achievement} />
+                    ))}
+                    {/* Room for the button, which `CardShell` places: a line of its own if need be. */}
+                    <li aria-hidden="true" className="ml-auto h-5 w-15" />
+                  </ul>
                 ) : null}
                 {email && held?.length === 0 ? (
                   <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
@@ -224,7 +246,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   </p>
                 ) : null}
                 {email ? null : (
-                  <p className={cn("text-muted-foreground -m-1 p-1 text-sm", PRINTED_SMALL)}>
+                  <p className={cn("text-muted-foreground -m-1 p-1 pr-16 text-sm", PRINTED_SMALL)}>
                     Verify your email
                     {held ? ` to earn ${held.length ? "another" : "your first"}` : null}: connect
                     Google or Discord in{" "}
@@ -246,7 +268,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
         <div
           inert={!turned}
           aria-hidden={!turned}
-          className="absolute inset-0 rotate-y-180 backface-hidden"
+          className="absolute inset-0 flow-root rotate-y-180 backface-hidden"
         >
           <CardBack
             name={name}
@@ -254,7 +276,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             design={design}
             achievements={held ?? []}
             signature={signature}
-            turn={<TurnButton ref={backButton} label="Turn back" onClick={() => turnTo(false)} />}
+            turn={<TurnButton ref={backButton} to="front" onClick={() => turnTo(false)} />}
           />
         </div>
       </div>

@@ -26,7 +26,7 @@ const Pin: React.FC<AchievementProps> = ({ achievement: { starter } }) => (
 
 /** An achievement on the card's front: its pin and name, so there's room for many. */
 export const AchievementBadge: React.FC<AchievementProps> = ({ achievement }) => (
-  <li className="flex items-center gap-2 text-sm font-semibold">
+  <li className="flex items-center gap-1.5 text-sm font-semibold sm:gap-2">
     <Pin achievement={achievement} />
     <span className={PRINTED_SMALL}>{achievement.label}</span>
   </li>

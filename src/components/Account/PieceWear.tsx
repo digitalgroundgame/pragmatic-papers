@@ -95,8 +95,7 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
               maskComposite: "exclude",
             }}
           />
-          {old ? <Layer name="wrinkles" style={background(tile("wrinkles", place + 7))} /> : null}
-          {old && place % 5 === 0 ? (
+          {old && place % 3 === 0 ? (
             <span
               data-piece-wear="crack"
               className="absolute inset-x-0 bg-size-[100%_100%]"

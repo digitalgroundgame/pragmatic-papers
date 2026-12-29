@@ -496,7 +496,7 @@ describe("layers", () => {
       "bend",
     ])
     const old = wear({ ...creased, ages: { coffee: "old" } }, "coffee")
-    expect(old).toEqual(expect.arrayContaining(["flaked", "wrinkles", "stains", "grime"]))
+    expect(old).toEqual(expect.arrayContaining(["flaked", "stains", "grime"]))
     expect(old.filter((layer) => layer === "bend")).toHaveLength(1)
   })
 
@@ -522,7 +522,6 @@ describe("layers", () => {
   it.each([
     "bends",
     "flaked",
-    "wrinkles",
     "crack",
     "stains",
     "grime",

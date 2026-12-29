@@ -77,7 +77,7 @@ const pixelsField = (
  * What a reader's card is put together from: papers, trims, corners, perforations, marks (seals,
  * stamps, stickers) and the pins of achievements. Not wear: how a fold or tear moves and grows is
  * drawn to fit its picture, so those stay together in the site's code.
- * The pictures are made in the private pragmatic-papers-card-art repository, whose publish
+ * The pictures are made in the private card-art repository, whose publish
  * script creates and updates the pieces it lists by `key`, over the REST API with `CARDS_PUBLISH_KEY`.
  */
 export const CardPieces: CollectionConfig = {

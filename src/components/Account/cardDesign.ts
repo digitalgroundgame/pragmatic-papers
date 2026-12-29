@@ -397,7 +397,7 @@ const ink = (
 /**
  * What goes on a card's paper. To add one, put its picture in `public/cards` and a line here:
  * Storybook's controls and the tests read this list. The scripts that render the pictures are in
- * the private `pragmatic-papers-card-art` repo.
+ * the private `card-art` repo.
  */
 export const CARD_MARKS = {
   goldSeal: foilSeal("Gold seal", "gold"),

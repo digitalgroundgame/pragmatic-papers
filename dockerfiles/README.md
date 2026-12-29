@@ -129,7 +129,7 @@ Media's upload form has a **Search Unsplash** button beside "Paste URL", in the 
 
 **Card art (staging and production):**
 
-- `CARDS_PUBLISH_KEY` — lets the private `pragmatic-papers-card-art` repository's **Publish cards** workflow create and update card pieces (Content → Cards), and nothing else (`src/collections/CardPieces/access.ts`). Make one per site with `openssl rand -hex 32`, and save the same value as the `CARDS_PUBLISH_KEY` secret of that site's environment in the art repository. A **Runtime Variable** only. To revoke it, change it here and redeploy. Unset, only editors can change pieces.
+- `CARDS_PUBLISH_KEY` — lets the private `card-art` repository's **Publish cards** workflow create and update card pieces (Content → Cards), and nothing else (`src/collections/CardPieces/access.ts`). Make one per site with `openssl rand -hex 32`, and save the same value as the `CARDS_PUBLISH_KEY` secret of that site's environment in the art repository. A **Runtime Variable** only. To revoke it, change it here and redeploy. Unset, only editors can change pieces.
 
 ### 4. Configure Domain
 

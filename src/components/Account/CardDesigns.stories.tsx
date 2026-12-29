@@ -532,6 +532,21 @@ export const LooseLeaf: Story = {
   },
 }
 
+/** A stuck piece covers the perforated line: the first one on a phone, and the second on a wider card. */
+export const StampOverTheLine: Story = {
+  args: {
+    paper: "looseLeaf",
+    trim: "none",
+    corners: "leather",
+    perforation: "fine",
+    creases: true,
+    dirt: true,
+    firstMark: "firstEdition",
+    secondMark: "courts",
+    thirdMark: "none",
+  },
+}
+
 export const TobaccoLeaf: Story = {
   args: { paper: "tobacco", trim: "copper", scuffs: true, firstMark: "waxHoney", ...none },
 }

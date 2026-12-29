@@ -487,16 +487,36 @@ describe("layers", () => {
     }
   })
 
-  it("covers the perforated line with a stamp that's stuck over it", () => {
-    const mark = (name: CardMarkName, design: Partial<CardDesign>) =>
-      render(
-        <DesignMarks design={{ paper: "kraft", marks: ["elections", "courts"], ...design }} />,
-      ).container.querySelector(`[data-mark=${name}]`)
-    expect(mark("courts", { perforation: "pinholes" })).toHaveClass("z-10")
-    expect(mark("elections", { perforation: "pinholes" })).toHaveClass("z-1")
-    // With no holes to cover, both stamps wear with the paper.
-    expect(mark("courts", {})).toHaveClass("z-1")
-    expect(mark("courts", { paper: "plastic", perforation: "pinholes" })).toHaveClass("z-1")
+  it("puts the perforated line under a piece stuck over it, and the card's wear over both", () => {
+    const { container } = render(
+      <DesignMarks design={{ paper: "kraft", marks: ["elections", "waxSeal", "courts"] }} />,
+    )
+    const depth = (name: CardMarkName) => container.querySelector(`[data-mark=${name}]`)
+    expect(depth("elections")).toHaveClass("z-1")
+    expect(depth("courts")).toHaveClass("z-1")
+    expect(depth("waxSeal")).toHaveClass("z-10")
+
+    const line = (stuck: CardMarkName[]) => {
+      const view = render(
+        <DesignDivider design={{ paper: "kraft", perforation: "pinholes", marks: stuck }} />,
+      ).container
+      const { style } = view.querySelector<HTMLElement>("[data-divider=punched]")!
+      const gap = (name: string) => parseFloat(style.getPropertyValue(name))
+      return {
+        under: view.querySelector("[data-divider=under]"),
+        phone: gap("--to") - gap("--from"),
+        wide: gap("--wide-to") - gap("--wide-from"),
+      }
+    }
+    // The first piece is over it on a phone, at half size, and the second on a wider card.
+    const both = line(["elections", "courts"])
+    expect(both.under).toHaveClass("z-0")
+    expect(both.phone).toBe(markWidth("elections") / 2 + 16)
+    expect(both.wide).toBe(markWidth("courts") + 16)
+    expect(line(["elections"]).wide).toBe(0)
+    expect(line(["hotOffPress", "courts"]).phone).toBe(0)
+    // Ink and wax aren't stuck: holes go through ink, and wax is over everything.
+    expect(line(["hotOffPress", "waxSeal"]).under).toBeNull()
   })
 
   it("prints a stamp in its own ink, or the one picked, the same on any paper", () => {

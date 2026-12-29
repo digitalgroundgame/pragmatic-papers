@@ -1,18 +1,23 @@
 import path from "path"
 import { fileURLToPath } from "url"
 
-import type { CollectionConfig, Condition, NumberField, TextField, UploadField } from "payload"
+import type { CollectionConfig, Condition, NumberField, TextField } from "payload"
 
 import { admin, anyone, editor } from "@/access/collections"
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
-type Kind = "paper" | "trim" | "corners" | "perforation" | "mark" | "wear" | "part"
+type Kind = "paper" | "trim" | "corners" | "perforation" | "mark" | "pin"
 
 const isKind =
   (...kinds: Kind[]): Condition =>
   (data) =>
     kinds.includes(data?.kind)
+
+const isInk = (data: unknown): boolean => {
+  const { kind, finish } = (data ?? {}) as { kind?: Kind; finish?: string }
+  return kind === "mark" && finish === "ink"
+}
 
 /** Required on the kinds of piece that have the field, which is hidden on the others. */
 const requiredFor =
@@ -65,34 +70,10 @@ const pixelsField = (
   admin: { condition: isKind(kind), description },
 })
 
-/** One of a wear's other pictures, each a piece of its own: an upload document holds one file. */
-const partField = (
-  name: string,
-  label: string,
-  description: string,
-  validate: UploadField["validate"],
-): UploadField =>
-  ({
-    name,
-    label,
-    type: "upload",
-    relationTo: "card-pieces",
-    filterOptions: { kind: { equals: "part" } },
-    validate,
-    admin: { condition: isKind("wear"), description },
-  }) as UploadField
-
-type PairedPart = "edge" | "tallEdge" | "perforation" | "tallPerforation"
-
-/** What only some wear has comes in both shapes or in neither. */
-const withOther =
-  (other: PairedPart) =>
-  (value: unknown, { data }: { data: unknown }): true | string =>
-    value || !(data as Record<string, unknown>)[other] ? true : "Pick both shapes, or neither."
-
 /**
  * What a reader's card is put together from: papers, trims, corners, perforations, marks (seals,
- * stamps, stickers) and wear.
+ * stamps, stickers) and the pins of achievements. Not wear: how a fold or tear moves and grows is
+ * drawn to fit its picture, so those stay together in the site's code.
  * The pictures are made in the private pragmatic-papers-card-art repository, whose publish
  * script creates and updates the pieces it lists by `key`, over the REST API as an editor.
  */
@@ -110,7 +91,7 @@ export const CardPieces: CollectionConfig = {
     useAsTitle: "name",
     defaultColumns: ["filename", "name", "kind", "updatedAt"],
     description:
-      "The papers, trims, corners, perforations, marks and wear readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.",
+      "The papers, trims, corners, perforations, marks and pins readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.",
   },
   defaultSort: "name",
   fields: [
@@ -139,13 +120,12 @@ export const CardPieces: CollectionConfig = {
         { label: "Corners", value: "corners" },
         { label: "Perforation", value: "perforation" },
         { label: "Mark", value: "mark" },
-        { label: "Wear", value: "wear" },
-        { label: "Part of a wear", value: "part" },
+        { label: "Pin", value: "pin" },
       ],
       access: { update: () => false },
       admin: {
         description:
-          "Paper is what the card is made of, a trim runs along its edge, corners hold it from behind, over any trim, and a perforation is the line of holes between its two parts. A mark goes on top: a seal, stamp or sticker. Wear is folds and stains over the whole card, in a wide and a tall picture, with more if it changes the outline or a perforation. Fixed once it's saved.",
+          "Paper is what the card is made of, a trim runs along its edge, corners hold it from behind, over any trim, and a perforation is the line of holes between its two parts. A mark goes on top: a seal, stamp or sticker. A pin is an achievement's badge. Fixed once it's saved.",
       },
     },
     {
@@ -210,8 +190,27 @@ export const CardPieces: CollectionConfig = {
       validate: requiredFor("mark", "Say how the mark sits on the paper."),
       admin: {
         condition: isKind("mark"),
+        description: "Wear runs over everything but stickers, labels and wax.",
+      },
+    },
+    {
+      name: "ink",
+      label: "Ink color",
+      type: "select",
+      options: [
+        { label: "Black", value: "black" },
+        { label: "Blue", value: "blue" },
+        { label: "Red", value: "red" },
+        { label: "Green", value: "green" },
+        { label: "Purple", value: "purple" },
+        { label: "White", value: "white" },
+      ],
+      validate: (value: unknown, { data }: { data: unknown }) =>
+        value || !isInk(data) ? true : "Pick an ink.",
+      admin: {
+        condition: isInk,
         description:
-          "Ink turns white on dark paper. Wear runs over everything but stickers, labels and wax.",
+          "Unless a card picks another. Only the picture's shape is used, so its own color doesn't matter. White is for dark paper.",
       },
     },
     pixelsField(
@@ -268,56 +267,6 @@ export const CardPieces: CollectionConfig = {
           },
         },
       ],
-    },
-    {
-      name: "layer",
-      type: "number",
-      min: 1,
-      max: 100,
-      validate: (value: unknown, { data }: { data: unknown }) =>
-        (data as { kind?: Kind }).kind !== "wear" ||
-        (typeof value === "number" && value >= 1 && value <= 100)
-          ? true
-          : "Use a number from 1 to 100.",
-      admin: {
-        condition: isKind("wear"),
-        description: "Where it lies when a card has several kinds of wear: 1 is on top.",
-      },
-    },
-    partField(
-      "tallPicture",
-      "Picture on a phone",
-      "This piece's own picture is the wide one, for computers. Both are stretched over the card.",
-      requiredFor("wear", "Pick a picture."),
-    ),
-    partField(
-      "edge",
-      "Edge",
-      "Only for wear that changes the card's outline, like a torn corner: anything see-through in this picture is cut off.",
-      withOther("tallEdge"),
-    ),
-    partField("tallEdge", "Edge on a phone", "The same, for the tall picture.", withOther("edge")),
-    partField(
-      "perforation",
-      "Along a perforation",
-      "Only for wear that reaches the holes, like a fold: what it does to them, in a strip as wide as the card.",
-      withOther("tallPerforation"),
-    ),
-    partField(
-      "tallPerforation",
-      "Along a perforation on a phone",
-      "The same, for the tall picture.",
-      withOther("perforation"),
-    ),
-    {
-      name: "wearsWithCorners",
-      label: "Shows on a card with corners",
-      type: "checkbox",
-      defaultValue: true,
-      admin: {
-        condition: isKind("wear"),
-        description: "Untick it for tears: corners hold the paper's edge, so nothing is torn off.",
-      },
     },
     // The s3Storage plugin adds these two only where S3 is on. Declared here, the schema is the
     // same everywhere, as on Maps.

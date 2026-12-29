@@ -36,24 +36,13 @@ describe("card pieces", () => {
     expect(shownFor("corners")).toEqual([])
     expect(shownFor("perforation")).toEqual([])
     expect(shownFor("mark")).toEqual(["finish", "size", "tilt", "paleBrightness", "paleSaturation"])
-    expect(shownFor("wear")).toEqual([
-      "layer",
-      "tallPicture",
-      "edge",
-      "tallEdge",
-      "perforation",
-      "tallPerforation",
-      "wearsWithCorners",
-    ])
-    expect(shownFor("part")).toEqual([])
+    expect(shownFor("pin")).toEqual([])
   })
 
   it.each([
     ["tone", "paper", "light"],
     ["finish", "mark", "ink"],
     ["size", "mark", 124],
-    ["tallPicture", "wear", 3],
-    ["layer", "wear", 1],
   ])("requires %s on a %s and on nothing else", (name, kind, value) => {
     const { validate } = field(name)
     expect(validate!(undefined, { data: { kind } })).toEqual(expect.any(String))
@@ -61,16 +50,19 @@ describe("card pieces", () => {
     expect(validate!(undefined, { data: { kind: "trim" } })).toBe(true)
   })
 
-  it.each([
-    ["edge", "tallEdge"],
-    ["tallEdge", "edge"],
-    ["perforation", "tallPerforation"],
-    ["tallPerforation", "perforation"],
-  ])("requires %s only beside %s", (name, other) => {
-    const { validate } = field(name)
-    expect(validate!(undefined, { data: { kind: "wear" } })).toBe(true)
-    expect(validate!(undefined, { data: { kind: "wear", [other]: 3 } })).toMatch(/both shapes/)
-    expect(validate!(4, { data: { kind: "wear", [other]: 3 } })).toBe(true)
+  it("asks an ink stamp, and no other mark, for its ink", () => {
+    const { validate, admin } = field("ink")
+    const stamp = { kind: "mark", finish: "ink" }
+    expect(admin!.condition!(stamp)).toBe(true)
+    expect(validate!(undefined, { data: stamp })).toMatch(/Pick an ink/)
+    expect(validate!("white", { data: stamp })).toBe(true)
+    for (const data of [
+      { kind: "mark", finish: "foil" },
+      { kind: "trim", finish: "ink" },
+    ]) {
+      expect(admin!.condition!(data)).toBe(false)
+      expect(validate!(undefined, { data })).toBe(true)
+    }
   })
 
   it("keeps postage, which wear runs over, apart from what is stuck on top of it", () => {

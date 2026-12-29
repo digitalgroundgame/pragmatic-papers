@@ -1362,7 +1362,7 @@ export interface Suggestion {
   createdAt: string;
 }
 /**
- * The papers, trims, corners, perforations, marks and wear readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.
+ * The papers, trims, corners, perforations, marks and pins readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "card-pieces".
@@ -1375,9 +1375,9 @@ export interface CardPiece {
    */
   key: string;
   /**
-   * Paper is what the card is made of, a trim runs along its edge, corners hold it from behind, over any trim, and a perforation is the line of holes between its two parts. A mark goes on top: a seal, stamp or sticker. Wear is folds and stains over the whole card, in a wide and a tall picture, with more if it changes the outline or a perforation. Fixed once it's saved.
+   * Paper is what the card is made of, a trim runs along its edge, corners hold it from behind, over any trim, and a perforation is the line of holes between its two parts. A mark goes on top: a seal, stamp or sticker. A pin is an achievement's badge. Fixed once it's saved.
    */
-  kind: 'paper' | 'trim' | 'corners' | 'perforation' | 'mark' | 'wear' | 'part';
+  kind: 'paper' | 'trim' | 'corners' | 'perforation' | 'mark' | 'pin';
   /**
    * A card looks the same in the site's light and dark themes.
    */
@@ -1403,9 +1403,13 @@ export interface CardPiece {
    */
   punched?: boolean | null;
   /**
-   * Ink turns white on dark paper. Wear runs over everything but stickers, labels and wax.
+   * Wear runs over everything but stickers, labels and wax.
    */
   finish?: ('ink' | 'foil' | 'embossed' | 'postage' | 'stuck' | 'wax') | null;
+  /**
+   * Unless a card picks another. Only the picture's shape is used, so its own color doesn't matter. White is for dark paper.
+   */
+  ink?: ('black' | 'blue' | 'red' | 'green' | 'purple' | 'white') | null;
   /**
    * In pixels on a computer. A phone shows it at half that. The picture should be twice as tall.
    */
@@ -1426,34 +1430,6 @@ export interface CardPiece {
    * Above 1 is stronger color. Empty is unchanged.
    */
   paleSaturation?: number | null;
-  /**
-   * Where it lies when a card has several kinds of wear: 1 is on top.
-   */
-  layer?: number | null;
-  /**
-   * This piece's own picture is the wide one, for computers. Both are stretched over the card.
-   */
-  tallPicture?: (number | null) | CardPiece;
-  /**
-   * Only for wear that changes the card's outline, like a torn corner: anything see-through in this picture is cut off.
-   */
-  edge?: (number | null) | CardPiece;
-  /**
-   * The same, for the tall picture.
-   */
-  tallEdge?: (number | null) | CardPiece;
-  /**
-   * Only for wear that reaches the holes, like a fold: what it does to them, in a strip as wide as the card.
-   */
-  perforation?: (number | null) | CardPiece;
-  /**
-   * The same, for the tall picture.
-   */
-  tallPerforation?: (number | null) | CardPiece;
-  /**
-   * Untick it for tears: corners hold the paper's edge, so nothing is torn off.
-   */
-  wearsWithCorners?: boolean | null;
   prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
@@ -2473,18 +2449,12 @@ export interface CardPiecesSelect<T extends boolean = true> {
   porous?: T;
   punched?: T;
   finish?: T;
+  ink?: T;
   size?: T;
   tilt?: T;
   totalsColor?: T;
   paleBrightness?: T;
   paleSaturation?: T;
-  layer?: T;
-  tallPicture?: T;
-  edge?: T;
-  tallEdge?: T;
-  perforation?: T;
-  tallPerforation?: T;
-  wearsWithCorners?: T;
   prefix?: T;
   _objectKey?: T;
   updatedAt?: T;

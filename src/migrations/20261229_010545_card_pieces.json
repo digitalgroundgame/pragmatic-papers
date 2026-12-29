@@ -3813,6 +3813,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "ink": {
+          "name": "ink",
+          "type": "enum_card_pieces_ink",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
         "size": {
           "name": "size",
           "type": "numeric",
@@ -3843,49 +3850,6 @@
           "type": "numeric",
           "primaryKey": false,
           "notNull": false
-        },
-        "layer": {
-          "name": "layer",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tall_picture_id": {
-          "name": "tall_picture_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "edge_id": {
-          "name": "edge_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tall_edge_id": {
-          "name": "tall_edge_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "perforation_id": {
-          "name": "perforation_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tall_perforation_id": {
-          "name": "tall_perforation_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "wears_with_corners": {
-          "name": "wears_with_corners",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": true
         },
         "prefix": {
           "name": "prefix",
@@ -3988,81 +3952,6 @@
           "method": "btree",
           "with": {}
         },
-        "card_pieces_tall_picture_idx": {
-          "name": "card_pieces_tall_picture_idx",
-          "columns": [
-            {
-              "expression": "tall_picture_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "card_pieces_edge_idx": {
-          "name": "card_pieces_edge_idx",
-          "columns": [
-            {
-              "expression": "edge_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "card_pieces_tall_edge_idx": {
-          "name": "card_pieces_tall_edge_idx",
-          "columns": [
-            {
-              "expression": "tall_edge_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "card_pieces_perforation_idx": {
-          "name": "card_pieces_perforation_idx",
-          "columns": [
-            {
-              "expression": "perforation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "card_pieces_tall_perforation_idx": {
-          "name": "card_pieces_tall_perforation_idx",
-          "columns": [
-            {
-              "expression": "tall_perforation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "card_pieces_updated_at_idx": {
           "name": "card_pieces_updated_at_idx",
           "columns": [
@@ -4109,53 +3998,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "card_pieces_tall_picture_id_card_pieces_id_fk": {
-          "name": "card_pieces_tall_picture_id_card_pieces_id_fk",
-          "tableFrom": "card_pieces",
-          "tableTo": "card_pieces",
-          "columnsFrom": ["tall_picture_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "card_pieces_edge_id_card_pieces_id_fk": {
-          "name": "card_pieces_edge_id_card_pieces_id_fk",
-          "tableFrom": "card_pieces",
-          "tableTo": "card_pieces",
-          "columnsFrom": ["edge_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "card_pieces_tall_edge_id_card_pieces_id_fk": {
-          "name": "card_pieces_tall_edge_id_card_pieces_id_fk",
-          "tableFrom": "card_pieces",
-          "tableTo": "card_pieces",
-          "columnsFrom": ["tall_edge_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "card_pieces_perforation_id_card_pieces_id_fk": {
-          "name": "card_pieces_perforation_id_card_pieces_id_fk",
-          "tableFrom": "card_pieces",
-          "tableTo": "card_pieces",
-          "columnsFrom": ["perforation_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "card_pieces_tall_perforation_id_card_pieces_id_fk": {
-          "name": "card_pieces_tall_perforation_id_card_pieces_id_fk",
-          "tableFrom": "card_pieces",
-          "tableTo": "card_pieces",
-          "columnsFrom": ["tall_perforation_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -22084,7 +21927,7 @@
     "public.enum_card_pieces_kind": {
       "name": "enum_card_pieces_kind",
       "schema": "public",
-      "values": ["paper", "trim", "corners", "perforation", "mark", "wear", "part"]
+      "values": ["paper", "trim", "corners", "perforation", "mark", "pin"]
     },
     "public.enum_card_pieces_tone": {
       "name": "enum_card_pieces_tone",
@@ -22095,6 +21938,11 @@
       "name": "enum_card_pieces_finish",
       "schema": "public",
       "values": ["ink", "foil", "embossed", "postage", "stuck", "wax"]
+    },
+    "public.enum_card_pieces_ink": {
+      "name": "enum_card_pieces_ink",
+      "schema": "public",
+      "values": ["black", "blue", "red", "green", "purple", "white"]
     },
     "public.enum_pages_hero_links_link_type": {
       "name": "enum_pages_hero_links_link_type",
@@ -22560,6 +22408,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "7585163c-505c-454b-a048-73d6a1c0ae4f",
+  "id": "ef035539-fb5a-4b4e-ae82-7f7bc1304816",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

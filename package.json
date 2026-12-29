@@ -104,7 +104,7 @@
     "prism-react-renderer": "^2.4.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-email": "^6.11.16",
+    "react-email": "^6.11.23",
     "react-hook-form": "^7.92.0",
     "sanitize-html": "^2.19.0",
     "schema-dts": "^2.1.0",

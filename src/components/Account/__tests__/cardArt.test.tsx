@@ -29,7 +29,6 @@ import {
   type CardPerforationName,
   type CardTrimName,
   type CardWearName,
-  lostCorner,
   markOf,
   markWidth,
   paperOf,
@@ -223,7 +222,7 @@ describe("layers", () => {
     { corners: "leather" },
     { paper: "looseLeaf" },
     { paper: "looseLeaf", corners: "leather" },
-  ])("has its turn button in the same place on both sides: %o", (design) => {
+  ])("has its turn button in the same place on both sides, whatever is on it: %o", (design) => {
     const spot = (back: boolean) =>
       render(
         <CardShell label="Card" design={{ paper: "kraft", ...design }} back={back} turn="Turn">
@@ -231,8 +230,8 @@ describe("layers", () => {
         </CardShell>,
       ).container.querySelector("[data-turn]")!.className
     expect(spot(true)).toBe(spot(false))
-    // Further in where a corner or a hole is in the way.
-    expect(spot(false)).toContain(Object.keys(design).length ? "right-11" : "right-3")
+    // Leather makes the card's box 8px larger on every side.
+    expect(spot(false)).toContain(design.corners ? "right-5 bottom-5" : "right-3 bottom-3")
   })
 
   it("holds a card by leather corners, over its trim, stripe and wear", () => {
@@ -705,10 +704,12 @@ describe("pins and photo", () => {
     expect(screen.getAllByText("MR")).toHaveLength(5)
   })
 
-  it("knows when a corner is gone, which leather prevents", () => {
-    expect(lostCorner({ paper: "kraft", wear: ["corner"] })).toBe(true)
-    expect(lostCorner({ paper: "kraft", corners: "leather", wear: ["corner"] })).toBe(false)
-    expect(lostCorner(undefined)).toBe(false)
+  it("keeps the back's logo in place when its corner is torn off", () => {
+    const logo = (wear: CardDesign["wear"]) =>
+      render(
+        <CardBack name="Ada" achievements={[]} design={{ paper: "kraft", wear }} />,
+      ).container.querySelector("section svg:last-of-type")!.outerHTML
+    expect(logo(["corner"])).toBe(logo([]))
   })
 })
 

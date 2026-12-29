@@ -460,8 +460,9 @@ describe("Account", () => {
 
     const turnBack = back.getByRole("button", { name: "Turn back" })
     expect(turnBack).toHaveFocus()
-    expect(turnBack).toHaveAttribute("title", "Turn back")
-    expect(turnBack).toHaveTextContent(/^$/)
+    // The words are printed under the wear, which can take them; the icon stays over it.
+    expect(turnBack.querySelector("svg")).toHaveClass("z-6")
+    expect(within(turnBack).getByText("Turn back")).not.toHaveClass("z-6")
     fireEvent.click(turnBack)
     expect(screen.getByRole("button", { name: "Turn over" })).toHaveFocus()
   })

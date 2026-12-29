@@ -467,10 +467,6 @@ export function wearOf(design: CardDesign): { worn: CardWearName[]; outline: Car
 export const stripWear = (design: CardDesign): CardWearName[] =>
   wearOf(design).worn.filter((name) => "strip" in CARD_WEAR[name])
 
-/** Whether a corner is gone: the front's bottom right, which is the back's bottom left. */
-export const lostCorner = (design: CardDesign | undefined): boolean =>
-  !!design && wearOf(design).outline.includes("corner")
-
 /** Which of a card's wear has reached the holes of its perforated line. */
 export const perforationWear = (design: CardDesign): CardWearName[] =>
   wearOf(design).worn.filter((name) => "perforation" in CARD_WEAR[name])

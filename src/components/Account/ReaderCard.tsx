@@ -104,13 +104,12 @@ const TurnButton: React.FC<{
   <Button
     ref={ref}
     variant="ghost"
-    size="icon"
-    aria-label={label}
-    title={label}
-    className={cn("-m-3 size-11 hover:bg-current/10 hover:text-current", OVER_WEAR)}
+    className="h-11 w-28 justify-start gap-2 px-2.5 font-normal hover:bg-current/10 hover:text-current"
     onClick={onClick}
   >
-    <RotateCwIcon aria-hidden="true" className="size-5" />
+    <RotateCwIcon aria-hidden="true" className={cn("size-5", OVER_WEAR)} />
+    {/* Under the wear, so a tear or a leather corner takes the words and leaves the icon. */}
+    <span className={cn(PRINTED_SMALL, "z-auto")}>{label}</span>
   </Button>
 )
 
@@ -232,21 +231,13 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   </h2>
                 ) : null}
                 {held?.length ? (
-                  <div className="flex flex-wrap items-end justify-between gap-4 sm:flex-nowrap">
-                    {/* The padding is what the button moves into, clear of a torn or held corner. */}
-                    <ul
-                      className={cn(
-                        "flex flex-wrap gap-x-2 gap-y-3 sm:gap-x-6 sm:pr-8",
-                        UNEVEN_INK,
-                      )}
-                    >
-                      {held.map((achievement) => (
-                        <AchievementBadge key={achievement.key} achievement={achievement} />
-                      ))}
-                    </ul>
-                    {/* Room for the button, which `CardShell` places. */}
-                    <span className="ml-auto size-5 shrink-0" />
-                  </div>
+                  <ul className={cn("flex flex-wrap gap-x-2 gap-y-3 sm:gap-x-6", UNEVEN_INK)}>
+                    {held.map((achievement) => (
+                      <AchievementBadge key={achievement.key} achievement={achievement} />
+                    ))}
+                    {/* Room for the button, which `CardShell` places: a line of its own if need be. */}
+                    <li aria-hidden="true" className="ml-auto h-5 w-24" />
+                  </ul>
                 ) : null}
                 {email && held?.length === 0 ? (
                   <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>

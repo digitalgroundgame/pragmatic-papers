@@ -4,7 +4,7 @@ import type { CardBackground } from "@/collections/Users/cardBackground"
 import { cn } from "@/utilities/utils"
 
 import { DesignPaper, DesignWear, WornEdge } from "./CardLayers"
-import { type CardDesign, lostCorner, paperOf } from "./cardLayers"
+import { type CardDesign, paperOf } from "./cardLayers"
 import { CardPaper } from "./CardPaper"
 
 const grain = "url(/cards/ink-grain.webp)"
@@ -80,11 +80,8 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
             data-turn
             className={cn(
               "absolute",
-              corners ? "bottom-5" : "bottom-3",
-              // Clear of a torn or held corner, and of the holes, which are on the back's right.
-              design && (corners || paper?.punched || lostCorner(design))
-                ? "right-11 md:right-13"
-                : "right-3 md:right-5",
+              // The same place on the card either way: leather makes its box larger on every side.
+              corners ? "right-5 bottom-5 md:right-7" : "right-3 bottom-3 md:right-5",
             )}
           >
             {turn}

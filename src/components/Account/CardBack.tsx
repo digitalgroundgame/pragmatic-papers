@@ -6,7 +6,6 @@ import { cn } from "@/utilities/utils"
 
 import { AchievementItem } from "./AchievementItem"
 import { MagneticStrip, OVER_WEAR, PRINTED_LOGO, PRINTED_SMALL, UNEVEN_INK } from "./CardLayers"
-import { lostCorner } from "./cardLayers"
 import { CardShell, type CardShellProps } from "./CardShell"
 
 export interface CardBackProps extends Omit<CardShellProps, "back"> {
@@ -92,9 +91,7 @@ export const CardBack: React.FC<CardBackProps> = ({
         </div>
       ) : null}
       <div className="mt-auto flex h-5 shrink-0 items-center">
-        <LogomarkIcon
-          className={cn("h-4 w-auto", PRINTED_LOGO, lostCorner(design) && "sm:ml-10")}
-        />
+        <LogomarkIcon className={cn("h-4 w-auto", PRINTED_LOGO)} />
       </div>
     </div>
   </CardShell>

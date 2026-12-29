@@ -739,5 +739,10 @@ describe("members", () => {
       role: "Narrator",
       settings: { cardRole: "narrator" },
     })
+    // A reload reads the pick from the session's user, not from what the save returned.
+    expect((await (await account(cookie)).json()) as AccountSummary).toMatchObject({
+      role: "Narrator",
+      settings: { cardRole: "narrator" },
+    })
   })
 })

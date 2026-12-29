@@ -127,6 +127,10 @@ Media's upload form has a **Search Unsplash** button beside "Paste URL", in the 
 - `UNSPLASH_APP_NAME` — optional; the application's name on Unsplash, used as `utm_source` on links back to Unsplash. Defaults to `pragmatic_papers_development` ("Pragmatic Papers Development" on Unsplash); set it if the app is renamed or another app's key is used.
 - A demo application allows 50 searches an hour. Apply for production access on the application's page once the integration is live.
 
+**Card art (staging and production):**
+
+- `CARDS_PUBLISH_KEY` — lets the private `pragmatic-papers-card-art` repository's **Publish cards** workflow create and update card pieces (Content → Cards), and nothing else (`src/collections/CardPieces/access.ts`). Make one per site with `openssl rand -hex 32`, and save the same value as the `CARDS_PUBLISH_KEY` secret of that site's environment in the art repository. A **Runtime Variable** only. To revoke it, change it here and redeploy. Unset, only editors can change pieces.
+
 ### 4. Configure Domain
 
 - **Application:** Port `3000` → `your-domain.com`

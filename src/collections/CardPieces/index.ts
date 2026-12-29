@@ -3,8 +3,9 @@ import { fileURLToPath } from "url"
 
 import type { CollectionConfig, Condition, NumberField, TextField } from "payload"
 
-import { admin, anyone, editor } from "@/access/collections"
+import { admin, anyone } from "@/access/collections"
 
+import { editorOrPublisher } from "./access"
 import { revalidateCards, revalidateCardsDelete } from "./hooks/revalidateCards"
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -77,16 +78,16 @@ const pixelsField = (
  * stamps, stickers) and the pins of achievements. Not wear: how a fold or tear moves and grows is
  * drawn to fit its picture, so those stay together in the site's code.
  * The pictures are made in the private pragmatic-papers-card-art repository, whose publish
- * script creates and updates the pieces it lists by `key`, over the REST API as an editor.
+ * script creates and updates the pieces it lists by `key`, over the REST API with `CARDS_PUBLISH_KEY`.
  */
 export const CardPieces: CollectionConfig = {
   slug: "card-pieces",
   labels: { singular: "Card piece", plural: "Cards" },
   access: {
-    create: editor,
+    create: editorOrPublisher,
     delete: admin,
     read: anyone,
-    update: editor,
+    update: editorOrPublisher,
   },
   admin: {
     group: "Content",

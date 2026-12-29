@@ -20,7 +20,10 @@ export const CardRolePicker: React.FC<{
   const picked = account.settings[CARD_ROLE_FIELD] ?? roles[0]
 
   return (
-    <SettingsRow title="Role on your card" description="You have more than one. Pick which to show.">
+    <SettingsRow
+      title="Role on your card"
+      description="You have more than one. Pick which to show."
+    >
       <fieldset aria-label="Role on your card" disabled={saving} className="flex flex-wrap gap-2">
         {roles.map((role) => (
           <label key={role} className="cursor-pointer text-sm">

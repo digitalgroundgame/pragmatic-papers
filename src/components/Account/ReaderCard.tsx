@@ -114,13 +114,28 @@ const TurnButton: React.FC<{
   </Button>
 )
 
-/** The narrowest the space beside the photo gets once the name is at its largest, in pixels. */
-const NAME_SPACE = 560
-const LETTER = 24
+/** Letters' widths in FKScreamer with its tracking, in ems, for those that aren't about 0.4. */
+const LETTER_WIDTHS: [RegExp, number][] = [
+  [/[ .,'’]/, 0.17],
+  [/[ijlI-]/, 0.22],
+  [/[ft1]/, 0.29],
+  [/[rsvxyz]/, 0.365],
+  [/[mwMW]/, 0.56],
+  // Other scripts fall back to a font with wider letters.
+  [/[^\u0000-\u024f]/, 1],
+]
+
+const nameWidth = (name: string) =>
+  [...name].reduce(
+    (width, letter) =>
+      width + (LETTER_WIDTHS.find(([letters]) => letters.test(letter))?.[1] ?? 0.405),
+    0,
+  )
 
 /**
- * Marks never make the card taller. Ink and embossing print over a long name, and a name that would
- * run under a sticker or wax, or off the card, takes two lines at half the size, as tall as one.
+ * Marks never make the card taller. A name runs over ink and embossing, up to a sticker or wax or the
+ * end of the card, and shrinks only as much as it takes to fit there on a line. At half size it takes
+ * two lines instead, as tall as one.
  */
 function fitName(name: string, design: CardDesign | undefined) {
   const reach = (spot: MarkSpot) => {
@@ -132,7 +147,9 @@ function fitName(name: string, design: CardDesign | undefined) {
   const top = reach("top")
   const wide = Math.max(top, reach("beside"))
   return {
-    small: name.length * LETTER > NAME_SPACE - wide,
+    size: {
+      "--name-size": `clamp(1.875rem, calc(100cqw / ${nameWidth(name).toFixed(2)}), 3.75rem)`,
+    } as React.CSSProperties,
     room: { "--name-room": `${top}px`, "--name-room-wide": `${wide}px` } as React.CSSProperties,
   }
 }
@@ -159,7 +176,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   const background = isCardBackground(settings.cardBackground) ? settings.cardBackground : "plain"
   const design = shown ?? CARD_BACKGROUND_LOOKS[background].special?.design
   const totals = design && paperOf(design).theme === "dark" ? trimOf(design)?.totals : undefined
-  const { small, room } = fitName(name, design)
+  const { size, room } = fitName(name, design)
   const held = achievements?.achievements
   return (
     <div className="perspective-[2400px]">
@@ -198,12 +215,10 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 style={room}
               >
                 <CardPhoto name={name} image={image} design={design} />
-                <div className="min-w-0 space-y-2">
+                <div className="@container min-w-0 grow space-y-2">
                   <p
-                    className={cn(
-                      "font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere",
-                      small ? "md:min-h-15 md:content-center md:text-3xl" : "md:text-6xl",
-                    )}
+                    className="font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:min-h-15 md:content-center md:text-(length:--name-size)"
+                    style={size}
                   >
                     <span className={PRINTED}>{name}</span>
                   </p>

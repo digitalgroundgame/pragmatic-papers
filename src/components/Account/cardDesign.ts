@@ -239,7 +239,8 @@ export const CARD_WEAR = {
     label: "Coffee ring",
     spot: { size: 360, x: 54, y: 86 },
     slides: { x: [-54, 46], y: [-86, 14] },
-    scales: [70, 140],
+    // Any smaller and it isn't a cup's.
+    scales: [85, 140],
   },
   water: {
     label: "Water stain",
@@ -359,7 +360,7 @@ const wax = (label: string, name: string, tilt: number): CardMarkLayer => ({
 const postage = (label: string, name: string, tilt: number): CardMarkLayer => ({
   label: `Stamp: ${label}`,
   kind: "stuck",
-  image: { src: `/cards/stamp-${name}.webp`, width: 232, height: 280 },
+  image: { src: `/cards/stamp-${name}.webp`, width: 232, height: 289 },
   bend: tilt > 0 ? "bottomRight" : "topRight",
   size: 132,
   tilt,

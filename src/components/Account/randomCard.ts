@@ -5,6 +5,7 @@ import {
   CARD_MARKS,
   CARD_PAPERS,
   CARD_PERFORATIONS,
+  CARD_PIECE_AGES,
   CARD_TRIMS,
   CARD_WEAR,
   type CardDesign,
@@ -45,6 +46,9 @@ export function randomCard(random: () => number = Math.random): CardDesign {
   )
   const inks: CardDesign["inks"] = {}
   for (const mark of marks) if (markOf(mark).ink) inks[mark] = pick(visible)
+  const ages: CardDesign["ages"] = {}
+  for (const mark of marks)
+    if (markOf(mark).kind === "stuck") ages[mark] = pick(keys(CARD_PIECE_AGES))
   return {
     paper,
     trim: maybe(0.7, keys(CARD_TRIMS)),
@@ -52,6 +56,7 @@ export function randomCard(random: () => number = Math.random): CardDesign {
     perforation: maybe(0.75, keys(CARD_PERFORATIONS)),
     marks,
     inks,
+    ages,
     wear,
     placed,
     fold: wear.includes("folds") ? pick(keys(CARD_FOLDS)) : undefined,
@@ -75,7 +80,12 @@ export function describeCard(design: CardDesign): string {
     perforation && CARD_PERFORATIONS[perforation].label,
     ...(marks ?? []).map((mark) => {
       const ink = design.inks?.[mark]
-      return CARD_MARKS[mark].label + (ink ? ` in ${CARD_INKS[ink].label.toLowerCase()}` : "")
+      const age = design.ages?.[mark]
+      return (
+        CARD_MARKS[mark].label +
+        (ink ? ` in ${CARD_INKS[ink].label.toLowerCase()}` : "") +
+        (age ? `, ${CARD_PIECE_AGES[age].label.toLowerCase()}` : "")
+      )
     }),
     ...(wear ?? []).map((name) => folded(name) + moved(name)),
   ]

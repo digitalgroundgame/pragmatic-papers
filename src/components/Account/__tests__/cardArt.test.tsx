@@ -11,7 +11,7 @@ import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 import { PINS, pinOf } from "../achievementPins"
 import { AchievementBadge } from "../AchievementItem"
 import { CardBack } from "../CardBack"
-import { DesignDivider, DesignMarks, DesignPaper } from "../CardLayers"
+import { DesignDivider, DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
 import {
   CARD_CORNERS,
   CARD_FOLDS,
@@ -478,6 +478,52 @@ describe("layers", () => {
       backgroundColor: CARD_INKS.purple.color,
     })
     expect(stamp("cream").style.maskImage).toContain("/cards/ink-first-comment.webp")
+  })
+
+  it("ages a sticker by its own age, not the card's", () => {
+    const wear = (design: CardDesign, mark: CardMarkName) =>
+      [
+        ...render(<DesignMarks design={design} />)
+          .container.querySelector(`[data-mark=${mark}]`)!
+          .querySelectorAll<HTMLElement>("[data-piece-wear]"),
+      ].map((layer) => layer.dataset.pieceWear)
+    const creased: CardDesign = { paper: "kraft", marks: ["coffee", "courts"], wear: ["folds"] }
+    expect(wear({ ...creased, ages: { coffee: "new" } }, "coffee")).toEqual([])
+    expect(wear({ ...creased, ages: { coffee: "new" } }, "courts")).toEqual([
+      "scratches",
+      "rubbed",
+      "bend",
+    ])
+    expect(wear({ ...creased, ages: { coffee: "old" } }, "coffee")).toEqual([
+      "scratches",
+      "scratches",
+      "rubbed",
+      "bend",
+      "bend",
+      "yellowed",
+    ])
+  })
+
+  it("rips part of a sticker off, and shows its paper where the print came away", () => {
+    const { container } = render(<DesignMark name="barcode" age="ripped" />)
+    const paper = container.querySelector<HTMLElement>("[data-piece-wear=ripped]")!
+    const left = paper.closest<HTMLElement>("[style*=ripped-edge]")!
+    // The paper's edge has to lie on the tear's.
+    expect(paper.style.backgroundSize).toBe(left.style.maskSize)
+    expect(paper.style.backgroundPosition).toBe(left.style.maskPosition)
+    expect(left.querySelector("img")).toHaveAttribute("src", "/cards/label-barcode.webp")
+  })
+
+  it.each(["bends", "scratches", "rubbed", "ripped", "ripped-edge"])(
+    "has the picture of a piece's %s",
+    async (name) => {
+      expect((await sizeOf(`/cards/piece-${name}.webp`)).width).toBeGreaterThan(300)
+    },
+  )
+
+  it("gives every piece that ages the corners that bend", () => {
+    for (const mark of marks)
+      if (markOf(mark).kind === "stuck") expect(markOf(mark).bends, mark).toHaveLength(2)
   })
 
   it("inks stamps only, never a seal or a sticker", () => {

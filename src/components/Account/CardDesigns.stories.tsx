@@ -16,6 +16,7 @@ import {
   CARD_MARKS,
   CARD_PAPERS,
   CARD_PERFORATIONS,
+  CARD_PIECE_AGES,
   CARD_TRIMS,
   CARD_WEAR,
   type CardCornersName,
@@ -25,6 +26,7 @@ import {
   type CardMarkName,
   type CardPaperName,
   type CardPerforationName,
+  type CardPieceAge,
   type CardTrimName,
   type CardWearName,
   markOf,
@@ -37,9 +39,11 @@ const trims = Object.keys(CARD_TRIMS) as CardTrimName[]
 const corners = Object.keys(CARD_CORNERS) as CardCornersName[]
 const folds = Object.keys(CARD_FOLDS) as CardFoldName[]
 const inks = Object.keys(CARD_INKS) as CardInkName[]
+const ages = Object.keys(CARD_PIECE_AGES) as CardPieceAge[]
 const perforations = Object.keys(CARD_PERFORATIONS) as CardPerforationName[]
 const wears = Object.keys(CARD_WEAR) as CardWearName[]
 const marks = Object.keys(CARD_MARKS) as CardMarkName[]
+const stuck = marks.filter((mark) => markOf(mark).kind === "stuck")
 
 const reading: MyReading = {
   articlesRead: 14,
@@ -110,6 +114,7 @@ interface CardExampleProps
   secondMark: MarkChoice
   thirdMark: MarkChoice
   inkColor: CardInkName | "own"
+  pieceAge: CardPieceAge
   fold: CardFoldName
   side: "front" | "back"
   signed: boolean
@@ -138,6 +143,7 @@ const designOf = (args: CardExampleProps): CardDesign => ({
       : Object.fromEntries(
           marks.filter((mark) => markOf(mark).ink).map((mark) => [mark, args.inkColor]),
         ),
+  ages: Object.fromEntries(stuck.map((mark) => [mark, args.pieceAge])),
 })
 
 /** The controls' choices that make a design. */
@@ -146,6 +152,7 @@ const choicesOf = ({
   wear,
   placed,
   inks: inkColors,
+  ages: pieceAges,
   ...rest
 }: CardDesign) => ({
   trim: "none" as const,
@@ -157,6 +164,7 @@ const choicesOf = ({
   secondMark: second ?? "none",
   thirdMark: third ?? "none",
   inkColor: Object.values(inkColors ?? {})[0] ?? "own",
+  pieceAge: Object.values(pieceAges ?? {})[0] ?? "used",
   ...Object.fromEntries(wears.map((name) => [name, wear?.includes(name) ?? false])),
   ...Object.fromEntries(
     sliders.map(({ arg, wear: name, axis, rest: still }) => [arg, placed?.[name]?.[axis] ?? still]),
@@ -259,6 +267,7 @@ const meta = {
     secondMark: "waxSeal",
     thirdMark: "none",
     inkColor: "own",
+    pieceAge: "used",
     fold: "sixths",
     side: "front",
     signed: true,
@@ -317,6 +326,15 @@ const meta = {
           own: "Each stamp's own",
           ...Object.fromEntries(inks.map((ink) => [ink, CARD_INKS[ink].label])),
         },
+      },
+    },
+    pieceAge: {
+      name: "sticker age",
+      description: "For every sticker, postage stamp and label on the card",
+      options: ages,
+      control: {
+        type: "inline-radio",
+        labels: Object.fromEntries(ages.map((age) => [age, CARD_PIECE_AGES[age].label])),
       },
     },
     fold: {
@@ -810,6 +828,28 @@ export const EveryInk: Story = {
               <li key={ink} className="flex flex-col items-center justify-end gap-3 text-sm">
                 <DesignMark name="lateEdition" ink={ink} />
                 {CARD_INKS[ink].label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  ),
+}
+
+/** Each piece ages by itself, so a new sticker can go on a battered card. */
+export const EveryAge: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <div className="space-y-6">
+      {ages.map((age) => (
+        <div key={age} className="light text-foreground relative isolate rounded-sm p-6">
+          <DesignPaper design={{ paper: "kraft" }} />
+          <p className="relative mb-4 text-sm font-semibold">{CARD_PIECE_AGES[age].label}</p>
+          <ul className="relative flex flex-wrap items-center gap-6">
+            {stuck.map((mark) => (
+              <li key={mark}>
+                <DesignMark name={mark} age={age} />
               </li>
             ))}
           </ul>

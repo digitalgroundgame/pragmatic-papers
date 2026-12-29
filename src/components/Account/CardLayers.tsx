@@ -9,6 +9,7 @@ import {
   type CardDesign,
   type CardInkName,
   type CardMarkName,
+  type CardPieceAge,
   markOf,
   type MarkSpot,
   type PlacedMark,
@@ -19,6 +20,7 @@ import {
   trimOf,
   wearOf,
 } from "./cardDesign"
+import { AgedPiece } from "./PieceWear"
 import { CUT, linePictures, outlinePictures, wearPictures, wearStyle, WORN } from "./wearPictures"
 
 /**
@@ -160,7 +162,8 @@ export const DesignMark: React.FC<{
   className?: string
   right?: number
   ink?: CardInkName
-}> = ({ name, onDark, className, right, ink }) => {
+  age?: CardPieceAge
+}> = ({ name, onDark, className, right, ink, age = "used" }) => {
   const { kind, image, size, tilt, onLight, ink: own } = markOf(name)
   const color = ink ?? own
   const place = cn(
@@ -187,6 +190,22 @@ export const DesignMark: React.FC<{
         }}
       />
     )
+  if (kind === "stuck")
+    return (
+      <span
+        aria-hidden="true"
+        data-mark={name}
+        data-age={age}
+        className={cn(
+          // As thin as the sticker is: a softer or longer shadow lifts it off the paper.
+          "relative block [filter:drop-shadow(0_0_0.5px_#0006)_drop-shadow(0.6px_0.8px_0.4px_#0006)] [--tall:calc(var(--mark)/2)] sm:[--tall:var(--mark)]",
+          place,
+        )}
+        style={{ ...style, aspectRatio: `${image.width} / ${image.height}` }}
+      >
+        <AgedPiece name={name} age={age} />
+      </span>
+    )
   return (
     <Image
       {...image}
@@ -194,9 +213,6 @@ export const DesignMark: React.FC<{
       unoptimized
       data-mark={name}
       className={cn(
-        // As thin as the sticker is: a softer or longer shadow lifts it off the paper.
-        kind === "stuck" &&
-          "[filter:drop-shadow(0_0_0.5px_#0006)_drop-shadow(0.6px_0.8px_0.4px_#0006)]",
         !onDark && onLight,
         name === "embossedSeal" && onDark && "opacity-70 mix-blend-hard-light",
         place,
@@ -220,6 +236,7 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
         name={name}
         onDark={paperOf(design).theme === "dark"}
         ink={markOf(name).ink && design.inks?.[name]}
+        age={design.ages?.[name]}
         right={right}
         className={cn("absolute", added || coversHoles(mark) ? "z-10" : "z-1", SPOTS[spot])}
       />

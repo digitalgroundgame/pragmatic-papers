@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react"
 
+import { type CardPieces, keyOfPicture, pieceFor, type PublishedPiece } from "./cardPieces"
+
 export interface CardPaperLayer {
   label: string
   /** A design looks the same in both of the site's themes, so its paper brings its own. */
@@ -113,7 +115,7 @@ export type CardPaperName = keyof typeof CARD_PAPERS
 export interface CardTrimLayer {
   label: string
   image: string
-  /** Foil catches less light on pale paper, so it's darker there. */
+  /** Foil catches less light on pale paper, so it's darker there: a CSS filter. */
   onLight?: string
   /** The totals' color on dark paper, to match the foil. */
   totals?: string
@@ -127,20 +129,20 @@ export const CARD_TRIMS = {
   gold: {
     label: "Gold foil",
     image: "/cards/gold-trim.webp",
-    onLight: "brightness-[.68] saturate-[1.7]",
-    totals: "text-[#e6c67c]",
+    onLight: "brightness(0.68) saturate(1.7)",
+    totals: "#e6c67c",
   },
   silver: {
     label: "Silver foil",
     image: "/cards/silver-trim.webp",
-    onLight: "brightness-[.62]",
-    totals: "text-[#dfe5ea]",
+    onLight: "brightness(0.62)",
+    totals: "#dfe5ea",
   },
   copper: {
     label: "Copper foil",
     image: "/cards/copper-trim.webp",
-    onLight: "brightness-[.8]",
-    totals: "text-[#e9b795]",
+    onLight: "brightness(0.8)",
+    totals: "#e9b795",
   },
 } satisfies Record<string, CardTrimLayer>
 
@@ -395,7 +397,7 @@ const ink = (
 /**
  * What goes on a card's paper. To add one, put its picture in `public/cards` and a line here:
  * Storybook's controls and the tests read this list. The scripts that render the pictures are in
- * the private `pragmatic-papers-card-art` repo.
+ * the private `card-art` repo.
  */
 export const CARD_MARKS = {
   goldSeal: foilSeal("Gold seal", "gold"),
@@ -475,10 +477,89 @@ export interface CardDesign {
   fold?: CardFoldName
   /** Where each kind of wear is and how big. */
   placed?: Partial<Record<CardWearName, CardWearPlace>>
+  /** Published pieces to draw it with, instead of the site's own copies. */
+  pieces?: CardPieces
 }
 
-export const paperOf = ({ paper }: CardDesign): CardPaperLayer => CARD_PAPERS[paper]
-export const trimOf = ({ trim }: CardDesign): CardTrimLayer | undefined => trim && CARD_TRIMS[trim]
+const paperKey = (paper: CardPaperName) =>
+  `${paper.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}-paper`
+
+const perforationPicture = (name: CardPerforationName) => `/cards/perforation-${name}.webp`
+
+const paleFilter = ({ paleBrightness, paleSaturation }: PublishedPiece): string | undefined =>
+  [
+    paleBrightness && `brightness(${paleBrightness})`,
+    typeof paleSaturation === "number" && `saturate(${paleSaturation})`,
+  ]
+    .filter(Boolean)
+    .join(" ") || undefined
+
+export function paperOf({ paper, pieces }: CardDesign): CardPaperLayer {
+  const own: CardPaperLayer = CARD_PAPERS[paper]
+  const piece = pieceFor(pieces, "paper", paperKey(paper))
+  if (!piece) return own
+  const { image, tone, tileSize, textColor, mutedColor, punched, porous } = piece
+  return {
+    ...own,
+    theme: tone === "dark" ? "dark" : "theme-light",
+    colors: {
+      ...(textColor && { "--card-foreground": textColor }),
+      ...(mutedColor && { "--muted-foreground": mutedColor }),
+    },
+    surface: {
+      backgroundImage: `url(${image.src})`,
+      ...(tileSize
+        ? { backgroundSize: `${tileSize}px` }
+        : { backgroundSize: "cover", backgroundPosition: "center" }),
+    },
+    punched: !!punched,
+    porous: porous !== false,
+  }
+}
+
+export function trimOf({ trim, pieces }: CardDesign): CardTrimLayer | undefined {
+  if (!trim) return undefined
+  const own: CardTrimLayer = CARD_TRIMS[trim]
+  const piece = pieceFor(pieces, "trim", keyOfPicture(own.image))
+  if (!piece) return own
+  return {
+    ...own,
+    image: piece.image.src,
+    onLight: paleFilter(piece),
+    totals: piece.totalsColor ?? undefined,
+  }
+}
+
+export function cornersPicture({ corners, pieces }: CardDesign): string | undefined {
+  if (!corners) return undefined
+  const { image } = CARD_CORNERS[corners]
+  return pieceFor(pieces, "corners", keyOfPicture(image))?.image.src ?? image
+}
+
+export function perforationOf({ perforation, pieces }: CardDesign): string | undefined {
+  if (!perforation) return undefined
+  const own = perforationPicture(perforation)
+  return pieceFor(pieces, "perforation", keyOfPicture(own))?.image.src ?? own
+}
+
+/** The keys in the Cards collection of all that a design is made of. */
+export const pieceKeys = ({
+  paper,
+  trim,
+  corners,
+  perforation,
+  marks = [],
+}: CardDesign): string[] => [
+  paperKey(paper),
+  ...[
+    trim && CARD_TRIMS[trim].image,
+    corners && CARD_CORNERS[corners].image,
+    perforation && perforationPicture(perforation),
+    ...marks.map((mark) => CARD_MARKS[mark].image.src),
+  ]
+    .filter((src) => src !== undefined)
+    .map(keyOfPicture),
+]
 
 /** A card's wear, topmost first. Corners hold the paper's edge, so nothing tears there. */
 export function wearOf(design: CardDesign): { worn: CardWearName[]; outline: CardWearName[] } {
@@ -502,7 +583,29 @@ export const perforationWear = (design: CardDesign): CardWearName[] =>
 
 export const foldOf = ({ fold = "sixths" }: CardDesign): CardFoldLayer => CARD_FOLDS[fold]
 
-export const markOf = (name: CardMarkName): CardMarkLayer => CARD_MARKS[name]
+const FINISH_KINDS = {
+  ink: "ink",
+  foil: "pressed",
+  embossed: "pressed",
+  postage: "stuck",
+  stuck: "stuck",
+  wax: "wax",
+} as const satisfies Record<NonNullable<PublishedPiece["finish"]>, CardMarkLayer["kind"]>
+
+export function markOf(name: CardMarkName, pieces?: CardPieces): CardMarkLayer {
+  const own: CardMarkLayer = CARD_MARKS[name]
+  const piece = pieceFor(pieces, "mark", keyOfPicture(own.image.src))
+  if (!piece?.finish || !piece.size) return own
+  return {
+    ...own,
+    kind: FINISH_KINDS[piece.finish],
+    ink: piece.finish === "ink" ? (piece.ink ?? own.ink) : undefined,
+    image: piece.image,
+    size: piece.size,
+    tilt: piece.tilt ?? undefined,
+    onLight: paleFilter(piece),
+  }
+}
 
 export type MarkSpot = "top" | "beside" | "below"
 
@@ -520,24 +623,24 @@ const BELOW_ROOM = 140
 /** How high each kind stands off the paper. */
 const HEIGHTS = { ink: 0, pressed: 0, stuck: 1, wax: 2 }
 
-export const markWidth = (name: CardMarkName): number => {
-  const { image, size } = markOf(name)
+export const markWidth = (name: CardMarkName, pieces?: CardPieces): number => {
+  const { image, size } = markOf(name, pieces)
   return Math.round((size * image.width) / image.height)
 }
 
 /** A mark beside another laps over it a little, unless either is part of the paper. */
-function besideRight(name: CardMarkName, top: CardMarkName): number {
-  const flat = [name, top].some((mark) => HEIGHTS[markOf(mark).kind] === 0)
+function besideRight(name: CardMarkName, top: CardMarkName, pieces?: CardPieces): number {
+  const flat = [name, top].some((mark) => HEIGHTS[markOf(mark, pieces).kind] === 0)
   // The post office's mark runs well over the stamp it cancels.
   const lap = name === "postmark" ? 62 : flat ? -8 : 12
-  return EDGE + markWidth(top) - lap
+  return EDGE + markWidth(top, pieces) - lap
 }
 
 /**
  * Where each mark goes, the flattest first, so that wax lies on a sticker and never under it. A
  * postmark is ink, but it's struck over the stamp beside it.
  */
-export function placeMarks(marks: CardMarkName[] = []): PlacedMark[] {
+export function placeMarks(marks: CardMarkName[] = [], pieces?: CardPieces): PlacedMark[] {
   const picked = [...new Set(marks)].slice(0, 3)
   const others: CardMarkName[] = picked.filter((name) => name !== "postmark")
   let [top = picked[0], below, beside] = others
@@ -545,16 +648,17 @@ export function placeMarks(marks: CardMarkName[] = []): PlacedMark[] {
   const stamped = picked.length > others.length && others.length > 0
   // The space below ends at the totals, so a wide mark there would cover the last one.
   // With no narrow one to trade places with, it stays there.
-  const narrow = (name?: CardMarkName) => !name || markWidth(name) <= BELOW_ROOM
+  const narrow = (name?: CardMarkName) => !name || markWidth(name, pieces) <= BELOW_ROOM
   if (!narrow(below)) {
     if (!stamped && narrow(beside)) [below, beside] = [beside, below]
     else if (narrow(top)) [top, below] = [below!, top]
   }
   if (stamped) beside = "postmark"
   const height = ({ name }: PlacedMark) =>
-    name === "postmark" ? HEIGHTS.stuck + 0.5 : HEIGHTS[markOf(name).kind]
+    name === "postmark" ? HEIGHTS.stuck + 0.5 : HEIGHTS[markOf(name, pieces).kind]
   // A postmark goes where the mark it's struck over goes.
-  const raised = (name: CardMarkName) => markOf(name === "postmark" ? top : name).kind === "wax"
+  const raised = (name: CardMarkName) =>
+    markOf(name === "postmark" ? top : name, pieces).kind === "wax"
   const place = (name: CardMarkName, spot: MarkSpot, right = EDGE): PlacedMark => ({
     name,
     spot,
@@ -563,6 +667,6 @@ export function placeMarks(marks: CardMarkName[] = []): PlacedMark[] {
   })
   const placed = [place(top, "top")]
   if (below) placed.push(place(below, "below"))
-  if (beside) placed.push(place(beside, "beside", besideRight(beside, top)))
+  if (beside) placed.push(place(beside, "beside", besideRight(beside, top, pieces)))
   return placed.sort((a, b) => height(a) - height(b))
 }

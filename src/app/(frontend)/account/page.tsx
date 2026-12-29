@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import React from "react"
 
 import { Account } from "@/components/Account"
+import { getCardPieces } from "@/components/Account/getCardPieces"
 import { PageShell } from "@/components/PageShell"
 import { isPluginEnabled } from "@/globals/Plugins/isPluginEnabled"
 
@@ -21,7 +22,7 @@ export default async function AccountPage(): Promise<React.ReactNode> {
   return (
     <PageShell className="pt-8">
       <div className="mx-auto max-w-2xl space-y-10">
-        <Account />
+        <Account pieces={await getCardPieces()} />
       </div>
     </PageShell>
   )

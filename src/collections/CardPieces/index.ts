@@ -3,7 +3,10 @@ import { fileURLToPath } from "url"
 
 import type { CollectionConfig, Condition, NumberField, TextField } from "payload"
 
-import { admin, anyone, editor } from "@/access/collections"
+import { admin, anyone } from "@/access/collections"
+
+import { editorOrPublisher } from "./access"
+import { revalidateCards, revalidateCardsDelete } from "./hooks/revalidateCards"
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -74,17 +77,17 @@ const pixelsField = (
  * What a reader's card is put together from: papers, trims, corners, perforations, marks (seals,
  * stamps, stickers) and the pins of achievements. Not wear: how a fold or tear moves and grows is
  * drawn to fit its picture, so those stay together in the site's code.
- * The pictures are made in the private pragmatic-papers-card-art repository, whose publish
- * script creates and updates the pieces it lists by `key`, over the REST API as an editor.
+ * The pictures are made in the private card-art repository, whose publish
+ * script creates and updates the pieces it lists by `key`, over the REST API with `CARDS_PUBLISH_KEY`.
  */
 export const CardPieces: CollectionConfig = {
   slug: "card-pieces",
   labels: { singular: "Card piece", plural: "Cards" },
   access: {
-    create: editor,
+    create: editorOrPublisher,
     delete: admin,
     read: anyone,
-    update: editor,
+    update: editorOrPublisher,
   },
   admin: {
     group: "Content",
@@ -94,6 +97,10 @@ export const CardPieces: CollectionConfig = {
       "The papers, trims, corners, perforations, marks and pins readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.",
   },
   defaultSort: "name",
+  hooks: {
+    afterChange: [revalidateCards],
+    afterDelete: [revalidateCardsDelete],
+  },
   fields: [
     { name: "name", type: "text", required: true, maxLength: 60 },
     {
@@ -183,14 +190,14 @@ export const CardPieces: CollectionConfig = {
         { label: "Ink, soaked into the paper", value: "ink" },
         { label: "Foil, pressed into the paper", value: "foil" },
         { label: "Embossed, the paper itself raised", value: "embossed" },
-        { label: "Postage, stuck on and worn with the card", value: "postage" },
-        { label: "Stuck on top of any wear, like a sticker or label", value: "stuck" },
+        { label: "Postage, a stamp stuck on", value: "postage" },
+        { label: "Stuck on, like a sticker or label", value: "stuck" },
         { label: "Wax, thick and on top of everything", value: "wax" },
       ],
       validate: requiredFor("mark", "Say how the mark sits on the paper."),
       admin: {
         condition: isKind("mark"),
-        description: "Wear runs over everything but stickers, labels and wax.",
+        description: "Wear runs over everything but wax, which is too thick.",
       },
     },
     {

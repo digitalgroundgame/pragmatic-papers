@@ -6,7 +6,12 @@ const { switches } = vi.hoisted(() => ({ switches: { sso: true } }))
 vi.mock("@/globals/Plugins/isPluginEnabled", () => ({
   isPluginEnabled: async (name: keyof typeof switches) => switches[name],
 }))
-vi.mock("@/components/Account", () => ({ Account: () => <p>The account</p> }))
+vi.mock("@/components/Account", () => ({
+  Account: ({ pieces }: { pieces: object }) => <p>The account, with {Object.keys(pieces)}</p>,
+}))
+vi.mock("@/components/Account/getCardPieces", () => ({
+  getCardPieces: async () => ({ "gold-seal": {} }),
+}))
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("notFound")
@@ -20,9 +25,9 @@ describe("AccountPage", () => {
     switches.sso = true
   })
 
-  it("holds the account", async () => {
+  it("holds the account, and gives it the published pieces", async () => {
     render((await AccountPage()) as React.ReactElement)
-    expect(screen.getByRole("article")).toHaveTextContent("The account")
+    expect(screen.getByRole("article")).toHaveTextContent("The account, with gold-seal")
   })
 
   it("is not found while single sign-on is off", async () => {

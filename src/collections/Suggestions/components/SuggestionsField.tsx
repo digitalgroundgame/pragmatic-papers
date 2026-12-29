@@ -3,7 +3,7 @@ import type { UIFieldServerProps } from "payload"
 import type { User } from "@/payload-types"
 
 import { canManageSuggestions, worksOnArticle } from "../access"
-import { SUGGESTION_PERSON_FIELDS, suggestionPerson } from "../people"
+import { SUGGESTION_AVATAR_FIELDS, SUGGESTION_PERSON_FIELDS, suggestionPerson } from "../people"
 import { SUGGESTIONS_SLUG } from "../reasons"
 import { suggestionView } from "../view"
 import { SuggestionsPanel } from "./SuggestionsPanel"
@@ -22,7 +22,8 @@ export async function SuggestionsField({
     collection: "users",
     id: (req.user as User).id,
     select: SUGGESTION_PERSON_FIELDS,
-    depth: 0,
+    populate: { media: SUGGESTION_AVATAR_FIELDS },
+    depth: 1,
     overrideAccess: true,
     req,
   })
@@ -30,8 +31,10 @@ export async function SuggestionsField({
     collection: SUGGESTIONS_SLUG,
     where: { article: { equals: id } },
     sort: ["status", "-createdAt"],
-    populate: { users: SUGGESTION_PERSON_FIELDS },
-    depth: 1,
+    select: { article: false },
+    populate: { users: SUGGESTION_PERSON_FIELDS, media: SUGGESTION_AVATAR_FIELDS },
+    // The people, then their pictures.
+    depth: 2,
     limit: 50,
     pagination: false,
     // Checked above against the latest version, which the read rule can't see.

@@ -15,6 +15,18 @@ export function profileImageURL(image: User["profileImage"] | ProfileMedia): str
   return getMediaUrl(mediaVariant(image, "square")?.url ?? image.url, image.updatedAt) || null
 }
 
+/**
+ * The pictures that can stand for a user, best first: the profile image set on their record,
+ * then their saved `avatarUrl`.
+ */
+export function avatarSources(
+  user: Pick<User, "profileImage"> & { avatarUrl?: string | null },
+): string[] {
+  return [profileImageURL(user.profileImage), user.avatarUrl ?? null].filter(
+    (src, index, all): src is string => Boolean(src) && all.indexOf(src) === index,
+  )
+}
+
 /** Gravatar's picture for an address, or a 404 when it has none. */
 export function gravatarURL(email: string): string {
   const hash = createHash("sha256").update(email.trim().toLowerCase()).digest("hex")

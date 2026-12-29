@@ -22,10 +22,7 @@ export function SuggestionEntry({
   return (
     <li className="suggestion__entry">
       <div className="suggestion__who">
-        <AvatarChain
-          sources={person?.avatarUrl ? [person.avatarUrl] : []}
-          initials={person?.initials ?? "?"}
-        />
+        <AvatarChain sources={person?.avatars ?? []} initials={person?.initials ?? "?"} />
         <div>
           <div className="suggestion__name">
             {person?.name ?? "Deleted account"}

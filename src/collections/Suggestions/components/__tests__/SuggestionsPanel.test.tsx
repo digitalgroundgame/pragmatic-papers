@@ -47,7 +47,7 @@ const answer = (body: object, status = 200) =>
 const person = (name: string) => ({
   name,
   initials: name.slice(0, 1),
-  avatarUrl: null,
+  avatars: [],
   role: { key: "editor", label: "Editor", edits: true },
 })
 const viewer = person("Edith")

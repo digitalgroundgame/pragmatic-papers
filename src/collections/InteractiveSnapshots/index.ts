@@ -148,7 +148,7 @@ export const InteractiveSnapshots: CollectionConfig = {
             force,
           },
         })
-        const result = await req.payload.jobs.run({ queue: "default", limit: 1 })
+        const result = await req.payload.jobs.runByID({ id: job.id })
         return Response.json({ jobId: job.id, result })
       },
     },

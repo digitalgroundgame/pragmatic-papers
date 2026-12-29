@@ -112,18 +112,19 @@ describe("POST /api/interactive-snapshots/sync", () => {
     : undefined
   const queue = vi.fn()
   const run = vi.fn()
+  const runByID = vi.fn()
 
   const call = (user: User | null, query = ""): Promise<Response> =>
     endpoint!.handler({
       user,
       url: `http://localhost/api/interactive-snapshots/sync${query}`,
-      payload: { jobs: { queue, run } },
+      payload: { jobs: { queue, run, runByID } },
     } as unknown as PayloadRequest) as Promise<Response>
 
   beforeEach(() => {
     vi.clearAllMocks()
     queue.mockResolvedValue({ id: 42 })
-    run.mockResolvedValue({ jobStatus: { 42: { status: "success" } } })
+    runByID.mockResolvedValue({ jobStatus: { 42: { status: "success" } } })
   })
 
   it("is a POST endpoint", () => {
@@ -138,13 +139,14 @@ describe("POST /api/interactive-snapshots/sync", () => {
     expect(res.status).toBe(401)
     await expect(res.json()).resolves.toEqual({ error: "Unauthorized" })
     expect(queue).not.toHaveBeenCalled()
-    expect(run).not.toHaveBeenCalled()
+    expect(runByID).not.toHaveBeenCalled()
   })
 
-  it("queues a sync of every interactive and runs it", async () => {
+  it("queues a sync of every interactive and runs that job, not the oldest waiting", async () => {
     const res = await call(editor)
     expect(queue).toHaveBeenCalledWith({ task: "syncInteractiveData", input: { force: false } })
-    expect(run).toHaveBeenCalledWith({ queue: "default", limit: 1 })
+    expect(runByID).toHaveBeenCalledWith({ id: 42 })
+    expect(run).not.toHaveBeenCalled()
     await expect(res.json()).resolves.toEqual({
       jobId: 42,
       result: { jobStatus: { 42: { status: "success" } } },

@@ -513,8 +513,10 @@ describe("layers", () => {
     // The paper under the print is clean, so it lies over the dirt.
     expect(dirt.compareDocumentPosition(paper)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     // A shadow outside the tear's mask would run around the paper that's left, and lift it.
-    expect(left.querySelector("img")!.className).toContain("drop-shadow")
-    expect(container.querySelector("[data-mark]")!.className).not.toContain("drop-shadow")
+    expect(left.querySelector("[class*=drop-shadow]")).toBeInTheDocument()
+    expect(left.closest("[class*=drop-shadow]")).toBeNull()
+    // Cut apart, the picture's pale edge shows around the dirt and glows.
+    expect(dirt.closest("[style*=label-barcode]")).toContainElement(left.querySelector("img"))
   })
 
   it.each([

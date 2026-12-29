@@ -457,27 +457,43 @@ export const LettersThatHang: Story = {
   },
 }
 
-/** It stays large for as long as it fits beside the stamp. */
+const nameLine = (canvas: { getAllByText: (text: string) => HTMLElement[] }, name: string) => {
+  const words = canvas.getAllByText(name)[0]!
+  const line = words.parentElement!
+  return { words, line, size: parseFloat(getComputedStyle(line).fontSize) }
+}
+const isWide = () => window.matchMedia("(min-width: 48rem)").matches
+
+/** It runs over the postmark up to the seal, and shrinks only as much as it takes to fit there. */
 export const LongName: Story = {
-  args: { name: "Alexandria Feather", trim: "none", firstMark: "courts", ...none },
+  args: {
+    name: "Christopher Montgomery",
+    paper: "kraft",
+    trim: "none",
+    firstMark: "waxPlum",
+    secondMark: "postmark",
+    thirdMark: "none",
+    inkColor: "black",
+  },
   play: async ({ canvas }) => {
-    if (!window.matchMedia("(min-width: 48rem)").matches) return
-    const words = canvas.getAllByText("Alexandria Feather")[0]!
-    const line = words.parentElement!
-    await expect(getComputedStyle(line).fontSize).toBe("60px")
+    if (!isWide()) return
+    const { words, line, size } = nameLine(canvas, "Christopher Montgomery")
+    await expect(size).toBeGreaterThan(45)
+    await expect(size).toBeLessThan(60)
     await expect(words.getClientRects()).toHaveLength(1)
     await expect(words.offsetWidth).toBeLessThanOrEqual(line.clientWidth)
+    await expect(words.offsetWidth).toBeGreaterThan(line.clientWidth * 0.93)
     await expect(line.clientHeight).toBe(60)
   },
 }
 
-/** Half the size, and still one line's height. */
+/** Two lines at half size, as tall as one. */
 export const NameTooLong: Story = {
-  args: { ...LongName.args, name: "Alexandria Montgomery-Featherstone" },
+  args: { ...LongName.args, name: "Alexandria Montgomery-Featherstonehaugh the Third" },
   play: async ({ canvas }) => {
-    if (!window.matchMedia("(min-width: 48rem)").matches) return
-    const line = canvas.getAllByText("Alexandria Montgomery-Featherstone")[0]!.parentElement!
-    await expect(getComputedStyle(line).fontSize).toBe("30px")
+    if (!isWide()) return
+    const { line, size } = nameLine(canvas, "Alexandria Montgomery-Featherstonehaugh the Third")
+    await expect(size).toBe(30)
     await expect(line.clientHeight).toBe(60)
   },
 }

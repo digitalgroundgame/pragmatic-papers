@@ -885,24 +885,23 @@ describe("a card's one height", () => {
   }
 
   const room = (row: HTMLElement) => row.style.getPropertyValue("--name-room-wide")
-  /** The width that a name is taken to have, in ems of its large size. */
+  /** What the line's width is divided by to get the name's size: its own width in ems. */
   const ems = (text: HTMLElement) =>
-    Number(/100cqw - ([\d.]+) \*/.exec(text.style.getPropertyValue("--name-size"))![1])
+    Number(/100cqw \/ ([\d.]+)\)/.exec(text.style.getPropertyValue("--name-size"))![1])
 
-  it("prints a name over dark ink and embossing, across the whole card", () => {
+  it("prints a name over any ink and embossing, across the whole card", () => {
     expect(room(named("Morgan Reader", ["hotOffPress", "goldSeal", "firstComment"]).row)).toBe(
       "0px",
     )
+    expect(room(named("Morgan Reader", ["wellRead"], { paper: "cloth" }).row)).toBe("0px")
   })
 
-  it("keeps a name clear of stickers, wax and white ink", () => {
+  it("keeps a name clear of stickers and wax", () => {
     const covered = named("Morgan Reader", ["courts", "waxSeal", "barcode"])
     expect(parseInt(room(covered.row))).toBeGreaterThan(250)
-    const white = named("Morgan Reader", ["wellRead"], { paper: "cloth" })
-    expect(parseInt(room(white.row))).toBeGreaterThan(150)
   })
 
-  it("halves a name only once its letters are too wide, in a box of one height", () => {
+  it("sizes a name by its letters, from full size to half, in a box of one height", () => {
     const { text } = named("Alexandria Montgomery-Featherstone", [])
     expect(text.style.getPropertyValue("--name-size")).toMatch(/^clamp\(1\.875rem, .+, 3\.75rem\)$/)
     expect(text).toHaveClass("md:min-h-15")

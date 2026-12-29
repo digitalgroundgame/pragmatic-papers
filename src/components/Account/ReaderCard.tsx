@@ -27,7 +27,6 @@ import {
 } from "./CardLayers"
 import {
   type CardDesign,
-  inkOf,
   markOf,
   type MarkSpot,
   markWidth,
@@ -120,6 +119,7 @@ const LETTER_WIDTHS: [RegExp, number][] = [
   [/[ .,'’]/, 0.17],
   [/[ijlI-]/, 0.22],
   [/[ft1]/, 0.29],
+  [/[rsvxyz]/, 0.365],
   [/[mwMW]/, 0.56],
   // Other scripts fall back to a font with wider letters.
   [/[^\u0000-\u024f]/, 1],
@@ -133,17 +133,14 @@ const nameWidth = (name: string) =>
   )
 
 /**
- * Marks never make the card taller. Dark ink and embossing go under a long name. One that would run
- * under a sticker or wax, or off the card, takes up to two lines at half the size, as tall as one.
+ * Marks never make the card taller. A name runs over ink and embossing, up to a sticker or wax or the
+ * end of the card, and shrinks only as much as it takes to fit there on a line. At half size it takes
+ * two lines instead, as tall as one.
  */
 function fitName(name: string, design: CardDesign | undefined) {
   const reach = (spot: MarkSpot) => {
     const mark = placeMarks(design?.marks).find((placed) => placed.spot === spot)
-    if (!mark || !design) return 0
-    // White ink is the color of the print on a dark card, so words can't be read over it.
-    const covers =
-      ["stuck", "wax"].includes(markOf(mark.name).kind) || inkOf(design, mark.name) === "white"
-    if (!covers) return 0
+    if (!mark || !["stuck", "wax"].includes(markOf(mark.name).kind)) return 0
     // Measured from the card's 32px padding.
     return mark.right + markWidth(mark.name) - 32
   }
@@ -151,8 +148,7 @@ function fitName(name: string, design: CardDesign | undefined) {
   const wide = Math.max(top, reach("beside"))
   return {
     size: {
-      // A step rather than a slope: large if the line has room for it, and half if it hasn't.
-      "--name-size": `clamp(1.875rem, calc((100cqw - ${nameWidth(name).toFixed(2)} * 3.75rem) * 999), 3.75rem)`,
+      "--name-size": `clamp(1.875rem, calc(100cqw / ${nameWidth(name).toFixed(2)}), 3.75rem)`,
     } as React.CSSProperties,
     room: { "--name-room": `${top}px`, "--name-room-wide": `${wide}px` } as React.CSSProperties,
   }

@@ -297,10 +297,19 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
       </span>
     )
   // The holes are over the card's wear and its wear is over the piece, so no one depth puts them
-  // under the piece. They're drawn twice: under it, and over the wear everywhere else.
+  // under the piece. They're drawn in two parts: under it where
+  // it is, and over the wear everywhere else.
   return (
     <>
-      <span aria-hidden="true" data-divider="under" className={cn(box, "z-0")}>
+      <span
+        aria-hidden="true"
+        data-divider="under"
+        className={cn(
+          box,
+          "z-0 mask-[linear-gradient(to_left,#0000_var(--from),#000_0,#000_var(--to),#0000_0)] sm:mask-[linear-gradient(to_left,#0000_var(--wide-from),#000_0,#000_var(--wide-to),#0000_0)]",
+        )}
+        style={over as React.CSSProperties}
+      >
         {line}
       </span>
       <span

@@ -511,6 +511,9 @@ describe("layers", () => {
     // The first piece is over it on a phone, at half size, and the second on a wider card.
     const both = line(["elections", "courts"])
     expect(both.under).toHaveClass("z-0")
+    // Its part of the line is only the gap, or the dirt along the rest would show twice.
+    expect(both.under).toHaveStyle({ "--from": "16px", "--wide-from": "24px" })
+    expect(both.under!.className).toContain("to_left,#0000_var(--from),#000_0,#000_var(--to)")
     expect(both.phone).toBe(markWidth("elections") / 2 + 16)
     expect(both.wide).toBe(markWidth("courts") + 16)
     expect(line(["elections"]).wide).toBe(0)

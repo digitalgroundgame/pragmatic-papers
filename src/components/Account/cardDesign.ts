@@ -328,8 +328,6 @@ export interface CardMarkLayer {
   kind: "ink" | "pressed" | "stuck" | "wax"
   /** An ink stamp's color unless a design picks another. Only the shape of its picture is used. */
   ink?: CardInkName
-  /** Postage: stuck on before the card traveled, so it wears with the paper. */
-  posted?: boolean
   /** The corner that bends as it's used. Clear of our name. */
   bend?: PieceCorner
   /** It has no corners, so the bend is drawn larger to reach it. */
@@ -362,7 +360,6 @@ const postage = (label: string, name: string, tilt: number): CardMarkLayer => ({
   label: `Stamp: ${label}`,
   kind: "stuck",
   image: { src: `/cards/stamp-${name}.webp`, width: 232, height: 280 },
-  posted: true,
   bend: tilt > 0 ? "bottomRight" : "topRight",
   size: 132,
   tilt,
@@ -513,8 +510,8 @@ export interface PlacedMark {
   spot: MarkSpot
   /** How far it is from the card's right edge, in pixels, where the card is wide enough. */
   right: number
-  /** It was put on after the card wore, so no crease or stain runs over it. */
-  added: boolean
+  /** It stands too high off the card for a crease or stain to run over it. */
+  raised: boolean
 }
 
 const EDGE = 32
@@ -555,16 +552,13 @@ export function placeMarks(marks: CardMarkName[] = []): PlacedMark[] {
   if (stamped) beside = "postmark"
   const height = ({ name }: PlacedMark) =>
     name === "postmark" ? HEIGHTS.stuck + 0.5 : HEIGHTS[markOf(name).kind]
-  const addedLater = (name: CardMarkName) => {
-    // A postmark is as old as what it's struck over.
-    const { kind, posted } = markOf(name === "postmark" ? top : name)
-    return (kind === "stuck" && !posted) || kind === "wax"
-  }
+  // A postmark goes where the mark it's struck over goes.
+  const raised = (name: CardMarkName) => markOf(name === "postmark" ? top : name).kind === "wax"
   const place = (name: CardMarkName, spot: MarkSpot, right = EDGE): PlacedMark => ({
     name,
     spot,
     right,
-    added: addedLater(name),
+    raised: raised(name),
   })
   const placed = [place(top, "top")]
   if (below) placed.push(place(below, "below"))

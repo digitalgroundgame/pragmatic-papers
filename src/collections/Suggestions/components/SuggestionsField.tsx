@@ -1,5 +1,6 @@
 import type { UIFieldServerProps } from "payload"
 
+import { PROFILE_IMAGE_SELECT } from "@/collections/Users/avatar"
 import type { User } from "@/payload-types"
 
 import { canManageSuggestions, worksOnArticle } from "../access"
@@ -22,7 +23,8 @@ export async function SuggestionsField({
     collection: "users",
     id: (req.user as User).id,
     select: SUGGESTION_PERSON_FIELDS,
-    depth: 0,
+    populate: { media: PROFILE_IMAGE_SELECT },
+    depth: 1,
     overrideAccess: true,
     req,
   })
@@ -30,8 +32,10 @@ export async function SuggestionsField({
     collection: SUGGESTIONS_SLUG,
     where: { article: { equals: id } },
     sort: ["status", "-createdAt"],
-    populate: { users: SUGGESTION_PERSON_FIELDS },
-    depth: 1,
+    select: { article: false },
+    populate: { users: SUGGESTION_PERSON_FIELDS, media: PROFILE_IMAGE_SELECT },
+    // The people, then their pictures.
+    depth: 2,
     limit: 50,
     pagination: false,
     // Checked above against the latest version, which the read rule can't see.

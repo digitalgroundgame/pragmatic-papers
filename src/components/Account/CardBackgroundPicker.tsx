@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React from "react"
 
 import {
   CARD_BACKGROUND_FIELD,
@@ -11,8 +11,8 @@ import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
 import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
 import { CardMark, CardPaper } from "./CardPaper"
-import { saveAccount } from "./saveAccount"
 import { SettingsRow } from "./SettingsRow"
+import { useSaveSetting } from "./useSaveSetting"
 
 /** Picks the card's background. The card above changes at once, and back if it didn't save. */
 export const CardBackgroundPicker: React.FC<{
@@ -20,28 +20,12 @@ export const CardBackgroundPicker: React.FC<{
   url: string
   onChange: (account: AccountSummary) => void
 }> = ({ account, url, onChange }) => {
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+  const { error, saving, save } = useSaveSetting(account, url, onChange)
   const saved = account.settings[CARD_BACKGROUND_FIELD]
   const picked = isCardBackground(saved) ? saved : "plain"
 
-  const pick = async (background: CardBackground) => {
-    setSaving(true)
-    setError(null)
-    onChange({ ...account, settings: { ...account.settings, [CARD_BACKGROUND_FIELD]: background } })
-    const outcome = await saveAccount(
-      url,
-      { [CARD_BACKGROUND_FIELD]: background },
-      "Your background didn't save. Try again.",
-    )
-    if (typeof outcome === "string") {
-      setError(outcome)
-      onChange(account)
-    } else {
-      onChange(outcome)
-    }
-    setSaving(false)
-  }
+  const pick = (background: CardBackground) =>
+    save(CARD_BACKGROUND_FIELD, background, "Your background didn't save. Try again.")
 
   return (
     <SettingsRow title="Card background" description="The paper your card is printed on.">

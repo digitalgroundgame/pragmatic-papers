@@ -20,7 +20,7 @@ At /account, a reader has a **card** with their name, their picture, what they'v
 
 Staff sign in to the admin with their email and password (the [Join page](/join) links to that form too), and can add Google or Discord too: open your account (your avatar in the top right), go to the **Connections** tab and link them. After that, **Sign in with Google** or **Sign in with Discord** on the admin's login page signs you straight in. Email and password keep working, in case a provider is down.
 
-Staff have a card at /account too, with their role on it, and the same tabs. The name there is also your byline. Your picture, biography and password are in the admin, and an admin deletes staff accounts.
+Staff have a card at /account too, with their role on it, and the same tabs. If you have more than one role, **Settings** lets you pick which one the card shows. Until you do, it shows your most senior. The name there is also your byline. Your picture, biography and password are in the admin, and an admin deletes staff accounts.
 
 ## Editing
 

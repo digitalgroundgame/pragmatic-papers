@@ -128,8 +128,8 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
 }
 
 /**
- * A design's wear, over all that was on the card when it happened: the large print, foil, ink
- * and postage. Stickers, labels and wax lie over it, since readers add them later.
+ * A design's wear, over all that was on the card when it happened: the print, foil, ink,
+ * and whatever is stuck on, which folds with the paper. Wax is too thick to.
  */
 export const DesignWear: React.FC<{ design: CardDesign; back?: boolean }> = ({ design, back }) => {
   const wear = wearOf(design).worn
@@ -221,11 +221,11 @@ export const DesignMark: React.FC<{
 /** Every mark of a design, over the card's top part. */
 export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
   const punched = design.perforation && paperOf(design).porous
-  // The line's holes are over the wear, so a stamp stuck across them has to be too.
+  // The line's holes are over the wear, so anything stuck across them has to be too.
   const coversHoles = ({ name, spot }: PlacedMark) =>
     punched && spot === "below" && markOf(name).kind === "stuck"
   return placeMarks(design.marks).map((mark) => {
-    const { name, spot, right, added } = mark
+    const { name, spot, right, raised } = mark
     return (
       <DesignMark
         key={name}
@@ -234,7 +234,7 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
         ink={markOf(name).ink && design.inks?.[name]}
         age={design.ages?.[name]}
         right={right}
-        className={cn("absolute", added || coversHoles(mark) ? "z-10" : "z-1", SPOTS[spot])}
+        className={cn("absolute", raised || coversHoles(mark) ? "z-10" : "z-1", SPOTS[spot])}
       />
     )
   })

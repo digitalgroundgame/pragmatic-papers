@@ -3737,274 +3737,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.card_pieces": {
-      "name": "card_pieces",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "enum_card_pieces_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'mark'"
-        },
-        "tone": {
-          "name": "tone",
-          "type": "enum_card_pieces_tone",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tile_size": {
-          "name": "tile_size",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text_color": {
-          "name": "text_color",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "muted_color": {
-          "name": "muted_color",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "porous": {
-          "name": "porous",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": true
-        },
-        "punched": {
-          "name": "punched",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "finish": {
-          "name": "finish",
-          "type": "enum_card_pieces_finish",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ink": {
-          "name": "ink",
-          "type": "enum_card_pieces_ink",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "size": {
-          "name": "size",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tilt": {
-          "name": "tilt",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 0
-        },
-        "totals_color": {
-          "name": "totals_color",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "pale_brightness": {
-          "name": "pale_brightness",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "pale_saturation": {
-          "name": "pale_saturation",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "prefix": {
-          "name": "prefix",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'card-pieces'"
-        },
-        "_objectkey": {
-          "name": "_objectkey",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "url": {
-          "name": "url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "thumbnail_u_r_l": {
-          "name": "thumbnail_u_r_l",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "filename": {
-          "name": "filename",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mime_type": {
-          "name": "mime_type",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "filesize": {
-          "name": "filesize",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "width": {
-          "name": "width",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "height": {
-          "name": "height",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "card_pieces_key_idx": {
-          "name": "card_pieces_key_idx",
-          "columns": [
-            {
-              "expression": "key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "card_pieces_kind_idx": {
-          "name": "card_pieces_kind_idx",
-          "columns": [
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "card_pieces_updated_at_idx": {
-          "name": "card_pieces_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "card_pieces_created_at_idx": {
-          "name": "card_pieces_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "card_pieces_filename_idx": {
-          "name": "card_pieces_filename_idx",
-          "columns": [
-            {
-              "expression": "filename",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.pages_hero_links": {
       "name": "pages_hero_links",
       "schema": "",
@@ -12017,6 +11749,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "card_role": {
+          "name": "card_role",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "public_profile": {
           "name": "public_profile",
           "type": "boolean",
@@ -18142,12 +17880,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "card_pieces_id": {
-          "name": "card_pieces_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "pages_id": {
           "name": "pages_id",
           "type": "integer",
@@ -18386,21 +18118,6 @@
           "columns": [
             {
               "expression": "suggestions_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payload_locked_documents_rels_card_pieces_id_idx": {
-          "name": "payload_locked_documents_rels_card_pieces_id_idx",
-          "columns": [
-            {
-              "expression": "card_pieces_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -18778,15 +18495,6 @@
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "suggestions",
           "columnsFrom": ["suggestions_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_card_pieces_fk": {
-          "name": "payload_locked_documents_rels_card_pieces_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "card_pieces",
-          "columnsFrom": ["card_pieces_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -21924,26 +21632,6 @@
       "schema": "public",
       "values": ["writers", "editor"]
     },
-    "public.enum_card_pieces_kind": {
-      "name": "enum_card_pieces_kind",
-      "schema": "public",
-      "values": ["paper", "trim", "corners", "perforation", "mark", "pin"]
-    },
-    "public.enum_card_pieces_tone": {
-      "name": "enum_card_pieces_tone",
-      "schema": "public",
-      "values": ["light", "dark"]
-    },
-    "public.enum_card_pieces_finish": {
-      "name": "enum_card_pieces_finish",
-      "schema": "public",
-      "values": ["ink", "foil", "embossed", "postage", "stuck", "wax"]
-    },
-    "public.enum_card_pieces_ink": {
-      "name": "enum_card_pieces_ink",
-      "schema": "public",
-      "values": ["black", "blue", "red", "green", "purple", "white"]
-    },
     "public.enum_pages_hero_links_link_type": {
       "name": "enum_pages_hero_links_link_type",
       "schema": "public",
@@ -22408,6 +22096,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "ef035539-fb5a-4b4e-ae82-7f7bc1304816",
+  "id": "7f977071-aad9-4691-be67-3c5455bb4e67",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

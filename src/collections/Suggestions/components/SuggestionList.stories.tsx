@@ -25,13 +25,13 @@ type Story = StoryObj<typeof meta>
 const editor = {
   name: "Edith Redpen",
   initials: "ER",
-  avatarUrl: null,
+  avatars: [],
   role: { key: "editor", label: "Editor", edits: true },
 }
 const writer = {
   name: "Teagan Wordsmith",
   initials: "TW",
-  avatarUrl: "/square.svg",
+  avatars: ["/square.svg"],
   role: { key: "writer", label: "Staff writer", edits: false },
 }
 

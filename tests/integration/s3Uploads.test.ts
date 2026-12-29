@@ -3,11 +3,13 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
-import { handleEndpoints, type Payload } from "payload"
+import { createLocalReq, handleEndpoints, type Payload, type UIFieldServerProps } from "payload"
 import { uploadRequiresServerValidation } from "payload/shared"
+import type { ComponentProps, ReactElement } from "react"
 import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
+import type { SuggestionsPanel } from "@/collections/Suggestions/components/SuggestionsPanel"
 import type { CardPiece, MapAsset, Media, User } from "@/payload-types"
 
 import { startBucket, type TestBucket } from "./helpers/bucket"
@@ -17,6 +19,9 @@ import { startBucket, type TestBucket } from "./helpers/bucket"
 // import the Payload config at the top: it reads the storage settings `startBucket` makes.
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
+vi.mock("@/collections/Suggestions/components/SuggestionsPanel", () => ({
+  SuggestionsPanel: () => null,
+}))
 
 let bucket: TestBucket
 let payload: Payload
@@ -195,6 +200,52 @@ describe("images in S3", () => {
     })
     expect(avatarUrl).toContain(media.sizes!.square!.url!)
     expect(await statusOf(avatarUrl!)).toBe(200)
+  })
+
+  it("shows a suggestion's people by their profile picture when their saved URL is broken", async () => {
+    const { SuggestionsField } =
+      await import("@/collections/Suggestions/components/SuggestionsField")
+    const { createArticle } = await import("./helpers/content")
+    const media = await saveFromBrowser<Media>("media", await photo("red"), { alt: "Me" })
+    await payload.update({
+      collection: "users",
+      id: admin.id,
+      data: { profileImage: media.id },
+      context: { disableRevalidate: true },
+    })
+    // Past the hook that would work it out from the picture.
+    await payload.db.updateOne({
+      collection: "users",
+      id: admin.id,
+      data: { avatarUrl: "https://bucket.test/gone.webp" },
+    })
+    await payload.updateGlobal({
+      slug: "site-settings",
+      context: { disableRevalidate: true },
+      data: { experiments: { suggestions: true } },
+    })
+    const article = await createArticle({ authors: [narrator.id] })
+    const user = { ...admin, collection: "users" as const }
+    await payload.create({
+      collection: "suggestions",
+      data: { article: article.id, reasons: ["hero"], status: "open", waitingOn: "writers" },
+      overrideAccess: false,
+      user,
+    })
+
+    const field = (await SuggestionsField({
+      id: article.id,
+      data: {},
+      req: await createLocalReq({ user }, payload),
+    } as unknown as UIFieldServerProps)) as ReactElement<
+      ComponentProps<typeof SuggestionsPanel>
+    > | null
+
+    const { viewer, initialSuggestions } = field!.props
+    for (const person of [viewer, initialSuggestions[0]!.suggestedBy]) {
+      expect(person?.avatars[0]).toContain(media.sizes!.square!.url!)
+      expect(await statusOf(person!.avatars[0]!)).toBe(200)
+    }
   })
 
   it("replaces the file of an image that's someone's profile picture", async () => {

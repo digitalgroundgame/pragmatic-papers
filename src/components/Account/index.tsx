@@ -14,6 +14,7 @@ import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/a
 import type { SignInProvider } from "@/plugins/sso/types"
 
 import { CardBackgroundPicker } from "./CardBackgroundPicker"
+import { CardRolePicker } from "./CardRolePicker"
 import { DeleteAccount } from "./DeleteAccount"
 import { LinkedSignIns } from "./LinkedSignIns"
 import { NameForm } from "./NameForm"
@@ -92,6 +93,7 @@ const SignedIn: React.FC<{
         </TabsContent>
         <TabsContent value="settings">
           <NameForm account={account} url={url} onSaved={onChange} />
+          <CardRolePicker account={account} url={url} onChange={onChange} />
           <CardBackgroundPicker account={account} url={url} onChange={onChange} />
           <Newsletter apiPath={apiPath} />
           {/* It reads the link callback's `?error=`, which a static page only has in the browser. */}

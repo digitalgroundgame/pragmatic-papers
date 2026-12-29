@@ -28,7 +28,7 @@ export interface SuggestionView {
 }
 
 /** The view of a suggestion whose people were populated with `SUGGESTION_PERSON_FIELDS`. */
-export const suggestionView = (suggestion: Suggestion): SuggestionView => ({
+export const suggestionView = (suggestion: Omit<Suggestion, "article">): SuggestionView => ({
   id: suggestion.id,
   status: suggestion.status,
   waitingOn: suggestion.waitingOn,

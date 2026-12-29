@@ -45,6 +45,9 @@ Payload's own plugins so it can be lifted out without a rewrite:
   switch. Settings (`site-settings`) keeps the experiments and site-wide values no one feature
   owns; a feature that already has a global (Header's ticker, Integrations) keeps its settings
   there.
+- A plugin with several collections still gets one sidebar entry: list them in `featureTabs`
+  (`src/payload.config.ts`), as Comments and Violations are. The first keeps the entry, and the
+  rest are tabs above the lists.
 - `types.ts` holds `<Name>PluginConfig`, extending `SitePluginOptions`. Options have defaults,
   and `disabled: true` leaves the schema in place (so migrations don't change) but turns the
   behavior off.

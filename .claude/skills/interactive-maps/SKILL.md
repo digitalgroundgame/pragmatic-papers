@@ -378,7 +378,7 @@ per-path facts from geometry. Source of truth: `src/interactives/types.ts`.
    block (ours are checked in as `geometry/anchors.json`, taken once by the
    geometry snapshot).
 2. `syncInteractiveData` runs daily (06:15 UTC) and from the **Sync data
-   feeds** button on Snapshots (under Interactives) (`POST
+   feeds** button on the Snapshots tab of Interactives (`POST
 /api/interactive-snapshots/sync[?interactive=<id>&force=true]`). It reads
    upstream at an **immutable ref** (see below), skips if upstream's `version`
    has not moved, fetches, adapts,
@@ -633,7 +633,7 @@ shows the full overview, strip, facts and any records carried in the overview.
 | Symptom                                                                                      | Cause                                                                                                                                                                                                                              |
 | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every interactive page 404s, and the sync logs "skipped: the interactives experiment is off" | The `interactives` experiment is off in this environment's Settings (under System). Switch it on under Experiments.                                                                                                                |
-| Page says "no published data yet"                                                            | No snapshot is published for the interactive. Open Snapshots (under Interactives): publish the draft, or run the sync and then publish.                                                                                            |
+| Page says "no published data yet"                                                            | No snapshot is published for the interactive. Open the Snapshots tab of Interactives: publish the draft, or run the sync and then publish.                                                                                         |
 | Sync says "skipped — COURT_TRACKER_GITHUB_TOKEN not set"                                     | The upstream is private; set the token in the environment the job runs in.                                                                                                                                                         |
 | Sync says "unchanged" but the researcher pushed                                              | Their manifest `version` did not move (they did not rebuild), or the rendered content is identical. Use `?force=true` to re-read.                                                                                                  |
 | Sync fails with `geometry draws "x" but the feed declares…`                                  | Upstream renamed or dropped a region id. Fix the adapter's mapping or re-snapshot the geometry; the last good snapshot still serves.                                                                                               |

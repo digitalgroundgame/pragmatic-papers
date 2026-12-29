@@ -512,6 +512,9 @@ describe("layers", () => {
     expect(paper.style.backgroundSize).toBe(left.style.maskSize)
     expect(paper.style.backgroundPosition).toBe(left.style.maskPosition)
     expect(left.querySelector("img")).toHaveAttribute("src", "/cards/label-barcode.webp")
+    // A shadow outside the tear's mask would run around the paper that's left, and lift it.
+    expect(left.querySelector("img")!.className).toContain("drop-shadow")
+    expect(container.querySelector("[data-mark]")!.className).not.toContain("drop-shadow")
   })
 
   it.each(["bends", "scratches", "rubbed", "ripped", "ripped-edge"])(

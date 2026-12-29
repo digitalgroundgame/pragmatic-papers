@@ -25,6 +25,10 @@ const tear = (place: number) => ({
   at: `${30 + ((place * 23) % 40)}% ${(place * 37) % 100}%`,
 })
 
+/** As thin as the sticker is: a softer or longer shadow lifts it off the paper. */
+const SHADOW =
+  "[filter:drop-shadow(0_0_0.5px_#0006)_drop-shadow(0.6px_0.8px_0.4px_#0006)] mb-0! size-full max-w-none"
+
 const Layer: React.FC<{ name: string; style: React.CSSProperties }> = ({ name, style }) => (
   <span data-piece-wear={name} className="absolute inset-0" style={style} />
 )
@@ -32,7 +36,7 @@ const Layer: React.FC<{ name: string; style: React.CSSProperties }> = ({ name, s
 /** A sticker, postage stamp or label, and what has happened to it since it was stuck on. */
 export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({ name, age }) => {
   const { image, bends, round } = markOf(name)
-  const picture = <Image {...image} alt="" unoptimized className="mb-0! size-full max-w-none" />
+  const picture = <Image {...image} alt="" unoptimized className={SHADOW} />
   if (age === "new") return picture
   const place = Object.keys(CARD_MARKS).indexOf(name)
   const old = age === "old"
@@ -44,7 +48,9 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
   ]
   return (
     <span
-      className="absolute inset-0"
+      // The tear cuts the shadow too: the paper left there is too thin to drop one. Without
+      // no-clip, it would lose its shadow on every side, since that falls outside the box.
+      className="absolute inset-0 mask-no-clip"
       style={
         ripped && {
           maskImage: file("ripped-edge"),

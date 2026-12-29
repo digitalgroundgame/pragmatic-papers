@@ -196,11 +196,7 @@ export const DesignMark: React.FC<{
         aria-hidden="true"
         data-mark={name}
         data-age={age}
-        className={cn(
-          // As thin as the sticker is: a softer or longer shadow lifts it off the paper.
-          "relative block [filter:drop-shadow(0_0_0.5px_#0006)_drop-shadow(0.6px_0.8px_0.4px_#0006)] [--tall:calc(var(--mark)/2)] sm:[--tall:var(--mark)]",
-          place,
-        )}
+        className={cn("relative block [--tall:calc(var(--mark)/2)] sm:[--tall:var(--mark)]", place)}
         style={{ ...style, aspectRatio: `${image.width} / ${image.height}` }}
       >
         <AgedPiece name={name} age={age} />

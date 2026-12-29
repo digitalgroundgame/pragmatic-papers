@@ -204,4 +204,13 @@ describe("getCardPieces", () => {
       expect.arrayContaining(["kraft-paper", "postmark", "gold-trim", "perforation-pinholes"]),
     )
   })
+  it("reads what a picture's address on production is worked out from", async () => {
+    await getCardPieces()
+    expect(find.mock.calls[0]![0].select).toMatchObject({
+      url: true,
+      filename: true,
+      prefix: true,
+      _objectKey: true,
+    })
+  })
 })

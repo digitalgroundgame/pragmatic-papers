@@ -22,9 +22,11 @@ export async function getCardPieces(): Promise<CardPieces> {
         true
       >),
       key: true,
+      // With S3, the address is worked out from all four: an admin upload has its own folder.
       url: true,
       filename: true,
       prefix: true,
+      _objectKey: true,
       width: true,
       height: true,
     },

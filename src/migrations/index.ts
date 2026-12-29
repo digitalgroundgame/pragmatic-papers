@@ -103,6 +103,7 @@ import * as migration_20261224_081017_newsletter_popup_experiment from "./202612
 import * as migration_20261228_000018_card_background from "./20261228_000018_card_background"
 import * as migration_20261228_004849_special_cards from "./20261228_004849_special_cards"
 import * as migration_20261229_004439_card_role from "./20261229_004439_card_role"
+import * as migration_20261229_083500_card_pieces from "./20261229_083500_card_pieces"
 
 export const migrations = [
   {
@@ -629,5 +630,10 @@ export const migrations = [
     up: migration_20261229_004439_card_role.up,
     down: migration_20261229_004439_card_role.down,
     name: "20261229_004439_card_role",
+  },
+  {
+    up: migration_20261229_083500_card_pieces.up,
+    down: migration_20261229_083500_card_pieces.down,
+    name: "20261229_083500_card_pieces",
   },
 ]

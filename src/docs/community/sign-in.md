@@ -22,6 +22,12 @@ Staff sign in to the admin with their email and password (the [Join page](/join)
 
 Staff have a card at /account too, with their role on it, and the same tabs. If you have more than one role, **Settings** lets you pick which one the card shows. Until you do, it shows your most senior. The name there is also your byline. Your picture, biography and password are in the admin, and an admin deletes staff accounts.
 
+## Editing
+
+**Content → Cards** holds the pieces cards are made of: papers, trims, corners, perforations, marks (seals, stamps and stickers) and the pins for achievements. Cards don't use them yet, so a piece you add now won't show anywhere.
+
+Most pieces are published from the place the card art is made, which puts its own pieces back as they were whenever it runs. It leaves the ones you add by hand alone. A piece's **Key** and **Kind** can't change once it's saved, so start a new piece instead. Only an admin can delete one.
+
 ## Admin
 
 Signing in is the **Single sign-on** plugin. Admins switch it on in **System → Plugins**; staging and the live site each have their own switch. Each provider also needs its keys, which are set where the site is hosted. Comments need it on, since readers sign in to comment ([Comments](/docs/community/comments)).

@@ -160,7 +160,7 @@
     "lighthouse": "^13.6.0",
     "lint-staged": "^17.6.2",
     "pg": "^8.23.1",
-    "postcss": "^8.5.32",
+    "postcss": "^8.5.35",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "storybook": "^10.6.6",

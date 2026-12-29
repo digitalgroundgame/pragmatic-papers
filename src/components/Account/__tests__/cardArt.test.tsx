@@ -439,10 +439,15 @@ describe("layers", () => {
   })
 
   it.each<[string, CardMarkName[], CardMarkName[]]>([
-    ["stickers, labels and wax clean", ["coffee", "waxSeal", "bookplate"], []],
+    [
+      "stickers and labels worn, and wax clean",
+      ["coffee", "waxSeal", "bookplate"],
+      ["coffee", "bookplate"],
+    ],
     ["foil and ink worn", ["goldSeal", "lateEdition"], ["goldSeal", "lateEdition"]],
     ["postage worn, and its postmark", ["elections", "postmark"], ["elections", "postmark"]],
-    ["a postmark clean on a sticker", ["coffee", "postmark"], []],
+    ["a postmark worn with its sticker", ["coffee", "postmark"], ["coffee", "postmark"]],
+    ["a postmark clean on wax", ["waxSeal", "postmark"], []],
   ])("keeps %s", (_, picked, under) => {
     const { container } = render(
       <CardShell label="Card" design={{ paper: "kraft", marks: picked, wear: ["folds"] }}>

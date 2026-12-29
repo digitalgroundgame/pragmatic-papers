@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { User } from "@/payload-types"
 
 import {
+  avatarSources,
   gravatarOnCreate,
   gravatarURL,
   profileImageURL,
@@ -42,6 +43,29 @@ describe("profileImageURL", () => {
   it("is null for an unresolved or missing image", () => {
     expect(profileImageURL(5)).toBeNull()
     expect(profileImageURL(null)).toBeNull()
+  })
+})
+
+describe("avatarSources", () => {
+  it("puts the profile image first, then the saved avatar", () => {
+    expect(
+      avatarSources({
+        profileImage: {
+          id: 1,
+          url: "/media/ada.jpg",
+          sizes: { square: { url: "/media/ada-square.jpg" } },
+        } as never,
+        avatarUrl: "https://cdn.discordapp.com/a.png",
+      }),
+    ).toEqual(["/media/ada-square.jpg", "https://cdn.discordapp.com/a.png"])
+  })
+
+  it("lists a picture once, and skips what's missing, with no Gravatar of its own", () => {
+    const image = { id: 1, url: "/media/ada.jpg", sizes: { square: { url: null } } } as never
+    expect(avatarSources({ profileImage: image, avatarUrl: "/media/ada.jpg" })).toEqual([
+      "/media/ada.jpg",
+    ])
+    expect(avatarSources({ profileImage: 5, avatarUrl: null })).toEqual([])
   })
 })
 

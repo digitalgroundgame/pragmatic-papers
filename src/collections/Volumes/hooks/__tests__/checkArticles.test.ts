@@ -34,6 +34,7 @@ describe("checkArticles", () => {
         where: { id: { in: [1, 2] } },
         draft: false,
         overrideAccess: true,
+        pagination: false,
       }),
     )
   })

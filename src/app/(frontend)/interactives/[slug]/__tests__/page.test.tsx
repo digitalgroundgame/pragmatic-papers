@@ -137,7 +137,7 @@ describe("InteractivePage", () => {
     await renderPage()
     expect(screen.getByTestId("live-preview")).toBeInTheDocument()
     expect(document.querySelector("[data-interactive-empty]")).toHaveTextContent(
-      /Run the sync from Snapshots/,
+      /Run the sync from Interactives' Snapshots tab/,
     )
   })
 

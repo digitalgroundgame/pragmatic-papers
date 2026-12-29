@@ -27,7 +27,7 @@ export const pushToWebhooks: CollectionAfterChangeHook<Volume> = async (args) =>
   // The saved doc, not the request's `data`: a publish that sends only `_status` has no slug.
   const url = `${getSiteURL()}/${Volumes.slug}/${args.doc.slug}`
   const { payload } = args.req
-  const webhooks = await payload.find({ collection: "webhooks" })
+  const webhooks = await payload.find({ collection: "webhooks", pagination: false })
 
   for (const webhook of webhooks.docs) {
     if (alreadyPushed(webhook.pushed, args.doc)) continue

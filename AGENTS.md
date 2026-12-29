@@ -121,9 +121,9 @@ loads when you work under `src/hooks/`.
 ### Collection Conventions
 
 - **Fields**: a new field has `Field` in its name (`buttonField`, `menuField`)
-- **File structure**: `collections/<Name>/index.ts` with optional `hooks/` and `components/` subdirectories
-- **Hook naming**: `revalidate*` for cache invalidation, `generate*`/`populate*` for data transformation, `pushTo*`/`check*` for side effects
-- **Admin sidebar**: every collection and global sets `admin.group` to one of Content, Site, Interactives, Store, System or Help, and labels are a single word where one reads clearly (`labels`/`label`, never the slug). Groups appear in the order of their first entry in `payload.config.ts`
+- **File structure**: `collections/<Name>/index.ts`, optional `hooks/` and `components/` beside it
+- **Hook naming**: `revalidate*` clears caches, `generate*`/`populate*` transforms data, `pushTo*`/`check*` has side effects
+- **Admin sidebar**: each collection and global sets `admin.group` (Content, Site, Interactives, Store, System or Help), and labels are one word where that's clear (`labels`/`label`, not the slug). Groups follow their first entry in `payload.config.ts`. A feature's several collections share one entry: `featureTabs` there
 - **Tabs pattern**: Content + SEO tabs; SEO tab uses standard fields (`OverviewField`, `MetaTitleField`, `MetaImageField`, `MetaDescriptionField`, `PreviewField`)
 - **Versions config**: `drafts.autosave: true`, `schedulePublish: true`, `maxPerDoc: 50`
 - **Live preview**: `generatePreviewPath()` for `admin.livePreview.url` and `admin.preview`

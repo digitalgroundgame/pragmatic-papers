@@ -44,6 +44,9 @@ Payload's own plugins so it can be lifted out without a rewrite:
   per request, leave its group out of `revalidateSiteSettings`, or saving it clears the whole
   site's cache. A plugin with nothing for an admin to change has no tab: what the site decides
   goes in options, and on or off is its switch.
+- A plugin with several collections still gets one sidebar entry: list them in `featureTabs`
+  (`src/payload.config.ts`), as Comments and Violations are. The first keeps the entry, and the
+  rest are tabs above the lists.
 - `types.ts` holds `<Name>PluginConfig`, extending `SitePluginOptions`. Options have defaults,
   and `disabled: true` leaves the schema in place (so migrations don't change) but turns the
   behavior off.

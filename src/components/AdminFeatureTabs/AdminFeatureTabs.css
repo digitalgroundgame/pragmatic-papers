@@ -1,0 +1,31 @@
+.admin-feature-tabs {
+  border-bottom: 1px solid var(--theme-elevation-100);
+  display: flex;
+  gap: var(--base);
+  margin-bottom: var(--base);
+  overflow-x: auto;
+  padding-inline: var(--gutter-h);
+}
+
+.admin-feature-tabs__tab {
+  border-bottom: 2px solid transparent;
+  color: var(--theme-elevation-650);
+  padding-block: calc(var(--base) * 0.5);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.admin-feature-tabs__tab:hover,
+.admin-feature-tabs__tab[aria-current] {
+  color: var(--theme-text);
+}
+
+.admin-feature-tabs__tab[aria-current] {
+  border-bottom-color: currentColor;
+  font-weight: 600;
+}
+
+/* A drawer picks a document from one list; leaving for another would drop the form behind it. */
+.drawer .admin-feature-tabs {
+  display: none;
+}

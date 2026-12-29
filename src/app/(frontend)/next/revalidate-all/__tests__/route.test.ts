@@ -1,13 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { revalidatePath, revalidateTag, createMissingStarterPages, seedAchievements, syncRepoDocs } =
-  vi.hoisted(() => ({
-    revalidatePath: vi.fn(),
-    revalidateTag: vi.fn(),
-    createMissingStarterPages: vi.fn(),
-    seedAchievements: vi.fn(),
-    syncRepoDocs: vi.fn(),
-  }))
+const {
+  revalidatePath,
+  revalidateTag,
+  createMissingStarterPages,
+  seedAchievements,
+  seedDemoAvatars,
+  syncRepoDocs,
+} = vi.hoisted(() => ({
+  seedDemoAvatars: vi.fn(),
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+  createMissingStarterPages: vi.fn(),
+  seedAchievements: vi.fn(),
+  syncRepoDocs: vi.fn(),
+}))
 const payload = { logger: { error: vi.fn() } }
 
 vi.mock("next/cache", () => ({ revalidatePath, revalidateTag }))
@@ -15,6 +22,7 @@ vi.mock("@/collections/Pages/starterPages", () => ({ createMissingStarterPages }
 vi.mock("@/plugins/readerAchievements", () => ({
   readerAchievements: { seed: seedAchievements },
 }))
+vi.mock("@/plugins/sso/demoAvatars", () => ({ seedDemoAvatars }))
 vi.mock("@/plugins/docs/syncRepoDocs", () => ({ syncRepoDocs }))
 vi.mock("@/data/payload", () => ({ getPayloadClient: async () => payload }))
 
@@ -33,6 +41,7 @@ describe("POST /next/revalidate-all", () => {
     vi.clearAllMocks()
     createMissingStarterPages.mockResolvedValue(["feeds"])
     seedAchievements.mockResolvedValue(["Early member"])
+    seedDemoAvatars.mockResolvedValue("created")
     syncRepoDocs.mockResolvedValue({ created: ["footnotes"] })
   })
 
@@ -124,6 +133,35 @@ describe("POST /next/revalidate-all", () => {
     const response = await POST(request("Bearer s3cret"))
 
     await expect(response.json()).resolves.toMatchObject({ achievements: { created: null } })
+    expect(payload.logger.error).toHaveBeenCalled()
+    expect(revalidatePath).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ["staging", 1],
+    ["production", 0],
+    ["preview", 0],
+    ["", 0],
+  ])("uploads the demo avatars on staging only (BUILD_ENV=%j)", async (env, times) => {
+    vi.stubEnv("BUILD_ENV", env)
+    await POST(request("Bearer s3cret"))
+
+    expect(seedDemoAvatars).toHaveBeenCalledTimes(times)
+  })
+
+  it("leaves the demo avatars to a deploy, not a save", async () => {
+    vi.stubEnv("BUILD_ENV", "staging")
+    await POST(request("Bearer s3cret", "?save=1"))
+
+    expect(seedDemoAvatars).not.toHaveBeenCalled()
+  })
+
+  it("still revalidates when uploading the demo avatars fails, and logs it", async () => {
+    vi.stubEnv("BUILD_ENV", "staging")
+    seedDemoAvatars.mockRejectedValue(new Error("down"))
+    const response = await POST(request("Bearer s3cret"))
+
+    expect(response.status).toBe(200)
     expect(payload.logger.error).toHaveBeenCalled()
     expect(revalidatePath).toHaveBeenCalledOnce()
   })

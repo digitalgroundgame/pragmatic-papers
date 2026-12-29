@@ -60,11 +60,15 @@ const NOT_EDGE_CACHED = [
 const nextConfig: NextConfig = {
   output: "standalone",
   // Files read at runtime that no import traces: src/docs/ for the help docs each deploy syncs
-  // (syncRepoDocs), and the TTFs any next/og route draws with (loadOgFonts; next/og can't
-  // read woff2). Every route gets them, so a new card needs no line here; standalone output
-  // copies each file once.
+  // (syncRepoDocs), the demo avatars staging's deploy uploads (seedDemoAvatars), and the TTFs
+  // any next/og route draws with (loadOgFonts; next/og can't read woff2). Every route gets
+  // them, so a new card needs no line here; standalone output copies each file once.
   outputFileTracingIncludes: {
-    "/**": ["./src/docs/**/*", ...OG_FONTS.map((font) => `./${font.file}`)],
+    "/**": [
+      "./src/docs/**/*",
+      "./src/plugins/sso/demoAvatars/*.svg",
+      ...OG_FONTS.map((font) => `./${font.file}`),
+    ],
   },
   // The CI image's build sets this (dockerfiles/PragmaticPapers.ci.Dockerfile): CI's Static
   // checks run `next typegen` and `tsc` on the same commit, which cover what next build's

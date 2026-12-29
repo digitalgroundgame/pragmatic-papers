@@ -4,6 +4,7 @@ import { forgetSeeded } from "@/utilities/seedOnce"
 import { seedRandomRankings } from "@/jobs/updateRecommendations/logic"
 import type { Media, User } from "@/payload-types"
 import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
+import { createDemoAvatars, type DemoAvatar } from "@/plugins/sso/demoAvatars"
 import { readerAchievements } from "@/plugins/readerAchievements"
 import { revalidatePath } from "next/cache"
 import type { Payload } from "payload"
@@ -31,6 +32,7 @@ import { createCommentThread, createWorkflowArticles } from "./workflow"
 
 interface SeedContext {
   media: Media[]
+  avatars: Record<DemoAvatar, Media>
   admin: User
   chiefEditor: User
   editor: User
@@ -122,6 +124,7 @@ export const seed = async (
       name: "Uploading media...",
       fn: async () => {
         ctx.media = await createStockMedia(payload)
+        ctx.avatars = await createDemoAvatars(payload, context)
       },
     },
     {
@@ -130,7 +133,7 @@ export const seed = async (
       fn: async () => {
         const { admin, chiefEditor, editor, writers, narrator, member } = await createUsers(
           payload,
-          ctx.media ?? [],
+          ctx.avatars,
         )
         ctx.admin = admin
         ctx.chiefEditor = chiefEditor
@@ -265,7 +268,7 @@ export const seed = async (
         )
         // Four authors against the byline's three slots, so the dev seed has somewhere to see
         // the collapsed state: two names and a remainder, two faces and a "+2". The first four
-        // writers draw four different profile images, so the faces stay distinct.
+        // writers have four different avatars, so the faces stay distinct.
         ctx.featureArticles.push(
           await createLongFormExample(
             payload,

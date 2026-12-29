@@ -174,7 +174,7 @@ const choicesOf = ({
 const reader: AccountSummary = {
   name: "Morgan Reader",
   email: "morgan@example.com",
-  image: "/storybook-assets/owl.svg",
+  image: "/demo-avatars/owl.svg",
   joinedAt: "2026-10-18T12:00:00.000Z",
   role: null,
   settings: { cardBackground: null },

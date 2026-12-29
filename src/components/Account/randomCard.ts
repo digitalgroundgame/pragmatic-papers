@@ -1,5 +1,6 @@
 import {
   CARD_CORNERS,
+  CARD_FOLDS,
   CARD_INKS,
   CARD_MARKS,
   CARD_PAPERS,
@@ -50,6 +51,7 @@ export function randomCard(random: () => number = Math.random): CardDesign {
     inks,
     wear,
     slide,
+    fold: wear.includes("folds") ? pick(keys(CARD_FOLDS)) : undefined,
   }
 }
 
@@ -60,6 +62,9 @@ export function describeCard(design: CardDesign): string {
     const { x, y } = slideOf(design, name)
     return x || y ? ` (${x}, ${y})` : ""
   }
+  const folded = (name: CardWearName) =>
+    CARD_WEAR[name].label +
+    (name === "folds" && design.fold ? ` ${CARD_FOLDS[design.fold].label}` : "")
   return [
     CARD_PAPERS[paper].label,
     trim && CARD_TRIMS[trim].label,
@@ -69,7 +74,7 @@ export function describeCard(design: CardDesign): string {
       const ink = design.inks?.[mark]
       return CARD_MARKS[mark].label + (ink ? ` in ${CARD_INKS[ink].label.toLowerCase()}` : "")
     }),
-    ...(wear ?? []).map((name) => CARD_WEAR[name].label + moved(name)),
+    ...(wear ?? []).map((name) => folded(name) + moved(name)),
   ]
     .filter(Boolean)
     .join(" · ")

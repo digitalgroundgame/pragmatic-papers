@@ -11,6 +11,7 @@ import { cn } from "@/utilities/utils"
 import { DesignDivider, DesignMark, DesignPaper, DesignWear, WornEdge } from "./CardLayers"
 import {
   CARD_CORNERS,
+  CARD_FOLDS,
   CARD_INKS,
   CARD_MARKS,
   CARD_PAPERS,
@@ -19,6 +20,7 @@ import {
   CARD_WEAR,
   type CardCornersName,
   type CardDesign,
+  type CardFoldName,
   type CardInkName,
   type CardMarkName,
   type CardPaperName,
@@ -33,6 +35,7 @@ import { ReaderCard } from "./ReaderCard"
 const papers = Object.keys(CARD_PAPERS) as CardPaperName[]
 const trims = Object.keys(CARD_TRIMS) as CardTrimName[]
 const corners = Object.keys(CARD_CORNERS) as CardCornersName[]
+const folds = Object.keys(CARD_FOLDS) as CardFoldName[]
 const inks = Object.keys(CARD_INKS) as CardInkName[]
 const perforations = Object.keys(CARD_PERFORATIONS) as CardPerforationName[]
 const wears = Object.keys(CARD_WEAR) as CardWearName[]
@@ -96,6 +99,7 @@ interface CardExampleProps
   secondMark: MarkChoice
   thirdMark: MarkChoice
   inkColor: CardInkName | "own"
+  fold: CardFoldName
   side: "front" | "back"
   signed: boolean
   name: string
@@ -109,6 +113,7 @@ const designOf = (args: CardExampleProps): CardDesign => ({
   corners: args.corners === "none" ? undefined : args.corners,
   perforation: args.perforation === "none" ? undefined : args.perforation,
   wear: wears.filter((wear) => args[wear]),
+  fold: args.folds ? args.fold : undefined,
   slide: Object.fromEntries(
     wears.map((wear) => [wear, { x: args[`${wear}-x`], y: args[`${wear}-y`] }]),
   ),
@@ -132,6 +137,7 @@ const choicesOf = ({
   trim: "none" as const,
   corners: "none" as const,
   perforation: "none" as const,
+  fold: "sixths" as const,
   ...Object.fromEntries(Object.entries(rest).filter(([, choice]) => choice)),
   firstMark: first ?? "none",
   secondMark: second ?? "none",
@@ -239,6 +245,7 @@ const meta = {
     secondMark: "waxSeal",
     thirdMark: "none",
     inkColor: "own",
+    fold: "sixths",
     side: "front",
     signed: true,
     name: "Morgan Reader",
@@ -297,6 +304,16 @@ const meta = {
           ...Object.fromEntries(inks.map((ink) => [ink, CARD_INKS[ink].label])),
         },
       },
+    },
+    fold: {
+      name: "folded",
+      options: folds,
+      control: {
+        type: "inline-radio",
+        labels: Object.fromEntries(folds.map((fold) => [fold, CARD_FOLDS[fold].label])),
+      },
+      if: { arg: "folds" },
+      table: { category: "Wear" },
     },
     side: { options: ["front", "back"], control: "inline-radio" },
     signed: { control: "boolean", description: "Shown on the back" },
@@ -727,6 +744,21 @@ export const SlidWear: Story = {
         }}
         label="Coffee ring and water stain"
       />
+    </ul>
+  ),
+}
+
+export const EveryFold: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <ul className="grid grid-cols-2 gap-8">
+      {folds.map((fold) => (
+        <WornSwatch
+          key={fold}
+          design={{ paper: "kraft", wear: ["folds", "tears"], fold }}
+          label={`Folded ${CARD_FOLDS[fold].label}, with its tears`}
+        />
+      ))}
     </ul>
   ),
 }

@@ -1,6 +1,6 @@
 import type React from "react"
 
-import { CARD_WEAR, type CardDesign, type CardWearName } from "./cardLayers"
+import { CARD_WEAR, type CardDesign, type CardWearName, foldOf } from "./cardLayers"
 
 interface WearPicture {
   wide: string
@@ -12,13 +12,14 @@ interface WearPicture {
 
 /** How far a design has slid one kind of wear, in percent of the card and within its range. */
 export function slideOf(design: CardDesign, name: CardWearName): { x: number; y: number } {
-  // A tear starts at a fold, so it goes where the fold goes.
-  const moved = name === "tears" && design.wear?.includes("folds") ? "folds" : name
-  const { slides } = CARD_WEAR[moved] as (typeof CARD_WEAR)["folds" | "corner"] & {
-    slides?: Record<"x" | "y", readonly [number, number]>
-  }
   const along = (axis: "x" | "y") => {
-    if (!slides) return 0
+    // A tear starts at a fold, so it goes where the fold goes.
+    const folded = design.wear?.includes("folds") && (axis === "x" || foldOf(design).across)
+    const moved = name === "tears" && folded ? "folds" : name
+    const { slides } = CARD_WEAR[moved] as (typeof CARD_WEAR)["folds" | "corner"] & {
+      slides?: Record<"x" | "y", readonly [number, number]>
+    }
+    if (!slides || (moved === "folds" && !folded)) return 0
     const [least, most] = slides[axis]
     return Math.min(most, Math.max(least, design.slide?.[moved]?.[axis] ?? 0))
   }
@@ -36,23 +37,27 @@ const still = (name: string): WearPicture => ({
   repeat: "repeat",
 })
 
-/** Where the first fold and the one across it are drawn, in percent. The tears start on them. */
-const FOLD = { x: 33.4, y: 51.2 }
+/** Where the tears are drawn, in percent: one down from the top, one in from the right. */
+const TEAR = { x: 33.4, y: 51.2 }
 
 /**
  * The folds and the mail's marks repeat without a seam. A picture as big as the card can't be moved by a percentage,
  * which counts from the room that's left over, so each is 99%: 100% of what's left moves it 1% of
  * the card. The shrinking would pull a fold off the tear that starts there, so that's put back.
  */
-const seamless = (name: string, { x, y }: { x: number; y?: number }): WearPicture => ({
+const seamless = (
+  name: string,
+  { x, y }: { x: number; y?: number },
+  foldX: number,
+): WearPicture => ({
   ...still(name),
   size: `99% ${y === undefined ? "100%" : "99%"}`,
-  at: `${((x + FOLD.x / 100) * 100).toFixed(1)}% ${y === undefined ? "0" : `${((y + FOLD.y / 100) * 100).toFixed(1)}%`}`,
+  at: `${((x + foldX / 100) * 100).toFixed(1)}% ${y === undefined ? "0" : `${((y + TEAR.y / 100) * 100).toFixed(1)}%`}`,
 })
 
 /** A picture that's drawn twice over, side by side, so half of it always covers the card. */
 const twice = (name: string, axis: "x" | "y", shift: number): WearPicture => {
-  const at = `${(100 - shift) % 100}%`
+  const at = `${+((100 - shift) % 100).toFixed(1)}%`
   return {
     ...still(name),
     size: axis === "x" ? "200% 100%" : "100% 200%",
@@ -73,28 +78,34 @@ function spot(name: string, size: number, x: number, y: number): WearPicture {
   }
 }
 
-const tears = (suffix: string, { x, y }: { x: number; y: number }) => [
-  twice(`wear-tears-across${suffix}`, "x", x),
-  twice(`wear-tears-down${suffix}`, "y", y),
-]
+const tears = (suffix: string, design: CardDesign) => {
+  const { x, y } = slideOf(design, "tears")
+  const toFold = design.wear?.includes("folds") ? foldOf(design).x - TEAR.x : 0
+  return [
+    twice(`wear-tears-across${suffix}`, "x", x + toFold),
+    twice(`wear-tears-down${suffix}`, "y", y),
+  ]
+}
 
 /** The wear all over a card. */
 export const wearPictures = (design: CardDesign, names: CardWearName[]): WearPicture[] =>
   names.flatMap((name) => {
     const slide = slideOf(design, name)
     const layer = CARD_WEAR[name]
-    if (name === "tears") return tears("", slide)
+    if (name === "tears") return tears("", design)
+    if (name === "folds")
+      return [seamless(`wear-${foldOf(design).picture}`, slide, foldOf(design).x)]
     if ("spot" in layer) {
       const { size, x, y } = layer.spot
       return [spot(`wear-${name}`, size, x + slide.x, y + slide.y)]
     }
-    return ["slides" in layer ? seamless(`wear-${name}`, slide) : still(`wear-${name}`)]
+    return ["slides" in layer ? seamless(`wear-${name}`, slide, TEAR.x) : still(`wear-${name}`)]
   })
 
 /** What's left of the card, for each kind of wear that changes its outline. */
 export const outlinePictures = (design: CardDesign, names: CardWearName[]): WearPicture[] =>
   names.flatMap((name) =>
-    name === "tears" ? tears("-edge", slideOf(design, name)) : [still(`wear-${name}-edge`)],
+    name === "tears" ? tears("-edge", design) : [still(`wear-${name}-edge`)],
   )
 
 /** The wear along a perforated line or the magnetic strip, which moves with the folds above it. */
@@ -104,9 +115,9 @@ export const linePictures = (
   line: "perforation" | "strip",
 ): WearPicture[] =>
   names.map((name) => {
-    const drawn = `${line}-worn-${name}`
-    const picture =
-      name === "folds" ? seamless(drawn, { x: slideOf(design, name).x }) : still(drawn)
+    const folds = name === "folds" ? foldOf(design) : undefined
+    const drawn = `${line}-worn-${folds?.line ?? name}`
+    const picture = folds ? seamless(drawn, { x: slideOf(design, name).x }, folds.x) : still(drawn)
     return line === "strip" ? { ...picture, wide: file(drawn), tall: file(drawn) } : picture
   })
 

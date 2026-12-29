@@ -29,8 +29,9 @@ describe("randomCard", () => {
   it("slides only wear that's on the card, and inks only its stamps", () => {
     const dealt = cards()
     expect(dealt.some(({ slide }) => slide!.coffee?.x)).toBe(true)
-    for (const { marks, inks, wear, slide } of dealt) {
+    for (const { marks, inks, wear, slide, fold } of dealt) {
       for (const name of Object.keys(slide!)) expect(wear).toContain(name)
+      expect(!!fold).toBe(wear!.includes("folds"))
       expect(Object.keys(inks!)).toEqual(marks!.filter((mark) => markOf(mark).ink))
     }
   })
@@ -51,6 +52,12 @@ describe("randomCard", () => {
 })
 
 describe("describeCard", () => {
+  it("says how it was folded", () => {
+    expect(describeCard({ paper: "cream", wear: ["folds"], fold: "half" })).toBe(
+      "Cream paper · Folds in half",
+    )
+  })
+
   it("names a stamp's ink when a design picked it", () => {
     expect(
       describeCard({ paper: "cream", marks: ["wellRead"], inks: { wellRead: "purple" } }),

@@ -226,6 +226,32 @@ export const CARD_WEAR = {
 
 export type CardWearName = keyof typeof CARD_WEAR
 
+interface CardFoldLayer {
+  label: string
+  /** The folds, and what they do to the holes and the strip they cross. */
+  picture: string
+  line: string
+  /** Where the first fold down the card is drawn, in percent. A tear starts there. */
+  x: number
+  /** Whether a fold runs across the card too. */
+  across: boolean
+}
+
+export const CARD_FOLDS = {
+  half: { label: "in half", picture: "folds-half", line: "folds-half", x: 50, across: false },
+  thirds: { label: "in thirds", picture: "folds-thirds", line: "folds", x: 33.4, across: false },
+  quarters: {
+    label: "in quarters",
+    picture: "folds-quarters",
+    line: "folds-half",
+    x: 50,
+    across: true,
+  },
+  sixths: { label: "in sixths", picture: "folds", line: "folds", x: 33.4, across: true },
+} as const satisfies Record<string, CardFoldLayer>
+
+export type CardFoldName = keyof typeof CARD_FOLDS
+
 /**
  * Real stamp pads' colors, dark enough for any pale paper and quiet on a dark one. White is the loud
  * one there. No gold or silver: those are the foil seals'.
@@ -383,6 +409,8 @@ export interface CardDesign {
   inks?: Partial<Record<CardMarkName, CardInkName>>
   /** Any of them, in any order. Only paper and cloth wear, so plastic ignores it. */
   wear?: CardWearName[]
+  /** How it was folded, if it has folds. In sixths unless it's set. */
+  fold?: CardFoldName
   /** How far each kind of wear has moved from where it's drawn, in percent of the card. */
   slide?: Partial<Record<CardWearName, { x?: number; y?: number }>>
 }
@@ -413,6 +441,8 @@ export const lostCorner = (design: CardDesign | undefined): boolean =>
 /** Which of a card's wear has reached the holes of its perforated line. */
 export const perforationWear = (design: CardDesign): CardWearName[] =>
   wearOf(design).worn.filter((name) => "perforation" in CARD_WEAR[name])
+
+export const foldOf = ({ fold = "sixths" }: CardDesign): CardFoldLayer => CARD_FOLDS[fold]
 
 export const markOf = (name: CardMarkName): CardMarkLayer => CARD_MARKS[name]
 

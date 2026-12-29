@@ -14,6 +14,7 @@ import { CardBack } from "../CardBack"
 import { DesignDivider, DesignMarks, DesignPaper } from "../CardLayers"
 import {
   CARD_CORNERS,
+  CARD_FOLDS,
   CARD_INKS,
   CARD_MARKS,
   CARD_PAPERS,
@@ -22,6 +23,7 @@ import {
   CARD_WEAR,
   type CardCornersName,
   type CardDesign,
+  type CardFoldName,
   type CardMarkName,
   type CardPaperName,
   type CardPerforationName,
@@ -750,6 +752,37 @@ describe("wear that slides", () => {
     const slide = { folds: { x: 10, y: -20 }, tears: { x: -5, y: 5 } }
     expect(slideOf(kraft(["tears", "folds"], slide), "tears")).toEqual(slide.folds)
     expect(slideOf(kraft(["tears"], slide), "tears")).toEqual(slide.tears)
+  })
+
+  it.each(["half", "thirds", "quarters", "sixths"] as const)(
+    "has its pictures for a card folded in %s",
+    async (fold) => {
+      const design: CardDesign = { paper: "kraft", wear: ["folds"], fold }
+      const drawn = [
+        ...wearPictures(design, ["folds"]),
+        ...linePictures(design, ["folds"], "perforation"),
+        ...linePictures(design, ["folds"], "strip"),
+      ]
+      for (const { wide, tall } of drawn)
+        for (const url of [wide, tall]) expect((await sizeOf(url.slice(4, -1))).width).toBeTruthy()
+      expect(drawn[0]!.wide).toContain(CARD_FOLDS[fold].picture)
+    },
+  )
+
+  it("starts the tear at the middle of a card folded in half", () => {
+    const torn = (fold: CardFoldName) =>
+      wearPictures({ paper: "kraft", wear: ["folds", "tears"], fold }, ["tears"])[0]!.at
+    // It's drawn at 33.4%, and half of a picture that's drawn twice is 100%.
+    expect(torn("half")).toBe("83.4% 0")
+    expect(torn("quarters")).toBe("83.4% 0")
+    expect(torn("thirds")).toBe("0% 0")
+  })
+
+  it("slides the side's tear by itself when no fold runs across", () => {
+    const slide = { folds: { x: 10, y: -20 }, tears: { x: -5, y: 5 } }
+    const design = { ...kraft(["tears", "folds"], slide), fold: "half" as const }
+    expect(slideOf(design, "tears")).toEqual({ x: 10, y: 5 })
+    expect(slideOf(design, "folds")).toEqual({ x: 10, y: 0 })
   })
 
   it("cuts the card where the tears are drawn", () => {

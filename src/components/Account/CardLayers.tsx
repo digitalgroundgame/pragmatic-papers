@@ -11,6 +11,7 @@ import {
   type CardMarkName,
   markOf,
   type MarkSpot,
+  type PlacedMark,
   paperOf,
   perforationWear,
   placeMarks,
@@ -206,17 +207,25 @@ export const DesignMark: React.FC<{
 }
 
 /** Every mark of a design, over the card's top part. */
-export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) =>
-  placeMarks(design.marks).map(({ name, spot, right, added }) => (
-    <DesignMark
-      key={name}
-      name={name}
-      onDark={paperOf(design).theme === "dark"}
-      ink={markOf(name).ink && design.inks?.[name]}
-      right={right}
-      className={cn("absolute", added ? "z-10" : "z-1", SPOTS[spot])}
-    />
-  ))
+export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
+  const punched = design.perforation && paperOf(design).porous
+  // The line's holes are over the wear, so a stamp stuck across them has to be too.
+  const coversHoles = ({ name, spot }: PlacedMark) =>
+    punched && spot === "below" && markOf(name).kind === "stuck"
+  return placeMarks(design.marks).map((mark) => {
+    const { name, spot, right, added } = mark
+    return (
+      <DesignMark
+        key={name}
+        name={name}
+        onDark={paperOf(design).theme === "dark"}
+        ink={markOf(name).ink && design.inks?.[name]}
+        right={right}
+        className={cn("absolute", added || coversHoles(mark) ? "z-10" : "z-1", SPOTS[spot])}
+      />
+    )
+  })
+}
 
 /**
  * Between the card's two parts, on a design that has one: a line punched through paper, or one pressed into plastic. Paper

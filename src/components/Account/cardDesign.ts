@@ -534,8 +534,7 @@ export function placeMarks(marks: CardMarkName[] = []): PlacedMark[] {
     name,
     spot,
     right,
-    // A stamp there covers the perforated line, whose holes are over the wear.
-    added: addedLater(name) || (spot === "below" && markOf(name).kind === "stuck"),
+    added: addedLater(name),
   })
   const placed = [place(top, "top")]
   if (below) placed.push(place(below, "below"))

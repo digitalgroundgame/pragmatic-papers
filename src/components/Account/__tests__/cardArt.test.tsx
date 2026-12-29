@@ -456,12 +456,15 @@ describe("layers", () => {
   })
 
   it("covers the perforated line with a stamp that's stuck over it", () => {
-    const { container } = render(
-      <DesignMarks design={{ paper: "kraft", marks: ["elections", "courts", "wellRead"] }} />,
-    )
-    const mark = (name: CardMarkName) => container.querySelector(`[data-mark=${name}]`)
-    expect(mark("elections")).toHaveClass("z-1")
-    expect(mark("courts")).toHaveClass("z-10")
+    const mark = (name: CardMarkName, design: Partial<CardDesign>) =>
+      render(
+        <DesignMarks design={{ paper: "kraft", marks: ["elections", "courts"], ...design }} />,
+      ).container.querySelector(`[data-mark=${name}]`)
+    expect(mark("courts", { perforation: "pinholes" })).toHaveClass("z-10")
+    expect(mark("elections", { perforation: "pinholes" })).toHaveClass("z-1")
+    // With no holes to cover, both stamps wear with the paper.
+    expect(mark("courts", {})).toHaveClass("z-1")
+    expect(mark("courts", { paper: "plastic", perforation: "pinholes" })).toHaveClass("z-1")
   })
 
   it("prints a stamp in its own ink, or the one picked, the same on any paper", () => {

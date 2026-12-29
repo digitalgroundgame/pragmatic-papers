@@ -221,6 +221,47 @@ describe("Account", () => {
     expect(await paper()).toBe("graph")
   })
 
+  it("lets someone with several roles pick the one on their card", async () => {
+    const several = {
+      ...member,
+      role: "Editor",
+      settings: { cardRole: null },
+      choices: { cardRole: ["editor", "writer", "narrator"] },
+    }
+    let answer = () =>
+      Response.json({ ...several, role: "Narrator", settings: { cardRole: "narrator" } })
+    route({
+      "GET /api/account": () => Response.json(several),
+      "GET /api/auth-links": () => Response.json({ providers: [] }),
+      "PATCH /api/account": () => answer(),
+    })
+
+    render(<Account />)
+    await openSettings()
+    expect(await screen.findByRole("radio", { name: "Editor" })).toBeChecked()
+    fireEvent.click(screen.getByRole("radio", { name: "Narrator" }))
+    expect(await card()).toHaveTextContent("Narrator")
+    await vi.waitFor(() => expect(screen.getByRole("radio", { name: "Narrator" })).toBeEnabled())
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH")
+    expect(JSON.parse(String(patch![1]?.body))).toEqual({ cardRole: "narrator" })
+
+    answer = () => Response.json({}, { status: 500 })
+    fireEvent.click(screen.getByRole("radio", { name: "Staff writer" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your role didn't save")
+    expect(await card()).toHaveTextContent("Narrator")
+  })
+
+  it("asks nobody with one role which to show", async () => {
+    route({
+      "GET /api/account": () =>
+        Response.json({ ...member, role: "Editor", choices: { cardRole: [] } }),
+      "GET /api/auth-links": () => Response.json({ providers: [] }),
+    })
+    render(<Account />)
+    await openSettings()
+    expect(screen.queryByRole("group", { name: "Role on your card" })).not.toBeInTheDocument()
+  })
+
   it("offers a special card only to a reader who has it, in its own theme", async () => {
     route({
       "GET /api/account": () =>

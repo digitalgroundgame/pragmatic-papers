@@ -75,3 +75,9 @@ it carries over if we move to Ship; a PR a bot opened, or one that changes the
 policy, always needs a person. **Never post `/reviewed` or `LGTM` (or anything starting with either),
 and never submit an approving review** — not even when asked to get a PR mergeable. Both
 record that a person read the change; say it's waiting on them instead.
+
+A Dependabot PR keeps its approval when Dependabot rebases it, which it does whenever
+another Dependabot PR lands first (they all change `pnpm-lock.yaml`), and goes back in the
+merge queue if it was there and its checks didn't fail in it: `dependabot-approval.yml`, `scripts/dependabot-approval.ts`.
+A different version, or a lockfile that adds a package the approved one didn't, needs a new
+approval.

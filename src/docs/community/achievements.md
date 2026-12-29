@@ -3,7 +3,7 @@ title: Readers' achievements and badges
 navTitle: Achievements
 summary: Editors define readers' achievements, each with an optional badge on comments. Moderators give and revoke them from a user's record.
 publishedAt: 2026-10-18
-revisedAt: 2026-12-27
+revisedAt: 2026-12-28
 heroImage: achievements-hero.webp
 heroAlt: A reader's comment with badges beside their name
 heroFocus: 45 50
@@ -14,7 +14,7 @@ Readers earn **achievements** for things like being an early member.
 
 ## Reading
 
-An achievement with a badge shows beside the reader's name on their comments, one badge per comment. A reader's account page at /account lists every achievement they hold, with what each one is for.
+An achievement with a badge shows beside the reader's name on their comments, one badge per comment. The card on a reader's account page, at /account, lists every achievement they hold. **Flip**, in the corner, turns the card over, to its back, with what each one is for and when they earned it.
 
 ## Editing
 

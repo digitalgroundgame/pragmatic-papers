@@ -41,29 +41,10 @@ export const EmailSignIn: React.FC = () => (
   </div>
 )
 
-/**
- * The sign-in buttons, or a link to the account for someone already signed in. The page
- * around it is one cached copy for everyone, so the browser asks who is reading.
- */
-export const JoinSignIn: React.FC<{ apiPath?: string }> = ({ apiPath = "/api" }) => {
-  const [load, setLoad] = useState<Load>({ state: "loading" })
-
-  useEffect(() => {
-    let cancelled = false
-    askWhoIsSignedIn(`${apiPath}/account`)
-      .catch((): Load => ({ state: "failed" }))
-      .then((answer) => {
-        if (!cancelled) setLoad(answer)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [apiPath])
-
+const SignInOptions: React.FC<{ load: Load; apiPath: string }> = ({ load, apiPath }) => {
   if (load.state === "loading") {
     return (
-      // As tall as three buttons and the email link, so the page doesn't jump when they arrive.
-      <p className="text-muted-foreground min-h-63 text-sm" aria-live="polite">
+      <p className="text-muted-foreground text-sm" aria-live="polite">
         Loading sign-in…
       </p>
     )
@@ -105,6 +86,34 @@ export const JoinSignIn: React.FC<{ apiPath?: string }> = ({ apiPath = "/api" })
       >
         {article ? "Back to the article" : "Go to your account"}
       </LinkButton>
+    </div>
+  )
+}
+
+/**
+ * The sign-in buttons, or a link to the account for someone already signed in. The page
+ * around it is one cached copy for everyone, so the browser asks who is reading.
+ */
+export const JoinSignIn: React.FC<{ apiPath?: string }> = ({ apiPath = "/api" }) => {
+  const [load, setLoad] = useState<Load>({ state: "loading" })
+
+  useEffect(() => {
+    let cancelled = false
+    askWhoIsSignedIn(`${apiPath}/account`)
+      .catch((): Load => ({ state: "failed" }))
+      .then((answer) => {
+        if (!cancelled) setLoad(answer)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [apiPath])
+
+  return (
+    // As tall as three buttons and the email link, whatever the answer: the page is centered
+    // around this, so any change in height moves all of it.
+    <div className="min-h-63">
+      <SignInOptions load={load} apiPath={apiPath} />
     </div>
   )
 }

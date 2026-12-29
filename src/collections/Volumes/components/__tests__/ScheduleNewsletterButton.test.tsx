@@ -68,8 +68,16 @@ describe("ScheduleNewsletterButton", () => {
       method: "POST",
       credentials: "include",
     })
-    expect(toast.success).toHaveBeenCalledWith("Newsletter: scheduled 2 new and updated 1.")
+    expect(toast.success).toHaveBeenCalledWith("Newsletter: scheduled 2 new, updated 1.")
     expect(screen.getByRole("button")).not.toBeDisabled()
+  })
+
+  it("says when articles were left alone because theirs already went out", async () => {
+    mockFetch({ body: { created: 0, updated: 0, alreadySent: 3 } })
+    render(<ScheduleNewsletterButton />)
+    await click()
+
+    expect(toast.success).toHaveBeenCalledWith("Newsletter: left 3 already sent or sending.")
   })
 
   it("says when nothing needed changing", async () => {

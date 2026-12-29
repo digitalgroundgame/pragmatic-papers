@@ -174,6 +174,7 @@ export interface Config {
     topics: Topic;
     media: Media;
     suggestions: Suggestion;
+    'card-pieces': CardPiece;
     pages: Page;
     interactives: Interactive;
     'interactive-snapshots': InteractiveSnapshot;
@@ -212,6 +213,7 @@ export interface Config {
     topics: TopicsSelect<false> | TopicsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     suggestions: SuggestionsSelect<false> | SuggestionsSelect<true>;
+    'card-pieces': CardPiecesSelect<false> | CardPiecesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     interactives: InteractivesSelect<false> | InteractivesSelect<true>;
     'interactive-snapshots': InteractiveSnapshotsSelect<false> | InteractiveSnapshotsSelect<true>;
@@ -638,6 +640,12 @@ export interface User {
   profileImage?: (number | null) | Media;
   socials?: MenuField;
   roles?: ('admin' | 'chief-editor' | 'editor' | 'writer' | 'narrator' | 'member')[] | null;
+  cardBackground?: string | null;
+  /**
+   * Extra backgrounds they can pick for their card on /account.
+   */
+  specialCards?: ('postmarked' | 'gilt' | 'embossed')[] | null;
+  cardRole?: string | null;
   /**
    * Keeps /contributors/<slug> public whatever the roles. Turned on when an article or narration credits this user.
    */
@@ -1355,6 +1363,87 @@ export interface Suggestion {
   createdAt: string;
 }
 /**
+ * The papers, trims, corners, perforations, marks and pins readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "card-pieces".
+ */
+export interface CardPiece {
+  id: number;
+  name: string;
+  /**
+   * What cards know this piece by, like gold-seal. Fixed once it's saved, so the piece can be renamed.
+   */
+  key: string;
+  /**
+   * Paper is what the card is made of, a trim runs along its edge, corners hold it from behind, over any trim, and a perforation is the line of holes between its two parts. A mark goes on top: a seal, stamp or sticker. A pin is an achievement's badge. Fixed once it's saved.
+   */
+  kind: 'paper' | 'trim' | 'corners' | 'perforation' | 'mark' | 'pin';
+  /**
+   * A card looks the same in the site's light and dark themes.
+   */
+  tone?: ('light' | 'dark') | null;
+  /**
+   * Width in pixels. The picture should be twice this wide, so it stays sharp. Leave it empty for one picture that covers the whole card.
+   */
+  tileSize?: number | null;
+  /**
+   * Names and numbers.
+   */
+  textColor?: string | null;
+  /**
+   * Dates and labels.
+   */
+  mutedColor?: string | null;
+  /**
+   * Paper and cloth do: print sinks in, holes can be punched, and it wears. Untick it for plastic.
+   */
+  porous?: boolean | null;
+  /**
+   * Three holes and a margin line down the side, with the print moved clear of them.
+   */
+  punched?: boolean | null;
+  /**
+   * Wear runs over everything but stickers, labels and wax.
+   */
+  finish?: ('ink' | 'foil' | 'embossed' | 'postage' | 'stuck' | 'wax') | null;
+  /**
+   * Unless a card picks another. Only the picture's shape is used, so its own color doesn't matter. White is for dark paper.
+   */
+  ink?: ('black' | 'blue' | 'red' | 'green' | 'purple' | 'white') | null;
+  /**
+   * In pixels on a computer. A phone shows it at half that. The picture should be twice as tall.
+   */
+  size?: number | null;
+  /**
+   * Degrees. Below zero leans left.
+   */
+  tilt?: number | null;
+  /**
+   * The reader's totals, to match the foil. Leave it empty for the paper's own.
+   */
+  totalsColor?: string | null;
+  /**
+   * Foil looks right a little darker there: 0.7, say. Empty is unchanged.
+   */
+  paleBrightness?: number | null;
+  /**
+   * Above 1 is stronger color. Empty is unchanged.
+   */
+  paleSaturation?: number | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
  * Interactive pages drawn by a code-owned profile from a researcher's data feed. Editors own the words, the sources and when a data snapshot goes live; the feed owns the numbers.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1984,6 +2073,10 @@ export interface PayloadLockedDocument {
         value: number | Suggestion;
       } | null)
     | ({
+        relationTo: 'card-pieces';
+        value: number | CardPiece;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
@@ -2344,6 +2437,39 @@ export interface SuggestionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "card-pieces_select".
+ */
+export interface CardPiecesSelect<T extends boolean = true> {
+  name?: T;
+  key?: T;
+  kind?: T;
+  tone?: T;
+  tileSize?: T;
+  textColor?: T;
+  mutedColor?: T;
+  porous?: T;
+  punched?: T;
+  finish?: T;
+  ink?: T;
+  size?: T;
+  tilt?: T;
+  totalsColor?: T;
+  paleBrightness?: T;
+  paleSaturation?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
@@ -2672,6 +2798,9 @@ export interface UsersSelect<T extends boolean = true> {
   profileImage?: T;
   socials?: T | MenuFieldSelect<T>;
   roles?: T;
+  cardBackground?: T;
+  specialCards?: T;
+  cardRole?: T;
   publicProfile?: T;
   emailVerified?: T;
   avatarUrl?: T;

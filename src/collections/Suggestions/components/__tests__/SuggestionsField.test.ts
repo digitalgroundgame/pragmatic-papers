@@ -10,7 +10,13 @@ const saved = {
   reasons: ["hero"],
   note: "Dull",
   createdAt: "2026-12-27T12:00:00.000Z",
-  suggestedBy: { id: 2, name: "Sam Poe", roles: ["editor"], avatarUrl: "/sam.webp" },
+  suggestedBy: {
+    id: 2,
+    name: "Sam Poe",
+    roles: ["editor"],
+    avatarUrl: "/old.webp",
+    profileImage: { url: "/sam.webp" },
+  },
   status: "open",
   waitingOn: "editor",
   fixedAt: null,
@@ -67,7 +73,7 @@ describe("SuggestionsField", () => {
           suggestedBy: {
             name: "Sam Poe",
             initials: "SP",
-            avatarUrl: "/sam.webp",
+            avatars: ["/sam.webp", "/old.webp"],
             role: { key: "editor", label: "Editor", edits: true },
           },
           messages: [
@@ -76,7 +82,7 @@ describe("SuggestionsField", () => {
               by: {
                 name: "Pat Lee",
                 initials: "PL",
-                avatarUrl: null,
+                avatars: [],
                 role: { key: "writer", label: "Staff writer", edits: false },
               },
             },

@@ -1,5 +1,7 @@
 import type { Access, CollectionSlug, Payload, PayloadRequest } from "payload"
 
+import type { DocSummary } from "@/utilities/publishedDocs"
+
 /** A row of the users collection, as Payload returns it. */
 export type ReadingUser = Record<string, unknown> & { id: number | string }
 
@@ -9,6 +11,8 @@ export interface ReadingGroups {
   slug: CollectionSlug
   /** Its `hasMany` relationship to the articles. */
   field: string
+  /** Its number field, for "Volume 3". */
+  numberField?: string
 }
 
 /** What readers read and how often they visit: the achievements plugin's `reading` option. */
@@ -34,6 +38,16 @@ export interface ResolvedReadingConfig {
   enabled: (payload: Payload) => Promise<boolean>
 }
 
+/** How far a reader is through a group of articles (a volume). */
+export interface GroupProgress {
+  title: string
+  href: string
+  /** Null for a group with no number, such as a special edition. */
+  number: number | null
+  articles: number
+  read: number
+}
+
 /** What `GET /api/reading/mine` answers. */
 export interface MyReading {
   articlesRead: number
@@ -43,4 +57,13 @@ export interface MyReading {
   /** Days in a row, up to today or yesterday; 0 once it's broken. */
   currentStreak: number
   longestStreak: number
+  /**
+   * The volumes they've started, the last one read from first. For someone who hasn't started
+   * any, the newest, with nothing read. Null when the site has no groups of articles.
+   */
+  volumes: GroupProgress[] | null
+  /** The first unread article of the volume they last read from and haven't finished. */
+  next: (DocSummary & { volume: Pick<GroupProgress, "title" | "number"> }) | null
+  /** The articles they read last, newest first. */
+  recent: (DocSummary & { readAt: string })[]
 }

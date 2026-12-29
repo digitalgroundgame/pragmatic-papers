@@ -21,13 +21,15 @@ describe("Newsletter", () => {
     answer({ email, status: "none" })
     render(<Newsletter />)
     answer({ email, status: "subscribed" })
-    fireEvent.click(await screen.findByRole("button", { name: "Subscribe" }))
-
-    const stop = await screen.findByRole("button", { name: "Unsubscribe" })
+    const toggle = await screen.findByRole("switch", { name: "One article a day" })
+    expect(toggle).not.toBeChecked()
+    fireEvent.click(toggle)
+    await waitFor(() => expect(toggle).toBeChecked())
     expect(localStorage.getItem("pp-newsletter-popup")).toBe("subscribed")
     answer({ email, status: "none" })
-    fireEvent.click(stop)
-    expect(await screen.findByRole("button", { name: "Subscribe" })).toBeEnabled()
+    await waitFor(() => expect(toggle).not.toHaveAttribute("aria-disabled", "true"))
+    fireEvent.click(toggle)
+    await waitFor(() => expect(toggle).not.toBeChecked())
     expect(fetchMock.mock.calls.map(([url, init]) => [url, init?.method])).toEqual([
       ["/api/newsletter/subscription", undefined],
       ["/api/newsletter/subscription", "POST"],
@@ -39,23 +41,23 @@ describe("Newsletter", () => {
     answer({ email, status: "subscribed" })
     render(<Newsletter />)
     answer({ message: "We couldn't reach the mailing list." }, 502)
-    fireEvent.click(await screen.findByRole("button", { name: "Unsubscribe" }))
+    fireEvent.click(await screen.findByRole("switch"))
     expect(await screen.findByRole("alert")).toHaveTextContent("couldn't reach the mailing list")
 
     fetchMock.mockRejectedValueOnce(new Error("offline"))
-    fireEvent.click(screen.getByRole("button", { name: "Unsubscribe" }))
+    fireEvent.click(screen.getByRole("switch"))
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("didn't work"))
-    expect(screen.getByRole("button", { name: "Unsubscribe" })).toBeEnabled()
+    expect(screen.getByRole("switch")).toBeChecked()
   })
 
   it.each([
     [{ email, status: "blocked" }, /unsubscribed from all our email/],
     [{ email: null, status: "none" }, /no email address yet/],
-  ])("has no button when there's nothing to change: %j", async (body, text) => {
+  ])("has no switch when there's nothing to change: %j", async (body, text) => {
     answer(body)
     render(<Newsletter />)
     expect(await screen.findByText(text)).toBeInTheDocument()
-    expect(screen.queryByRole("button")).not.toBeInTheDocument()
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument()
   })
 
   it("says so when it can't load", async () => {

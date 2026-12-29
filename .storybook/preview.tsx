@@ -3,15 +3,19 @@ import type { Preview } from "@storybook/nextjs-vite"
 import { ClientThemeProvider } from "@wrksz/themes/client"
 import { unstable_cache } from "next/cache"
 import { draftMode } from "next/headers"
+import { addons } from "storybook/preview-api"
 import { mocked } from "storybook/test"
 
 import { fontVariables } from "../src/app/(frontend)/fonts"
 import "../src/app/(frontend)/globals.css"
+import { sendControlsToIframes } from "../src/stories/isolatedDocs"
 import "./preview.css"
 
 // The site sets the font variables on <html>, and globals.css reads them from
 // there, so a wrapper element would leave `html { font-sans }` unresolved.
 document.documentElement.classList.add(...fontVariables.split(" "))
+
+sendControlsToIframes(addons.getChannel())
 
 const preview: Preview = {
   // The framework mocks next/cache with a pass-through `unstable_cache`, but the

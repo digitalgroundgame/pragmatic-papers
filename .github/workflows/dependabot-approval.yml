@@ -1,0 +1,73 @@
+name: Dependabot approval
+
+# Keeps a person's approval on a Dependabot PR that Dependabot only rebased, and
+# puts the PR back in the merge queue if it was there. The conditions are in
+# scripts/dependabot-approval.ts.
+#
+# On workflow_run, not pull_request: it runs dev's copy of this file and the
+# script, never the PR's, and Dependabot's own pull_request runs get no secrets.
+# "requested" acts as soon as the rebased commit's CI starts; "completed" tries
+# again if that run failed.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [requested, completed]
+    branches: ["dependabot/**"]
+
+concurrency:
+  group: dependabot-approval-${{ github.event.workflow_run.head_branch }}
+
+permissions: {}
+
+jobs:
+  carry:
+    name: Keep the approval
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/dependabot-approval.ts
+          sparse-checkout-cone-mode: false
+
+      - name: Record the approval on the rebased commit
+        id: carry
+        uses: actions/github-script@v9
+        env:
+          STEP: carry
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/dependabot-approval.ts`)
+            await run({ github, env: process.env, log: core.info, setOutput: core.setOutput })
+
+      - name: Generate App token
+        id: app-token
+        if: ${{ steps.carry.outputs.queue && vars.RELEASE_APP_ID != '' }}
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      - name: Put it back in the merge queue
+        if: ${{ steps.app-token.outputs.token }}
+        uses: actions/github-script@v9
+        env:
+          STEP: queue
+          PULL_ID: ${{ steps.carry.outputs.queue }}
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/dependabot-approval.ts`)
+            await run({ github, env: process.env, log: core.info })

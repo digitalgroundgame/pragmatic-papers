@@ -11,9 +11,11 @@ const matches = (doc: Row, where: Where): boolean =>
   Object.entries(where).every(([key, condition]) =>
     key === "and"
       ? (condition as Where[]).every((part) => matches(doc, part))
-      : "not_equals" in (condition as Where)
-        ? doc[key] !== (condition as Where).not_equals
-        : doc[key] === (condition as Where).equals,
+      : "in" in (condition as Where)
+        ? ((condition as Where).in as unknown[]).includes(doc[key])
+        : "not_equals" in (condition as Where)
+          ? doc[key] !== (condition as Where).not_equals
+          : doc[key] === (condition as Where).equals,
   )
 
 function makeFake({ articles = [] as Row[], likes = [] as Row[], showCounts = true } = {}) {
@@ -23,6 +25,12 @@ function makeFake({ articles = [] as Row[], likes = [] as Row[], showCounts = tr
     findGlobal: vi.fn(async () => ({ likes: { showCounts } })),
     count: vi.fn(async ({ collection, where }: { collection: string; where: Where }) => ({
       totalDocs: store[collection]!.filter((doc) => matches(doc, where)).length,
+    })),
+    find: vi.fn(async ({ collection, where }: { collection: string; where: Where }) => ({
+      // The only sort asked for is the latest like first.
+      docs: store[collection]!.filter((doc) => matches(doc, where)).sort((a, b) =>
+        String(b.likedAt).localeCompare(String(a.likedAt)),
+      ),
     })),
     create: vi.fn(async ({ collection, data }: { collection: string; data: Where }) => {
       const rows = store[collection]!

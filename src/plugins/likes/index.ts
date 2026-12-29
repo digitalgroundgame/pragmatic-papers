@@ -14,7 +14,7 @@ import type { LikesPluginConfig, ResolvedLikesConfig } from "./types"
 
 export { allowsLikes } from "./allowLikes"
 export { countLikes } from "./likes"
-export type { Likes, LikesPluginConfig } from "./types"
+export type { Likes, LikesPluginConfig, MyLikes } from "./types"
 
 /**
  * Likes on articles, from signed-in readers. The plugin doesn't sign anyone in: `currentUser`

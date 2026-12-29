@@ -3,12 +3,14 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
-import { handleEndpoints, type Payload } from "payload"
+import { createLocalReq, handleEndpoints, type Payload, type UIFieldServerProps } from "payload"
 import { uploadRequiresServerValidation } from "payload/shared"
+import type { ComponentProps, ReactElement } from "react"
 import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
-import type { MapAsset, Media, User } from "@/payload-types"
+import type { SuggestionsPanel } from "@/collections/Suggestions/components/SuggestionsPanel"
+import type { CardPiece, MapAsset, Media, User } from "@/payload-types"
 
 import { startBucket, type TestBucket } from "./helpers/bucket"
 
@@ -17,6 +19,9 @@ import { startBucket, type TestBucket } from "./helpers/bucket"
 // import the Payload config at the top: it reads the storage settings `startBucket` makes.
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
+vi.mock("@/collections/Suggestions/components/SuggestionsPanel", () => ({
+  SuggestionsPanel: () => null,
+}))
 
 let bucket: TestBucket
 let payload: Payload
@@ -42,7 +47,7 @@ afterAll(async () => {
   vi.unstubAllEnvs()
 })
 
-type UploadCollection = "media" | "map-assets"
+type UploadCollection = "media" | "map-assets" | "card-pieces"
 
 async function api<T>(route: string, method: string, body?: FormData | string): Promise<T> {
   const response = await handleEndpoints({
@@ -197,6 +202,52 @@ describe("images in S3", () => {
     expect(await statusOf(avatarUrl!)).toBe(200)
   })
 
+  it("shows a suggestion's people by their profile picture when their saved URL is broken", async () => {
+    const { SuggestionsField } =
+      await import("@/collections/Suggestions/components/SuggestionsField")
+    const { createArticle } = await import("./helpers/content")
+    const media = await saveFromBrowser<Media>("media", await photo("red"), { alt: "Me" })
+    await payload.update({
+      collection: "users",
+      id: admin.id,
+      data: { profileImage: media.id },
+      context: { disableRevalidate: true },
+    })
+    // Past the hook that would work it out from the picture.
+    await payload.db.updateOne({
+      collection: "users",
+      id: admin.id,
+      data: { avatarUrl: "https://bucket.test/gone.webp" },
+    })
+    await payload.updateGlobal({
+      slug: "site-settings",
+      context: { disableRevalidate: true },
+      data: { experiments: { suggestions: true } },
+    })
+    const article = await createArticle({ authors: [narrator.id] })
+    const user = { ...admin, collection: "users" as const }
+    await payload.create({
+      collection: "suggestions",
+      data: { article: article.id, reasons: ["hero"], status: "open", waitingOn: "writers" },
+      overrideAccess: false,
+      user,
+    })
+
+    const field = (await SuggestionsField({
+      id: article.id,
+      data: {},
+      req: await createLocalReq({ user }, payload),
+    } as unknown as UIFieldServerProps)) as ReactElement<
+      ComponentProps<typeof SuggestionsPanel>
+    > | null
+
+    const { viewer, initialSuggestions } = field!.props
+    for (const person of [viewer, initialSuggestions[0]!.suggestedBy]) {
+      expect(person?.avatars[0]).toContain(media.sizes!.square!.url!)
+      expect(await statusOf(person!.avatars[0]!)).toBe(200)
+    }
+  })
+
   it("replaces the file of an image that's someone's profile picture", async () => {
     const before = await saveFromBrowser<Media>("media", await photo("red"), { alt: "Me" })
     await payload.update({
@@ -289,5 +340,48 @@ describe("maps in S3", () => {
       context: { disableRevalidate: true },
     })
     expect(await statusOf(asset.url!)).toBe(404)
+  })
+})
+
+describe("card pieces in S3", () => {
+  const picture = async (color: string) => {
+    const bytes = await sharp({ create: { width: 28, height: 28, channels: 4, background: color } })
+      .webp()
+      .toBuffer()
+    return new File([new Uint8Array(bytes)], `gold-seal-${randomUUID()}.webp`, {
+      type: "image/webp",
+    })
+  }
+
+  /** As the card art repository's publish script does: the file goes through the server. */
+  const publish = async (file: File, data: Record<string, unknown>, id?: number) => {
+    const form = new FormData()
+    form.set("_payload", JSON.stringify(data))
+    form.set("file", file)
+    const { doc } = await api<{ doc: CardPiece }>(
+      `/card-pieces${id === undefined ? "" : `/${id}`}`,
+      id === undefined ? "POST" : "PATCH",
+      form,
+    )
+    return doc
+  }
+
+  it("replaces a published piece's picture and keeps its key and kind", async () => {
+    const key = `gold-seal-${randomUUID()}`
+    const data = { name: "Gold seal", key, kind: "mark", finish: "foil", size: 124 }
+    const before = await publish(await picture("gold"), data)
+    expect(await statusOf(before.url!)).toBe(200)
+    expect(bucket.keys()).toContain(`card-pieces/${before.filename}`)
+
+    const file = await picture("silver")
+    const after = await publish(
+      file,
+      { ...data, name: "Seal", key: "other", kind: "paper" },
+      before.id,
+    )
+    expect(after).toMatchObject({ id: before.id, name: "Seal", key, kind: "mark", width: 28 })
+    expect(after.filename).toBe(file.name)
+    expect(await statusOf(after.url!)).toBe(200)
+    expect(await statusOf(before.url!)).toBe(404)
   })
 })

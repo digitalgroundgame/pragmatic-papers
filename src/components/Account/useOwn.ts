@@ -1,0 +1,29 @@
+"use client"
+
+import { useEffect, useState } from "react"
+
+async function read<T>(url: string): Promise<T | null> {
+  const response = await fetch(url, { credentials: "same-origin" }).catch(() => null)
+  if (!response?.ok) return null
+  return (await response.json().catch(() => null)) as T | null
+}
+
+/**
+ * Something of the signed-in reader's from the API: undefined while it loads, and null when
+ * there's none to show (its feature is switched off, or the request failed).
+ */
+export function useOwn<T>(url: string): T | null | undefined {
+  const [value, setValue] = useState<T | null | undefined>(undefined)
+
+  useEffect(() => {
+    let cancelled = false
+    void read<T>(url).then((answer) => {
+      if (!cancelled) setValue(answer)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [url])
+
+  return value
+}

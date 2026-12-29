@@ -70,6 +70,8 @@ export interface HeldAchievement {
   key: string
   label: string
   description: string
+  /** The starter achievement it is (`AchievementDoc.key`), which gives it its look. */
+  starter: string | null
   /** Its badge, if it shows one. */
   badge: AchievementBadge | null
   /** When an awarded achievement was earned; null for one worked out from the account. */

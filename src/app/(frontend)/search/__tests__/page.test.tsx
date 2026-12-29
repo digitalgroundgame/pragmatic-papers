@@ -141,11 +141,26 @@ describe("SearchPage", () => {
     expect(next).toBeDefined()
   })
 
-  it.each([["0"], ["-2"], ["1.5"], ["abc"]])("treats p=%s as the first page", async (p) => {
+  it.each([["0"], ["-2"], ["1.5"], ["abc"], ["99999999999999999999"]])(
+    "treats p=%s as the first page",
+    async (p) => {
+      ranks([], 0)
+      await renderPage({ q: "x", p })
+      const [ranked] = execute.mock.calls.map(([q]) => q as Query)
+      expect(ranked!.values.at(-1)).toBe(0)
+    },
+  )
+
+  it("asks Payload for the first page when p is too large, with no query", async () => {
+    await renderPage({ p: "99999999999999999999" })
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({ collection: "search", page: 1 }))
+  })
+
+  it("keeps the largest page's offset in digits Postgres reads as a bigint", async () => {
     ranks([], 0)
-    await renderPage({ q: "x", p })
+    await renderPage({ q: "x", p: String(Number.MAX_SAFE_INTEGER) })
     const [ranked] = execute.mock.calls.map(([q]) => q as Query)
-    expect(ranked!.values.at(-1)).toBe(0)
+    expect(String(ranked!.values.at(-1))).toMatch(/^\d+$/)
   })
 
   it("trims the query and cuts it at 200 characters", async () => {

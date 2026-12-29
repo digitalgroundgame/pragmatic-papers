@@ -96,6 +96,13 @@ export interface SsoPluginConfig {
    * refuses (members). Linking a provider from there comes back to it. Default `/account`.
    */
   accountPath?: string
+  /** What the account page calls a user's role on the site ("Editor"). Default: nothing. */
+  roleLabel?: (user: Record<string, unknown>) => string | null
+  /**
+   * Text fields of the users collection that the account page reads and changes besides the
+   * name, each with the values that user can pick from. Default: none.
+   */
+  accountFields?: Record<string, (user: Record<string, unknown>) => readonly string[]>
   /** How long a sign-in lasts, in seconds. Default 7 days. */
   sessionSeconds?: number
   /**

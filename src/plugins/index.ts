@@ -437,6 +437,11 @@ export const plugins: Plugin[] = [
           prefix: "map-assets",
           generateFileURL: storageFileURL("map-assets", "map-assets"),
         },
+        "card-pieces": {
+          disablePayloadAccessControl: true,
+          prefix: "card-pieces",
+          generateFileURL: storageFileURL("card-pieces", "card-pieces"),
+        },
       },
       bucket: process.env.S3_BUCKET || "",
       config: {
@@ -456,7 +461,7 @@ export const plugins: Plugin[] = [
         name: "S3 storage",
         source: "@payloadcms/storage-s3",
         description:
-          "Keeps media and map uploads in the S3 bucket. Off where USE_LOCAL_STORAGE=true, which keeps them on disk.",
+          "Keeps media, map and card uploads in the S3 bucket. Off where USE_LOCAL_STORAGE=true, which keeps them on disk.",
       },
       enabled: process.env.USE_LOCAL_STORAGE !== "true",
     },

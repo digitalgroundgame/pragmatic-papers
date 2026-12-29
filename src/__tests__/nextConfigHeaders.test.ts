@@ -94,6 +94,7 @@ describe("next.config.ts Cache-Control", () => {
       // Upload files, which local storage serves from /api and anyone can read.
       "/api/media/file/hero.jpg",
       "/api/map-assets/file/counties.svg",
+      "/api/card-pieces/file/gold-seal.webp",
     ]) {
       expect(await cacheControlFor(path)).toBe("public, s-maxage=600, stale-while-revalidate=86400")
     }

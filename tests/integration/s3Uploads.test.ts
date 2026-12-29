@@ -10,7 +10,7 @@ import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import type { SuggestionsPanel } from "@/collections/Suggestions/components/SuggestionsPanel"
-import type { MapAsset, Media, User } from "@/payload-types"
+import type { CardPiece, MapAsset, Media, User } from "@/payload-types"
 
 import { startBucket, type TestBucket } from "./helpers/bucket"
 
@@ -47,7 +47,7 @@ afterAll(async () => {
   vi.unstubAllEnvs()
 })
 
-type UploadCollection = "media" | "map-assets"
+type UploadCollection = "media" | "map-assets" | "card-pieces"
 
 async function api<T>(route: string, method: string, body?: FormData | string): Promise<T> {
   const response = await handleEndpoints({
@@ -340,5 +340,48 @@ describe("maps in S3", () => {
       context: { disableRevalidate: true },
     })
     expect(await statusOf(asset.url!)).toBe(404)
+  })
+})
+
+describe("card pieces in S3", () => {
+  const picture = async (color: string) => {
+    const bytes = await sharp({ create: { width: 28, height: 28, channels: 4, background: color } })
+      .webp()
+      .toBuffer()
+    return new File([new Uint8Array(bytes)], `gold-seal-${randomUUID()}.webp`, {
+      type: "image/webp",
+    })
+  }
+
+  /** As the card art repository's publish script does: the file goes through the server. */
+  const publish = async (file: File, data: Record<string, unknown>, id?: number) => {
+    const form = new FormData()
+    form.set("_payload", JSON.stringify(data))
+    form.set("file", file)
+    const { doc } = await api<{ doc: CardPiece }>(
+      `/card-pieces${id === undefined ? "" : `/${id}`}`,
+      id === undefined ? "POST" : "PATCH",
+      form,
+    )
+    return doc
+  }
+
+  it("replaces a published piece's picture and keeps its key and kind", async () => {
+    const key = `gold-seal-${randomUUID()}`
+    const data = { name: "Gold seal", key, kind: "mark", finish: "foil", size: 124 }
+    const before = await publish(await picture("gold"), data)
+    expect(await statusOf(before.url!)).toBe(200)
+    expect(bucket.keys()).toContain(`card-pieces/${before.filename}`)
+
+    const file = await picture("silver")
+    const after = await publish(
+      file,
+      { ...data, name: "Seal", key: "other", kind: "paper" },
+      before.id,
+    )
+    expect(after).toMatchObject({ id: before.id, name: "Seal", key, kind: "mark", width: 28 })
+    expect(after.filename).toBe(file.name)
+    expect(await statusOf(after.url!)).toBe(200)
+    expect(await statusOf(before.url!)).toBe(404)
   })
 })

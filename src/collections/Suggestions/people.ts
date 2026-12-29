@@ -3,7 +3,6 @@ import { avatarSources } from "@/collections/Users/avatar"
 import type { User } from "@/payload-types"
 import { staffBadge } from "@/plugins/staffBadge"
 import { getInitials } from "@/utilities/getInitials"
-import { selectVariants } from "@/utilities/mediaVariant"
 
 /** Whoever raised or answered a suggestion, as its card shows them. */
 export interface SuggestionPerson {
@@ -21,15 +20,6 @@ export const SUGGESTION_PERSON_FIELDS = {
   roles: true,
   profileImage: true,
   avatarUrl: true,
-} as const
-
-/** What a person's `profileImage` needs for its URL. With S3, that's built from `_objectKey`. */
-export const SUGGESTION_AVATAR_FIELDS = {
-  url: true,
-  filename: true,
-  _objectKey: true,
-  updatedAt: true,
-  ...selectVariants("square"),
 } as const
 
 export function suggestionPerson(user: unknown): SuggestionPerson | null {

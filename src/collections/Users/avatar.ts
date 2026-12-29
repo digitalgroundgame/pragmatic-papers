@@ -9,6 +9,19 @@ import type { CollectionAfterChangeHook, CollectionBeforeChangeHook } from "payl
 
 type ProfileMedia = Pick<Media, "url" | "updatedAt"> & Parameters<typeof mediaVariant>[0]
 
+/**
+ * The media fields `profileImageURL` needs. Each URL is worked out as the media is read: from
+ * `filename`, and with S3 from `_objectKey` too (an admin upload's folder), so a select without
+ * it loses the folder.
+ */
+export const PROFILE_IMAGE_SELECT = {
+  url: true,
+  filename: true,
+  _objectKey: true,
+  updatedAt: true,
+  ...selectVariants("square"),
+} as const
+
 /** The profile image's square crop, or the image itself. */
 export function profileImageURL(image: User["profileImage"] | ProfileMedia): string | null {
   if (!image || typeof image !== "object") return null
@@ -87,15 +100,7 @@ export const storeProfileImageURL: CollectionBeforeChangeHook<User> = async ({
   const media = await req.payload.findByID({
     collection: "media",
     id,
-    // Each URL is worked out as the media is read: from `filename`, and with S3 from
-    // `_objectKey` too (an admin upload's folder), so a select without it loses the folder.
-    select: {
-      url: true,
-      filename: true,
-      _objectKey: true,
-      updatedAt: true,
-      ...selectVariants("square"),
-    },
+    select: PROFILE_IMAGE_SELECT,
     depth: 0,
     overrideAccess: true,
     disableErrors: true,

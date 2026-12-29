@@ -1,9 +1,10 @@
 import type { UIFieldServerProps } from "payload"
 
+import { PROFILE_IMAGE_SELECT } from "@/collections/Users/avatar"
 import type { User } from "@/payload-types"
 
 import { canManageSuggestions, worksOnArticle } from "../access"
-import { SUGGESTION_AVATAR_FIELDS, SUGGESTION_PERSON_FIELDS, suggestionPerson } from "../people"
+import { SUGGESTION_PERSON_FIELDS, suggestionPerson } from "../people"
 import { SUGGESTIONS_SLUG } from "../reasons"
 import { suggestionView } from "../view"
 import { SuggestionsPanel } from "./SuggestionsPanel"
@@ -22,7 +23,7 @@ export async function SuggestionsField({
     collection: "users",
     id: (req.user as User).id,
     select: SUGGESTION_PERSON_FIELDS,
-    populate: { media: SUGGESTION_AVATAR_FIELDS },
+    populate: { media: PROFILE_IMAGE_SELECT },
     depth: 1,
     overrideAccess: true,
     req,
@@ -32,7 +33,7 @@ export async function SuggestionsField({
     where: { article: { equals: id } },
     sort: ["status", "-createdAt"],
     select: { article: false },
-    populate: { users: SUGGESTION_PERSON_FIELDS, media: SUGGESTION_AVATAR_FIELDS },
+    populate: { users: SUGGESTION_PERSON_FIELDS, media: PROFILE_IMAGE_SELECT },
     // The people, then their pictures.
     depth: 2,
     limit: 50,

@@ -457,6 +457,31 @@ export const LettersThatHang: Story = {
   },
 }
 
+/** It stays large for as long as it fits beside the stamp. */
+export const LongName: Story = {
+  args: { name: "Alexandria Feather", trim: "none", firstMark: "courts", ...none },
+  play: async ({ canvas }) => {
+    if (!window.matchMedia("(min-width: 48rem)").matches) return
+    const words = canvas.getAllByText("Alexandria Feather")[0]!
+    const line = words.parentElement!
+    await expect(getComputedStyle(line).fontSize).toBe("60px")
+    await expect(words.getClientRects()).toHaveLength(1)
+    await expect(words.offsetWidth).toBeLessThanOrEqual(line.clientWidth)
+    await expect(line.clientHeight).toBe(60)
+  },
+}
+
+/** Half the size, and still one line's height. */
+export const NameTooLong: Story = {
+  args: { ...LongName.args, name: "Alexandria Montgomery-Featherstone" },
+  play: async ({ canvas }) => {
+    if (!window.matchMedia("(min-width: 48rem)").matches) return
+    const line = canvas.getAllByText("Alexandria Montgomery-Featherstone")[0]!.parentElement!
+    await expect(getComputedStyle(line).fontSize).toBe("30px")
+    await expect(line.clientHeight).toBe(60)
+  },
+}
+
 export const MarbledWithABookplate: Story = {
   args: { paper: "marbled", trim: "copper", perforation: "none", firstMark: "bookplate", ...none },
 }

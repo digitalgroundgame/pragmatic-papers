@@ -10,6 +10,7 @@ import {
   type CardInkName,
   type CardMarkName,
   type CardPieceAge,
+  inkOf,
   markOf,
   type MarkSpot,
   type PlacedMark,
@@ -231,7 +232,7 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
         key={name}
         name={name}
         onDark={paperOf(design).theme === "dark"}
-        ink={markOf(name).ink && design.inks?.[name]}
+        ink={inkOf(design, name)}
         age={design.ages?.[name]}
         right={right}
         className={cn("absolute", raised || coversHoles(mark) ? "z-10" : "z-1", SPOTS[spot])}

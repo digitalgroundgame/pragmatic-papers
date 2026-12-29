@@ -30,6 +30,7 @@ import {
   type CardPerforationName,
   type CardTrimName,
   type CardWearName,
+  inkOf,
   markOf,
   markWidth,
   paperOf,
@@ -51,6 +52,11 @@ const sizeOf = async (url: string) => {
   const { width, height } = await sharp(path.join(process.cwd(), "public", url)).metadata()
   return { width, height }
 }
+const alphaOf = (url: string) =>
+  sharp(path.join(process.cwd(), "public", url))
+    .extractChannel("alpha")
+    .raw()
+    .toBuffer({ resolveWithObject: true })
 /** An ink stamp's picture is a mask. */
 const pictures = (container: HTMLElement) =>
   [...container.querySelectorAll<HTMLElement>("img, [data-ink]")].map(
@@ -68,6 +74,27 @@ describe("card art", () => {
     expect(url).toBeDefined()
     expect((await sizeOf(url!)).width).toBeGreaterThan(500)
   })
+})
+
+describe("postage stamps", () => {
+  it.each(marks.filter((mark) => markOf(mark).image.src.includes("/stamp-")))(
+    "%s has one row of holes along its bottom, cut through the edge",
+    async (mark) => {
+      const { data, info } = await alphaOf(markOf(mark).image.src)
+      const { width, height } = info
+      // Up from the bottom, a column is open, then paper: open again would be a hole inside it.
+      for (let x = Math.round(width * 0.12); x < width * 0.88; x++) {
+        let switches = 0
+        let solid = false
+        for (let y = height - 1; y > height * 0.8; y--) {
+          const now = data[y * width + x]! > 128
+          if (now !== solid) switches++
+          solid = now
+        }
+        expect(switches).toBe(1)
+      }
+    },
+  )
 })
 
 describe("small print", () => {
@@ -483,6 +510,12 @@ describe("layers", () => {
     expect(stamp("cream", { firstComment: "purple" })).toHaveStyle({
       backgroundColor: CARD_INKS.purple.color,
     })
+    // Green can't be seen on green, so it's white there unless a design insists.
+    const green = (inks?: CardDesign["inks"]) => inkOf({ paper: "cloth", inks }, "wellRead")
+    expect(green()).toBe("white")
+    expect(green({ wellRead: "green" })).toBe("green")
+    expect(inkOf({ paper: "cream" }, "wellRead")).toBe("green")
+    expect(inkOf({ paper: "cloth" }, "waxSeal")).toBeUndefined()
     expect(stamp("cream").style.maskImage).toContain("/cards/ink-first-comment.webp")
   })
 
@@ -837,35 +870,48 @@ describe("pins and photo", () => {
 })
 
 describe("a card's one height", () => {
-  const named = (name: string, picked: CardMarkName[]) => {
+  const named = (name: string, picked: CardMarkName[], more?: Partial<CardDesign>) => {
     render(
       <ReaderCard
         account={{ ...account(null), name }}
         reading={undefined}
         achievements={undefined}
         onVerifyEmail={vi.fn()}
-        design={{ paper: "kraft", marks: picked }}
+        design={{ paper: "kraft", marks: picked, ...more }}
       />,
     )
     const text = screen.getAllByText(name)[0]!.parentElement!
-    return { text, row: text.closest<HTMLElement>("[style]")! }
+    return { text, row: text.parentElement!.closest<HTMLElement>("[style]")! }
   }
 
-  it("prints ink and embossing over the name's space, and keeps the name large", () => {
-    const { text, row } = named("Morgan Reader", ["hotOffPress", "goldSeal", "firstComment"])
-    expect(text).toHaveClass("md:text-6xl")
-    expect(row.style.getPropertyValue("--name-room-wide")).toBe("0px")
+  const room = (row: HTMLElement) => row.style.getPropertyValue("--name-room-wide")
+  /** The width that a name is taken to have, in ems of its large size. */
+  const ems = (text: HTMLElement) =>
+    Number(/100cqw - ([\d.]+) \*/.exec(text.style.getPropertyValue("--name-size"))![1])
+
+  it("prints a name over dark ink and embossing, across the whole card", () => {
+    expect(room(named("Morgan Reader", ["hotOffPress", "goldSeal", "firstComment"]).row)).toBe(
+      "0px",
+    )
   })
 
-  it("halves a name that would run under a sticker, in a box as tall as the large one", () => {
-    const { text, row } = named("Morgan Reader", ["courts", "waxSeal", "barcode"])
-    expect(text).toHaveClass("md:text-3xl", "md:min-h-15")
-    expect(text).not.toHaveClass("md:text-6xl")
-    expect(parseInt(row.style.getPropertyValue("--name-room-wide"))).toBeGreaterThan(250)
+  it("keeps a name clear of stickers, wax and white ink", () => {
+    const covered = named("Morgan Reader", ["courts", "waxSeal", "barcode"])
+    expect(parseInt(room(covered.row))).toBeGreaterThan(250)
+    const white = named("Morgan Reader", ["wellRead"], { paper: "cloth" })
+    expect(parseInt(room(white.row))).toBeGreaterThan(150)
   })
 
-  it("halves a name too long for one line, whatever is on the card", () => {
-    expect(named("Alexandria Montgomery-Featherstone", []).text).toHaveClass("md:text-3xl")
+  it("halves a name only once its letters are too wide, in a box of one height", () => {
+    const { text } = named("Alexandria Montgomery-Featherstone", [])
+    expect(text.style.getPropertyValue("--name-size")).toMatch(/^clamp\(1\.875rem, .+, 3\.75rem\)$/)
+    expect(text).toHaveClass("md:min-h-15")
+    // Measured in the font, tracking included, these are 11.99 and 3.07.
+    expect(ems(text)).toBeGreaterThan(11.99)
+    expect(ems(text)).toBeLessThan(13.5)
+    expect(ems(named("WWWMMM", []).text)).toBeGreaterThan(3.07)
+    expect(ems(named("illi", []).text)).toBeLessThan(1)
+    expect(ems(named("\u6797\u5fd7\u73b2", []).text)).toBe(3)
   })
 })
 
@@ -936,10 +982,11 @@ describe("wear that slides", () => {
     const ring = (scale: number) =>
       wearPictures(kraft(["coffee"], { coffee: { scale } }), ["coffee"])[0]!
     expect(ring(100).size).toBe("calc(360px * var(--spot))")
-    expect(ring(70).size).toBe("calc(252px * var(--spot))")
+    // The smallest cup.
+    expect(ring(10).size).toBe("calc(306px * var(--spot))")
     expect(ring(900).size).toBe("calc(504px * var(--spot))")
-    // 54% across less half of what it overhangs, so the middle stays at 54%.
-    expect(ring(70).at).toContain("calc(54% + 10.1px")
+    // 54% across and half of what it overhangs, so the middle stays at 54%.
+    expect(ring(10).at).toContain("calc(54% + 12.2px")
   })
 
   it("brings dirt in from the edges as it grows, and pushes it back out as it shrinks", () => {

@@ -466,10 +466,10 @@ export const LooseLeaf: Story = {
       return [offsetLeft, offsetTop]
     }
     await expect(spot(back)).toEqual(spot(front))
-    await userEvent.click(canvas.getByRole("button", { name: "Turn over" }))
-    await expect(canvas.getByRole("button", { name: "Turn back" })).toHaveFocus()
-    await expect(canvas.queryByRole("button", { name: "Turn over" })).not.toBeInTheDocument()
-    await userEvent.click(canvas.getByRole("button", { name: "Turn back" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Flip to the back" }))
+    await expect(canvas.getByRole("button", { name: "Flip to the front" })).toHaveFocus()
+    await expect(canvas.queryByRole("button", { name: "Flip to the back" })).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Flip to the front" }))
   },
 }
 

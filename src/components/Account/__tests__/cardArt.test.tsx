@@ -626,6 +626,20 @@ describe("CardBack", () => {
     expect(screen.queryByText("Achievements")).not.toBeInTheDocument()
   })
 
+  it("wears the box that's signed, and leaves the signature over the wear", () => {
+    render(
+      <CardBack
+        name="Ada"
+        design={{ paper: "kraft", wear: ["folds"] }}
+        achievements={[]}
+        signature="M0 0L9 9"
+      />,
+    )
+    const signed = screen.getByRole("img", { name: "Signed by Ada" })
+    expect(signed).toHaveClass("z-6")
+    expect(signed.parentElement).not.toHaveClass("z-6")
+  })
+
   it("leaves the trim to the front, where nothing covers it", () => {
     const { container } = render(
       <CardBack name="Ada" design={{ paper: "cloth", trim: "gold" }} achievements={[]} />,

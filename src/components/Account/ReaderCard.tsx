@@ -98,18 +98,19 @@ export interface ReaderCardProps {
 
 const TurnButton: React.FC<{
   ref: React.Ref<HTMLButtonElement>
-  label: string
+  to: "back" | "front"
   onClick: () => void
-}> = ({ ref, label, onClick }) => (
+}> = ({ ref, to, onClick }) => (
   <Button
     ref={ref}
     variant="ghost"
-    className="h-11 w-28 justify-start gap-2 px-2.5 font-normal hover:bg-current/10 hover:text-current"
+    aria-label={`Flip to the ${to}`}
+    className="h-11 w-19 justify-start gap-2 px-2.5 font-normal hover:bg-current/10 hover:text-current"
     onClick={onClick}
   >
     <RotateCwIcon aria-hidden="true" className={cn("size-5", OVER_WEAR)} />
-    {/* Under the wear, so a tear or a leather corner takes the words and leaves the icon. */}
-    <span className={cn(PRINTED_SMALL, "z-auto")}>{label}</span>
+    {/* Under the wear, so a tear or a leather corner takes the word and leaves the icon. */}
+    <span className={cn(PRINTED_SMALL, "z-auto")}>Flip</span>
   </Button>
 )
 
@@ -175,7 +176,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             design={design}
             turn={
               held?.length ? (
-                <TurnButton ref={frontButton} label="Turn over" onClick={() => turnTo(true)} />
+                <TurnButton ref={frontButton} to="back" onClick={() => turnTo(true)} />
               ) : null
             }
           >
@@ -236,7 +237,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                       <AchievementBadge key={achievement.key} achievement={achievement} />
                     ))}
                     {/* Room for the button, which `CardShell` places: a line of its own if need be. */}
-                    <li aria-hidden="true" className="ml-auto h-5 w-24" />
+                    <li aria-hidden="true" className="ml-auto h-5 w-15" />
                   </ul>
                 ) : null}
                 {email && held?.length === 0 ? (
@@ -275,7 +276,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             design={design}
             achievements={held ?? []}
             signature={signature}
-            turn={<TurnButton ref={backButton} label="Turn back" onClick={() => turnTo(false)} />}
+            turn={<TurnButton ref={backButton} to="front" onClick={() => turnTo(false)} />}
           />
         </div>
       </div>

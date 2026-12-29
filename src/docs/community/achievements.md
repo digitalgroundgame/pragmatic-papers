@@ -14,7 +14,7 @@ Readers earn **achievements** for things like being an early member.
 
 ## Reading
 
-An achievement with a badge shows beside the reader's name on their comments, one badge per comment. The card on a reader's account page, at /account, lists every achievement they hold. **Turn over**, in the corner, turns the card over, to its back, with what each one is for and when they earned it.
+An achievement with a badge shows beside the reader's name on their comments, one badge per comment. The card on a reader's account page, at /account, lists every achievement they hold. **Flip**, in the corner, turns the card over, to its back, with what each one is for and when they earned it.
 
 ## Editing
 

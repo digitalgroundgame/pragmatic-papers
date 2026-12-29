@@ -42,14 +42,14 @@ export const CardBack: React.FC<CardBackProps> = ({
     <div className="relative flex min-h-0 grow flex-col gap-4 p-6 md:gap-5 md:px-8">
       {signature === undefined ? null : (
         <div className="max-w-md shrink-0 space-y-1">
-          {/* A label, so the wear stops at it, and at what's signed on it. */}
-          <div className="relative z-6 h-12 bg-[#f7f4ea] bg-[repeating-linear-gradient(135deg,#8aa0a840_0_1px,transparent_1px_7px)] text-[#1b2a4a] shadow-inner">
+          {/* It wears with the card. What's signed on it lies over the wear, so it stays readable. */}
+          <div className="relative h-12 bg-[#f7f4ea] bg-[repeating-linear-gradient(135deg,#8aa0a840_0_1px,transparent_1px_7px)] text-[#1b2a4a] shadow-inner">
             {signature ? (
               <svg
                 viewBox="0 0 320 64"
                 role="img"
                 aria-label={`Signed by ${name}`}
-                className="h-full"
+                className={cn("h-full", OVER_WEAR)}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2.2"

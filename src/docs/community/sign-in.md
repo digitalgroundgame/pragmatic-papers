@@ -3,7 +3,7 @@ title: Sign in with Google, Discord or Destiny.gg
 navTitle: Signing in
 summary: Readers sign in with Google, Discord or Destiny.gg to comment. Staff can use Google or Discord on the admin's login page once they've linked them.
 publishedAt: 2026-12-27
-revisedAt: 2026-12-28
+revisedAt: 2026-12-29
 heroImage: sign-in-hero.webp
 heroAlt: Sign in with Google and Sign in with Discord buttons above the email and password form
 ---
@@ -21,6 +21,12 @@ At /account, a reader has a **card** with their name, their picture, what they'v
 Staff sign in to the admin with their email and password (the [Join page](/join) links to that form too), and can add Google or Discord too: open your account (your avatar in the top right), go to the **Connections** tab and link them. After that, **Sign in with Google** or **Sign in with Discord** on the admin's login page signs you straight in. Email and password keep working, in case a provider is down.
 
 Staff have a card at /account too, with their role on it, and the same tabs. The name there is also your byline. Your picture, biography and password are in the admin, and an admin deletes staff accounts.
+
+## Editing
+
+**Content → Cards** holds the pieces cards are made of: papers, trims, corners, perforations, marks (seals, stamps and stickers) and the pins for achievements. Cards don't use them yet, so a piece you add now won't show anywhere.
+
+Most pieces are published from the place the card art is made, which puts its own pieces back as they were whenever it runs. It leaves the ones you add by hand alone. A piece's **Key** and **Kind** can't change once it's saved, so start a new piece instead. Only an admin can delete one.
 
 ## Admin
 

@@ -33,7 +33,7 @@ import {
   markWidth,
   paperOf,
   placeMarks,
-} from "../cardLayers"
+} from "../cardDesign"
 import { CardMark, CardPaper } from "../CardPaper"
 import { CardPhoto } from "../CardPhoto"
 import { CardShell } from "../CardShell"
@@ -156,6 +156,11 @@ describe("placeMarks", () => {
       top: "wellRead",
       below: "courts",
       beside: "postmark",
+    })
+    expect(spots(["goldSeal", "barcode", "hotOffPress"])).toEqual({
+      top: "barcode",
+      below: "goldSeal",
+      beside: "hotOffPress",
     })
   })
 

@@ -28,7 +28,7 @@ import {
   type CardTrimName,
   type CardWearName,
   markOf,
-} from "./cardLayers"
+} from "./cardDesign"
 import { describeCard, randomCard } from "./randomCard"
 import { ReaderCard } from "./ReaderCard"
 

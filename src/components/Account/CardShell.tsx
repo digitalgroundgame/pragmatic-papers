@@ -4,7 +4,7 @@ import type { CardBackground } from "@/collections/Users/cardBackground"
 import { cn } from "@/utilities/utils"
 
 import { DesignPaper, DesignWear, WornEdge } from "./CardLayers"
-import { type CardDesign, paperOf } from "./cardLayers"
+import { type CardDesign, paperOf } from "./cardDesign"
 import { CardPaper } from "./CardPaper"
 
 const grain = "url(/cards/ink-grain.webp)"

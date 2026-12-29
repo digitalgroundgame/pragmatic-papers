@@ -17,7 +17,7 @@ import {
   stripWear,
   trimOf,
   wearOf,
-} from "./cardLayers"
+} from "./cardDesign"
 import { CUT, linePictures, outlinePictures, wearPictures, wearStyle, WORN } from "./wearPictures"
 
 /**

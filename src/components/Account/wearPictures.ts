@@ -6,7 +6,7 @@ import {
   type CardWearName,
   type CardWearPlace,
   foldOf,
-} from "./cardLayers"
+} from "./cardDesign"
 
 interface WearPicture {
   wide: string

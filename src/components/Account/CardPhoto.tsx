@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { getInitials } from "@/utilities/getInitials"
 import { cn } from "@/utilities/utils"
 
-import { type CardDesign, paperOf } from "./cardLayers"
+import { type CardDesign, paperOf } from "./cardDesign"
 
 interface CardPhotoProps {
   name: string

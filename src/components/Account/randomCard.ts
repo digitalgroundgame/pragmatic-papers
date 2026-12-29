@@ -10,7 +10,7 @@ import {
   type CardDesign,
   type CardWearName,
   markOf,
-} from "./cardLayers"
+} from "./cardDesign"
 import { placeOf } from "./wearPictures"
 
 const keys = <Name extends string>(list: Record<Name, unknown>) => Object.keys(list) as Name[]

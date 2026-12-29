@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { CARD_MARKS, CARD_PAPERS, type CardDesign, markOf, paperOf } from "../cardLayers"
+import { CARD_MARKS, CARD_PAPERS, type CardDesign, markOf, paperOf } from "../cardDesign"
 import { describeCard, randomCard } from "../randomCard"
 
 /** The same numbers every run, spread evenly. */

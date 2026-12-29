@@ -33,7 +33,7 @@ import {
   paperOf,
   placeMarks,
   trimOf,
-} from "./cardLayers"
+} from "./cardDesign"
 import { CardPhoto } from "./CardPhoto"
 import { CardShell } from "./CardShell"
 

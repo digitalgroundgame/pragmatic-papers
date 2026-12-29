@@ -370,7 +370,8 @@ const ink = (
 
 /**
  * What goes on a card's paper. To add one, put its picture in `public/cards` and a line here:
- * Storybook's controls and the tests read this list.
+ * Storybook's controls and the tests read this list. The scripts that render the pictures are in
+ * the private `pragmatic-papers-card-art` repo.
  */
 export const CARD_MARKS = {
   goldSeal: foilSeal("Gold seal", "gold"),
@@ -515,9 +516,11 @@ export function placeMarks(marks: CardMarkName[] = []): PlacedMark[] {
   if (!top) return []
   const stamped = picked.length > others.length && others.length > 0
   // The space below ends at the totals, so a wide mark there would cover the last one.
-  if (below && markWidth(below) > BELOW_ROOM) {
-    if (!stamped) [below, beside] = [beside, below]
-    else [top, below] = [below, top]
+  // With no narrow one to trade places with, it stays there.
+  const narrow = (name?: CardMarkName) => !name || markWidth(name) <= BELOW_ROOM
+  if (!narrow(below)) {
+    if (!stamped && narrow(beside)) [below, beside] = [beside, below]
+    else if (narrow(top)) [top, below] = [below!, top]
   }
   if (stamped) beside = "postmark"
   const height = ({ name }: PlacedMark) =>

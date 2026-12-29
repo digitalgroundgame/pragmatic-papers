@@ -24,7 +24,7 @@ Staff have a card at /account too, with their role on it, and the same tabs. If 
 
 ## Editing
 
-**Content → Cards** holds the pieces cards are made of: papers, trims, corners, perforations, marks (seals, stamps and stickers) and the pins for achievements. Cards don't use them yet, so a piece you add now won't show anywhere.
+**Content → Cards** holds the pieces cards are made of: papers, trims, corners, perforations, marks (seals, stamps and stickers) and the pins for achievements. The special cards and the achievement pins at /account use them, and change as soon as a piece is saved. Until a piece has been published, the site shows its own copy of it. Readers can't choose pieces yet, so one you add by hand won't show anywhere.
 
 Most pieces are published from the place the card art is made, which puts its own pieces back as they were whenever it runs. It leaves the ones you add by hand alone. A piece's **Key** and **Kind** can't change once it's saved, so start a new piece instead. Only an admin can delete one.
 

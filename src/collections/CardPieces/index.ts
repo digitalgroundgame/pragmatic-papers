@@ -5,6 +5,8 @@ import type { CollectionConfig, Condition, NumberField, TextField } from "payloa
 
 import { admin, anyone, editor } from "@/access/collections"
 
+import { revalidateCards, revalidateCardsDelete } from "./hooks/revalidateCards"
+
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 type Kind = "paper" | "trim" | "corners" | "perforation" | "mark" | "pin"
@@ -94,6 +96,10 @@ export const CardPieces: CollectionConfig = {
       "The papers, trims, corners, perforations, marks and pins readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.",
   },
   defaultSort: "name",
+  hooks: {
+    afterChange: [revalidateCards],
+    afterDelete: [revalidateCardsDelete],
+  },
   fields: [
     { name: "name", type: "text", required: true, maxLength: 60 },
     {
@@ -183,14 +189,14 @@ export const CardPieces: CollectionConfig = {
         { label: "Ink, soaked into the paper", value: "ink" },
         { label: "Foil, pressed into the paper", value: "foil" },
         { label: "Embossed, the paper itself raised", value: "embossed" },
-        { label: "Postage, stuck on and worn with the card", value: "postage" },
-        { label: "Stuck on top of any wear, like a sticker or label", value: "stuck" },
+        { label: "Postage, a stamp stuck on", value: "postage" },
+        { label: "Stuck on, like a sticker or label", value: "stuck" },
         { label: "Wax, thick and on top of everything", value: "wax" },
       ],
       validate: requiredFor("mark", "Say how the mark sits on the paper."),
       admin: {
         condition: isKind("mark"),
-        description: "Wear runs over everything but stickers, labels and wax.",
+        description: "Wear runs over everything but wax, which is too thick.",
       },
     },
     {

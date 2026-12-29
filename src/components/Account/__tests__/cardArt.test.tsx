@@ -377,11 +377,11 @@ describe("layers", () => {
 
   it("darkens foil on light paper only", () => {
     const trim = (paper: CardPaperName) =>
-      render(<DesignPaper design={{ paper, trim: "gold" }} />).container.querySelector(
+      render(<DesignPaper design={{ paper, trim: "gold" }} />).container.querySelector<HTMLElement>(
         "[data-trim=gold]",
-      )
-    expect(trim("cream")).toHaveClass("brightness-[.68]")
-    expect(trim("cloth")).not.toHaveClass("brightness-[.68]")
+      )!.style.filter
+    expect(trim("cream")).toBe("brightness(0.68) saturate(1.7)")
+    expect(trim("cloth")).toBeFalsy()
   })
 
   it("soaks ink into paper and punches it, but not plastic", () => {
@@ -710,13 +710,13 @@ describe("ReaderCard", () => {
           design={design}
         />,
       )
-      const { className } = container.querySelector("dd")!
+      const { color } = container.querySelector("dd")!.style
       unmount()
-      return className
+      return color
     }
-    expect(total({ paper: "cloth", trim: "silver" })).toContain(CARD_TRIMS.silver.totals)
-    expect(total({ paper: "cream", trim: "silver" })).not.toContain(CARD_TRIMS.silver.totals)
-    expect(total({ paper: "cloth" })).not.toContain("text-[")
+    expect(total({ paper: "cloth", trim: "silver" })).toBe("rgb(223, 229, 234)")
+    expect(total({ paper: "cream", trim: "silver" })).toBe("")
+    expect(total({ paper: "cloth" })).toBe("")
   })
 })
 

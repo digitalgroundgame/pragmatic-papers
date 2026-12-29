@@ -34,15 +34,16 @@ import {
   placeMarks,
   trimOf,
 } from "./cardDesign"
+import type { CardPieces } from "./cardPieces"
 import { CardPhoto } from "./CardPhoto"
 import { CardShell } from "./CardShell"
 
 const monthAndYear = (date: string) =>
   new Date(date).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
 
-const Stats: React.FC<{ reading: MyReading | undefined; className?: string }> = ({
+const Stats: React.FC<{ reading: MyReading | undefined; color?: string }> = ({
   reading,
-  className,
+  color,
 }) => {
   const stats: [count: number | undefined, one: string, many: string][] = [
     [reading?.articlesRead, "article read", "articles read"],
@@ -65,10 +66,8 @@ const Stats: React.FC<{ reading: MyReading | undefined; className?: string }> = 
             {count === 1 ? one : many}
           </dt>
           <dd
-            className={cn(
-              "font-display text-5xl leading-none font-bold tracking-wide md:text-6xl",
-              className,
-            )}
+            className="font-display text-5xl leading-none font-bold tracking-wide md:text-6xl"
+            style={{ color }}
           >
             {count === undefined ? (
               <Skeleton className="h-[1em] w-12" />
@@ -94,6 +93,8 @@ export interface ReaderCardProps {
   startsTurned?: boolean
   /** See `CardBack`. */
   signature?: string | null
+  /** The published pieces it can use. The site's own copies stand in for any that's missing. */
+  pieces?: CardPieces
 }
 
 const TurnButton: React.FC<{
@@ -139,10 +140,10 @@ const nameWidth = (name: string) =>
  */
 function fitName(name: string, design: CardDesign | undefined) {
   const reach = (spot: MarkSpot) => {
-    const mark = placeMarks(design?.marks).find((placed) => placed.spot === spot)
-    if (!mark || !["stuck", "wax"].includes(markOf(mark.name).kind)) return 0
+    const mark = placeMarks(design?.marks, design?.pieces).find((placed) => placed.spot === spot)
+    if (!mark || !["stuck", "wax"].includes(markOf(mark.name, design?.pieces).kind)) return 0
     // Measured from the card's 32px padding.
-    return mark.right + markWidth(mark.name) - 32
+    return mark.right + markWidth(mark.name, design?.pieces) - 32
   }
   const top = reach("top")
   const wide = Math.max(top, reach("beside"))
@@ -163,6 +164,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   design: shown,
   startsTurned = false,
   signature,
+  pieces,
 }) => {
   const [turned, setTurned] = useState(startsTurned)
   const frontButton = useRef<HTMLButtonElement>(null)
@@ -174,7 +176,8 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   }
   const { name, image, joinedAt, role, email, settings } = account
   const background = isCardBackground(settings.cardBackground) ? settings.cardBackground : "plain"
-  const design = shown ?? CARD_BACKGROUND_LOOKS[background].special?.design
+  const picked = shown ?? CARD_BACKGROUND_LOOKS[background].special?.design
+  const design = picked && { ...picked, pieces }
   const totals = design && paperOf(design).theme === "dark" ? trimOf(design)?.totals : undefined
   const { size, room } = fitName(name, design)
   const held = achievements?.achievements
@@ -230,7 +233,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 </div>
               </div>
               {design ? <DesignMarks design={design} /> : null}
-              {reading === null ? null : <Stats reading={reading} className={totals} />}
+              {reading === null ? null : <Stats reading={reading} color={totals} />}
             </div>
             {held || (achievements === null && !email) ? (
               <div
@@ -249,7 +252,11 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 {held?.length ? (
                   <ul className={cn("flex flex-wrap gap-x-2 gap-y-3 sm:gap-x-6", UNEVEN_INK)}>
                     {held.map((achievement) => (
-                      <AchievementBadge key={achievement.key} achievement={achievement} />
+                      <AchievementBadge
+                        key={achievement.key}
+                        achievement={achievement}
+                        pieces={pieces}
+                      />
                     ))}
                     {/* Room for the button, which `CardShell` places: a line of its own if need be. */}
                     <li aria-hidden="true" className="ml-auto h-5 w-15" />
@@ -290,6 +297,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             background={background}
             design={design}
             achievements={held ?? []}
+            pieces={pieces}
             signature={signature}
             turn={<TurnButton ref={backButton} to="front" onClick={() => turnTo(false)} />}
           />

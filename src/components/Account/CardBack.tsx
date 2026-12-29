@@ -6,11 +6,14 @@ import { cn } from "@/utilities/utils"
 
 import { AchievementItem } from "./AchievementItem"
 import { MagneticStrip, OVER_WEAR, PRINTED_LOGO, PRINTED_SMALL, UNEVEN_INK } from "./CardLayers"
+import type { CardPieces } from "./cardPieces"
 import { CardShell, type CardShellProps } from "./CardShell"
 
 export interface CardBackProps extends Omit<CardShellProps, "back"> {
   name: string
   achievements: HeldAchievement[]
+  /** The pins to show them with, where they've been published. */
+  pieces?: CardPieces
   /** What the reader drew, as an SVG path in a 320 by 64 box; null while they haven't. Left out
    * where cards can't be signed. */
   signature?: string | null
@@ -24,6 +27,7 @@ export const CardBack: React.FC<CardBackProps> = ({
   background,
   design,
   achievements,
+  pieces,
   signature,
   turn,
 }) => (
@@ -83,7 +87,7 @@ export const CardBack: React.FC<CardBackProps> = ({
           </h2>
           <ul className={cn("grid gap-4 sm:grid-cols-2 sm:gap-x-6", UNEVEN_INK)}>
             {achievements.map((achievement) => (
-              <AchievementItem key={achievement.key} achievement={achievement} />
+              <AchievementItem key={achievement.key} achievement={achievement} pieces={pieces} />
             ))}
           </ul>
         </div>

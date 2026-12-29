@@ -14,6 +14,7 @@ import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/a
 import type { SignInProvider } from "@/plugins/sso/types"
 
 import { CardBackgroundPicker } from "./CardBackgroundPicker"
+import type { CardPieces } from "./cardPieces"
 import { CardRolePicker } from "./CardRolePicker"
 import { DeleteAccount } from "./DeleteAccount"
 import { LinkedSignIns } from "./LinkedSignIns"
@@ -28,6 +29,8 @@ import { useOwn } from "./useOwn"
 export interface AccountProps {
   /** Payload's API route. */
   apiPath?: string
+  /** The published pieces of readers' cards. */
+  pieces?: CardPieces
 }
 
 type Load =
@@ -46,9 +49,10 @@ const SignedIn: React.FC<{
   account: AccountSummary
   apiPath: string
   url: string
+  pieces?: CardPieces
   onChange: (account: AccountSummary) => void
   onSignOut: () => void
-}> = ({ account, apiPath, url, onChange, onSignOut }) => {
+}> = ({ account, apiPath, url, pieces, onChange, onSignOut }) => {
   const reading = useOwn<MyReading>(`${apiPath}/reading/mine`)
   const achievements = useOwn<MyAchievements>(`${apiPath}/achievements/mine`)
   const likes = useOwn<MyLikes>(`${apiPath}/likes/mine`)
@@ -61,6 +65,7 @@ const SignedIn: React.FC<{
         account={account}
         reading={reading}
         achievements={achievements}
+        pieces={pieces}
         onVerifyEmail={() => {
           setToSignIns(true)
           setTab("settings")
@@ -126,7 +131,7 @@ const SignedIn: React.FC<{
  * The account page's content: who is signed in, read from `/api/account` (never cached, so
  * the page around it can be), as their card, with their reading and their settings under it.
  */
-export const Account: React.FC<AccountProps> = ({ apiPath = "/api" }) => {
+export const Account: React.FC<AccountProps> = ({ apiPath = "/api", pieces }) => {
   const [load, setLoad] = useState<Load>({ state: "loading" })
   // Bumped to ask again after signing out, whose answer has the ways to sign back in.
   const [reloads, setReloads] = useState(0)
@@ -175,6 +180,7 @@ export const Account: React.FC<AccountProps> = ({ apiPath = "/api" }) => {
           account={account}
           apiPath={apiPath}
           url={url}
+          pieces={pieces}
           onChange={(changed) => setLoad({ state: "ready", account: changed })}
           onSignOut={() => void signOut(account.managedInAdmin)}
         />

@@ -43,13 +43,6 @@ describe("randomCard", () => {
     for (const card of white) expect(paperOf(card).theme).toBe("dark")
   })
 
-  it("deals no ink that its paper hides", () => {
-    for (const card of cards())
-      for (const ink of Object.values(card.inks!))
-        expect(paperOf(card).hides ?? []).not.toContain(ink)
-    expect(cards().some(({ paper }) => paper === "cloth")).toBe(true)
-  })
-
   it("never repeats a mark or wears plastic", () => {
     for (const { paper, marks, wear } of cards()) {
       expect(new Set(marks).size).toBe(marks!.length)

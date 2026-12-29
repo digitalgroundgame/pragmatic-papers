@@ -11,7 +11,6 @@ import {
   type CardDesign,
   type CardWearName,
   markOf,
-  paperOf,
 } from "./cardDesign"
 import { placeOf } from "./wearPictures"
 
@@ -41,7 +40,10 @@ export function randomCard(random: () => number = Math.random): CardDesign {
       ...("scales" in layer && { scale: between(layer.scales) }),
     }
   }
-  const visible = keys(CARD_INKS).filter((ink) => !paperOf({ paper }).hides?.includes(ink))
+  // White would vanish on pale paper.
+  const visible = keys(CARD_INKS).filter(
+    (ink) => ink !== "white" || CARD_PAPERS[paper].theme === "dark",
+  )
   const inks: CardDesign["inks"] = {}
   for (const mark of marks) if (markOf(mark).ink) inks[mark] = pick(visible)
   const ages: CardDesign["ages"] = {}

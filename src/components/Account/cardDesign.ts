@@ -13,12 +13,7 @@ export interface CardPaperLayer {
   rounded?: string
   /** Ink soaks into paper and cloth, and they can be perforated. Plastic does neither. */
   porous: boolean
-  /** Inks that can't be seen on it, so it isn't stamped in them unless a design insists. */
-  hides?: CardInkName[]
 }
-
-/** White on pale paper. */
-const PALE_HIDES: CardInkName[] = ["white"]
 
 /** Rendered textures are twice their CSS size and repeat, since a card's height varies. */
 const texture = (name: string, size: number): CSSProperties => ({
@@ -36,7 +31,6 @@ export const CARD_PAPERS = {
     colors: { "--card-foreground": "#1f1c18", "--muted-foreground": "#57524a" },
     surface: texture("cream", 560),
     porous: true,
-    hides: PALE_HIDES,
   },
   kraft: {
     label: "Kraft paper",
@@ -44,7 +38,6 @@ export const CARD_PAPERS = {
     colors: brownInk,
     surface: texture("kraft", 560),
     porous: true,
-    hides: PALE_HIDES,
   },
   library: {
     label: "Library card",
@@ -52,7 +45,6 @@ export const CARD_PAPERS = {
     colors: brownInk,
     surface: texture("library", 560),
     porous: true,
-    hides: PALE_HIDES,
   },
   cloth: {
     label: "Green cloth",
@@ -60,7 +52,6 @@ export const CARD_PAPERS = {
     colors: { "--card-foreground": "#f2ead6", "--muted-foreground": "#dfd8c0" },
     surface: texture("cloth", 380),
     porous: true,
-    hides: ["green", "blue"],
   },
   blueprint: {
     label: "Blueprint",
@@ -75,7 +66,6 @@ export const CARD_PAPERS = {
     colors: brownInk,
     surface: texture("telegram", 560),
     porous: true,
-    hides: PALE_HIDES,
   },
   looseLeaf: {
     label: "Loose leaf",
@@ -84,7 +74,6 @@ export const CARD_PAPERS = {
     surface: texture("loose-leaf", 560),
     punched: true,
     porous: true,
-    hides: PALE_HIDES,
   },
   marbled: {
     label: "Marbled paper",
@@ -92,7 +81,6 @@ export const CARD_PAPERS = {
     colors: { "--card-foreground": "#fbf1df", "--muted-foreground": "#f8ecd8" },
     surface: texture("marbled", 560),
     porous: true,
-    hides: ["purple"],
   },
   tobacco: {
     label: "Tobacco leaf",
@@ -515,12 +503,6 @@ export const perforationWear = (design: CardDesign): CardWearName[] =>
 export const foldOf = ({ fold = "sixths" }: CardDesign): CardFoldLayer => CARD_FOLDS[fold]
 
 export const markOf = (name: CardMarkName): CardMarkLayer => CARD_MARKS[name]
-
-/** What a stamp is struck in: the ink a design picks, or its own, or white where its own is lost. */
-export function inkOf(design: CardDesign, name: CardMarkName): CardInkName | undefined {
-  const own = markOf(name).ink
-  return own && (design.inks?.[name] ?? (paperOf(design).hides?.includes(own) ? "white" : own))
-}
 
 export type MarkSpot = "top" | "beside" | "below"
 

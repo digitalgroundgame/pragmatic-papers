@@ -30,7 +30,6 @@ import {
   type CardPerforationName,
   type CardTrimName,
   type CardWearName,
-  inkOf,
   markOf,
   markWidth,
   paperOf,
@@ -510,12 +509,6 @@ describe("layers", () => {
     expect(stamp("cream", { firstComment: "purple" })).toHaveStyle({
       backgroundColor: CARD_INKS.purple.color,
     })
-    // Green can't be seen on green, so it's white there unless a design insists.
-    const green = (inks?: CardDesign["inks"]) => inkOf({ paper: "cloth", inks }, "wellRead")
-    expect(green()).toBe("white")
-    expect(green({ wellRead: "green" })).toBe("green")
-    expect(inkOf({ paper: "cream" }, "wellRead")).toBe("green")
-    expect(inkOf({ paper: "cloth" }, "waxSeal")).toBeUndefined()
     expect(stamp("cream").style.maskImage).toContain("/cards/ink-first-comment.webp")
   })
 

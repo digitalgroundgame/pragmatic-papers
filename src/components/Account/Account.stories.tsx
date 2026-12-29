@@ -229,7 +229,8 @@ export const Staff: Story = {
     name: "Grace Editor",
     image: squareImage.url!,
     role: "Editor",
-    settings: { cardBackground: "graph" },
+    settings: { cardBackground: "graph", cardRole: null },
+    choices: { ...member.choices, cardRole: ["editor", "writer", "narrator"] },
     managedInAdmin: true,
   }),
   play: async ({ canvasElement }) => {
@@ -238,6 +239,7 @@ export const Staff: Story = {
       "Editor",
     )
     await userEvent.click(canvas.getByRole("tab", { name: "Settings" }))
+    await expect(await canvas.findByRole("radio", { name: "Editor" })).toBeChecked()
     await expect(await canvas.findByRole("link", { name: "Open the admin" })).toHaveAttribute(
       "href",
       "/admin/account",

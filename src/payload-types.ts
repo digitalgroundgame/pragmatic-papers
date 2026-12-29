@@ -643,6 +643,7 @@ export interface User {
    * Extra backgrounds they can pick for their card on /account.
    */
   specialCards?: ('postmarked' | 'gilt' | 'embossed')[] | null;
+  cardRole?: string | null;
   /**
    * Keeps /contributors/<slug> public whatever the roles. Turned on when an article or narration credits this user.
    */
@@ -2679,6 +2680,7 @@ export interface UsersSelect<T extends boolean = true> {
   roles?: T;
   cardBackground?: T;
   specialCards?: T;
+  cardRole?: T;
   publicProfile?: T;
   emailVerified?: T;
   avatarUrl?: T;

@@ -1,6 +1,8 @@
 import Image from "next/image"
 import React from "react"
 
+import { cn } from "@/utilities/utils"
+
 import { CARD_MARKS, type CardMarkName, type CardPieceAge, markOf } from "./cardDesign"
 
 const CORNERS = {
@@ -16,11 +18,17 @@ const FOLDS = 5
 const file = (name: string) => `url(/cards/piece-${name}.webp)`
 
 /** A picture that repeats, showing another part of it on each piece. */
-const tile = (name: string, x: number, y: number): React.CSSProperties => ({
-  backgroundImage: file(name),
-  backgroundSize: "calc(var(--tall) * 1.15)",
+const tile = (name: string, place: number) => ({
+  image: file(name),
+  size: "calc(var(--tall) * 1.4)",
   // Not a percentage, which would only move it by how much it's larger than the piece.
-  backgroundPosition: `calc(var(--tall) * ${(x % 100) / 87}) calc(var(--tall) * ${(y % 100) / 87})`,
+  position: `calc(var(--tall) * ${((place * 53) % 140) / 100}) calc(var(--tall) * ${((place * 29) % 140) / 100})`,
+})
+
+const background = ({ image, size, position }: ReturnType<typeof tile>): React.CSSProperties => ({
+  backgroundImage: image,
+  backgroundSize: size,
+  backgroundPosition: position,
 })
 
 /** One of two tears, larger than the piece, so that no two are torn along the same stretch. */
@@ -33,6 +41,9 @@ const tear = (place: number) => ({
 /** As thin as the sticker is: a softer or longer shadow lifts it off the paper. */
 const SHADOW =
   "[filter:drop-shadow(0_0_0.5px_#0006)_drop-shadow(0.6px_0.8px_0.4px_#0006)] mb-0! size-full max-w-none"
+
+/** Cuts what's in it to the piece's own shape. */
+const CUT = "absolute inset-0 [mask-size:100%_100%]"
 
 const Layer: React.FC<{ name: string; style: React.CSSProperties }> = ({ name, style }) => (
   <span data-piece-wear={name} className="absolute inset-0" style={style} />
@@ -48,6 +59,8 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
   const old = age !== "used"
   const shape = `url(${image.src})`
   const ripped = age === "ripped" ? tear(place) : undefined
+  const inner = `calc(100% - var(--tall) * ${old ? 0.12 : 0.07})`
+  const grime = tile("grime", place + 5)
   // Two pieces fold the same way only at different places.
   const reach = 1 + (Math.floor(place / FOLDS) % 3) * 0.2
   const bent = [
@@ -62,7 +75,7 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
     <span
       // The tear cuts the shadow too: the paper left there is too thin to drop one. Without
       // no-clip, it would lose its shadow on every side, since that falls outside the box.
-      className="absolute inset-0 mask-no-clip"
+      className="absolute inset-0 isolate mask-no-clip"
       style={
         ripped && {
           maskImage: file(`ripped-edge${ripped.way}`),
@@ -72,24 +85,35 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
       }
     >
       {picture}
-      {/* Cut to the piece's own shape. */}
-      <span className="absolute inset-0 [mask-size:100%_100%]" style={{ maskImage: shape }}>
-        <Layer name="scratches" style={tile("scratches", place * 53, place * 29)} />
-        {old ? (
-          <Layer name="scratches" style={tile("scratches", place * 17 + 45, place * 71)} />
-        ) : null}
+      <span className={CUT} style={{ maskImage: shape }}>
+        <Layer
+          name="flaked"
+          style={{ ...background(tile("flaked", place)), opacity: old ? 1 : 0.55 }}
+        />
         {/* The shape less a smaller one leaves its edge, whatever the piece looks like. */}
         <Layer
           name="rubbed"
           style={{
-            ...tile("rubbed", place * 37, place * 61),
+            ...background(tile("rubbed", place + 3)),
             maskImage: `${shape}, ${shape}`,
-            maskSize: `100% 100%, calc(100% - var(--tall) * ${old ? 0.14 : 0.06}) calc(100% - var(--tall) * ${old ? 0.14 : 0.06})`,
+            maskSize: `100% 100%, ${inner} ${inner}`,
             maskPosition: "center",
             maskRepeat: "no-repeat",
             maskComposite: "exclude",
           }}
         />
+        {old ? <Layer name="wrinkles" style={background(tile("wrinkles", place + 7))} /> : null}
+        {old && place % 2 ? (
+          <span
+            data-piece-wear="crack"
+            className="absolute inset-x-0 bg-size-[100%_100%]"
+            style={{
+              backgroundImage: file("crack"),
+              top: `${36 + ((place * 7) % 20)}%`,
+              height: "calc(var(--tall) * 0.12)",
+            }}
+          />
+        ) : null}
         {bent.map(({ corner, size, fold }) =>
           corner ? (
             <span
@@ -106,8 +130,25 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
             />
           ) : null,
         )}
-        {old ? <Layer name="yellowed" style={{ backgroundColor: "#7854281e" }} /> : null}
-        {ripped ? (
+      </span>
+      {old ? (
+        <span className={cn(CUT, "mix-blend-multiply")} style={{ maskImage: shape }}>
+          <Layer name="stains" style={background(tile("stains", place + 1))} />
+          <Layer
+            name="grime"
+            style={{
+              boxShadow: "inset 0 0 calc(var(--tall) * 0.13) calc(var(--tall) * 0.015) #8a5a2a",
+              borderRadius: round ? "50%" : undefined,
+              maskImage: grime.image,
+              maskSize: grime.size,
+              maskPosition: grime.position,
+            }}
+          />
+        </span>
+      ) : null}
+      {/* Over the dirt, since the paper under the print is clean. */}
+      {ripped ? (
+        <span className={CUT} style={{ maskImage: shape }}>
           <Layer
             name="ripped"
             style={{
@@ -116,8 +157,8 @@ export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({
               backgroundPosition: ripped.at,
             }}
           />
-        ) : null}
-      </span>
+        </span>
+      ) : null}
     </span>
   )
 }

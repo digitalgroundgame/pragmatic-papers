@@ -491,18 +491,13 @@ describe("layers", () => {
     const creased: CardDesign = { paper: "kraft", marks: ["coffee", "courts"], wear: ["folds"] }
     expect(wear({ ...creased, ages: { coffee: "new" } }, "coffee")).toEqual([])
     expect(wear({ ...creased, ages: { coffee: "new" } }, "courts")).toEqual([
-      "scratches",
+      "flaked",
       "rubbed",
       "bend",
     ])
-    expect(wear({ ...creased, ages: { coffee: "old" } }, "coffee")).toEqual([
-      "scratches",
-      "scratches",
-      "rubbed",
-      "bend",
-      "bend",
-      "yellowed",
-    ])
+    const old = wear({ ...creased, ages: { coffee: "old" } }, "coffee")
+    expect(old).toEqual(expect.arrayContaining(["flaked", "wrinkles", "stains", "grime"]))
+    expect(old.filter((layer) => layer === "bend")).toHaveLength(2)
   })
 
   it("rips part of a sticker off, and shows its paper where the print came away", () => {
@@ -514,8 +509,9 @@ describe("layers", () => {
     expect(paper.style.backgroundPosition).toBe(left.style.maskPosition)
     expect(left.querySelector("img")).toHaveAttribute("src", "/cards/label-barcode.webp")
     // What's left of the print is as worn as an old piece's.
-    expect(container.querySelectorAll("[data-piece-wear=scratches]")).toHaveLength(2)
-    expect(container.querySelector("[data-piece-wear=yellowed]")).toBeInTheDocument()
+    const dirt = container.querySelector("[data-piece-wear=stains]")!
+    // The paper under the print is clean, so it lies over the dirt.
+    expect(dirt.compareDocumentPosition(paper)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     // A shadow outside the tear's mask would run around the paper that's left, and lift it.
     expect(left.querySelector("img")!.className).toContain("drop-shadow")
     expect(container.querySelector("[data-mark]")!.className).not.toContain("drop-shadow")
@@ -523,7 +519,11 @@ describe("layers", () => {
 
   it.each([
     "bends",
-    "scratches",
+    "flaked",
+    "wrinkles",
+    "crack",
+    "stains",
+    "grime",
     "rubbed",
     "ripped",
     "ripped-edge",

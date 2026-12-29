@@ -185,7 +185,7 @@ describe("setContentUpdatedAt", () => {
     expect(await result).toBe(PUBLISHED_AT)
   })
 
-  it("treats an article whose row isn't found (one being restored from the trash) as never published", async () => {
+  it("treats an article whose row isn't found as never published", async () => {
     const { result, findByID } = run({
       stored: null,
       siblingData: { _status: "published", publishedAt: PUBLISHED_AT },
@@ -194,6 +194,8 @@ describe("setContentUpdatedAt", () => {
     expect(await result).toBe(PUBLISHED_AT)
     // A thrown NotFound would roll back the save's transaction, even if caught.
     expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ disableErrors: true }))
+    // A restored article is still in the trash when this runs.
+    expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ trash: true }))
   })
 
   it("keeps the date when a publish changes only fields readers don't see", async () => {

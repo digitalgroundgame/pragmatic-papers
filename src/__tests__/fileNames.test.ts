@@ -5,7 +5,7 @@ import { expect, it } from "vitest"
 
 const SRC = path.resolve(__dirname, "..")
 
-// Macs and Windows ignore case, so there `./CardLayers` would import `cardLayers.ts`.
+// Macs and Windows ignore case, so there `./Foo` can import `foo.ts` when both exist.
 it("has no two modules in a folder whose names differ only in case", () => {
   const seen = new Map<string, string>()
   const clashes: string[][] = []

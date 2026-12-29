@@ -9,6 +9,7 @@ import {
   type CardDesign,
   type CardInkName,
   type CardMarkName,
+  type CardPieceAge,
   markOf,
   type MarkSpot,
   type PlacedMark,
@@ -19,6 +20,7 @@ import {
   trimOf,
   wearOf,
 } from "./cardDesign"
+import { AgedPiece } from "./PieceWear"
 import { CUT, linePictures, outlinePictures, wearPictures, wearStyle, WORN } from "./wearPictures"
 
 /**
@@ -160,7 +162,8 @@ export const DesignMark: React.FC<{
   className?: string
   right?: number
   ink?: CardInkName
-}> = ({ name, onDark, className, right, ink }) => {
+  age?: CardPieceAge
+}> = ({ name, onDark, className, right, ink, age = "used" }) => {
   const { kind, image, size, tilt, onLight, ink: own } = markOf(name)
   const color = ink ?? own
   const place = cn(
@@ -187,6 +190,18 @@ export const DesignMark: React.FC<{
         }}
       />
     )
+  if (kind === "stuck")
+    return (
+      <span
+        aria-hidden="true"
+        data-mark={name}
+        data-age={age}
+        className={cn("relative block [--tall:calc(var(--mark)/2)] sm:[--tall:var(--mark)]", place)}
+        style={{ ...style, aspectRatio: `${image.width} / ${image.height}` }}
+      >
+        <AgedPiece name={name} age={age} />
+      </span>
+    )
   return (
     <Image
       {...image}
@@ -194,9 +209,6 @@ export const DesignMark: React.FC<{
       unoptimized
       data-mark={name}
       className={cn(
-        // As thin as the sticker is: a softer or longer shadow lifts it off the paper.
-        kind === "stuck" &&
-          "[filter:drop-shadow(0_0_0.5px_#0006)_drop-shadow(0.6px_0.8px_0.4px_#0006)]",
         !onDark && onLight,
         name === "embossedSeal" && onDark && "opacity-70 mix-blend-hard-light",
         place,
@@ -220,6 +232,7 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
         name={name}
         onDark={paperOf(design).theme === "dark"}
         ink={markOf(name).ink && design.inks?.[name]}
+        age={design.ages?.[name]}
         right={right}
         className={cn("absolute", added || coversHoles(mark) ? "z-10" : "z-1", SPOTS[spot])}
       />
@@ -302,12 +315,12 @@ export const MagneticStrip: React.FC<{ design?: CardDesign; className?: string }
 export const PRINTED =
   "[mask-image:var(--ink-grain,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread,none)]"
 
-/** Above the wear, for what has to stay easy to read or was earned since. */
+/** Above the wear, for what was added since, and the signature. */
 export const OVER_WEAR = "relative z-6"
 
-/** Small print: a finer grain, less spread and no crease through it, so it stays easy to read. */
+/** Small print: a finer grain and less spread. It was there first, so wear crosses it too. */
 export const PRINTED_SMALL =
-  "relative z-6 [mask-image:var(--ink-grain-small,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread-small,none)]"
+  "[mask-image:var(--ink-grain-small,none)] [mask-position:var(--ink-at,0_0)] [mask-size:240px] [text-shadow:var(--ink-spread-small,none)]"
 
 /** The logo, which is a drawing, so a text shadow can't spread its ink. */
 export const PRINTED_LOGO =

@@ -70,15 +70,13 @@ export const CardBack: React.FC<CardBackProps> = ({
         </div>
       )}
       {achievements.length ? (
-        // A long list scrolls, since the back can't be taller than the front.
+        // A long list scrolls, since the back can't be taller than the front. A mask to fade its end
+        // would put the pins and the words on one level, and only the words wear.
         <div
           role="group"
           aria-label="Achievements"
           tabIndex={0}
-          className={cn(
-            "min-h-0 space-y-3 overflow-y-auto [mask-image:linear-gradient(#000_calc(100%-1rem),#0000)] pb-4",
-            OVER_WEAR,
-          )}
+          className="min-h-0 space-y-3 overflow-y-auto pb-4"
         >
           <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
             <span className={PRINTED_SMALL}>Achievements</span>

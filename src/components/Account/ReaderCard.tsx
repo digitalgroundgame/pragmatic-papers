@@ -110,7 +110,7 @@ const TurnButton: React.FC<{
   >
     <RotateCwIcon aria-hidden="true" className={cn("size-5", OVER_WEAR)} />
     {/* Under the wear, so a tear or a leather corner takes the word and leaves the icon. */}
-    <span className={cn(PRINTED_SMALL, "z-auto")}>Flip</span>
+    <span className={PRINTED_SMALL}>Flip</span>
   </Button>
 )
 

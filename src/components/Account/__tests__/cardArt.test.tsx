@@ -11,7 +11,7 @@ import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 import { PINS, pinOf } from "../achievementPins"
 import { AchievementBadge } from "../AchievementItem"
 import { CardBack } from "../CardBack"
-import { DesignDivider, DesignMarks, DesignPaper } from "../CardLayers"
+import { DesignDivider, DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
 import {
   CARD_CORNERS,
   CARD_FOLDS,
@@ -25,6 +25,7 @@ import {
   type CardDesign,
   type CardFoldName,
   type CardMarkName,
+  type CardPieceAge,
   type CardPaperName,
   type CardPerforationName,
   type CardTrimName,
@@ -480,6 +481,76 @@ describe("layers", () => {
     expect(stamp("cream").style.maskImage).toContain("/cards/ink-first-comment.webp")
   })
 
+  it("ages a sticker by its own age, not the card's", () => {
+    const wear = (design: CardDesign, mark: CardMarkName) =>
+      [
+        ...render(<DesignMarks design={design} />)
+          .container.querySelector(`[data-mark=${mark}]`)!
+          .querySelectorAll<HTMLElement>("[data-piece-wear]"),
+      ].map((layer) => layer.dataset.pieceWear)
+    const creased: CardDesign = { paper: "kraft", marks: ["coffee", "courts"], wear: ["folds"] }
+    expect(wear({ ...creased, ages: { coffee: "new" } }, "coffee")).toEqual([])
+    expect(wear({ ...creased, ages: { coffee: "new" } }, "courts")).toEqual([
+      "flaked",
+      "rubbed",
+      "bend",
+    ])
+    const old = wear({ ...creased, ages: { coffee: "old" } }, "coffee")
+    expect(old).toEqual(expect.arrayContaining(["flaked", "stains", "grime"]))
+    expect(old.filter((layer) => layer === "bend")).toHaveLength(1)
+  })
+
+  it("rips part of a sticker off, and shows its paper where the print came away", () => {
+    const { container } = render(<DesignMark name="barcode" age="ripped" />)
+    const paper = container.querySelector<HTMLElement>("[data-piece-wear=ripped]")!
+    const left = paper.closest<HTMLElement>("[style*=ripped-edge]")!
+    // The paper's edge has to lie on the tear's.
+    expect(paper.style.backgroundSize).toBe(left.style.maskSize)
+    expect(paper.style.backgroundPosition).toBe(left.style.maskPosition)
+    expect(left.querySelector("img")).toHaveAttribute("src", "/cards/label-barcode.webp")
+    // What's left of the print is as worn as an old piece's.
+    const dirt = container.querySelector("[data-piece-wear=stains]")!
+    // The paper under the print is clean, so it lies over the dirt.
+    expect(dirt.compareDocumentPosition(paper)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    // A shadow outside the tear's mask would run around the paper that's left, and lift it.
+    expect(left.querySelector("[class*=drop-shadow]")).toBeInTheDocument()
+    expect(left.closest("[class*=drop-shadow]")).toBeNull()
+    // Cut apart, the picture's pale edge shows around the dirt and glows.
+    expect(dirt.closest("[style*=label-barcode]")).toContainElement(left.querySelector("img"))
+  })
+
+  it.each([
+    "bends",
+    "flaked",
+    "crack",
+    "stains",
+    "grime",
+    "rubbed",
+    "ripped",
+    "ripped-edge",
+    "ripped-back",
+    "ripped-edge-back",
+  ])("has the picture of a piece's %s", async (name) => {
+    expect((await sizeOf(`/cards/piece-${name}.webp`)).width).toBeGreaterThan(300)
+  })
+
+  it("bends and tears no two stamps, stickers or labels alike", () => {
+    const stuck = marks.filter((mark) => markOf(mark).kind === "stuck")
+    const looks = (age: CardPieceAge, wear: string) =>
+      stuck.map((mark) => {
+        const { container } = render(<DesignMark name={mark} age={age} />)
+        const { style } = container.querySelector<HTMLElement>(`[data-piece-wear=${wear}]`)!
+        return [style.backgroundImage, style.backgroundPosition, style.height].join(" ")
+      })
+    expect(new Set(looks("used", "bend")).size).toBe(stuck.length)
+    expect(new Set(looks("ripped", "ripped")).size).toBe(stuck.length)
+  })
+
+  it("gives every piece that ages a corner that bends", () => {
+    for (const mark of marks)
+      if (markOf(mark).kind === "stuck") expect(markOf(mark).bend, mark).toBeDefined()
+  })
+
   it("inks stamps only, never a seal or a sticker", () => {
     const { container } = render(
       <DesignMarks design={{ paper: "cream", marks: ["waxSeal"], inks: { waxSeal: "red" } }} />,
@@ -643,6 +714,31 @@ describe("CardBack", () => {
     expect(signed.parentElement).not.toHaveClass("z-6")
   })
 
+  it("wears the small print, and leaves the pins on it over the wear", () => {
+    const { container } = render(
+      <CardBack
+        name="Ada"
+        design={{ paper: "kraft", wear: ["folds"] }}
+        achievements={[
+          {
+            key: "a",
+            label: "Email verified",
+            description: "Your sign-in provider verified it.",
+            starter: "verified",
+            badge: null,
+            earnedAt: null,
+          },
+        ]}
+        signature={null}
+      />,
+    )
+    for (const words of ["Email verified", /^Your sign-in/, "Achievements", "Not signed yet"])
+      expect(screen.getByText(words).closest(".z-6")).toBeNull()
+    expect(container.querySelector("img[src*=pin-]")).toHaveClass("z-6")
+    // A mask on the list would hold its pins on the words' level, under the wear.
+    expect(screen.getByRole("group", { name: "Achievements" }).className).not.toContain("mask")
+  })
+
   it("leaves the trim to the front, where nothing covers it", () => {
     const { container } = render(
       <CardBack name="Ada" design={{ paper: "cloth", trim: "gold" }} achievements={[]} />,
@@ -799,7 +895,7 @@ describe("wear that slides", () => {
     expect(placeOf(kraft(["tears"], slide), "tears")).toMatchObject(slide.tears)
   })
 
-  it.each(["half", "thirds", "quarters", "sixths"] as const)(
+  it.each(["half", "thirds", "quarters", "sixths", "sixteenths"] as const)(
     "has its pictures for a card folded in %s",
     async (fold) => {
       const design: CardDesign = { paper: "kraft", wear: ["folds"], fold }
@@ -814,12 +910,13 @@ describe("wear that slides", () => {
     },
   )
 
-  it("starts the tear at the middle of a card folded in half", () => {
+  it("starts the tear at the middle of a card that was folded in half first", () => {
     const torn = (fold: CardFoldName) =>
       wearPictures({ paper: "kraft", wear: ["folds", "tears"], fold }, ["tears"])[0]!.at
     // It's drawn at 33.4%, and half of a picture that's drawn twice is 100%.
     expect(torn("half")).toBe("83.4% 50%")
     expect(torn("quarters")).toBe("83.4% 50%")
+    expect(torn("sixteenths")).toBe("83.4% 50%")
     expect(torn("thirds")).toBe("0% 50%")
   })
 

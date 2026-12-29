@@ -264,7 +264,7 @@ interface CardFoldLayer {
   /** The folds, and what they do to the holes and the strip they cross. */
   picture: string
   line: string
-  /** Where the first fold down the card is drawn, in percent. A tear starts there. */
+  /** Where the deepest fold down the card is drawn, in percent. A tear starts there. */
   x: number
   /** Whether a fold runs across the card too. */
   across: boolean
@@ -281,6 +281,13 @@ export const CARD_FOLDS = {
     across: true,
   },
   sixths: { label: "in sixths", picture: "folds", line: "folds", x: 33.4, across: true },
+  sixteenths: {
+    label: "in sixteenths",
+    picture: "folds-sixteenths",
+    line: "folds-sixteenths",
+    x: 50,
+    across: true,
+  },
 } as const satisfies Record<string, CardFoldLayer>
 
 export type CardFoldName = keyof typeof CARD_FOLDS
@@ -300,6 +307,18 @@ export const CARD_INKS = {
 
 export type CardInkName = keyof typeof CARD_INKS
 
+/** How a sticker, postage stamp or label has held up since it was stuck on, whatever the card's wear. */
+export const CARD_PIECE_AGES = {
+  new: { label: "New" },
+  used: { label: "Used" },
+  old: { label: "Old" },
+  ripped: { label: "Half ripped off" },
+} satisfies Record<string, { label: string }>
+
+export type CardPieceAge = keyof typeof CARD_PIECE_AGES
+
+type PieceCorner = "topLeft" | "topRight" | "bottomLeft" | "bottomRight"
+
 export interface CardMarkLayer {
   label: string
   /**
@@ -311,6 +330,10 @@ export interface CardMarkLayer {
   ink?: CardInkName
   /** Postage: stuck on before the card traveled, so it wears with the paper. */
   posted?: boolean
+  /** The corner that bends as it's used. Clear of our name. */
+  bend?: PieceCorner
+  /** It has no corners, so the bend is drawn larger to reach it. */
+  round?: boolean
   image: { src: string; width: number; height: number }
   /** Its height where it's largest; a phone shows it at half that. */
   size: number
@@ -340,6 +363,7 @@ const postage = (label: string, name: string, tilt: number): CardMarkLayer => ({
   kind: "stuck",
   image: { src: `/cards/stamp-${name}.webp`, width: 232, height: 280 },
   posted: true,
+  bend: tilt > 0 ? "bottomRight" : "topRight",
   size: 132,
   tilt,
 })
@@ -348,6 +372,8 @@ const sticker = (label: string, name: string, tilt: number): CardMarkLayer => ({
   label: `Sticker: ${label}`,
   kind: "stuck",
   image: { src: `/cards/sticker-${name}.webp`, width: 256, height: 256 },
+  bend: tilt > 0 ? "topRight" : "topLeft",
+  round: true,
   size: 120,
   tilt,
 })
@@ -404,6 +430,7 @@ export const CARD_MARKS = {
     label: "Label: Barcode",
     kind: "stuck",
     image: { src: "/cards/label-barcode.webp", width: 376, height: 156 },
+    bend: "topLeft",
     size: 80,
     tilt: 1.5,
   },
@@ -411,6 +438,7 @@ export const CARD_MARKS = {
     label: "Label: Bookplate",
     kind: "stuck",
     image: { src: "/cards/label-bookplate.webp", width: 232, height: 277 },
+    bend: "topLeft",
     size: 132,
     tilt: -2,
   },
@@ -441,6 +469,8 @@ export interface CardDesign {
   marks?: CardMarkName[]
   /** The ink a stamp is struck in, if it isn't its own. */
   inks?: Partial<Record<CardMarkName, CardInkName>>
+  /** How each sticker, stamp and label has aged. Used unless it's set. */
+  ages?: Partial<Record<CardMarkName, CardPieceAge>>
   /** Any of them, in any order. Only paper and cloth wear, so plastic ignores it. */
   wear?: CardWearName[]
   /** How it was folded, if it has folds. In sixths unless it's set. */

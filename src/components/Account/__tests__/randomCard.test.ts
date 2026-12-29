@@ -28,9 +28,9 @@ describe("randomCard", () => {
 
   it("slides only wear that's on the card, and inks only its stamps", () => {
     const dealt = cards()
-    expect(dealt.some(({ slide }) => slide!.coffee?.x)).toBe(true)
-    for (const { marks, inks, wear, slide, fold } of dealt) {
-      for (const name of Object.keys(slide!)) expect(wear).toContain(name)
+    expect(dealt.some(({ placed }) => placed!.coffee?.x)).toBe(true)
+    for (const { marks, inks, wear, placed, fold } of dealt) {
+      for (const name of Object.keys(placed!)) expect(wear).toContain(name)
       expect(!!fold).toBe(wear!.includes("folds"))
       expect(Object.keys(inks!)).toEqual(marks!.filter((mark) => markOf(mark).ink))
     }
@@ -74,10 +74,10 @@ describe("describeCard", () => {
         perforation: "slits",
         marks: ["waxOrange"],
         wear: ["folds", "dirt"],
-        slide: { folds: { x: 4, y: -9 } },
+        placed: { folds: { x: 4, y: -9 }, dirt: { scale: 70 } },
       }),
     ).toBe(
-      "Green cloth · Gold foil · Leather corners · Slits, as on a ticket · Orange wax seal · Folds (4, -9) · Dirt",
+      "Green cloth · Gold foil · Leather corners · Slits, as on a ticket · Orange wax seal · Folds (4, -9) · Dirt at 70%",
     )
   })
 })

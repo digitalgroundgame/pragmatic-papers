@@ -105,12 +105,13 @@ const TurnButton: React.FC<{
   <Button
     ref={ref}
     variant="ghost"
-    size="sm"
-    className={cn("-mr-3 hover:bg-current/10 hover:text-current", OVER_WEAR)}
+    size="icon"
+    aria-label={label}
+    title={label}
+    className={cn("-m-3 size-11 hover:bg-current/10 hover:text-current", OVER_WEAR)}
     onClick={onClick}
   >
-    <RotateCwIcon aria-hidden="true" />
-    <span className={PRINTED_SMALL}>{label}</span>
+    <RotateCwIcon aria-hidden="true" className="size-5" />
   </Button>
 )
 

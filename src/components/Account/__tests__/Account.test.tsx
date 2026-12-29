@@ -460,6 +460,8 @@ describe("Account", () => {
 
     const turnBack = back.getByRole("button", { name: "Turn back" })
     expect(turnBack).toHaveFocus()
+    expect(turnBack).toHaveAttribute("title", "Turn back")
+    expect(turnBack).toHaveTextContent(/^$/)
     fireEvent.click(turnBack)
     expect(screen.getByRole("button", { name: "Turn over" })).toHaveFocus()
   })

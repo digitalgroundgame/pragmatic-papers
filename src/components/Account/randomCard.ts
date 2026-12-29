@@ -11,7 +11,7 @@ import {
   type CardWearName,
   markOf,
 } from "./cardLayers"
-import { slideOf } from "./wearPictures"
+import { placeOf } from "./wearPictures"
 
 const keys = <Name extends string>(list: Record<Name, unknown>) => Object.keys(list) as Name[]
 
@@ -31,10 +31,13 @@ export function randomCard(random: () => number = Math.random): CardDesign {
     : []
   const between = ([least, most]: readonly [number, number]) =>
     Math.round(least + random() * (most - least))
-  const slide: CardDesign["slide"] = {}
+  const placed: CardDesign["placed"] = {}
   for (const name of wear) {
     const layer = CARD_WEAR[name]
-    if ("slides" in layer) slide[name] = { x: between(layer.slides.x), y: between(layer.slides.y) }
+    placed[name] = {
+      ...("slides" in layer && { x: between(layer.slides.x), y: between(layer.slides.y) }),
+      ...("scales" in layer && { scale: between(layer.scales) }),
+    }
   }
   // White would vanish on pale paper.
   const visible = keys(CARD_INKS).filter(
@@ -50,17 +53,17 @@ export function randomCard(random: () => number = Math.random): CardDesign {
     marks,
     inks,
     wear,
-    slide,
+    placed,
     fold: wear.includes("folds") ? pick(keys(CARD_FOLDS)) : undefined,
   }
 }
 
-/** A card in words, to say which one looks wrong, with how far its wear slid across and down. */
+/** A card in words, to say which one looks wrong, with how far its wear moved across and down, and its size. */
 export function describeCard(design: CardDesign): string {
   const { paper, trim, corners, perforation, marks, wear } = design
   const moved = (name: CardWearName) => {
-    const { x, y } = slideOf(design, name)
-    return x || y ? ` (${x}, ${y})` : ""
+    const { x, y, scale } = placeOf(design, name)
+    return (x || y ? ` (${x}, ${y})` : "") + (scale === 100 ? "" : ` at ${scale}%`)
   }
   const folded = (name: CardWearName) =>
     CARD_WEAR[name].label +

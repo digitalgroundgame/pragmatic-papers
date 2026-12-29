@@ -39,7 +39,7 @@ import { CardMark, CardPaper } from "../CardPaper"
 import { CardPhoto } from "../CardPhoto"
 import { CardShell } from "../CardShell"
 import { ReaderCard } from "../ReaderCard"
-import { linePictures, outlinePictures, slideOf, wearPictures } from "../wearPictures"
+import { linePictures, outlinePictures, placeOf, wearPictures } from "../wearPictures"
 
 const papers = Object.keys(CARD_PAPERS) as CardPaperName[]
 const trims = Object.keys(CARD_TRIMS) as CardTrimName[]
@@ -229,7 +229,7 @@ describe("layers", () => {
     expect(held).toHaveClass("-m-2", "p-2")
     expect(held.querySelector("[data-stripe]")).toHaveClass("bg-brand", "inset-x-2")
     expect(held.querySelector("[data-trim=gold]")).toHaveClass("inset-x-2", "bottom-2")
-    // Above the wear (5) and the holes (6). Foil and thread are on the paper, so they wear.
+    // Above the wear (5) and the holes (6). Foil is on the paper, so it wears.
     expect(held.querySelector("[data-corners=leather]")).toHaveClass("z-7")
     expect(held.querySelector("[data-trim]")).not.toHaveClass("z-7")
 
@@ -728,16 +728,17 @@ describe("a card's one height", () => {
 })
 
 describe("wear that slides", () => {
-  const kraft = (wear: CardWearName[], slide?: CardDesign["slide"]): CardDesign => ({
+  const kraft = (wear: CardWearName[], placed?: CardDesign["placed"]): CardDesign => ({
     paper: "kraft",
     wear,
-    slide,
+    placed,
   })
 
   it("moves a stain anywhere, and keeps its middle on the card", () => {
-    expect(slideOf(kraft(["coffee"], { coffee: { x: -20, y: -40 } }), "coffee")).toEqual({
+    expect(placeOf(kraft(["coffee"], { coffee: { x: -20, y: -40 } }), "coffee")).toEqual({
       x: -20,
       y: -40,
+      scale: 100,
     })
     const [far] = wearPictures(kraft(["coffee"], { coffee: { x: 500, y: 500 } }), ["coffee"])
     expect(far!.at).toMatch(/^calc\(100% \+ 180\.0px .* calc\(100% \+ 180\.0px/)
@@ -745,13 +746,16 @@ describe("wear that slides", () => {
 
   it("leaves what belongs to an edge or a corner where it is", () => {
     for (const name of ["corner", "scuffs", "creases", "dirt"] as const)
-      expect(slideOf(kraft([name], { [name]: { x: 10, y: 10 } }), name)).toEqual({ x: 0, y: 0 })
+      expect(placeOf(kraft([name], { [name]: { x: 10, y: 10 } }), name)).toMatchObject({
+        x: 0,
+        y: 0,
+      })
   })
 
   it("moves tears with the folds they start at, or by themselves without folds", () => {
     const slide = { folds: { x: 10, y: -20 }, tears: { x: -5, y: 5 } }
-    expect(slideOf(kraft(["tears", "folds"], slide), "tears")).toEqual(slide.folds)
-    expect(slideOf(kraft(["tears"], slide), "tears")).toEqual(slide.tears)
+    expect(placeOf(kraft(["tears", "folds"], slide), "tears")).toMatchObject(slide.folds)
+    expect(placeOf(kraft(["tears"], slide), "tears")).toMatchObject(slide.tears)
   })
 
   it.each(["half", "thirds", "quarters", "sixths"] as const)(
@@ -773,24 +777,74 @@ describe("wear that slides", () => {
     const torn = (fold: CardFoldName) =>
       wearPictures({ paper: "kraft", wear: ["folds", "tears"], fold }, ["tears"])[0]!.at
     // It's drawn at 33.4%, and half of a picture that's drawn twice is 100%.
-    expect(torn("half")).toBe("83.4% 0")
-    expect(torn("quarters")).toBe("83.4% 0")
-    expect(torn("thirds")).toBe("0% 0")
+    expect(torn("half")).toBe("83.4% 50%")
+    expect(torn("quarters")).toBe("83.4% 50%")
+    expect(torn("thirds")).toBe("0% 50%")
   })
 
   it("slides the side's tear by itself when no fold runs across", () => {
     const slide = { folds: { x: 10, y: -20 }, tears: { x: -5, y: 5 } }
     const design = { ...kraft(["tears", "folds"], slide), fold: "half" as const }
-    expect(slideOf(design, "tears")).toEqual({ x: 10, y: 5 })
-    expect(slideOf(design, "folds")).toEqual({ x: 10, y: 0 })
+    expect(placeOf(design, "tears")).toMatchObject({ x: 10, y: 5 })
+    expect(placeOf(design, "folds")).toMatchObject({ x: 10, y: 0 })
+  })
+
+  it("grows a stain from its middle, within its range", () => {
+    const ring = (scale: number) =>
+      wearPictures(kraft(["coffee"], { coffee: { scale } }), ["coffee"])[0]!
+    expect(ring(100).size).toBe("calc(360px * var(--spot))")
+    expect(ring(70).size).toBe("calc(252px * var(--spot))")
+    expect(ring(900).size).toBe("calc(504px * var(--spot))")
+    // 54% across less half of what it overhangs, so the middle stays at 54%.
+    expect(ring(70).at).toContain("calc(54% + 10.1px")
+  })
+
+  it("brings dirt in from the edges as it grows, and pushes it back out as it shrinks", () => {
+    const size = (scale?: number) =>
+      wearPictures(kraft(["dirt"], { dirt: { scale } }), ["dirt"])[0]!.size
+    expect([size(150), size(), size(50)]).toEqual(["100% 100%", "115% 115%", "130% 130%"])
+  })
+
+  it("cuts a smaller tear or corner out of the card where a smaller one is drawn", () => {
+    const wear = ["tears", "corner", "scuffs"] as const
+    const small = { scale: 50 }
+    const design = kraft([...wear], { tears: small, corner: small, scuffs: small })
+    const places = (list: { at: string; size: string }[]) => list.map(({ at, size }) => [at, size])
+    const drawn = places(wearPictures(design, [...wear]))
+    expect(places(outlinePictures(design, [...wear]))).toEqual(drawn)
+    expect(drawn).toEqual([
+      ["0% 50%", "200% 110%"],
+      ["50% 0%", "104.5% 200%"],
+      ["0% 0%", "103% 103%"],
+      ["50% 50%", "101.5% 101.5%"],
+    ])
+  })
+
+  it("widens creases together with what they do to the holes and the strip", () => {
+    const design = kraft(["creases"], { creases: { scale: 130 } })
+    const [creases] = wearPictures(design, ["creases"])
+    expect(creases!.size).toBe("130% 100%")
+    for (const line of ["perforation", "strip"] as const)
+      expect(linePictures(design, ["creases"], line)[0]).toMatchObject({
+        size: creases!.size,
+        at: creases!.at,
+      })
+  })
+
+  it("never shows the mail's marks at exactly the card's size, which couldn't be moved", () => {
+    for (let scale = 100; scale <= 140; scale++) {
+      const [mail] = wearPictures(kraft(["mail"], { mail: { x: 20, y: -20, scale } }), ["mail"])
+      expect(mail!.size).not.toBe("100% 100%")
+      expect(mail!.at).toMatch(/^-?[\d.]+% -?[\d.]+%$/)
+    }
   })
 
   it("cuts the card where the tears are drawn", () => {
     const design = kraft(["tears"], { tears: { x: 10, y: -20 } })
     const places = (list: { at: string; size: string }[]) => list.map(({ at, size }) => [at, size])
     expect(places(outlinePictures(design, ["tears"]))).toEqual([
-      ["90% 0", "200% 100%"],
-      ["0 20%", "100% 200%"],
+      ["90% 50%", "200% 100%"],
+      ["50% 20%", "100% 200%"],
     ])
     expect(places(wearPictures(design, ["tears"]))).toEqual(
       places(outlinePictures(design, ["tears"])),
@@ -803,7 +857,7 @@ describe("wear that slides", () => {
     for (const line of ["perforation", "strip"] as const) {
       const [folds, scuffs] = linePictures(design, ["folds", "scuffs"], line)
       expect(folds!.at).toBe(`${across} 0`)
-      expect(scuffs!.at).toBe("0 0")
+      expect(scuffs!.at).toBe("50% 50%")
     }
   })
 })

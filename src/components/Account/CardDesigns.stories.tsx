@@ -75,13 +75,24 @@ const achievements: HeldAchievement[] = [
 const SIGNATURE =
   "M18 46C22 30 28 14 32 14S34 36 38 40S50 12 55 12S52 46 60 46S72 32 69 30S60 44 70 45S80 30 84 32S82 46 88 44S98 28 100 34S90 62 84 58S104 42 112 34S108 48 116 44S124 30 128 34S126 46 134 42M160 48C162 34 166 14 170 14M154 18C176 4 196 16 172 32C186 36 188 48 200 44S212 32 206 32S200 46 212 45S222 30 226 34S224 46 234 42S246 10 244 14S238 46 248 44S256 34 252 34S250 46 262 44S272 30 276 36S292 34 304 26"
 
-/** The wear that slides, and the control that slides it each way. */
+const axes = ["x", "y", "scale"] as const
+
+/** The wear that moves or changes size, and the control for each. */
 const sliders = wears.flatMap((wear) => {
-  const layer = CARD_WEAR[wear]
-  if (!("slides" in layer)) return []
-  return (["x", "y"] as const).map((axis) => {
-    const [min, max] = layer.slides[axis]
-    return { wear, axis, arg: `${wear}-${axis}` as const, min, max }
+  const layer: { slides?: Record<"x" | "y", readonly number[]>; scales?: readonly number[] } =
+    CARD_WEAR[wear]
+  return axes.flatMap((axis) => {
+    const range = axis === "scale" ? layer.scales : layer.slides?.[axis]
+    if (!range) return []
+    const [min, max] = range
+    return {
+      wear,
+      axis,
+      arg: `${wear}-${axis}` as const,
+      min,
+      max,
+      rest: axis === "scale" ? 100 : 0,
+    }
   })
 })
 
@@ -90,7 +101,7 @@ type MarkChoice = CardMarkName | "none"
 interface CardExampleProps
   extends
     Partial<Record<CardWearName, boolean>>,
-    Partial<Record<`${CardWearName}-${"x" | "y"}`, number>> {
+    Partial<Record<`${CardWearName}-${(typeof axes)[number]}`, number>> {
   paper: CardPaperName
   trim: CardTrimName | "none"
   corners: CardCornersName | "none"
@@ -114,8 +125,11 @@ const designOf = (args: CardExampleProps): CardDesign => ({
   perforation: args.perforation === "none" ? undefined : args.perforation,
   wear: wears.filter((wear) => args[wear]),
   fold: args.folds ? args.fold : undefined,
-  slide: Object.fromEntries(
-    wears.map((wear) => [wear, { x: args[`${wear}-x`], y: args[`${wear}-y`] }]),
+  placed: Object.fromEntries(
+    wears.map((wear) => [
+      wear,
+      { x: args[`${wear}-x`], y: args[`${wear}-y`], scale: args[`${wear}-scale`] },
+    ]),
   ),
   marks: [args.firstMark, args.secondMark, args.thirdMark].filter((mark) => mark !== "none"),
   inks:
@@ -130,7 +144,7 @@ const designOf = (args: CardExampleProps): CardDesign => ({
 const choicesOf = ({
   marks: [first, second, third] = [],
   wear,
-  slide,
+  placed,
   inks: inkColors,
   ...rest
 }: CardDesign) => ({
@@ -145,7 +159,7 @@ const choicesOf = ({
   inkColor: Object.values(inkColors ?? {})[0] ?? "own",
   ...Object.fromEntries(wears.map((name) => [name, wear?.includes(name) ?? false])),
   ...Object.fromEntries(
-    sliders.map(({ arg, wear: name, axis }) => [arg, slide?.[name]?.[axis] ?? 0]),
+    sliders.map(({ arg, wear: name, axis, rest: still }) => [arg, placed?.[name]?.[axis] ?? still]),
   ),
 })
 
@@ -224,7 +238,7 @@ const markControl = {
 
 const unworn = Object.fromEntries([
   ...wears.map((wear) => [wear, false]),
-  ...sliders.map(({ arg }) => [arg, 0]),
+  ...sliders.map(({ arg, rest }) => [arg, rest]),
 ])
 
 /**
@@ -337,12 +351,14 @@ const meta = {
       sliders.map(({ wear, axis, arg, min, max }) => [
         arg,
         {
-          name: `${CARD_WEAR[wear].label.toLowerCase()}, ${axis === "x" ? "across" : "down"}`,
+          name: `${CARD_WEAR[wear].label.toLowerCase()}, ${{ x: "across", y: "down", scale: "size" }[axis]}`,
           description:
-            wear === "tears" ? "With folds on too, the tears go where the folds go" : undefined,
+            wear === "tears" && axis !== "scale"
+              ? "With folds on too, the tears go where the folds go"
+              : undefined,
           control: { type: "range", min, max },
           if: { arg: wear },
-          table: { category: "Where the wear is" },
+          table: { category: "Where the wear is, and its size" },
         },
       ]),
     ),
@@ -452,7 +468,7 @@ export const LooseLeaf: Story = {
 }
 
 export const TobaccoLeaf: Story = {
-  args: { paper: "tobacco", trim: "stitched", scuffs: true, firstMark: "waxHoney", ...none },
+  args: { paper: "tobacco", trim: "copper", scuffs: true, firstMark: "waxHoney", ...none },
 }
 
 export const KraftInThePost: Story = {
@@ -560,18 +576,6 @@ export const GiltInLeather: Story = {
     for (const side of canvasElement.querySelectorAll("section"))
       await expect(side.querySelector("[data-corners=leather]")).toBeInTheDocument()
     await expect(canvasElement.querySelector("[data-trim=gold]")).toBeInTheDocument()
-  },
-}
-
-export const StitchedCloth: Story = {
-  args: {
-    paper: "cloth",
-    trim: "stitched",
-    scuffs: true,
-    folds: true,
-    firstMark: "copperSeal",
-    secondMark: "waxHoney",
-    thirdMark: "none",
   },
 }
 
@@ -684,7 +688,7 @@ export const EveryWear: Story = {
 const fullDesigns: CardDesign[] = [
   { paper: "cream" },
   { paper: "cloth", trim: "silver", marks: ["hotOffPress", "goldSeal", "firstComment"] },
-  { paper: "kraft", trim: "stitched", marks: ["courts", "waxSeal", "barcode"] },
+  { paper: "kraft", trim: "silver", marks: ["courts", "waxSeal", "barcode"] },
   { paper: "looseLeaf", corners: "leather", perforation: "wide", marks: ["elections"] },
 ]
 
@@ -733,17 +737,36 @@ export const SlidWear: Story = {
   render: () => (
     <ul className="grid grid-cols-2 gap-8">
       <WornSwatch
-        design={{ paper: "kraft", wear: ["folds", "tears"], slide: { folds: { x: 10, y: -20 } } }}
+        design={{ paper: "kraft", wear: ["folds", "tears"], placed: { folds: { x: 10, y: -20 } } }}
         label="Folds, with their tears"
       />
       <WornSwatch
         design={{
           paper: "cream",
           wear: ["coffee", "water"],
-          slide: { coffee: { x: -30, y: -60 }, water: { x: 90, y: -50 } },
+          placed: { coffee: { x: -30, y: -60 }, water: { x: 90, y: -50 } },
         }}
         label="Coffee ring and water stain"
       />
+    </ul>
+  ),
+}
+
+export const SmallAndLarge: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <ul className="grid grid-cols-2 gap-8">
+      {sliders
+        .filter(({ axis }) => axis === "scale")
+        .flatMap(({ wear, min, max }) =>
+          [min, max].map((scale) => (
+            <WornSwatch
+              key={`${wear} ${scale}`}
+              design={{ paper: "kraft", wear: [wear], placed: { [wear]: { scale } } }}
+              label={`${CARD_WEAR[wear].label} at ${scale}%`}
+            />
+          )),
+        )}
     </ul>
   ),
 }

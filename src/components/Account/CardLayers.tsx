@@ -109,7 +109,7 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
             corners ? "inset-x-2 top-4 bottom-2" : "inset-x-0 top-2 bottom-0",
             paper.theme === "theme-light" && trim.onLight,
           )}
-          style={{ borderImage: `url(${trim.image}) 80 / 40px ${trim.sewn ? "round" : "repeat"}` }}
+          style={{ borderImage: `url(${trim.image}) 80 / 40px repeat` }}
         />
       ) : null}
       {corners ? (

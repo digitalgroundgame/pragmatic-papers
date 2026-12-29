@@ -115,8 +115,6 @@ export interface CardTrimLayer {
   image: string
   /** Foil catches less light on pale paper, so it's darker there. */
   onLight?: string
-  /** Its stitches are stretched to fit a side whole. Foil is cut to length, or its chips would bunch up. */
-  sewn?: boolean
   /** The totals' color on dark paper, to match the foil. */
   totals?: string
 }
@@ -143,12 +141,6 @@ export const CARD_TRIMS = {
     image: "/cards/copper-trim.webp",
     onLight: "brightness-[.8]",
     totals: "text-[#e9b795]",
-  },
-  stitched: {
-    label: "Stitching",
-    image: "/cards/stitched-trim.webp",
-    sewn: true,
-    onLight: "brightness-[.8] saturate-[1.3]",
   },
 } satisfies Record<string, CardTrimLayer>
 
@@ -188,6 +180,13 @@ interface CardWearLayer {
   spot?: { size: number; x: number; y: number }
   /** How far it can move across and down, in percent of the card. Without it, it stays put. */
   slides?: Record<"x" | "y", readonly [number, number]>
+  /** How small and how large it gets, in percent of how it's drawn. */
+  scales?: readonly [number, number]
+  /**
+   * For wear that comes in from an edge: how much its picture outgrows the card at its smallest,
+   * which pushes the wear back out over the edge, and the point the picture grows from.
+   */
+  trim?: { x: number; y: number; from: string }
   /** It changes the card's outline, so it has a mask of what's left. */
   outline?: boolean
 }
@@ -200,31 +199,65 @@ interface CardWearLayer {
  * depends on the card's height, so its strips are pictures of their own, `perforation-worn-<name>`.
  */
 export const CARD_WEAR = {
-  corner: { label: "Torn corner", outline: true },
+  corner: {
+    label: "Torn corner",
+    outline: true,
+    scales: [50, 100],
+    trim: { x: 0.03, y: 0.03, from: "0% 0%" },
+  },
   tears: {
     label: "Torn edges",
     outline: true,
     perforation: true,
     slides: { x: [-14, 14], y: [-25, 25] },
+    scales: [50, 100],
+    trim: { x: 0.045, y: 0.1, from: "50% 50%" },
   },
-  scuffs: { label: "Scuffs", outline: true, perforation: true, strip: true },
+  scuffs: {
+    label: "Scuffs",
+    outline: true,
+    perforation: true,
+    strip: true,
+    scales: [50, 100],
+    trim: { x: 0.015, y: 0.015, from: "50% 50%" },
+  },
   folds: { label: "Folds", perforation: true, strip: true, slides: { x: [-14, 14], y: [-25, 25] } },
-  creases: { label: "Creases", perforation: true, strip: true },
-  mail: { label: "Marks from the mail", slides: { x: [-50, 50], y: [-50, 50] } },
-  dirt: { label: "Dirt", perforation: true },
+  // Across only: the holes and the strip have pictures of where they're crossed.
+  creases: { label: "Creases", perforation: true, strip: true, scales: [100, 130] },
+  mail: {
+    label: "Marks from the mail",
+    slides: { x: [-50, 50], y: [-50, 50] },
+    scales: [100, 140],
+  },
+  dirt: {
+    label: "Dirt",
+    perforation: true,
+    scales: [50, 150],
+    trim: { x: 0.3, y: 0.3, from: "50% 50%" },
+  },
   coffee: {
     label: "Coffee ring",
     spot: { size: 360, x: 54, y: 86 },
     slides: { x: [-54, 46], y: [-86, 14] },
+    scales: [70, 140],
   },
   water: {
     label: "Water stain",
     spot: { size: 450, x: 2, y: 97 },
     slides: { x: [-2, 98], y: [-97, 3] },
+    scales: [60, 150],
   },
 } as const satisfies Record<string, CardWearLayer>
 
 export type CardWearName = keyof typeof CARD_WEAR
+
+export interface CardWearPlace {
+  /** How far it has moved from where it's drawn, in percent of the card. */
+  x?: number
+  y?: number
+  /** Its size, in percent of how it's drawn. */
+  scale?: number
+}
 
 interface CardFoldLayer {
   label: string
@@ -411,8 +444,8 @@ export interface CardDesign {
   wear?: CardWearName[]
   /** How it was folded, if it has folds. In sixths unless it's set. */
   fold?: CardFoldName
-  /** How far each kind of wear has moved from where it's drawn, in percent of the card. */
-  slide?: Partial<Record<CardWearName, { x?: number; y?: number }>>
+  /** Where each kind of wear is and how big. */
+  placed?: Partial<Record<CardWearName, CardWearPlace>>
 }
 
 export const paperOf = ({ paper }: CardDesign): CardPaperLayer => CARD_PAPERS[paper]

@@ -25,6 +25,8 @@ export interface CardShellProps {
   back?: boolean
   /** The button that turns the card over. It's in one place on both sides, so it can be pressed again. */
   turn?: React.ReactNode
+  /** What lies over all that's on it but that button. */
+  over?: React.ReactNode
 }
 
 /** The card itself, before anything is written on it. */
@@ -34,6 +36,7 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
   design,
   back,
   turn,
+  over,
   children,
 }) => {
   const paper = design && paperOf(design)
@@ -75,11 +78,13 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
           <CardPaper background={background} />
         )}
         {children}
+        {over}
         {turn ? (
           <div
             data-turn
             className={cn(
               "absolute",
+              over && "z-20",
               // The same place on the card either way: leather makes its box larger on every side.
               corners ? "right-5 bottom-5 md:right-7" : "right-3 bottom-3 md:right-5",
             )}

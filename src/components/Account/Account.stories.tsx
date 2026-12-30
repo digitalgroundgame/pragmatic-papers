@@ -260,6 +260,27 @@ export const Designer: Story = {
   },
 }
 
+/** The same, by clicking on the card. */
+export const DesignerOnTheCard: Story = {
+  args: { designer: true },
+  beforeEach: serve(member),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole("tab", { name: "Design" }))
+    await userEvent.click(await canvas.findByRole("button", { name: "Change the edge" }))
+    const edges = within(await page.findByRole("dialog", { name: "Edge" }))
+    await userEvent.click(edges.getByRole("radio", { name: "Gold foil" }))
+    await userEvent.keyboard("{Escape}")
+    await userEvent.click(await canvas.findByRole("button", { name: "Add a mark" }))
+    const marks = within(await page.findByRole("dialog"))
+    await userEvent.click(marks.getByRole("radio", { name: "Stamp: Night owl" }))
+    const card = canvas.getByRole("region", { name: "Your card" })
+    await expect(card.querySelector("[data-trim]")).toHaveAttribute("data-trim", "gold")
+    await expect(card.querySelector("[data-mark]")).toHaveAttribute("data-mark", "nightOwl")
+  },
+}
+
 const withCard = (cardBackground: SpecialCard) => ({
   ...member,
   settings: { cardBackground },

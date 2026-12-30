@@ -225,6 +225,53 @@ describe("designing a card", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
+  it("changes a part of the card clicked on, in a popup", async () => {
+    serve({})
+    render(<Account designer />)
+    await open()
+    fireEvent.click(await screen.findByRole("button", { name: "Change the paper" }))
+    const papers = within(await screen.findByRole("dialog", { name: "Paper" }))
+    fireEvent.click(papers.getByRole("radio", { name: "Linen" }))
+    expect(await paper()).toBe("linen-paper")
+    // There are no corners to pick, so nothing to click for them.
+    expect(button("Change the edge")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Change the corners" })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("tab", { name: "Reading" }))
+    expect(screen.queryByRole("button", { name: "Change the paper" })).not.toBeInTheDocument()
+  })
+
+  it("puts a mark on by its spot, swaps it, inks it and takes it off", async () => {
+    serve({})
+    render(<Account designer />)
+    await open()
+    fireEvent.click(await screen.findByRole("button", { name: "Add a mark" }))
+    const popup = within(await screen.findByRole("dialog"))
+    fireEvent.click(popup.getByRole("radio", { name: "Sun" }))
+    expect(await marks()).toEqual(["sun-seal"])
+    fireEvent.click(popup.getByRole("radio", { name: "Read" }))
+    expect(await marks()).toEqual(["read-stamp"])
+    fireEvent.click(popup.getByRole("radio", { name: "Red" }))
+    expect((await card()).querySelector("[data-ink]")).toHaveAttribute("data-ink", "red")
+    fireEvent.click(popup.getByRole("radio", { name: "None" }))
+    expect(await marks()).toEqual([])
+  })
+
+  it("changes the mark that's clicked, and offers none that's already on the card", async () => {
+    serve({ mine: () => Response.json(linen) })
+    render(<Account designer />)
+    await open()
+    fireEvent.click(await screen.findByRole("button", { name: "Change Read" }))
+    const popup = within(await screen.findByRole("dialog", { name: "Change Read" }))
+    expect(popup.queryByRole("radio", { name: "Sun" })).not.toBeInTheDocument()
+    fireEvent.click(popup.getByRole("radio", { name: "Moon" }))
+    expect((await marks()).sort()).toEqual(["moon-seal", "sun-seal"])
+    fireEvent.click(await screen.findByRole("button", { name: "Add a mark" }))
+    const added = within(await screen.findByRole("dialog", { name: "Add a mark" }))
+    fireEvent.click(added.getByRole("radio", { name: "Star" }))
+    expect(await marks()).toHaveLength(3)
+  })
+
   it("says so when there's nothing to pick from, or it didn't load", async () => {
     serve({ pieces: () => Response.json({}) })
     const { unmount } = render(<Account designer />)

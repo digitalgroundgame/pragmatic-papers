@@ -16,6 +16,8 @@ import type { SignInProvider } from "@/plugins/sso/types"
 
 import { CardBackgroundPicker } from "./CardBackgroundPicker"
 import { CardDesigner } from "./CardDesigner"
+import { cardHitBoxes } from "./CardHitBoxes"
+import { cardParts } from "./cardParts"
 import type { CardPieces } from "./cardPieces"
 import { CardRolePicker } from "./CardRolePicker"
 import { DeleteAccount } from "./DeleteAccount"
@@ -70,6 +72,13 @@ const SignedIn: React.FC<{
   const [toSignIns, setToSignIns] = useState(backFromConnecting)
   const [tab, setTab] = useState(toSignIns ? "settings" : "reading")
 
+  const openPieces = useOwn<CardPieces>(
+    designer && tab === "design" ? `${apiPath}/card/pieces` : null,
+  )
+  const design = (draft ?? card)?.design ?? null
+  const parts =
+    openPieces &&
+    cardParts(design, openPieces, (changed) => setDraft({ design: changed, pieces: openPieces }))
   const shown = (tab === "design" && draft) || card
 
   return (
@@ -83,6 +92,7 @@ const SignedIn: React.FC<{
           reading={reading}
           achievements={achievements}
           design={shown?.design ?? undefined}
+          hitBoxes={parts && openPieces ? cardHitBoxes(design, openPieces, parts) : undefined}
           pieces={{ ...pieces, ...shown?.pieces }}
           onVerifyEmail={() => {
             setToSignIns(true)
@@ -122,7 +132,8 @@ const SignedIn: React.FC<{
               apiPath={apiPath}
               card={card}
               draft={draft}
-              onDraft={setDraft}
+              parts={openPieces === null ? false : parts}
+              onUndo={() => setDraft(null)}
               onSaved={(saved) => {
                 setSavedCard(saved)
                 setDraft(null)

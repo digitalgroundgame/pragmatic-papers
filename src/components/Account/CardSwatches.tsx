@@ -65,7 +65,7 @@ export const Choices: React.FC<{
 }> = ({ title, hint, choices, picked, many, square, onPick }) => {
   const id = useId()
   return (
-    <fieldset aria-describedby={hint ? `${id}-hint` : undefined} className="min-w-0">
+    <fieldset aria-describedby={hint ? `${id}-hint` : undefined} className="@container min-w-0">
       <legend className="sr-only">{title}</legend>
       {hint ? (
         <p id={`${id}-hint`} className="text-muted-foreground text-sm">
@@ -76,7 +76,7 @@ export const Choices: React.FC<{
         className={cn(
           "grid gap-3",
           hint && "mt-3",
-          square ? "grid-cols-4 sm:grid-cols-6" : "grid-cols-3 sm:grid-cols-5",
+          square ? "grid-cols-4 @lg:grid-cols-6" : "grid-cols-3 @lg:grid-cols-5",
         )}
       >
         {choices.map(({ value, label, swatch, disabled }) => (

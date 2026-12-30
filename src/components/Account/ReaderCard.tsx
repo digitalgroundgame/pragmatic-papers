@@ -36,6 +36,7 @@ import {
   trimOf,
 } from "./cardDesign"
 import type { CardPieces } from "./cardPieces"
+import type { HitBoxes } from "./CardHitBoxes"
 import { CardPhoto } from "./CardPhoto"
 import { CardShell } from "./CardShell"
 
@@ -96,6 +97,8 @@ export interface ReaderCardProps {
   signature?: string | null
   /** The published pieces it can use. The site's own copies stand in for any that's missing. */
   pieces?: CardPieces
+  /** Where it's clicked to change it, while it's being designed. */
+  hitBoxes?: HitBoxes
 }
 
 const TurnButton: React.FC<{
@@ -166,6 +169,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   startsTurned = false,
   signature,
   pieces,
+  hitBoxes,
 }) => {
   const [turned, setTurned] = useState(startsTurned)
   const frontButton = useRef<HTMLButtonElement>(null)
@@ -195,6 +199,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             label="Your card"
             background={background}
             design={design}
+            over={hitBoxes?.card}
             turn={
               held?.length ? (
                 <TurnButton ref={frontButton} to="back" onClick={() => turnTo(true)} />
@@ -234,6 +239,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 </div>
               </div>
               {design ? <DesignMarks design={design} /> : null}
+              {hitBoxes?.marks}
               {reading === null ? null : <Stats reading={reading} color={totals} />}
             </div>
             {held || (achievements === null && !email) ? (
@@ -244,6 +250,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 )}
               >
                 {design ? <DesignDivider design={design} /> : null}
+                {hitBoxes?.line}
                 {held ? (
                   <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
                     <span className={PRINTED_SMALL}>Achievements</span>

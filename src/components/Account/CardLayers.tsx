@@ -154,7 +154,7 @@ export const DesignWear: React.FC<{ design: CardDesign; back?: boolean }> = ({ d
   )
 }
 
-const SPOTS: Record<MarkSpot, string> = {
+export const SPOTS: Record<MarkSpot, string> = {
   // On a phone it sits over the line above the achievements, clear of the name.
   top: "right-6 -bottom-12 sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
   below: "top-54 right-(--mark-right) max-sm:hidden",

@@ -60,7 +60,7 @@ const Stats: React.FC<{ reading: MyReading | undefined; color?: string }> = ({
     [reading?.daysVisited, "day visited", "days visited"],
   ]
   return (
-    <dl className={cn("grid grid-cols-3 gap-4", UNEVEN_INK)}>
+    <dl className={cn("grid max-w-108 grid-cols-3 gap-4", UNEVEN_INK)}>
       {stats.map(([count, one, many]) => (
         <div key={many} className="flex flex-col-reverse justify-end gap-1">
           <dt className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>

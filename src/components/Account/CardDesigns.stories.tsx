@@ -554,6 +554,28 @@ export const StampOverTheLine: Story = {
   },
 }
 
+/** Neither seal is on the line, or on the totals beside the lower one. */
+export const SealsOffTheLine: Story = {
+  args: {
+    paper: "kraft",
+    trim: "none",
+    perforation: "slits",
+    firstMark: "waxNavy",
+    secondMark: "silverSeal",
+    thirdMark: "none",
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const box = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect()
+    const line = box("[data-perforation]")
+    const middle = (line.top + line.bottom) / 2
+    const lower = box("[data-mark=silverSeal]")
+    await expect(lower.bottom).toBeLessThan(middle)
+    await expect(box("[data-mark=waxNavy]").bottom).toBeLessThan(middle)
+    const [total] = canvas.getAllByText("days visited")
+    await expect(total!.getBoundingClientRect().right).toBeLessThan(lower.left - 100)
+  },
+}
+
 export const TobaccoLeaf: Story = {
   args: { paper: "tobacco", trim: "copper", scuffs: true, firstMark: "waxHoney", ...none },
 }

@@ -532,22 +532,10 @@ export function paperOf({ paper, pieces }: CardDesign): CardPaperLayer {
   }
 }
 
-/** A card's wear, topmost first. Corners hold the paper's edge, so nothing tears there. */
-export function wearOf(design: CardDesign): { worn: CardWearName[]; outline: CardWearName[] } {
-  const names = (Object.keys(CARD_WEAR) as CardWearName[]).filter(
-    (name) => paperOf(design).porous && design.wear?.includes(name),
-  )
-  const cuts = (name: CardWearName) => "outline" in CARD_WEAR[name]
-  return {
-    worn: design.corners ? names.filter((name) => name === "scuffs" || !cuts(name)) : names,
-    outline: design.corners ? [] : names.filter(cuts),
-  }
-}
-
 export function trimOf(design: CardDesign): CardTrimLayer | undefined {
   const { trim, pieces } = design
   if (!trim) return undefined
-  const scuffed = wearOf(design).worn.includes("scuffs")
+  const scuffed = paperOf(design).porous && design.wear?.includes("scuffs")
   const fresh: CardTrimLayer = CARD_TRIMS[trim]
   const own = scuffed ? { ...fresh, image: fresh.worn } : fresh
   const piece = pieceFor(pieces, "trim", keyOfPicture(fresh.image))
@@ -590,6 +578,18 @@ export const pieceKeys = ({
     .filter((src) => src !== undefined)
     .map(keyOfPicture),
 ]
+
+/** A card's wear, topmost first. Corners hold the paper's edge, so nothing tears there. */
+export function wearOf(design: CardDesign): { worn: CardWearName[]; outline: CardWearName[] } {
+  const names = (Object.keys(CARD_WEAR) as CardWearName[]).filter(
+    (name) => paperOf(design).porous && design.wear?.includes(name),
+  )
+  const cuts = (name: CardWearName) => "outline" in CARD_WEAR[name]
+  return {
+    worn: design.corners ? names.filter((name) => name === "scuffs" || !cuts(name)) : names,
+    outline: design.corners ? [] : names.filter(cuts),
+  }
+}
 
 /** The strip is tape, so stains don't soak into it and its folds don't fray. */
 export const stripWear = (design: CardDesign): CardWearName[] =>

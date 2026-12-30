@@ -9,7 +9,7 @@ import type { MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
 import { PINS, pinOf } from "../achievementPins"
-import { AchievementBadge, AchievementRow } from "../AchievementItem"
+import { AchievementRow } from "../AchievementItem"
 import { CardBack } from "../CardBack"
 import { CardHolder, DesignDivider, DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
 import {
@@ -904,15 +904,17 @@ describe("pins and photo", () => {
 
   it("pins an achievement over the wear, and names it in words", () => {
     const { container } = render(
-      <AchievementBadge
-        achievement={{
-          key: "a",
-          label: "Email verified",
-          description: "",
-          starter: "verified",
-          badge: null,
-          earnedAt: null,
-        }}
+      <AchievementRow
+        achievements={[
+          {
+            key: "a",
+            label: "Email verified",
+            description: "",
+            starter: "verified",
+            badge: null,
+            earnedAt: null,
+          },
+        ]}
       />,
     )
     expect(pictures(container)).toEqual(["/cards/pin-mail.webp"])
@@ -921,40 +923,30 @@ describe("pins and photo", () => {
     // A touch smaller on a phone, where the card is narrow.
     expect(container.querySelector("img")).toHaveClass("size-9", "sm:size-11")
     expect(container.querySelector("img")).not.toHaveClass("size-11")
-    expect(screen.getByRole("listitem")).toHaveClass("text-[0.8rem]", "sm:text-sm")
   })
 
-  it("keeps achievements to one row on a phone: pins alone past two, and a count past five", () => {
-    const row = (count: number) => {
-      const { container, unmount } = render(
-        <AchievementRow
-          achievements={Array.from({ length: count }, (_, at) => ({
-            key: `${at}`,
-            label: `Achievement ${at}`,
-            description: "",
-            starter: null,
-            badge: null,
-            earnedAt: null,
-          }))}
-        />,
-      )
-      // Screen readers get every name, whatever a phone has room for.
-      expect(screen.getAllByText(/^Achievement \d$/)).toHaveLength(count)
-      const items = [...container.querySelectorAll("li:not([aria-hidden])")]
-      const shown = {
-        pins: items.filter((item) => !item.classList.contains("max-sm:sr-only")).length,
-        names: items.filter((item) => !item.lastElementChild!.classList.contains("max-sm:sr-only"))
-          .length,
-        more: screen.queryByText(/^\+/)?.textContent,
-      }
-      unmount()
-      return shown
-    }
-    expect(row(2)).toEqual({ pins: 2, names: 2, more: undefined })
-    expect(row(3)).toEqual({ pins: 3, names: 0, more: undefined })
-    expect(row(5)).toEqual({ pins: 5, names: 0, more: undefined })
-    expect(row(6)).toEqual({ pins: 4, names: 0, more: "+2" })
-    expect(row(7)).toEqual({ pins: 4, names: 0, more: "+3" })
+  it("shows a phone one row of five pins, and screen readers every name", () => {
+    const { container } = render(
+      <AchievementRow
+        achievements={Array.from({ length: 7 }, (_, at) => ({
+          key: `${at}`,
+          label: `Achievement ${at}`,
+          description: "",
+          starter: null,
+          badge: null,
+          earnedAt: null,
+        }))}
+      />,
+    )
+    const names = screen.getAllByText(/^Achievement \d$/)
+    expect(names).toHaveLength(7)
+    for (const name of names) expect(name).toHaveClass("max-sm:sr-only")
+    const items = [...container.querySelectorAll("li:not([aria-hidden])")]
+    expect(items.map((item) => item.classList.contains("max-sm:sr-only"))).toEqual([
+      ...Array<boolean>(5).fill(false),
+      true,
+      true,
+    ])
   })
 
   it("glues a print to paper, prints on plastic, and leaves a plain card's photo round", () => {

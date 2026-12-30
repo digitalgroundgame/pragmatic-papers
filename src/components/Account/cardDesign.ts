@@ -666,7 +666,10 @@ export function placeMarks(marks: CardMarkName[] = [], pieces?: CardPieces): Pla
   const narrow = (name?: CardMarkName) => !name || markWidth(name, pieces) <= BELOW_ROOM
   for (const spot of ["below", "low"] as const) {
     if (narrow(spots[spot])) continue
-    const to = (["beside", "top"] as const).find((at) => narrow(spots[at]))
+    // A postmark stays over the stamp it cancels.
+    const to = (["beside", "top"] as const).find(
+      (at) => spots[at] !== "postmark" && narrow(spots[at]),
+    )
     if (to) [spots[spot], spots[to]] = [spots[to], spots[spot]]
   }
   const height = ({ name }: PlacedMark) =>

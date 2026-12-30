@@ -30,32 +30,7 @@ const Pin: React.FC<AchievementProps & { className?: string }> = ({
   />
 )
 
-interface BadgeProps extends AchievementProps {
-  /** On a phone: whether it's there at all, and whether its name is. Screen readers get both. */
-  phone?: "named" | "pin" | "hidden"
-}
-
-/** An achievement on the card's front: its pin and name, so there's room for many. */
-export const AchievementBadge: React.FC<BadgeProps> = ({
-  achievement,
-  pieces,
-  phone = "named",
-}) => (
-  <li
-    className={cn(
-      "flex items-center gap-1.5 text-[0.8rem] font-semibold sm:gap-2 sm:text-sm",
-      phone === "hidden" && "max-sm:sr-only",
-    )}
-  >
-    <Pin achievement={achievement} pieces={pieces} className="size-9 sm:size-11" />
-    <span className={cn(PRINTED_SMALL, phone !== "named" && "max-sm:sr-only")}>
-      {achievement.label}
-    </span>
-  </li>
-)
-
-/** What fits beside the turn button on a phone, in names and in pins. */
-const PHONE_NAMES = 2
+/** How many pins fit on a phone's one row, beside the turn button. */
 const PHONE_PINS = 5
 
 interface RowProps {
@@ -63,31 +38,28 @@ interface RowProps {
   pieces?: CardPieces
 }
 
-/** The front's achievements. A phone keeps them to one row, and the card's back names them all. */
-export const AchievementRow: React.FC<RowProps> = ({ achievements, pieces }) => {
-  const count = achievements.length
-  // The count of those left out takes a pin's place.
-  const pins = count > PHONE_PINS ? PHONE_PINS - 1 : count
-  return (
-    <ul className={cn("flex flex-wrap gap-x-1.5 gap-y-3 sm:gap-x-6", UNEVEN_INK)}>
-      {achievements.map((achievement, at) => (
-        <AchievementBadge
-          key={achievement.key}
-          achievement={achievement}
-          pieces={pieces}
-          phone={at >= pins ? "hidden" : count > PHONE_NAMES ? "pin" : "named"}
-        />
-      ))}
-      {count > pins ? (
-        <li aria-hidden="true" className="self-center text-sm font-semibold sm:hidden">
-          <span className={PRINTED_SMALL}>+{count - pins}</span>
-        </li>
-      ) : null}
-      {/* Room for the button, which `CardShell` places: a line of its own if need be. */}
-      <li aria-hidden="true" className="ml-auto h-5 w-15" />
-    </ul>
-  )
-}
+/**
+ * The front's achievements, each a pin and its name. A phone has one row of pins alone, and the
+ * card's back names them all. Screen readers get every name here too.
+ */
+export const AchievementRow: React.FC<RowProps> = ({ achievements, pieces }) => (
+  <ul className={cn("flex flex-wrap gap-x-1.5 gap-y-3 sm:gap-x-6", UNEVEN_INK)}>
+    {achievements.map((achievement, at) => (
+      <li
+        key={achievement.key}
+        className={cn(
+          "flex items-center gap-2 text-sm font-semibold",
+          at >= PHONE_PINS && "max-sm:sr-only",
+        )}
+      >
+        <Pin achievement={achievement} pieces={pieces} className="size-9 sm:size-11" />
+        <span className={cn(PRINTED_SMALL, "max-sm:sr-only")}>{achievement.label}</span>
+      </li>
+    ))}
+    {/* Room for the button, which `CardShell` places: a line of its own if need be. */}
+    <li aria-hidden="true" className="ml-auto h-5 w-15" />
+  </ul>
+)
 
 /** An achievement on the card's back, with what it was for. */
 export const AchievementItem: React.FC<AchievementProps> = ({ achievement, pieces }) => {

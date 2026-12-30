@@ -4,6 +4,7 @@ import React from "react"
 import { cn } from "@/utilities/utils"
 
 import { CARD_MARKS, type CardMarkName, type CardPieceAge, markOf } from "./cardDesign"
+import type { CardPieces } from "./cardPieces"
 
 const CORNERS = {
   topLeft: { top: 0, left: 0 },
@@ -49,8 +50,12 @@ const Layer: React.FC<{ name: string; style: React.CSSProperties }> = ({ name, s
 )
 
 /** A sticker, postage stamp or label, and what has happened to it since it was stuck on. */
-export const AgedPiece: React.FC<{ name: CardMarkName; age: CardPieceAge }> = ({ name, age }) => {
-  const { image, bend, round } = markOf(name)
+export const AgedPiece: React.FC<{
+  name: CardMarkName
+  age: CardPieceAge
+  pieces?: CardPieces
+}> = ({ name, age, pieces }) => {
+  const { image, bend, round } = markOf(name, pieces)
   const picture = <Image {...image} alt="" unoptimized className="mb-0! size-full max-w-none" />
   if (age === "new") return <span className={cn("absolute inset-0", SHADOW)}>{picture}</span>
   const place = Object.keys(CARD_MARKS).indexOf(name)

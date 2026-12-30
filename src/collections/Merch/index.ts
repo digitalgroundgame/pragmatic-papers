@@ -105,7 +105,7 @@ export const Merch: CollectionConfig = {
           return Response.json({ error: "Unauthorized" }, { status: 401 })
         }
         const job = await req.payload.jobs.queue({ task: "syncShopifyProducts", input: {} })
-        const result = await req.payload.jobs.run({ queue: "default", limit: 1 })
+        const result = await req.payload.jobs.runByID({ id: job.id })
         // Without credentials, or off a deployed site, the run is a logged no-op. Say so,
         // or the admin button reports success over an empty catalogue.
         const connection = integrationStatus(shopifyStore)

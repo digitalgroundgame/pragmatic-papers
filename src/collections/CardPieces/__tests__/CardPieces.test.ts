@@ -65,7 +65,7 @@ describe("card pieces", () => {
     }
   })
 
-  it("keeps postage, which wear runs over, apart from what is stuck on top of it", () => {
+  it("tells postage from the other pieces that are stuck on", () => {
     const { options } = field("finish") as unknown as { options: { value: string }[] }
     expect(options.map(({ value }) => value)).toEqual(
       expect.arrayContaining(["ink", "foil", "embossed", "postage", "stuck", "wax"]),

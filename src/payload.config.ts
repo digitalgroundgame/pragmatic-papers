@@ -18,6 +18,7 @@ import { defaultLexical } from "@/fields/defaultLexical"
 import { Footer } from "@/Footer/config"
 import { ArticleRecommendations } from "@/globals/ArticleRecommendations/config"
 import { Integrations } from "@/globals/Integrations/config"
+import { featureTabs } from "@/components/AdminFeatureTabs/featureTabs"
 import { Panel } from "@/blocks/Panel/config"
 import { Newsletter } from "@/globals/Newsletter/config"
 import { Plugins } from "@/globals/Plugins/config"
@@ -253,6 +254,10 @@ export default buildConfig({
     }),
     sitePrivacy,
     pluginSwitches(),
+    featureTabs([
+      ["comments", "comment-violations"],
+      ["interactives", "interactive-snapshots"],
+    ]),
   ],
   secret: process.env.PAYLOAD_SECRET,
   sharp: sharp as unknown as SharpDependency,
@@ -282,7 +287,7 @@ export default buildConfig({
           task: "updateRecommendations",
           input: {},
         })
-        const result = await req.payload.jobs.run({ queue: "default", limit: 1 })
+        const result = await req.payload.jobs.runByID({ id: job.id })
         return Response.json({ jobId: job.id, result })
       },
     },

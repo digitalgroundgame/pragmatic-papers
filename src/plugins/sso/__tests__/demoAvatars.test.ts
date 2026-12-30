@@ -10,7 +10,7 @@ function fakePayload() {
   const kv = new Map<string, unknown>()
   let id = 0
   const create = vi.fn(
-    async ({ data }: { data: object; file: { name: string; data: Buffer } }) => ({
+    async ({ data }: { context?: object; data: object; file: { name: string; data: Buffer } }) => ({
       id: ++id,
       ...data,
     }),
@@ -47,6 +47,15 @@ describe("createDemoAvatars()", () => {
         height: 1024,
       })
     }
+  })
+
+  it("gives each upload its own context, which the storage plugin writes to", async () => {
+    const { payload, create } = fakePayload()
+    await createDemoAvatars(payload, { disableRevalidate: true })
+
+    const contexts = create.mock.calls.map(([{ context }]) => context)
+    expect(new Set(contexts).size).toBe(DEMO_AVATARS.length)
+    expect(contexts[0]).toEqual({ disableRevalidate: true })
   })
 })
 

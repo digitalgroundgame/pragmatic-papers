@@ -42,7 +42,9 @@ async function uploadDemoAvatar(
   const data = await sharp(svg, { density: 144 }).resize(SIZE, SIZE).png().toBuffer()
   return payload.create({
     collection: "media",
-    context,
+    // A copy each: with S3, the storage plugin marks the context it's given, and a shared one
+    // would leave every file after the first out of the bucket.
+    context: { ...context },
     data: { alt: `Cartoon ${name}` },
     file: {
       // Timestamped so a second seed never meets the first one's filename.

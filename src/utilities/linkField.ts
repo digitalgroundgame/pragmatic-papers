@@ -16,12 +16,13 @@ export function linksToUnpublished(link?: LinkField): boolean {
 
 /**
  * Where a link field points: the linked document's path (`docPath`), or its custom URL.
- * `null` when it has neither, including a reference whose document wasn't populated.
+ * `null` when it has neither, including a reference whose document wasn't populated or is in
+ * the trash, which Payload populates as null.
  */
 export function linkHref(link?: LinkField): string | null {
   if (!link) return null
   const reference = link.type === "reference" ? link.reference : undefined
-  if (typeof reference?.value === "object" && reference.value.slug) {
+  if (typeof reference?.value === "object" && reference.value?.slug) {
     return docPath(reference.relationTo, reference.value.slug)
   }
   return link.url || null

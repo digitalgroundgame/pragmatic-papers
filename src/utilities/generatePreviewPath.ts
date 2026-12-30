@@ -1,17 +1,14 @@
-// eslint-disable-next-line @typescript-eslint/consistent-type-imports
-import { PayloadRequest } from "payload"
+import type { PayloadRequest } from "payload"
 
 import { docPath, type RoutedCollection } from "./routes"
 
-// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
-type Props = {
+interface Props {
   collection: RoutedCollection
   slug: string
   req: PayloadRequest
 }
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-export const generatePreviewPath = ({ collection, slug }: Props) => {
+export const generatePreviewPath = ({ collection, slug }: Props): string | null => {
   // Allow empty strings, e.g. for the homepage
   if (slug === undefined || slug === null) {
     return null

@@ -69,7 +69,7 @@ export const CollectionGrid: Block = {
           admin: {
             sortOptions: {
               articles: "-publishedAt",
-              volumes: "-volumeNumber",
+              volumes: "-publishedAt",
             },
           },
           required: true,

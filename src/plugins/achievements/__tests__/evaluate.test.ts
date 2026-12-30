@@ -45,6 +45,7 @@ describe("heldAchievements", () => {
       description: "",
       // Made by an editor, so it has no key.
       badge: { key: null, label: "Verified" },
+      starter: null,
       earnedAt: null,
     })
     expect(held({ emailVerified: false }, [])).toEqual([])

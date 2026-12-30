@@ -1,3 +1,5 @@
+import type { Volume } from "@/payload-types"
+
 /**
  * Pure helpers for the newsletter scheduling logic:
  *   - 7am-ET weekday send-time math (DST-correct)
@@ -92,14 +94,14 @@ export function buildEnv(): BuildEnv {
 }
 
 export function campaignName(
-  volumeNumber: number,
+  volumeLabel: string,
   dayIndex: number,
   totalDays: number,
   articleTitle: string,
   env: BuildEnv,
 ): string {
   const prefix = env === "production" ? "" : `[${env}] `
-  return `${prefix}Volume ${volumeNumber} · Day ${dayIndex + 1} of ${totalDays} · ${articleTitle}`
+  return `${prefix}${volumeLabel} · Day ${dayIndex + 1} of ${totalDays} · ${articleTitle}`
 }
 
 /**
@@ -115,8 +117,8 @@ export function newsletterTag(env: BuildEnv): string {
 }
 
 /** Tag for a specific Volume — combined with NEWSLETTER_TAG, narrows to one Volume. */
-export function volumeTag(volumeNumber: number): string {
-  return `vol-${volumeNumber}`
+export function volumeTag(volume: Partial<Pick<Volume, "volumeNumber" | "slug">>): string {
+  return `vol-${volume.volumeNumber ?? volume.slug}`
 }
 
 /** Tag carrying the article identity — the actual idempotency key. */

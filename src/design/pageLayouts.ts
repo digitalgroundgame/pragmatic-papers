@@ -7,7 +7,8 @@
  * layout updates its entry (and drops the deviations it fixed) in the same PR.
  */
 
-export type ColumnWidth = "max-w-xl" | "max-w-3xl" | "max-w-5xl" | "container" | "docs" | "centered"
+export type ColumnWidth =
+  "max-w-2xl" | "max-w-3xl" | "max-w-5xl" | "container" | "docs" | "centered"
 
 export interface PageLayout {
   route: string
@@ -109,20 +110,20 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     route: "/volumes/[slug]",
     name: "Volume",
     source: "src/app/(frontend)/volumes/[slug]/page.tsx",
-    wrapper: "mx-auto max-w-3xl space-y-3 px-4",
-    column: "max-w-3xl",
-    desktop: { left: 272, width: 736 },
+    wrapper: "<PageShell",
+    column: "container",
+    desktop: { left: 16, width: 1248 },
     breadcrumbs: "column",
-    h1: "60 / 72px",
-    bottomGap: 14,
+    h1: "48 / 60px",
+    bottomGap: 104,
     deviations: [
-      "The h1 is text-6xl lg:text-7xl, the largest title on the site.",
-      "space-y-3 between sections where other pages use space-y-6.",
+      "The h1 is text-5xl md:text-6xl, a step above the site's h1, as the issue's cover line.",
+      "With a cover, the top is two columns from md up, like a magazine: the cover and the heading take half each; the editor's note runs in the reading column below, centered.",
     ],
   },
   {
     route: "/[slug]",
-    name: "Pages built from blocks (About, Articles, Feeds and sitemaps)",
+    name: "Pages built from blocks (About, Articles, Feeds)",
     source: "src/app/(frontend)/[slug]/page.tsx",
     wrapper: "<article>",
     column: "max-w-3xl",
@@ -165,23 +166,36 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     // width is independent of the body's, so other hero templates can be added.
     deviations: [
       "No visible breadcrumbs (the trail is only in the JSON-LD), unlike every other content page.",
-      "Recommended articles sit in container max-w-3xl, a little wider than the body above them (max-w-2xl), so neither their edges nor their top rule line up with it. Planned: the full container, with more kinds of recommendation.",
+      "What to read next (`ReadNext`: Newsreel, Recommended and the aside's panels) sits in container max-w-7xl, three columns on desktop, wider than the article above it (max-w-5xl), so its edges and top rule don't line up with it. With neither Newsreel nor panels it narrows to max-w-3xl, still wider than the body (max-w-2xl).",
+    ],
+  },
+  {
+    route: "/join",
+    name: "Join",
+    source: "src/app/(frontend)/join/page.tsx",
+    wrapper: "<Join",
+    column: "container",
+    desktop: { left: 0, width: 1280 },
+    breadcrumbs: "none",
+    h1: "36 / 48px",
+    bottomGap: 0,
+    deviations: [
+      "On purpose: a sign-in screen in two halves (sign-in, and a Digital Ground Game panel to the edges) with no site header, footer or breadcrumbs.",
     ],
   },
   {
     route: "/account",
     name: "Account",
     source: "src/app/(frontend)/account/page.tsx",
-    wrapper: "mx-auto max-w-xl space-y-8 px-4 pb-16",
-    column: "max-w-xl",
-    desktop: { left: 368, width: 544 },
+    wrapper: "<PageShell",
+    column: "max-w-2xl",
+    desktop: { left: 304, width: 672 },
     breadcrumbs: "none",
-    h1: "36 / 48px",
+    h1: "none",
     bottomGap: 128,
     deviations: [
-      "max-w-xl, the only page that narrow, so its left edge (368px) matches nothing else.",
-      "No breadcrumbs, so its title sits 36px higher than other pages'.",
-      "space-y-8 and its own pb-16, where other pages use space-y-6 and no bottom padding.",
+      "The reader's card opens the page, so the h1 is for screen readers only, and there are no breadcrumbs.",
+      "One centered reading column holds everything, the card included.",
     ],
   },
   {
@@ -233,10 +247,10 @@ export const PAGE_LAYOUTS: PageLayout[] = [
 
 /** Things every page differs on, which no single entry above shows. */
 export const SITE_WIDE_FINDINGS: string[] = [
-  "No shared page shell. Each page sets its own width, padding and spacing, so the same column is written out by hand in six pages (mx-auto max-w-3xl … px-4) and the others each pick their own.",
-  "The space between a page's last line and the footer ranges from none to 140px, because only Account and Interactive pad their own bottom; the rest end wherever their last element's margin does.",
-  "Four h1 sizes: 36 / 48px on coded pages, 48 / 56px from rich text, 60 / 72px on a volume, 32 / 36px in the docs.",
-  "Three content widths for a page's main text: max-w-xl (account), max-w-2xl (article and doc bodies) and max-w-3xl (everything else).",
+  "Not every page is on the shared page shell yet. The rest set their own width, padding and spacing, so the same column is written out by hand in two pages (mx-auto max-w-3xl … px-4) and the others each pick their own.",
+  "The space between a page's last line and the footer ranges from none to 140px, because only the page shell and Interactive pad their own bottom; the rest end wherever their last element's margin does.",
+  "Four h1 sizes: 36 / 48px on coded pages, 48 / 56px from rich text, 48 / 60px on a volume, 32 / 36px in the docs.",
+  "Two content widths for a page's main text: max-w-2xl (article and doc bodies, the account) and max-w-3xl (everything else).",
   "Section spacing is space-y-3, space-y-6 or space-y-8 depending on the page, and Separators sit at my-6 or my-16.",
   "Two reds for errors: destructive (components) and error (the Banner block).",
   "From lg up the header is 59px tall, not the 57px --header-height says (the logo link is 34px there, the buttons 32px), so the sticky ticker, the article sidebar and anchor links sit 2px under it.",

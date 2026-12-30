@@ -1,7 +1,7 @@
 import type { Payload } from "payload"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { commentsOn, signUpProviders, ssoOptions } from "../signIn"
+import { commentsOn, likesOn, signUpProviders, ssoOptions } from "../signIn"
 
 const payloadWith = (switches: Record<string, boolean>) =>
   ({
@@ -71,6 +71,16 @@ describe("commentsOn", () => {
   })
 })
 
+describe("likesOn", () => {
+  it("needs comments and single sign-on on too, since readers sign up through them", async () => {
+    const all = { likes: true, comments: true, sso: true }
+    expect(await likesOn(payloadWith(all))).toBe(true)
+    for (const off of ["likes", "comments", "sso"]) {
+      expect(await likesOn(payloadWith({ ...all, [off]: false }))).toBe(false)
+    }
+  })
+})
+
 describe("signUpProviders", () => {
   it("lists the providers with credentials, Destiny.gg included", () => {
     vi.stubEnv("GOOGLE_CLIENT_ID", "")
@@ -93,5 +103,7 @@ describe("signUpProviders", () => {
     }
 
     expect(signUpProviders().map(({ id }) => id)).toEqual(["destiny", "google", "discord"])
+    // The account page offers the same, in the same order.
+    expect(ssoOptions.signInProviders?.()).toEqual(signUpProviders())
   })
 })

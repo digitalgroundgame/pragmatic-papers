@@ -1,4 +1,4 @@
-// @vitest-environment node
+// @vitest-environment ./tests/setup/node-environment.ts
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { isValidElement, type ReactElement } from "react"
 

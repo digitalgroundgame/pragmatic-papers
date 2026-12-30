@@ -18,14 +18,14 @@ describe("isExperimentEnabled", () => {
   })
 
   it("is true when the experiment is switched on", async () => {
-    findGlobal.mockResolvedValue({ experiments: { feed: true, interactives: false } })
+    findGlobal.mockResolvedValue({ experiments: { newsreel: true, interactives: false } })
 
-    expect(await isExperimentEnabled("feed")).toBe(true)
+    expect(await isExperimentEnabled("newsreel")).toBe(true)
     expect(findGlobal).toHaveBeenCalledWith({ slug: "site-settings", depth: 0 })
   })
 
   it("is false when the experiment is switched off", async () => {
-    findGlobal.mockResolvedValue({ experiments: { feed: true, interactives: false } })
+    findGlobal.mockResolvedValue({ experiments: { newsreel: true, interactives: false } })
 
     expect(await isExperimentEnabled("interactives")).toBe(false)
   })
@@ -33,10 +33,10 @@ describe("isExperimentEnabled", () => {
   it.each([
     ["the global has never been saved", {}],
     ["the group is null", { experiments: null }],
-    ["the checkbox is null", { experiments: { feed: null } }],
+    ["the checkbox is null", { experiments: { newsreel: null } }],
   ])("is false when %s", async (_, settings) => {
     findGlobal.mockResolvedValue(settings)
 
-    expect(await isExperimentEnabled("feed")).toBe(false)
+    expect(await isExperimentEnabled("newsreel")).toBe(false)
   })
 })

@@ -52,3 +52,51 @@ describe("CMSImage alt text", () => {
     expect(container.querySelector("img")).toHaveAttribute("alt", "")
   })
 })
+
+describe("CMSImage source", () => {
+  const sized = makeMedia({
+    url: "https://bucket.supabase.co/storage/v1/object/public/b/mug.webp",
+    width: 3000,
+    height: 2000,
+    focalX: 30,
+    focalY: 70,
+    sizes: {
+      thumbnail: {
+        url: "https://bucket.supabase.co/storage/v1/object/public/b/mug-300x200.webp",
+        width: 300,
+        height: 200,
+      },
+      square: {
+        url: "https://bucket.supabase.co/storage/v1/object/public/b/mug-500x500.webp",
+        width: 500,
+        height: 500,
+      },
+      large: {
+        url: "https://bucket.supabase.co/storage/v1/object/public/b/mug-1400x933.webp",
+        width: 1400,
+        height: 933,
+      },
+    },
+  })
+
+  it("resizes the original upload whatever the layout, so every page asks for the same URLs", () => {
+    const { container: card } = render(<CMSImage media={sized} sizes="160px" />)
+    const { container: hero } = render(<CMSImage media={sized} sizes="100vw" preload />)
+
+    for (const img of [card.querySelector("img")!, hero.querySelector("img")!]) {
+      expect(img).toHaveAttribute(
+        "src",
+        expect.stringContaining(encodeURIComponent("/b/mug.webp?")),
+      )
+      expect(img.getAttribute("srcset")).not.toMatch(/mug-\d+x\d+/)
+      expect(img).toHaveAttribute("width", "3000")
+      expect(img).toHaveAttribute("height", "2000")
+    }
+  })
+
+  it("crops at the focal point in a frame of another shape", () => {
+    const { container } = render(<CMSImage media={sized} fill sizes="64px" />)
+
+    expect(container.querySelector("img")!.style.objectPosition).toBe("30% 70%")
+  })
+})

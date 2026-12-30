@@ -32,6 +32,7 @@ import { svgToGeometryFile } from "../src/interactives/geometry"
 import { hashDrilldownData } from "../src/interactives/hash"
 import { localFileSource } from "../src/integrations/files"
 import { RELEASE_REF } from "../src/integrations/github"
+import { isMain } from "./is-main.ts"
 
 const PROFILE_DIR = path.resolve("src/interactives/federal-courts")
 export const CIRCUITS = [
@@ -235,4 +236,4 @@ export function run(
   return Promise.resolve(2)
 }
 
-if (!process.env.VITEST) void run(process.argv.slice(2)).then((code) => process.exit(code))
+if (isMain(import.meta.url)) void run(process.argv.slice(2)).then((code) => process.exit(code))

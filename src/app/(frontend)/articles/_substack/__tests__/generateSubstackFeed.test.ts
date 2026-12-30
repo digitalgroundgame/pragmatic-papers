@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { Article, Media } from "@/payload-types"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 

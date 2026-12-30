@@ -10,6 +10,7 @@ import React, { cache } from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { NavigationForm } from "@/components/Link/NavigationForm"
 import { PageHeader, PageShell } from "@/components/PageShell"
 import { MostReadPanel, SearchTipsPanel, TopicsPanel, WithAside } from "@/components/Aside"
 import { docPath } from "@/utilities/routes"
@@ -156,7 +157,9 @@ export default async function SearchPage({ searchParams }: Args): Promise<React.
   const q = firstParam(params.q) ?? ""
   const p = firstParam(params.p)
   let page = Number(p) || 1
-  if (!Number.isInteger(page) || page < 1) page = 1
+  // A safe integer keeps the offset in plain digits: past 1e21 it prints as "1e+21", which
+  // Postgres rejects as a bigint.
+  if (!Number.isSafeInteger(page) || page < 1) page = 1
 
   const [{ docs, totalDocs, totalPages, page: currentPage }, topicSlugs] = await Promise.all([
     querySearch(q, page),
@@ -182,8 +185,10 @@ export default async function SearchPage({ searchParams }: Args): Promise<React.
             </>
           }
         >
-          <form action="/search" method="get" className="flex gap-2">
+          <NavigationForm action="/search" className="flex gap-2">
             <Input
+              // Follows the URL: a client-side Back to an earlier search would keep this one's words.
+              key={q}
               type="search"
               name="q"
               defaultValue={q}
@@ -191,7 +196,7 @@ export default async function SearchPage({ searchParams }: Args): Promise<React.
               aria-label="Search the site"
             />
             <Button type="submit">Search</Button>
-          </form>
+          </NavigationForm>
 
           {q && (
             <div className="flex items-center justify-between">

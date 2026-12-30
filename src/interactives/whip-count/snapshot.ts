@@ -2,9 +2,9 @@ import { createHash } from "node:crypto"
 
 import type { Interactive, InteractiveSnapshot } from "@/payload-types"
 import { stableStringify } from "../hash"
-import type { WhipCountData } from "./model"
+import type { WhipCountData } from "@/charts/whip-count/model"
 
-export { isWhipCountData } from "./model"
+export { isWhipCountData } from "@/charts/whip-count/model"
 
 /** What a whip count snapshot holds: how many voters and where they stand. */
 export function describeWhipCount(data: WhipCountData): string {

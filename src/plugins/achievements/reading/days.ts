@@ -4,10 +4,11 @@
  * days as UTC would have it. The server accepts any day some time zone is on right now.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000
+import { DAY_MS, HOUR_MS } from "@/utilities/time"
+
 /** The time zones furthest behind and ahead of UTC: UTC−12 and UTC+14. */
-const BEHIND_MS = 12 * 60 * 60 * 1000
-const AHEAD_MS = 14 * 60 * 60 * 1000
+const BEHIND_MS = 12 * HOUR_MS
+const AHEAD_MS = 14 * HOUR_MS
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 

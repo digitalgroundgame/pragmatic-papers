@@ -13,6 +13,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { isMain } from "./is-main.ts"
 
 const DIR = fileURLToPath(new URL("../src/migrations/", import.meta.url))
 const INDEX = join(DIR, "index.ts")
@@ -123,6 +124,6 @@ export async function main(args: readonly string[], dir = DIR): Promise<number> 
   return 0
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   process.exitCode = await main(process.argv.slice(2))
 }

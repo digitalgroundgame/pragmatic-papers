@@ -1,6 +1,15 @@
 import type { Graph, Thing, WithContext } from "schema-dts"
 import React from "react"
 
+/**
+ * JSON for an inline `<script>`. Titles and names come from editors, and the HTML parser ends
+ * a script at the first `</script`, whatever JSON quoting surrounds it, so every `<` is written
+ * as its `\u003c` escape, which JSON parsers read back as `<`.
+ */
+export function scriptSafeJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c")
+}
+
 interface JsonLdProps {
   data: Thing | Thing[]
 }
@@ -13,7 +22,7 @@ export function JsonLd({ data }: JsonLdProps): React.ReactElement {
       : { "@context": "https://schema.org", "@graph": nodes }
 
   return (
-    // eslint-disable-next-line react/no-danger
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(json) }} />
+    // eslint-disable-next-line react/no-danger -- JSON, with "<" escaped so it can't close the tag
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptSafeJson(json) }} />
   )
 }

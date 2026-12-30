@@ -4,6 +4,7 @@ import { expect, within } from "storybook/test"
 import { MathJaxProviderRoot } from "@/providers/MathJaxProvider"
 import { FeedHTML } from "@/stories/FeedHTML"
 import { displayMathBlock, inlineMathBlock } from "@/stories/fixtures/blocks"
+import { inArticle } from "@/stories/inArticle"
 
 import { MathBlock } from "./Component"
 import {
@@ -66,6 +67,12 @@ export const InlineWithDescription: Story = {
     })
     await expect(math.tagName).toBe("SPAN")
   },
+}
+
+/** Inside an article's rich text, whose `prose` styles reach into the block. */
+export const InArticle: Story = {
+  args: Display.args,
+  decorators: [inArticle],
 }
 
 /**

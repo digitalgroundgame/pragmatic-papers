@@ -63,21 +63,23 @@ describe("nextWeekday7amET", () => {
 
 describe("campaignName", () => {
   it("formats as 'Volume N · Day K of Total · title' with 1-based day index", () => {
-    expect(campaignName(3, 0, 5, "My Article", "production")).toBe(
+    expect(campaignName("Volume 3", 0, 5, "My Article", "production")).toBe(
       "Volume 3 · Day 1 of 5 · My Article",
     )
-    expect(campaignName(1, 4, 5, "Last One", "production")).toBe("Volume 1 · Day 5 of 5 · Last One")
+    expect(campaignName("Volume 1", 4, 5, "Last One", "production")).toBe(
+      "Volume 1 · Day 5 of 5 · Last One",
+    )
   })
 
   it("has no environment prefix in production", () => {
-    expect(campaignName(3, 0, 5, "My Article", "production")).not.toContain("[")
+    expect(campaignName("Volume 3", 0, 5, "My Article", "production")).not.toContain("[")
   })
 
   it("prefixes non-production environments so they stay distinct in the shared admin", () => {
-    expect(campaignName(3, 0, 5, "My Article", "staging")).toBe(
+    expect(campaignName("Volume 3", 0, 5, "My Article", "staging")).toBe(
       "[staging] Volume 3 · Day 1 of 5 · My Article",
     )
-    expect(campaignName(3, 0, 5, "My Article", "dev")).toBe(
+    expect(campaignName("Volume 3", 0, 5, "My Article", "dev")).toBe(
       "[dev] Volume 3 · Day 1 of 5 · My Article",
     )
   })
@@ -116,10 +118,24 @@ describe("newsletterTag", () => {
   })
 })
 
+describe("campaignName for a special edition", () => {
+  it("names it by its label", () => {
+    expect(campaignName("Special Edition", 0, 3, "Bots", "production")).toBe(
+      "Special Edition · Day 1 of 3 · Bots",
+    )
+  })
+})
+
 describe("volumeTag", () => {
   it("formats as vol-N", () => {
-    expect(volumeTag(12)).toBe("vol-12")
-    expect(volumeTag(1)).toBe("vol-1")
+    expect(volumeTag({ volumeNumber: 12, slug: "12" })).toBe("vol-12")
+    expect(volumeTag({ volumeNumber: 1 })).toBe("vol-1")
+  })
+
+  it("uses a special edition's slug, since it has no number", () => {
+    expect(volumeTag({ volumeNumber: null, slug: "information-warfare" })).toBe(
+      "vol-information-warfare",
+    )
   })
 })
 

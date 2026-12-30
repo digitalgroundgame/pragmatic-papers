@@ -51,7 +51,6 @@ export const Vespucci7Layout: React.FC<LayoutProps> = ({
         tile={featured}
         preload={preload}
         sizes="(max-width: 768px) 100vw, 600px"
-        variant="medium"
       />
 
       {/* Slots A + B — left column (25%), spans 2 rows */}
@@ -66,25 +65,21 @@ export const Vespucci7Layout: React.FC<LayoutProps> = ({
           tile={c}
           imagePosition="none"
           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 300px"
-          variant="medium"
         />
         <CollectionTile
           tile={d}
           imagePosition="none"
           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 300px"
-          variant="medium"
         />
         <CollectionTile
           tile={e}
           imagePosition="none"
           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 300px"
-          variant="medium"
         />
         <CollectionTile
           tile={f}
           imagePosition="none"
           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 300px"
-          variant="medium"
         />
       </div>
     </section>

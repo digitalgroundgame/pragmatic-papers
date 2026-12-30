@@ -1,12 +1,10 @@
 import type { TextField } from "@payloadcms/plugin-form-builder/types"
 import type { FieldValues, UseFormRegister } from "react-hook-form"
 
-import { Label } from "@/components/ui/label"
 import { Textarea as TextAreaComponent } from "@/components/ui/textarea"
 import React from "react"
 
-import { Error, useErrorProps } from "../Error"
-import { Width } from "../Width"
+import { FormField, useFormField } from "../FormField"
 
 export const Textarea: React.FC<
   TextField & {
@@ -14,28 +12,15 @@ export const Textarea: React.FC<
     rows?: number
   }
 > = ({ name, defaultValue, label, register, required, rows = 3, width }) => {
-  const errorProps = useErrorProps(name)
+  const field = useFormField(name)
   return (
-    <Width width={width}>
-      <Label htmlFor={name}>
-        {label}
-
-        {required && (
-          <span className="required">
-            * <span className="sr-only">(required)</span>
-          </span>
-        )}
-      </Label>
-
+    <FormField field={field} label={label} required={required} width={width}>
       <TextAreaComponent
         defaultValue={defaultValue}
-        id={name}
         rows={rows}
-        {...errorProps}
+        {...field.controlProps}
         {...register(name, { required: required })}
       />
-
-      <Error name={name} />
-    </Width>
+    </FormField>
   )
 }

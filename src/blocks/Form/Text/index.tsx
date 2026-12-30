@@ -2,37 +2,24 @@ import type { TextField } from "@payloadcms/plugin-form-builder/types"
 import type { FieldValues, UseFormRegister } from "react-hook-form"
 
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import React from "react"
 
-import { Error, useErrorProps } from "../Error"
-import { Width } from "../Width"
+import { FormField, useFormField } from "../FormField"
 
 export const Text: React.FC<
   TextField & {
     register: UseFormRegister<FieldValues>
   }
 > = ({ name, defaultValue, label, register, required, width }) => {
-  const errorProps = useErrorProps(name)
+  const field = useFormField(name)
   return (
-    <Width width={width}>
-      <Label htmlFor={name}>
-        {label}
-
-        {required && (
-          <span className="required">
-            * <span className="sr-only">(required)</span>
-          </span>
-        )}
-      </Label>
+    <FormField field={field} label={label} required={required} width={width}>
       <Input
         defaultValue={defaultValue}
-        id={name}
         type="text"
         {...register(name, { required })}
-        {...errorProps}
+        {...field.controlProps}
       />
-      <Error name={name} />
-    </Width>
+    </FormField>
   )
 }

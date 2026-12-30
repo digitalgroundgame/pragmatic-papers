@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 
-import { formatDocFile, formatImageLine, imagesIn, parseDocFile, parseImageLine } from "../docFile"
+import {
+  formatDocFile,
+  formatImageLine,
+  imagesIn,
+  parseDocFile,
+  parseFocus,
+  parseImageLine,
+} from "../docFile"
 
 const source = `---
 title: Find a photo: on Unsplash
@@ -53,11 +60,27 @@ describe("parseDocFile", () => {
     expect(formatDocFile({ meta, body: "Hi." })).not.toContain("hero")
   })
 
+  it("reads and writes the part of the hero image to keep", () => {
+    const { meta } = parseDocFile(
+      source.replace("heroAlt: The search\n", "heroAlt: The search\nheroFocus: 0 50\n"),
+      "doc.md",
+    )
+    expect(parseFocus(meta.heroFocus!)).toEqual({ focalX: 0, focalY: 50 })
+    expect(formatDocFile({ meta, body: "Hi." })).toContain("heroFocus: 0 50\n")
+  })
+
   it("reads a doc's tour", () => {
     const withTour = source.replace("---\n\n", "tour: articles\n---\n\n")
     const { meta } = parseDocFile(withTour, "a.md")
     expect(meta.tour).toBe("articles")
     expect(formatDocFile({ meta, body: "Hi." })).toContain("tour: articles\n")
+  })
+
+  it("reads who wrote a doc, when it isn't Claude", () => {
+    const signed = source.replace("---\n\n", "writtenBy: Sam Writer\n---\n\n")
+    const { meta } = parseDocFile(signed, "a.md")
+    expect(meta.writtenBy).toBe("Sam Writer")
+    expect(formatDocFile({ meta, body: "Hi." })).toContain("writtenBy: Sam Writer\n")
   })
 
   it.each([
@@ -74,6 +97,16 @@ describe("parseDocFile", () => {
       /needs "heroAlt"/,
     ],
     [
+      "a focus that isn't two percentages",
+      source.replace("heroAlt: The search\n", "heroAlt: The search\nheroFocus: 0 101\n"),
+      /"heroFocus" should be two percentages/,
+    ],
+    [
+      "a focus with no hero image",
+      source.replace(/heroImage: .*\nheroAlt: .*\n/, "heroFocus: 0 50\n"),
+      /"heroFocus" needs a hero image/,
+    ],
+    [
       "a date that isn't a day",
       source.replace("2026-10-18", "18 Oct"),
       /"publishedAt" should be a day/,
@@ -88,6 +121,11 @@ describe("parseDocFile", () => {
       "a tour that isn't a key",
       source.replace("---\n\n", "tour: [articles]\n---\n\n"),
       /tour's key/,
+    ],
+    [
+      "a writer that isn't a name",
+      source.replace("---\n\n", "writtenBy: [Sam]\n---\n\n"),
+      /"writtenBy" should be a name/,
     ],
   ])("refuses %s", (_, text, message) => {
     expect(() => parseDocFile(text, "a.md")).toThrow(message)

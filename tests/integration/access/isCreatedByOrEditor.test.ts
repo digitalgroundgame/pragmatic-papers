@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll } from "vitest"
-import type { Payload } from "payload"
+import { Forbidden, type Payload } from "payload"
 import type { Article } from "@/payload-types"
 import { getPayload, createUser } from "../helpers/testUsers"
 import { ARTICLE_CONTENT } from "../fixtures/content"
@@ -12,7 +12,7 @@ describe("editor and writer access", () => {
   })
 
   describe("isCreatedByOrEditor access", () => {
-    it("allows editor to delete any article", async () => {
+    it("allows editor to move any article to the trash", async () => {
       const editor = await createUser("editor")
 
       const article = await payload.create({
@@ -26,18 +26,20 @@ describe("editor and writer access", () => {
         } as unknown as Article,
       })
 
-      const deleted = await payload.delete({
+      const deleted = await payload.update({
         collection: "articles",
         id: article.id,
         overrideAccess: false,
         user: editor,
         context: { disableRevalidate: true },
+        data: { deletedAt: new Date().toISOString() },
       })
 
       expect(deleted.id).toBe(article.id)
+      expect(deleted.deletedAt).toBeTruthy()
     })
 
-    it("allows writer to delete their own article", async () => {
+    it("refuses a writer moving their own article to the trash", async () => {
       const writer = await createUser("writer")
 
       const article = await payload.create({
@@ -53,15 +55,16 @@ describe("editor and writer access", () => {
         user: writer,
       })
 
-      const deleted = await payload.delete({
-        collection: "articles",
-        id: article.id,
-        overrideAccess: false,
-        user: writer,
-        context: { disableRevalidate: true },
-      })
-
-      expect(deleted.id).toBe(article.id)
+      await expect(
+        payload.update({
+          collection: "articles",
+          id: article.id,
+          overrideAccess: false,
+          user: writer,
+          context: { disableRevalidate: true },
+          data: { deletedAt: new Date().toISOString() },
+        }),
+      ).rejects.toBeInstanceOf(Forbidden)
     })
 
     it("denies writer from deleting another user's article", async () => {

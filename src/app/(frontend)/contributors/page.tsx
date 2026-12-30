@@ -4,20 +4,23 @@ import { PageRange } from "@/components/PageRange"
 import { Pagination } from "@/components/Pagination"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { UsersSelect } from "@/payload-types"
-import { paginatedPath } from "@/utilities/generateMeta"
+import { paginatedPath, parsePageParam } from "@/utilities/pagination"
 import { getSiteURL } from "@/utilities/getURL"
 import { mergeOpenGraph } from "@/utilities/mergeOpenGraph"
 import { AUTHOR_ROLES } from "@/access/roles"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import React, { cache, Suspense } from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { getPayloadClient } from "@/data/payload"
 
-export async function generateMetadata({ searchParams }: Args): Promise<Metadata> {
-  const { p } = await searchParams
-  const canonicalUrl = `${getSiteURL()}${paginatedPath("/contributors", p)}`
+// Prerendered; saving a contributor revalidates it. The hour is a backstop.
+export const revalidate = 3600
+
+export async function generateMetadata({ params }: Args): Promise<Metadata> {
+  const { page } = await params
+  const canonicalUrl = `${getSiteURL()}${paginatedPath("/contributors", parsePageParam(page) ?? 1)}`
 
   return {
     title: "Contributors — Pragmatic Papers",
@@ -88,7 +91,12 @@ async function AuthorContent({ page }: { page: number }) {
           ))}
         </div>
       </section>
-      <Pagination className="mt-6 flex justify-center" page={currentPage} totalPages={totalPages} />
+      <Pagination
+        basePath="/contributors"
+        className="mt-6 flex justify-center"
+        page={currentPage}
+        totalPages={totalPages}
+      />
     </>
   )
 }
@@ -123,16 +131,16 @@ function AuthorContentSkeleton() {
 }
 
 interface Args {
-  searchParams: Promise<{
-    p?: string
-  }>
+  /** `page` is the `[page]` segment, on a later page of the list (`page/[page]/page.tsx`). */
+  params: Promise<{ page?: string }>
 }
 
-export default async function AuthorsIndexPage({ searchParams }: Args): Promise<React.ReactNode> {
+export default async function AuthorsIndexPage({ params }: Args): Promise<React.ReactNode> {
   const { isEnabled: draft } = await draftMode()
-  const { p } = await searchParams
-  let page = Number(p) || 1
-  if (!Number.isInteger(page) || page < 1) page = 1
+  const { page: pageParam } = await params
+  const page = parsePageParam(pageParam)
+  if (!page) notFound()
+  if (pageParam !== undefined && page === 1) permanentRedirect("/contributors")
 
   return (
     <>

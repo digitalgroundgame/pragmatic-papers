@@ -1,7 +1,7 @@
 import type { PayloadRequest, SelectField } from "payload"
 import { describe, expect, it, vi } from "vitest"
 
-import { commentingField, commentingOf } from "../commenting"
+import { commentingField, commentingOf, defaultCommentingField } from "../commenting"
 import type { ResolvedCommentsConfig } from "../types"
 
 describe("commentingOf", () => {
@@ -54,5 +54,27 @@ describe("commentingField", () => {
     expect(commentingEditors).toHaveBeenLastCalledWith(expect.objectContaining({ id: 7 }))
     commentingEditors.mockResolvedValue(false)
     expect(await ask()).toBe(false)
+  })
+})
+
+describe("defaultCommentingField", () => {
+  it("is each writer's own, open to start, and an admin's to change", async () => {
+    const admins = vi.fn(() => false)
+    const field = defaultCommentingField({
+      admins,
+      writes: (user: { role?: string }) => user.role === "writer",
+    } as unknown as ResolvedCommentsConfig) as SelectField
+    expect(field.defaultValue).toBe("open")
+    const shown = (user: object) => field.admin!.condition!(user, user, {} as never)
+    expect(shown({ role: "writer" })).toBe(true)
+    expect(shown({ role: "member" })).toBe(false)
+
+    const update = field.access!.update!
+    const ask = (id: number) =>
+      update({ id, req: { user: { id: 7 } } } as unknown as Parameters<typeof update>[0])
+    expect(await ask(7)).toBe(true)
+    expect(await ask(8)).toBe(false)
+    admins.mockReturnValue(true)
+    expect(await ask(8)).toBe(true)
   })
 })

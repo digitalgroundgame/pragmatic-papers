@@ -1,5 +1,5 @@
-import { fieldString } from "@/interactives/engine/recordFormat"
-import type { DrilldownRecord } from "@/interactives/engine/types"
+import { fieldString } from "@/charts/drilldown/recordFormat"
+import type { DrilldownRecord } from "@/charts/drilldown/types"
 
 import type { DrilldownData, DrilldownPresentation } from "../types"
 import { readAppointmentSummary, type AppointmentHistory, type BenchChange } from "./appointments"

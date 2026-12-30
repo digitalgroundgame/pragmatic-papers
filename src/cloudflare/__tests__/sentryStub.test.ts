@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { captureException } from "@sentry/cloudflare"
 import { describe, expect, it, vi } from "vitest"
 

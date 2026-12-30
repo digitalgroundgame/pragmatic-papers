@@ -4,6 +4,7 @@ import { expect, within } from "storybook/test"
 import { FeedHTML } from "@/stories/FeedHTML"
 import { bannerBlock } from "@/stories/fixtures/blocks"
 import { storyFeedContext } from "@/stories/fixtures/feedContext"
+import { inArticle } from "@/stories/inArticle"
 
 import { BannerBlock } from "./Component"
 import { bannerToHTML } from "./converters"
@@ -48,6 +49,12 @@ export const Error: Story = {
 export const Success: Story = {
   args: { style: "success" },
   play: expectBanner("border-success"),
+}
+
+/** Inside an article's rich text, whose `prose` styles reach into the block. */
+export const InArticle: Story = {
+  args: Info.args,
+  decorators: [inArticle],
 }
 
 /** The banner in the RSS and Substack feeds: a plain blockquote. */

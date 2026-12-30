@@ -58,8 +58,11 @@ describe("site pages", () => {
     expect(hasTemplate("topics")).toBe(true)
     expect(hasTemplate("articles")).toBe(true)
     expect(hasTemplate(null)).toBe(false)
-    expect(sitePageChildren("topics")).toBe("/topics/[slug]")
-    expect(sitePageChildren("articles")).toBe("/articles/[slug]")
+    expect(sitePageChildren("topics")).toEqual([
+      "/(frontend)/topics/[slug]",
+      "/(frontend)/topics/[slug]/page/[page]",
+    ])
+    expect(sitePageChildren("articles")).toEqual(["/(frontend)/articles/[slug]"])
   })
 
   it("offers an aside of its own only where the route draws one", () => {

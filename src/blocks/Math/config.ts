@@ -2,8 +2,11 @@ import { type Block } from "payload"
 
 import { blockImages } from "@/blocks/blockImages"
 
+import { displayMathJSX, inlineMathJSX } from "./markdown"
+
 export const InlineMathBlock: Block = {
   slug: "inlineMathBlock",
+  jsx: inlineMathJSX,
   interfaceName: "InlineMathBlock",
   fields: [
     {
@@ -42,6 +45,7 @@ export const InlineMathBlock: Block = {
 
 export const DisplayMathBlock: Block = {
   slug: "displayMathBlock",
+  jsx: displayMathJSX,
   interfaceName: "DisplayMathBlock",
   fields: [
     {

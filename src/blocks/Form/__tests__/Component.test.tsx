@@ -6,6 +6,7 @@ import type { Form, FormBlock as FormBlockType } from "@/payload-types"
 const captured = vi.hoisted(() => ({
   props: [] as {
     form: Form
+    blockId?: string | null
     intro?: React.ReactNode
     confirmation?: React.ReactNode
     messages?: Record<number, React.ReactNode>
@@ -59,6 +60,12 @@ describe("FormBlock", () => {
 
     expect(container.innerHTML).toBe("")
     expect(captured.props).toHaveLength(0)
+  })
+
+  it("hands the block instance's id to the client so its ids stay unique", () => {
+    render(<FormBlock {...buildBlock({}, { id: "6650c3f1a2" })} />)
+
+    expect(lastProps().blockId).toBe("6650c3f1a2")
   })
 
   it("passes the intro through only when the block enables it", () => {

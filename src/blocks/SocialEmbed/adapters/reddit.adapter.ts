@@ -1,4 +1,5 @@
 import { SocialAdapter } from "@/blocks/SocialEmbed/adapters/base.adapter"
+import { embeddablePlatform } from "@/blocks/SocialEmbed/helpers/embeddableUrl"
 import { fetchOEmbed } from "@/blocks/SocialEmbed/helpers/fetchOEmbed"
 import type {
   OEmbedRequestQuery,
@@ -22,25 +23,7 @@ class RedditAdapter extends SocialAdapter<RedditOEmbedOptions, RedditOEmbedRespo
   readonly displayName = "Reddit"
 
   isValidUrl(url: string): boolean {
-    try {
-      const urlObj = new URL(url)
-      const host = urlObj.hostname.toLowerCase()
-      const isRedditHost =
-        host === "reddit.com" ||
-        host === "www.reddit.com" ||
-        host === "old.reddit.com" ||
-        host === "np.reddit.com" ||
-        host === "new.reddit.com" ||
-        host === "amp.reddit.com"
-      if (!isRedditHost) return false
-
-      const path = urlObj.pathname
-      const isPostOrComment = /^\/r\/[^/]+\/comments\/[^/]+(?:\/.*)?$/.test(path)
-      const isCommunity = /^\/r\/[^/]+\/?$/.test(path)
-      return isPostOrComment || isCommunity
-    } catch {
-      return false
-    }
+    return embeddablePlatform(url) === "reddit"
   }
 
   buildUrl(options: RedditOEmbedOptions): URL {

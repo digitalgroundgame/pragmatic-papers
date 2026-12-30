@@ -1,7 +1,6 @@
 import type { SelectField } from "@payloadcms/plugin-form-builder/types"
 import type { Control } from "react-hook-form"
 
-import { Label } from "@/components/ui/label"
 import {
   Select as SelectComponent,
   SelectContent,
@@ -12,25 +11,16 @@ import {
 import React from "react"
 import { Controller } from "react-hook-form"
 
-import { Error, useErrorProps } from "../Error"
-import { Width } from "../Width"
+import { FormField, useFormField } from "../FormField"
 
 export const Select: React.FC<
   SelectField & {
     control: Control
   }
 > = ({ name, control, label, options, required, width, defaultValue }) => {
-  const errorProps = useErrorProps(name)
+  const formField = useFormField(name)
   return (
-    <Width width={width}>
-      <Label htmlFor={name}>
-        {label}
-        {required && (
-          <span className="required">
-            * <span className="sr-only">(required)</span>
-          </span>
-        )}
-      </Label>
+    <FormField field={formField} label={label} required={required} width={width}>
       <Controller
         control={control}
         defaultValue={defaultValue}
@@ -42,7 +32,7 @@ export const Select: React.FC<
               onValueChange={(val) => onChange(val)}
               value={value ?? null}
             >
-              <SelectTrigger className="w-full" id={name} {...errorProps}>
+              <SelectTrigger className="w-full" {...formField.controlProps}>
                 <SelectValue placeholder={label} />
               </SelectTrigger>
               <SelectContent aria-label={label || name}>
@@ -60,7 +50,6 @@ export const Select: React.FC<
         }}
         rules={{ required }}
       />
-      <Error name={name} />
-    </Width>
+    </FormField>
   )
 }

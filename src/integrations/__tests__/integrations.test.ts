@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { githubRepo } from "../github"
-import { INTEGRATIONS, courtTracker, integrationStatuses } from "../index"
+import { INTEGRATIONS, courtTracker, integrationStatuses, siteEmail } from "../index"
 import { describeStatus, integrationStatus, type Integration } from "../types"
 
 const repo = githubRepo({
@@ -111,5 +111,20 @@ describe("the declared connections", () => {
   it("points the court-tracker connection at the researcher's repository", () => {
     expect(courtTracker.describe()).toBe("github:digitalgroundgame/court-tracker")
     expect(courtTracker.required).toEqual(["COURT_TRACKER_GITHUB_TOKEN"])
+  })
+})
+
+describe("siteEmail", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it("sends as The Pragmatic Papers unless EMAIL_FROM_NAME says otherwise", () => {
+    vi.stubEnv("EMAIL_FROM", "no-reply@mail.pragmaticpapers.com")
+    vi.stubEnv("EMAIL_FROM_NAME", "")
+    expect(siteEmail.sender()).toEqual({
+      address: "no-reply@mail.pragmaticpapers.com",
+      name: "The Pragmatic Papers",
+    })
   })
 })

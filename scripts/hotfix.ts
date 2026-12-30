@@ -25,6 +25,7 @@ import {
   waitForMerge,
   waitForSyncMerge,
 } from "./release-lib"
+import { isMain } from "./is-main.ts"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const pkgPath = join(root, "package.json")
@@ -106,6 +107,6 @@ export async function main(): Promise<void> {
 }
 
 /* v8 ignore next 3 */
-if (process.argv[1] === import.meta.filename) {
+if (isMain(import.meta.url)) {
   await main()
 }

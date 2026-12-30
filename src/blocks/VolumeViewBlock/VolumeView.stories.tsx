@@ -43,7 +43,7 @@ async function listedVolumes(canvasElement: HTMLElement): Promise<string[]> {
 }
 
 export const AllVolumes: Story = {
-  args: { populateBy: "collection", limit: 4, pageNumber: 1 },
+  args: { populateBy: "collection", limit: 4, pageNumber: 1, basePath: "/volumes" },
   play: async ({ canvasElement }) => {
     await expect(await listedVolumes(canvasElement)).toEqual([
       "The Local Issue",
@@ -56,16 +56,16 @@ export const AllVolumes: Story = {
 }
 
 export const SecondPage: Story = {
-  args: { populateBy: "collection", limit: 4, pageNumber: 2 },
+  args: { populateBy: "collection", limit: 4, pageNumber: 2, basePath: "/volumes" },
   play: async ({ canvasElement }) => {
     await expect(await listedVolumes(canvasElement)).toEqual(["Turnout", "Labor"])
     await expect(within(canvasElement).getByText(/Showing 5 - 6 of 6/)).toBeInTheDocument()
   },
 }
 
-/** On the home page, which is prerendered and can't read `?p=`: the newest volumes, no page links. */
+/** On the home page, which has no route for later pages: the newest volumes, no page links. */
 export const Unpaginated: Story = {
-  args: { populateBy: "collection", limit: 4, pageNumber: 2, paginated: false },
+  args: { populateBy: "collection", limit: 4, pageNumber: 2, basePath: undefined },
   play: async ({ canvasElement }) => {
     await expect(await listedVolumes(canvasElement)).toEqual([
       "The Local Issue",

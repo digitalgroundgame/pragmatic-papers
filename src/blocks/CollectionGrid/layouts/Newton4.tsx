@@ -35,17 +35,11 @@ export const Newton4Layout: React.FC<LayoutProps> = ({
         tile={featured}
         preload={preload}
         sizes="(max-width: 768px) 100vw, 920px"
-        variant="large"
       />
 
       {/* Right column — 3 stacked tiles (25%) */}
       <div className="grid grid-cols-1 gap-6">
-        <CollectionTile
-          tile={a}
-          loading={loading}
-          sizes="(max-width: 768px) 100vw, 310px"
-          variant="medium"
-        />
+        <CollectionTile tile={a} loading={loading} sizes="(max-width: 768px) 100vw, 310px" />
         <CollectionTile tile={b} imagePosition="none" />
         <CollectionTile tile={c} imagePosition="none" />
       </div>

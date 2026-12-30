@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { padViewBox, ZOOM_MAX } from "../engine/geometry"
-import { parsePathAbs, sameStructure } from "../engine/morph"
+import { ZOOM_MAX } from "@/charts/drilldown/camera"
+import { padViewBox } from "@/charts/drilldown/geometry"
+import { parsePathAbs, sameStructure } from "@/charts/drilldown/morph"
 import {
   geometryStep,
   MAX_MAP_DEVICE_PX,

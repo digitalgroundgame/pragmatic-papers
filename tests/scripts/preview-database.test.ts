@@ -667,7 +667,7 @@ describe("start.sh", () => {
       expect(output).toContain("node started")
     })
 
-    it("copies staging's media and maps without overwriting the preview's own", () => {
+    it("copies staging's media, maps and cards without overwriting the preview's own", () => {
       // The image's cp is BusyBox's, whose -n skips a whole folder once its destination
       // exists. Stand in for it, so a script relying on -n to merge map-assets/ fails here.
       writeFileSync(
@@ -692,6 +692,8 @@ exit $status
       writeFileSync(join(staging, "same.webp"), "staging")
       writeFileSync(join(staging, "map-assets", "districts.svg"), "staging")
       writeFileSync(join(staging, "map-assets", "states.svg"), "staging")
+      mkdirSync(join(staging, "card-pieces"))
+      writeFileSync(join(staging, "card-pieces", "gold-seal.webp"), "staging")
       const app = join(dir, "app")
       // The preview already has the maps folder, with one of its own.
       mkdirSync(join(app, "public", "media", "map-assets"), { recursive: true })
@@ -708,7 +710,8 @@ exit $status
       expect(readFileSync(join(media, "same.webp"), "utf8")).toBe("same.webp")
       expect(readFileSync(join(media, "map-assets", "districts.svg"), "utf8")).toBe("staging")
       expect(readFileSync(join(media, "map-assets", "states.svg"), "utf8")).toBe("preview")
-      expect(output).toContain("Media: copied 3, now 5 files")
+      expect(readFileSync(join(media, "card-pieces", "gold-seal.webp"), "utf8")).toBe("staging")
+      expect(output).toContain("Media: copied 4, now 6 files")
       expect(output).not.toContain("WARNING")
       expect(output).not.toContain("public/media is empty")
     })

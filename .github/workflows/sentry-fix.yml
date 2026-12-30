@@ -63,6 +63,7 @@ jobs:
         with:
           sparse-checkout: |
             scripts/sentry-fix.ts
+            scripts/is-main.ts
           sparse-checkout-cone-mode: false
           persist-credentials: false
 

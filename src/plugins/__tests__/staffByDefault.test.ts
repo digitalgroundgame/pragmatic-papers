@@ -1,4 +1,3 @@
-// @vitest-environment node
 import configPromise from "@payload-config"
 import type { PayloadRequest, SanitizedConfig } from "payload"
 import { beforeAll, describe, expect, it } from "vitest"
@@ -17,6 +16,7 @@ const OWN_DOCUMENTS = new Set([
   "media.delete",
   "map-assets.update",
   "map-assets.delete",
+  "notification-inbox.read",
   "users.read",
   "users.update",
 ])

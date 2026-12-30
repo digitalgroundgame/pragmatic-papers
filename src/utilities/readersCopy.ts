@@ -10,11 +10,13 @@ export interface ReadersCopy {
   id: number | string
   slug?: string | null
   _status?: "draft" | "published" | null
+  /** Set while it's in the trash, which keeps its `_status`. */
+  deletedAt?: string | null
 }
 
-/** Whether a reader can see it: published, or in a collection without drafts. */
+/** Whether a reader can see it: out of the trash, and published or in a collection without drafts. */
 export const isVisible = (doc?: Omit<ReadersCopy, "id"> | null): boolean =>
-  doc != null && (doc._status == null || doc._status === "published")
+  doc != null && doc.deletedAt == null && (doc._status == null || doc._status === "published")
 
 const contextKey = (collection: string, id: number | string): string =>
   `readersCopy:${collection}:${id}`
@@ -24,22 +26,21 @@ async function readersCopyOf(
   collection: CollectionSlug,
   id: number | string,
 ): Promise<ReadersCopy | null> {
-  try {
-    // `draft: false` reads the collection's own row, which a draft save leaves alone: the
-    // copy readers are served, rather than the latest version an autosave wrote.
-    const doc = await req.payload.findByID({
-      collection,
-      id,
-      draft: false,
-      depth: 0,
-      req,
-      overrideAccess: true,
-      select: { slug: true, _status: true },
-    })
-    return doc as unknown as ReadersCopy
-  } catch {
-    return null
-  }
+  // `draft: false` reads the collection's own row, which a draft save leaves alone: the
+  // copy readers are served, rather than the latest version an autosave wrote. A trashed
+  // document isn't found, so readers see nothing of it. `disableErrors` rather than a catch:
+  // a thrown NotFound rolls back the request's transaction, and with it the save.
+  const doc = await req.payload.findByID({
+    collection,
+    id,
+    draft: false,
+    depth: 0,
+    disableErrors: true,
+    req,
+    overrideAccess: true,
+    select: { slug: true, _status: true },
+  })
+  return (doc as unknown as ReadersCopy | null) ?? null
 }
 
 /**

@@ -2,6 +2,7 @@ import type { CollectionSlug } from "payload"
 
 import { COMMENTS_SLUG } from "./constants"
 import type { CommentCheck, CommentCheckArgs, CommentCheckResult } from "./types"
+import { DAY_MS } from "@/utilities/time"
 
 const LINK = /\bhttps?:\/\/|\bwww\./gi
 
@@ -19,7 +20,7 @@ export const linkCheck: CommentCheck = ({ body, settings }) =>
 /** Holds a comment its author already posted, word for word, in the past day. */
 export const duplicateCheck: CommentCheck = async ({ body, author, settings, req }) => {
   if (!settings.blockDuplicates) return { ok: true }
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const since = new Date(Date.now() - DAY_MS).toISOString()
   const { totalDocs } = await req.payload.count({
     collection: COMMENTS_SLUG as CollectionSlug,
     where: {

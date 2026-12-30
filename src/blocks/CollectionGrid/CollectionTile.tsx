@@ -5,7 +5,6 @@ import { Byline } from "@/components/Authors/Byline"
 import { toBylineAuthor } from "@/components/Authors/BylineAuthor"
 import { isMedia } from "@/components/Media"
 import { Tile } from "@/components/Tile"
-import type { ImageVariant } from "@/components/Media/CMSImage"
 import { TimeAgo } from "@/components/TimeAgo"
 import { isResolved } from "@/utilities/relationships"
 import { docPath } from "@/utilities/routes"
@@ -18,7 +17,6 @@ export interface CollectionTileProps extends React.ComponentProps<"div"> {
   preload?: boolean
   loading?: "eager" | "lazy"
   sizes?: string
-  variant?: ImageVariant
 }
 
 export const CollectionTile: React.FC<CollectionTileProps> = ({
@@ -28,7 +26,6 @@ export const CollectionTile: React.FC<CollectionTileProps> = ({
   loading,
   className,
   sizes = "(max-width: 768px) 100vw, 920px",
-  variant = "medium",
 }) => {
   if (!tile) return null
   const { id, collection, kicker, overrideTitle, showByline } = tile
@@ -80,7 +77,6 @@ export const CollectionTile: React.FC<CollectionTileProps> = ({
       titleSize="fluid"
       // The grid has no title of its own, so its tiles sit right under the page's h1.
       as="h2"
-      imageVariant={variant}
       sizes={sizes}
       preload={preload}
       loading={loading}

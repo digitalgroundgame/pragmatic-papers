@@ -1,20 +1,24 @@
 import type { PluginSwitchName } from "@/globals/Plugins/isPluginEnabled"
 import { admin, editor } from "@/access/collections"
-import { isAdmin, isStaff } from "@/access/roles"
-import { canChooseArticleCommenting } from "@/access/policies"
+import { canInviteTo, hasRoleOrAdmin, isAdmin, isStaff } from "@/access/roles"
+import { canChooseArticleFeedback } from "@/access/policies"
 import { revalidateRedirects, revalidateRedirectsDelete } from "@/hooks/revalidateRedirects"
 import { docsPlugin } from "@/plugins/docs"
 import { docsNotifications } from "@/plugins/docs/notifications"
 import { notificationsPlugin } from "@/plugins/notifications"
+import { inboxSource } from "@/plugins/notifications/inbox"
+import { suggestionNotifications } from "@/collections/Suggestions/notifications"
+import { ARTICLE_PUBLISHED_TYPE } from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
 import { toursPlugin } from "@/plugins/tours"
 import type { Article, Interactive, Page, Topic, User, Volume } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
 import { relationshipId } from "@/utilities/relationships"
 import { DEFAULT_DESCRIPTION } from "@/utilities/mergeOpenGraph"
-import { docPath } from "@/utilities/routes"
+import { COLLECTION_PATHS, docPath, type RoutedCollection } from "@/utilities/routes"
 import { describePlugin } from "@/utilities/registerPlugin"
+import { SITE_NAME } from "@/utilities/structuredData"
 import { truncate } from "@/utilities/truncate"
-import { toRoman } from "@/utilities/toRoman"
+import { defaultVolumeMetaTitle, isSpecialEdition } from "@/collections/Volumes/volumeTitle"
 import { formBuilderPlugin } from "@payloadcms/plugin-form-builder"
 import { nestedDocsPlugin } from "@payloadcms/plugin-nested-docs"
 import { redirectsPlugin } from "@payloadcms/plugin-redirects"
@@ -34,16 +38,53 @@ import { type Payload, type Plugin } from "payload"
 
 import { achievementsPlugin } from "./achievements"
 import { commentsPlugin } from "./comments"
+import { type InviteRole, invitesPlugin } from "./invites"
+import { likesPlugin } from "./likes"
 import { achievementsOptions, readerAchievements } from "./readerAchievements"
-import { commentsOn, signUpProviders, ssoOptions } from "./signIn"
+import { commentsOn, likesOn, signUpProviders, ssoOptions } from "./signIn"
 import { getSignedInUser, ssoPlugin } from "./sso"
 import { staffBadge } from "./staffBadge"
+import { slugRedirects } from "./slugRedirects"
 import { staffByDefault } from "./staffByDefault"
 
 // Reads the plugin's switch on System → Plugins when called. Imported then, not here: the
 // Plugins global reaches the Payload config, which imports this file.
 const pluginSwitch = (name: PluginSwitchName) => async (): Promise<boolean> =>
   (await import("@/globals/Plugins/isPluginEnabled")).isPluginEnabled(name)
+
+/** Whether someone creates articles (`canCreateArticle`). */
+const createsArticles = (user: unknown): boolean =>
+  hasRoleOrAdmin(user as User, ["writer", "editor"])
+
+/** The roles an invite can give, as its page describes them. */
+const INVITE_ROLES: InviteRole[] = [
+  {
+    value: "writer",
+    label: "Writer",
+    description: "Write articles and send them to the editors, who publish them.",
+  },
+  {
+    value: "narrator",
+    label: "Narrator",
+    description: "Record the audio versions of articles and upload them.",
+  },
+  {
+    value: "editor",
+    label: "Editor",
+    description: "Edit, publish and schedule articles and volumes, and moderate comments.",
+  },
+  {
+    value: "chief-editor",
+    label: "Chief editor",
+    description: "Everything an editor does, plus the site's settings and staff accounts.",
+  },
+  {
+    value: "admin",
+    label: "Admin",
+    description:
+      "Run the site: its settings, plugins and accounts, for developers and maintainers.",
+  },
+]
 
 type SeoDoc = Volume | Article | Page | Topic | Interactive
 
@@ -53,14 +94,16 @@ function isVolume(obj: SeoDoc): obj is Volume {
 
 export const generateTitle: GenerateTitle<SeoDoc> = ({ doc }) => {
   if (isVolume(doc)) {
-    return doc?.volumeNumber
-      ? `Volume ${toRoman(doc.volumeNumber)} | The Pragmatic Papers`
+    return doc?.volumeNumber || isSpecialEdition(doc?.slug)
+      ? defaultVolumeMetaTitle(doc)
       : "The Pragmatic Papers"
   }
   if ("name" in doc && doc.name) return `${doc.name} | The Pragmatic Papers`
   if ("title" in doc && doc.title) return `${doc.title} | The Pragmatic Papers`
   return "The Pragmatic Papers"
 }
+
+const ROUTED_COLLECTIONS = Object.keys(COLLECTION_PATHS) as RoutedCollection[]
 
 const DESCRIPTION_LENGTH = 160
 
@@ -256,7 +299,7 @@ export const plugins: Plugin[] = [
   ),
   describePlugin(
     redirectsPlugin({
-      collections: ["pages", "volumes", "articles"],
+      collections: ROUTED_COLLECTIONS,
       overrides: {
         // @ts-expect-error - This is a valid override, mapped fields don't resolve to the same type
         fields: ({ defaultFields }) => {
@@ -292,7 +335,8 @@ export const plugins: Plugin[] = [
       manifest: {
         name: "Redirects",
         source: "@payloadcms/plugin-redirects",
-        description: "Redirects from old URLs to pages, volumes and articles.",
+        description:
+          "Redirects from old URLs to any document with a public page. Changing a published document's slug adds one from its old URL.",
       },
     },
   ),
@@ -362,6 +406,18 @@ export const plugins: Plugin[] = [
         name: "Form builder",
         source: "@payloadcms/plugin-form-builder",
         description: "Forms and their submissions. Hidden in the admin until it's set up.",
+        privacy: {
+          title: "Forms",
+          readers: [
+            {
+              data: "Forms you send us",
+              purpose: "What you write in a form on the site, so we can answer it.",
+              stored: "Kept in our database. Only our editors can read it.",
+              kept: "Until we delete it.",
+              control: "Ask us to show you or delete what you sent.",
+            },
+          ],
+        },
       },
     },
   ),
@@ -380,6 +436,11 @@ export const plugins: Plugin[] = [
           disablePayloadAccessControl: true,
           prefix: "map-assets",
           generateFileURL: storageFileURL("map-assets", "map-assets"),
+        },
+        "card-pieces": {
+          disablePayloadAccessControl: true,
+          prefix: "card-pieces",
+          generateFileURL: storageFileURL("card-pieces", "card-pieces"),
         },
       },
       bucket: process.env.S3_BUCKET || "",
@@ -400,14 +461,18 @@ export const plugins: Plugin[] = [
         name: "S3 storage",
         source: "@payloadcms/storage-s3",
         description:
-          "Keeps media and map uploads in the S3 bucket. Off where USE_LOCAL_STORAGE=true, which keeps them on disk.",
+          "Keeps media, map and card uploads in the S3 bucket. Off where USE_LOCAL_STORAGE=true, which keeps them on disk.",
       },
       enabled: process.env.USE_LOCAL_STORAGE !== "true",
     },
   ),
   docsPlugin({ enabled: pluginSwitch("docs") }),
   notificationsPlugin({
-    sources: [docsNotifications({ enabled: pluginSwitch("docs"), tours: pluginSwitch("tours") })],
+    sources: [
+      docsNotifications({ enabled: pluginSwitch("docs"), tours: pluginSwitch("tours") }),
+      inboxSource({ type: ARTICLE_PUBLISHED_TYPE }),
+      ...suggestionNotifications(),
+    ],
     enabled: pluginSwitch("notifications"),
   }),
   toursPlugin({ enabled: pluginSwitch("tours") }),
@@ -450,10 +515,43 @@ export const plugins: Plugin[] = [
     baseURL: getSiteURL,
     moderators: editor,
     // Writers choose for their own articles, in a draft; an editor publishes it.
-    commentingEditors: canChooseArticleCommenting,
+    commentingEditors: canChooseArticleFeedback,
+    writes: createsArticles,
     admins: admin,
   }),
   achievementsPlugin(achievementsOptions),
+  likesPlugin({
+    enabled: likesOn,
+    currentUser: (req) => getSignedInUser(req, ssoOptions),
+    readers: admin,
+    admins: admin,
+    likesEditors: canChooseArticleFeedback,
+    writes: createsArticles,
+  }),
+  invitesPlugin({
+    // Read from the database on each request, like the comments switch, so switching it off
+    // stops links already sent at once.
+    enabled: async (payload: Payload) =>
+      (await payload.findGlobal({ slug: "plugins", depth: 0 })).switches?.invites === true,
+    roles: INVITE_ROLES,
+    canInvite: (user, role) => canInviteTo(user as unknown as User, role),
+    isManager: (user) => isAdmin(user as unknown as User),
+    // Someone who comments on the site is signed in without being Payload's user; accepting
+    // adds the role to that account.
+    currentUser: (req) => getSignedInUser(req, ssoOptions),
+    baseURL: getSiteURL,
+    siteName: SITE_NAME,
+  }),
+  // After the docs plugin, so it sees the docs collection.
+  describePlugin(slugRedirects(ROUTED_COLLECTIONS), {
+    slug: "slug-redirects",
+    manifest: {
+      name: "Slug redirects",
+      source: "src/plugins/slugRedirects.ts",
+      description:
+        "Adds a redirect from a published document's old URL when its slug changes, and removes any redirect from the URL it moves to.",
+    },
+  }),
   // Last, so it sees every other plugin's collections.
   describePlugin(staffByDefault, {
     slug: "staff-by-default",

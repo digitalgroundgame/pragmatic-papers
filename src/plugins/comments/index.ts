@@ -1,8 +1,14 @@
 import type { CollectionBeforeDeleteHook, CollectionConfig } from "payload"
 
 import { isPluginOn, registerPlugin } from "@/utilities/registerPlugin"
+import { startWithUsersDefault } from "@/utilities/startWithUsersDefault"
 
-import { commentingField } from "./commenting"
+import {
+  COMMENTING_FIELD,
+  commentingField,
+  DEFAULT_COMMENTING_FIELD,
+  defaultCommentingField,
+} from "./commenting"
 import { commentsCollection } from "./collections/Comments"
 import { violationsCollection } from "./collections/Violations"
 import { deleteAuthorsComments, deleteCommentsOnTarget } from "./hooks/deleteCommentsOn"
@@ -47,13 +53,46 @@ export const commentsPlugin = registerPlugin<CommentsPluginConfig>({
     name: "Comments",
     source: "src/plugins/comments",
     description:
-      "Comments under articles, with replies, checks that hold suspect comments back and violations that stop repeat offenders. Moderators work in Content → Comments and System → Violations; admins set the rules in System → Comment settings.",
+      "Comments under articles, with replies, checks that hold suspect comments back and violations that stop repeat offenders. Moderators work in Content → Comments and its Violations tab; admins set the rules in System → Comment settings.",
     beta: { info: "Comments are in beta: we're still trying them out, so they may change." },
     switch: {
       label: "Comments",
       description:
         "The Comments section under each article, and sign-ups: readers make an account by signing in to comment. Needs Single sign-on on too.",
       defaultValue: false,
+    },
+    privacy: {
+      readers: [
+        {
+          data: "Your comments",
+          purpose: "What you write under articles, and when.",
+          stored:
+            "Kept in our database. Anyone can read a published comment, with your name and picture.",
+          kept: "Until you delete your account, or the article is deleted.",
+          control:
+            "Deleting your account removes the words of your comments and your name from them. Replies stay.",
+        },
+        {
+          data: "Moderation",
+          purpose:
+            "Why a comment of yours was held or hidden, and any block on commenting, to keep the discussion civil.",
+          stored: "Kept in our database. Only our moderators see it.",
+          kept: "Until you delete your account.",
+          control: "It's deleted with your account.",
+        },
+      ],
+      storage: [
+        {
+          name: "pp-comments-sort",
+          purpose: "Remembers how you sort comments.",
+          lasts: "Until you clear it",
+        },
+        {
+          name: "pp-comments-seed",
+          purpose: "Keeps shuffled comments in the same order while you read.",
+          lasts: "Until you clear it",
+        },
+      ],
     },
   },
   plugin: ({ config, plugins: _plugins, ...options }) => {
@@ -65,6 +104,7 @@ export const commentsPlugin = registerPlugin<CommentsPluginConfig>({
       authorBadges: async () => new Map(),
       targetWriters: async () => [],
       commentingEditors: () => false,
+      writes: () => true,
       checks: [],
       isVerified: (author) => author.emailVerified === true,
       signInProviders: () => [],
@@ -91,11 +131,26 @@ export const commentsPlugin = registerPlugin<CommentsPluginConfig>({
       ...(config.collections ?? []).map((existing): CollectionConfig => {
         if (existing.slug === comments.targetSlug) {
           const target = withHook(existing, deleteCommentsOnTarget(comments))
-          return { ...target, fields: [...target.fields, commentingField(comments)] }
+          const start = startWithUsersDefault({
+            field: COMMENTING_FIELD,
+            userField: DEFAULT_COMMENTING_FIELD,
+            usersSlug: comments.authorsSlug,
+          })
+          return {
+            ...target,
+            fields: [...target.fields, commentingField(comments)],
+            hooks: {
+              ...target.hooks,
+              beforeOperation: [...(target.hooks?.beforeOperation ?? []), start],
+            },
+          }
         }
         if (existing.slug === comments.authorsSlug) {
           const authors = withHook(existing, deleteAuthorsComments)
-          return { ...authors, fields: [...authors.fields, firstCommentedField()] }
+          return {
+            ...authors,
+            fields: [...authors.fields, firstCommentedField(), defaultCommentingField(comments)],
+          }
         }
         return existing
       }),

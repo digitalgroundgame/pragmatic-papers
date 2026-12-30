@@ -7,7 +7,8 @@ import { notFound, permanentRedirect } from "next/navigation"
 
 interface Props {
   disableNotFound?: boolean
-  url: string
+  /** The requested path, or several to try in order. */
+  url: string | string[]
 }
 
 /**
@@ -18,7 +19,10 @@ interface Props {
 export const PayloadRedirects: React.FC<Props> = async ({ disableNotFound, url }) => {
   const redirects = await getRedirects()
 
-  const redirectItem = redirects.find((redirect) => redirect.from === url)
+  const redirectItem = [url]
+    .flat()
+    .map((path) => redirects.find((redirect) => redirect.from === path))
+    .find(Boolean)
 
   if (redirectItem) {
     if (redirectItem.to?.url) {

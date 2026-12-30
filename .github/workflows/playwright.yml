@@ -219,6 +219,7 @@ jobs:
           sparse-checkout: |
             scripts/preview-deployment.ts
             scripts/pr-description.ts
+            scripts/is-main.ts
           sparse-checkout-cone-mode: false
 
       # A PR closed while this run was building has had its preview removed

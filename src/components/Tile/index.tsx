@@ -1,10 +1,9 @@
 import { cva, type VariantProps } from "class-variance-authority"
 import React from "react"
 
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { PaperIcon } from "@/components/Logo/icons/PaperIcon"
 import { Media, isMedia } from "@/components/Media"
-import type { ImageVariant } from "@/components/Media/CMSImage"
 import { Badge } from "@/components/ui/badge"
 import type { Media as MediaType } from "@/payload-types"
 import { cn } from "@/utilities/utils"
@@ -64,6 +63,7 @@ const titleVariants = cva("card-hover:text-foreground/80 mt-0! leading-tight", {
       fluid: "text-2xl @sm:text-3xl @md:text-4xl @lg:text-5xl",
     },
     density: { default: "", compact: "line-clamp-none text-2xl md:text-2xl" },
+    wrapTitle: { true: "line-clamp-none", false: "" },
   },
   defaultVariants: { layout: "row", titleSize: "default", density: "default" },
 })
@@ -87,14 +87,15 @@ export interface TileProps
   /** When it was published: `<TimeAgo>`. */
   date?: React.ReactNode
   titleSize?: "default" | "lg" | "fluid"
+  /** Lets a row's title run to as many lines as it needs, in a short list. */
+  wrapTitle?: boolean
   /**
    * The title's heading level: one below the heading the tiles sit under. `h3` for tiles in a
    * titled section (a page's list, an aside panel); `h2` where the page's h1 is the nearest
    * heading (the Collection Grid block, which has no title of its own).
    */
   as?: "h2" | "h3" | "h4"
-  /** The picture's rendition and `sizes`, and whether it's above the fold. */
-  imageVariant?: ImageVariant
+  /** The picture's `sizes`, and whether it's above the fold. */
   sizes?: string
   preload?: boolean
   loading?: "eager" | "lazy"
@@ -113,7 +114,6 @@ export function Tile({
   rank,
   kicker,
   date,
-  imageVariant,
   sizes,
   preload,
   loading,
@@ -124,6 +124,7 @@ export function Tile({
   density = "default",
   ratio,
   titleSize,
+  wrapTitle,
   className,
 }: TileProps): React.ReactNode {
   const compact = density === "compact"
@@ -147,9 +148,6 @@ export function Tile({
           {isMedia(image) ? (
             <Media
               media={image}
-              variant={
-                imageVariant ?? (ratio === "square" ? "square" : row ? "thumbnail" : "medium")
-              }
               sizes={
                 sizes ??
                 (compact
@@ -179,10 +177,10 @@ export function Tile({
             {kicker}
           </p>
         )}
-        <Heading className={cn(titleVariants({ layout, titleSize, density }))}>
-          <HoverPrefetchLink href={href} className="after:absolute after:inset-0">
+        <Heading className={cn(titleVariants({ layout, titleSize, density, wrapTitle }))}>
+          <PrefetchLink href={href} className="after:absolute after:inset-0">
             {title}
-          </HoverPrefetchLink>
+          </PrefetchLink>
         </Heading>
         {!compact && summary && (
           <p
@@ -215,9 +213,9 @@ export function Tile({
                     <Badge
                       variant="brand"
                       render={
-                        <HoverPrefetchLink href={b.href} className="hover:underline">
+                        <PrefetchLink href={b.href} className="hover:underline">
                           {b.label}
-                        </HoverPrefetchLink>
+                        </PrefetchLink>
                       }
                     />
                   </li>

@@ -11,7 +11,7 @@ const { querySitePage, renderBlocks, renderPanels } = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}))
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }) }))
 vi.mock("@/data/queries", () => ({ querySitePage }))
-vi.mock("@/utilities/generateMeta", () => ({ generateMeta: vi.fn(), paginatedPath: vi.fn() }))
+vi.mock("@/utilities/generateMeta", () => ({ generateMeta: vi.fn() }))
 vi.mock("@/components/LivePreviewListener", () => ({ LivePreviewListener: () => null }))
 // The list and the panels have their own tests: here they render as markers.
 vi.mock("@/blocks/RenderBlocks", () => ({
@@ -34,8 +34,8 @@ vi.mock("@/blocks/Panel/Component", () => ({
 
 import TopicsPage from "../page"
 
-const renderPage = async (p?: string) =>
-  render((await TopicsPage({ searchParams: Promise.resolve({ p }) })) as React.ReactElement)
+const renderPage = async (page?: string) =>
+  render((await TopicsPage({ params: Promise.resolve({ page }) })) as React.ReactElement)
 
 beforeEach(() => vi.clearAllMocks())
 afterEach(cleanup)
@@ -50,7 +50,7 @@ describe("/topics", () => {
       [expect.objectContaining({ blockType: "topicsList" })],
       {
         pageNumber: 1,
-        paginated: true,
+        basePath: "/topics",
       },
     )
     expect(renderPanels.mock.calls[0]![0].map((p: { source: string }) => p.source)).toEqual([
@@ -71,7 +71,7 @@ describe("/topics", () => {
     await renderPage("2")
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Every topic")
     expect(screen.getByRole("navigation", { name: "breadcrumb" })).toHaveTextContent("Every topic")
-    expect(renderBlocks).toHaveBeenCalledWith(layout, { pageNumber: 2, paginated: true })
+    expect(renderBlocks).toHaveBeenCalledWith(layout, { pageNumber: 2, basePath: "/topics" })
     expect(renderPanels).toHaveBeenCalledWith(aside)
   })
 
@@ -88,5 +88,11 @@ describe("/topics", () => {
     expect(renderBlocks.mock.calls[0]![0]).toEqual([
       expect.objectContaining({ blockType: "topicsList" }),
     ])
+  })
+
+  it("has no page that isn't a whole number, and sends /topics/page/1 to /topics", async () => {
+    await expect(renderPage("two")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404")
+    await expect(renderPage("1")).rejects.toThrow("NEXT_REDIRECT")
+    expect(renderBlocks).not.toHaveBeenCalled()
   })
 })

@@ -9,6 +9,9 @@
  * - the routes under `/next/` that act on the Coolify deployment (`ORIGIN_ROUTES`): its
  *   version and migrations, which the deploy workflows wait on, and the purge, warm-up
  *   and seed it runs;
+ * - link preview cards drawn with `next/og` (`ORIGIN_PATTERNS`), which the Worker build
+ *   leaves out (`COOLIFY_ONLY` in scripts/build-worker.mjs) to keep its WebAssembly out of
+ *   the bundle;
  * - next/image's reads of those media files, which OpenNext makes through the `ASSETS`
  *   binding rather than over HTTP.
  *
@@ -21,6 +24,11 @@ export interface WorkerEnv {
   HYPERDRIVE?: { connectionString: string }
   /** Where the admin panel and Payload's API are served: the Coolify deployment. */
   ORIGIN_URL?: string
+  /**
+   * "true" where people sign in to the admin at `ORIGIN_URL` rather than at the Worker's own
+   * hostname, as on staging.
+   */
+  ADMIN_AT_ORIGIN?: string
 }
 
 export interface WorkerHandler<Env extends WorkerEnv = WorkerEnv> {
@@ -38,12 +46,19 @@ export const ORIGIN_ROUTES = [
   "/next/seed",
 ]
 
+/** Routes with a dynamic segment that only Coolify serves. */
+export const ORIGIN_PATTERNS = [
+  /^\/next\/whip-counts\/[^/]+\/image$/,
+  /^\/next\/interactives\/[^/]+\/image$/,
+]
+
 /** Whether a request, by its path or URL, goes to the origin. */
 export function isOriginPath(target: string | URL): boolean {
   const { pathname } = typeof target === "string" ? new URL(target, "http://worker") : target
   return (
     pathname === "/admin" ||
     ORIGIN_ROUTES.includes(pathname) ||
+    ORIGIN_PATTERNS.some((pattern) => pattern.test(pathname)) ||
     ORIGIN_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   )
 }
@@ -55,6 +70,27 @@ export function toOrigin(request: Request, origin: string): Request {
   const forwarded = new Request(target, request)
   forwarded.headers.set("X-Forwarded-Host", url.host)
   return new Request(forwarded, { redirect: "manual" })
+}
+
+/**
+ * Sends someone opening the admin to the origin's own, where `ADMIN_AT_ORIGIN` says it lives.
+ * Payload accepts a session's writes only from its `SERVER_URL`, so an admin opened on another
+ * hostname signs in and then refuses every save. Null for anything else, and when the origin
+ * is the hostname they're already on. The sign-in page stays: a session is for one hostname,
+ * and the Worker's admin bar and draft preview can only be tried with one of its own.
+ */
+export function adminRedirect(request: Request, env: WorkerEnv): Response | null {
+  if (env.ADMIN_AT_ORIGIN !== "true" || !env.ORIGIN_URL) return null
+  if (request.method !== "GET" && request.method !== "HEAD") return null
+  const url = new URL(request.url)
+  if (url.pathname !== "/admin" && !url.pathname.startsWith("/admin/")) return null
+  if (url.pathname === "/admin/login") return null
+  const target = new URL(url.pathname + url.search, env.ORIGIN_URL)
+  if (target.host === url.host) return null
+  return new Response(null, {
+    status: 307,
+    headers: { Location: target.href, "Cache-Control": "no-store" },
+  })
 }
 
 /** Next's default `images.minimumCacheTTL`, which its image optimizer on Coolify sends. */
@@ -85,6 +121,8 @@ export function withOrigin<Env extends WorkerEnv>(handler: WorkerHandler<Env>): 
       const origin = env.ORIGIN_URL
       if (!origin) return withImageCaching(pathname, await handler.fetch(request, env, ctx))
 
+      const redirect = adminRedirect(request, env)
+      if (redirect) return redirect
       if (isOriginPath(url)) return fetch(toOrigin(request, origin))
 
       const assets = env.ASSETS

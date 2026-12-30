@@ -61,3 +61,11 @@ export const Feed: Story = {
     )
   },
 }
+
+/** A source cited again gets its own anchor, lettered like its link back from the list. */
+export const RepeatCitation: Story = {
+  args: { citationId: "footnote-ref-3b" },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("sup")).toHaveAttribute("id", "footnote-ref-3b")
+  },
+}

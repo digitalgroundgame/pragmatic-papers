@@ -1,4 +1,5 @@
 import { SocialAdapter } from "@/blocks/SocialEmbed/adapters/base.adapter"
+import { parseTikTokPostId } from "@/blocks/SocialEmbed/helpers/embeddableUrl"
 import { fetchOEmbed } from "@/blocks/SocialEmbed/helpers/fetchOEmbed"
 import type {
   OEmbedRequestQuery,
@@ -8,15 +9,6 @@ import type {
 import type { Prettify } from "@/utilities/prettify"
 import { failure, type Result } from "@/utilities/result"
 import sanitizeHtml from "sanitize-html"
-
-export function parseTikTokPostId(input: string): string | null {
-  if (!URL.canParse(input)) return null
-  const url = new URL(input)
-  const host = url.hostname.toLowerCase()
-  const isTikTokHost = host === "tiktok.com" || host === "www.tiktok.com" || host === "m.tiktok.com"
-  if (!isTikTokHost) return null
-  return url.pathname.match(/\/video\/(\d+)/)?.[1] ?? null
-}
 
 export interface TikTokIFrameSettings {
   controls?: 0 | 1

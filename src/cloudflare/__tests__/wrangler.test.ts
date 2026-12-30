@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -42,6 +41,13 @@ describe("wrangler.jsonc", () => {
   it("puts the production Worker's media on S3", () => {
     const production = workers.find(([name]) => name === "pragmatic-papers-production")![1]
     expect(production.vars?.USE_LOCAL_STORAGE).toBe("false")
+  })
+
+  // Production's admin is opened at the Worker's hostname; its origin's signs nobody in.
+  it("redirects the admin to the origin on staging only", () => {
+    const production = workers.find(([name]) => name === "pragmatic-papers-production")![1]
+    expect(wrangler.vars?.ADMIN_AT_ORIGIN).toBe("true")
+    expect(production.vars).not.toHaveProperty("ADMIN_AT_ORIGIN")
   })
 
   it("keeps staging's Worker on local storage", () => {

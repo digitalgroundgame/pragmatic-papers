@@ -93,4 +93,17 @@ describe("TopicsListBlock", () => {
     await renderBlock({ pageNumber: 1 })
     expect(notFound).toHaveBeenCalledTimes(1)
   })
+
+  it("links its later pages under the page's path, and the first page at it", async () => {
+    topics([{ id: 1, name: "Economy", slug: "economy" }], 2, 3)
+    await renderBlock({ pageNumber: 2, basePath: "/topics" })
+    expect(screen.getByRole("link", { name: "1" })).toHaveAttribute("href", "/topics")
+    expect(screen.getByRole("link", { name: "3" })).toHaveAttribute("href", "/topics/page/3")
+  })
+
+  it("shows no page links where the page has no route for later pages", async () => {
+    topics([{ id: 1, name: "Economy", slug: "economy" }], 1, 3)
+    await renderBlock({})
+    expect(screen.queryByRole("navigation", { name: "pagination" })).not.toBeInTheDocument()
+  })
 })

@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import type React from "react"
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react"
+import { useEffect, useRef, useSyncExternalStore } from "react"
 
 import { findTour, TOUR_PARAM, TOURS } from "./registry"
 import { matchesPath, parseProgress, placeStep, PROGRESS_KEY, type TourProgress } from "./steps"
@@ -57,6 +57,9 @@ const subscribe = (listener: () => void): (() => void) => {
   return () => listeners.delete(listener)
 }
 
+/** driver.js and the step drawing, loaded when a tour first shows a step. */
+const loadShowStep = () => import("./showStep")
+
 /**
  * Wraps the admin panel and runs guided tours (`src/plugins/tours/`). A link with
  * `?tour=<key>` starts one (see `tourHref`); the step it's on is kept in sessionStorage, so the
@@ -68,7 +71,7 @@ export function TourProvider({ children }: { children: React.ReactNode }): React
   const router = useRouter()
   const searchParams = useSearchParams()
   const stored = useSyncExternalStore(subscribe, readStored, () => null)
-  const progress = useMemo(() => parseProgress(stored, TOURS), [stored])
+  const progress = parseProgress(stored, TOURS)
   // The step whose page was last opened, so a page that sends the reader elsewhere (the login
   // page, say) ends the tour instead of opening it again and again.
   const opened = useRef<string | null>(null)
@@ -127,7 +130,7 @@ export function TourProvider({ children }: { children: React.ReactNode }): React
         writeProgress(null)
         return
       }
-      const { showStep } = await import("./showStep")
+      const { showStep } = await loadShowStep()
       if (cancelled) return
       shown.current = id
       remove = showStep({

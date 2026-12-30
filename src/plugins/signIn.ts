@@ -1,12 +1,15 @@
 import { randomBytes } from "node:crypto"
 
 import { isStaff } from "@/access/roles"
+import { CARD_BACKGROUND_FIELD, cardBackgroundsFor } from "@/collections/Users/cardBackground"
+import { CARD_ROLE_FIELD, cardRole, cardRolesFor } from "@/collections/Users/cardRole"
+import { renderAccountEmail } from "@/emails/AccountEmail"
 import { destinySignIn, discordSignIn, googleSignIn } from "@/integrations"
 import type { User } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
 import type { Payload } from "payload"
 
-import { SSO_PROVIDER_LABELS, type SsoPluginConfig, type SsoProviderId } from "./sso"
+import { SSO_PROVIDER_LABELS, type SignInProvider, type SsoPluginConfig } from "./sso"
 
 /**
  * A plugin's switch on System → Plugins, read from the database on each request rather than
@@ -24,6 +27,28 @@ export const commentsOn = async (payload: Payload): Promise<boolean> => {
   return switches?.comments === true && switches.sso === true
 }
 
+/** Whether likes are on: their switch, and comments, which open sign-ups. */
+export const likesOn = async (payload: Payload): Promise<boolean> => {
+  const { switches } = await payload.findGlobal({ slug: "plugins", depth: 0 })
+  return switches?.likes === true && (await commentsOn(payload))
+}
+
+/**
+ * The providers someone can make an account with: those with credentials. Destiny.gg shares
+ * no address, so its sign-ups get a placeholder until they link Google or Discord.
+ */
+export function signUpProviders(): SignInProvider[] {
+  const credentials = {
+    google: googleSignIn.credentials(),
+    discord: discordSignIn.credentials(),
+    destiny: destinySignIn.credentials(),
+  }
+  // Destiny.gg first: most of our readers come from its community.
+  return (["destiny", "google", "discord"] as const)
+    .filter((id) => credentials[id])
+    .map((id) => ({ id, label: SSO_PROVIDER_LABELS[id] }))
+}
+
 /**
  * The sign-in plugin's options. The comments plugin and the account page read who is signed
  * in with them too (`getSignedInUser`), so they live here rather than inline in `plugins`.
@@ -36,6 +61,7 @@ export const ssoOptions: SsoPluginConfig = {
     discord: discordSignIn.credentials(),
     destiny: destinySignIn.credentials(),
   }),
+  signInProviders: signUpProviders,
   baseURL: getSiteURL,
   secret: () => process.env.PAYLOAD_SECRET || "",
   // Only staff become Payload's logged-in user. Members are signed in to the site (comments,
@@ -72,22 +98,21 @@ export const ssoOptions: SsoPluginConfig = {
     })
     return user.profileImage != null
   },
+  roleLabel: cardRole,
+  accountFields: { [CARD_BACKGROUND_FIELD]: cardBackgroundsFor, [CARD_ROLE_FIELD]: cardRolesFor },
+  // Matches the password-reset email (`collections/Users/emails`).
+  verificationEmail: async (url) => ({
+    subject: "Confirm your email address for The Pragmatic Papers",
+    ...(await renderAccountEmail({
+      preview: "Confirm this address. The link works for an hour.",
+      heading: "Confirm your email address",
+      intro:
+        "To confirm this is your email address for your account on The Pragmatic Papers, use this button within the hour.",
+      action: { label: "Confirm my address", url },
+      outro: "If you didn't ask for this, you can ignore this email.",
+      siteUrl: getSiteURL(),
+    })),
+  }),
   // A provider sign-in lasts a month.
   sessionSeconds: 60 * 60 * 24 * 30,
-}
-
-/**
- * The providers someone can make an account with: those with credentials. Destiny.gg shares
- * no address, so its sign-ups get a placeholder until they link Google or Discord.
- */
-export function signUpProviders(): Array<{ id: SsoProviderId; label: string }> {
-  const credentials = {
-    google: googleSignIn.credentials(),
-    discord: discordSignIn.credentials(),
-    destiny: destinySignIn.credentials(),
-  }
-  // Destiny.gg first: most of our readers come from its community.
-  return (["destiny", "google", "discord"] as const)
-    .filter((id) => credentials[id])
-    .map((id) => ({ id, label: SSO_PROVIDER_LABELS[id] }))
 }

@@ -93,4 +93,8 @@ describe("pr-title.yml", () => {
   it("runs again when the title is edited or the PR is retargeted", () => {
     expect(workflow).toMatch(/types: \[.*\bedited\b.*\]/)
   })
+
+  it("never cancels a run, which would block the PR when an edit and a push arrive together", () => {
+    expect(workflow).not.toMatch(/^\s*concurrency:/m)
+  })
 })

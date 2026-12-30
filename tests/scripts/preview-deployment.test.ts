@@ -25,6 +25,13 @@ const ENV = {
   COOLIFY_PREVIEW_APP_UUID: "app-uuid",
 }
 
+const SHARED = {
+  uuid: "media-mount",
+  mount_path: "/staging-media",
+  fs_path: "/data/coolify/applications/staging/public/media",
+  is_preview_suffix_enabled: false,
+}
+
 function row(status: string, over: Partial<CoolifyDeployment> = {}): CoolifyDeployment {
   return {
     deployment_uuid: "dep-uuid",
@@ -51,6 +58,8 @@ interface Call {
  * `deleteStatus` its status for deleting a preview. The preview's own URL answers as our
  * app for the first `previewAnswers` requests, then as a removed preview. The PR's
  * description starts as `prBody`; `prStatus` fails reading it with that status.
+ * `storages` is the preview app's mounts (a number answers with that status), and
+ * `storagePatchStatus` the status for changing one.
  */
 function harness({
   polls = [[row("finished")]],
@@ -61,6 +70,8 @@ function harness({
   previewAnswers = 0,
   prBody = "## Context\n\nText" as string | null,
   prStatus = 200,
+  storages = { persistent_storages: [], file_storages: [SHARED] } as unknown,
+  storagePatchStatus = 200,
 }: {
   polls?: (CoolifyDeployment[] | number)[]
   deploymentSha?: string
@@ -70,6 +81,8 @@ function harness({
   previewAnswers?: number
   prBody?: string | null
   prStatus?: number
+  storages?: unknown
+  storagePatchStatus?: number
 } = {}) {
   const calls: Call[] = []
   const logs: string[] = []
@@ -104,6 +117,10 @@ function harness({
         return json({})
       }
       return prStatus === 200 ? json({ body: prBody }) : json({ message: "nope" }, prStatus)
+    }
+    if (input === "https://coolify.test/api/v1/applications/app-uuid/storages") {
+      if (method === "PATCH") return json({ message: "ok" }, storagePatchStatus)
+      return typeof storages === "number" ? json({ message: "nope" }, storages) : json(storages)
     }
     if (input.startsWith("https://coolify.test/api/v1/deploy?")) return json(deployed)
     if (method === "DELETE") return json({ message: "queued" }, deleteStatus)
@@ -425,7 +442,9 @@ describe("main deploy <image-tag>", () => {
     })
     expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
 
-    const coolifyCalls = h.calls.filter((c) => c.url.startsWith("https://coolify.test/"))
+    const coolifyCalls = h.calls.filter(
+      (c) => c.url.startsWith("https://coolify.test/") && !c.url.endsWith("/storages"),
+    )
     expect(coolifyCalls[0]).toMatchObject({
       method: "POST",
       url: "https://coolify.test/api/v1/deploy?uuid=app-uuid&pr=42&docker_tag=pr-42-abc1234",
@@ -464,6 +483,82 @@ describe("main deploy <image-tag>", () => {
     expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(1)
     expect(h.logs.join("\n")).toContain("Docker Image applications")
     expect(h.statuses()).toEqual([])
+  })
+
+  describe("the /staging-media mount", () => {
+    const storageCalls = (h: ReturnType<typeof harness>) =>
+      h.calls.filter((c) => c.url.endsWith("/storages"))
+    const withMount = (over: Record<string, unknown>) => ({
+      persistent_storages: [],
+      file_storages: [{ ...SHARED, ...over }],
+    })
+
+    it("turns off the PR suffix before deploying, so previews mount staging's folder", async () => {
+      const h = harness({ storages: withMount({ is_preview_suffix_enabled: true }) })
+      expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+
+      expect(storageCalls(h)).toEqual([
+        expect.objectContaining({ method: "GET", auth: "Bearer coolify-token" }),
+        expect.objectContaining({
+          method: "PATCH",
+          body: { uuid: "media-mount", type: "file", is_preview_suffix_enabled: false },
+        }),
+      ])
+      const patch = h.calls.findIndex((c) => c.method === "PATCH" && c.url.endsWith("/storages"))
+      const deploy = h.calls.findIndex((c) => c.url.includes("/api/v1/deploy?"))
+      expect(patch).toBeLessThan(deploy)
+      expect(h.logs.join("\n")).toContain("share staging's media")
+    })
+
+    it("treats a missing flag as Coolify's default, the suffix on", async () => {
+      const h = harness({ storages: withMount({ is_preview_suffix_enabled: undefined }) })
+      expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+      expect(storageCalls(h).map((c) => c.method)).toEqual(["GET", "PATCH"])
+    })
+
+    it("matches the mount path with a trailing slash", async () => {
+      const h = harness({
+        storages: withMount({ mount_path: "/staging-media/", is_preview_suffix_enabled: true }),
+      })
+      expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+      expect(storageCalls(h).map((c) => c.method)).toEqual(["GET", "PATCH"])
+    })
+
+    it("leaves a mount that already shares its path alone", async () => {
+      const h = harness()
+      expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+      expect(storageCalls(h).map((c) => c.method)).toEqual(["GET"])
+    })
+
+    it("warns and still deploys when the app has no such mount", async () => {
+      const h = harness({
+        storages: {
+          persistent_storages: [{ uuid: "v", mount_path: "/app/public/media" }],
+          file_storages: [],
+        },
+      })
+      expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+      expect(h.logs.join("\n")).toContain("::warning::The preview app has no /staging-media mount")
+      expect(h.statuses().map((s) => s.state)).toContain("success")
+    })
+
+    it("warns and still deploys when Coolify won't list or change the mounts", async () => {
+      for (const options of [
+        { storages: 404 },
+        { storages: withMount({ is_preview_suffix_enabled: true }), storagePatchStatus: 403 },
+      ]) {
+        const h = harness(options)
+        expect(await main(["deploy", "pr-42-abc1234"], ENV, h.deps)).toBe(0)
+        expect(h.logs.join("\n")).toContain("::warning::Couldn't check the /staging-media mount")
+        expect(h.statuses().map((s) => s.state)).toContain("success")
+      }
+    })
+
+    it("isn't touched when following a preview staging builds", async () => {
+      const h = harness()
+      expect(await main(["deploy"], ENV, h.deps)).toBe(0)
+      expect(storageCalls(h)).toEqual([])
+    })
   })
 
   it("rejects a flag where the tag goes", async () => {

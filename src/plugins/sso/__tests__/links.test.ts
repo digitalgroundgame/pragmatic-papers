@@ -42,12 +42,17 @@ const signedIn = { id: 7, email: "someone@example.com", collection: "users" }
 
 const call = (
   endpoint: typeof list,
-  { user = signedIn as unknown, provider }: { user?: unknown; provider?: string } = {},
+  {
+    user = signedIn as unknown,
+    provider,
+    from,
+  }: { user?: unknown; provider?: string; from?: string } = {},
 ) =>
   endpoint!.handler({
     payload,
     user,
     headers,
+    searchParams: new URLSearchParams(from && { from }),
     routeParams: provider === undefined ? {} : { provider },
   } as unknown as PayloadRequest)
 
@@ -120,6 +125,19 @@ describe("linkEndpoints", () => {
       headers,
       asResponse: true,
     })
+  })
+
+  it("brings staff who link from the site's account page back to it", async () => {
+    linkForUser.mockResolvedValue(Response.json({}))
+    await call(connect, { provider: "destiny", from: "site" })
+    expect(linkForUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          callbackURL: "/account?linked=destiny",
+          errorCallbackURL: "/account",
+        }),
+      }),
+    )
   })
 
   it("disconnects the provider and ends the user's other SSO sessions", async () => {

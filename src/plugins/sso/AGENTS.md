@@ -25,18 +25,21 @@ plugin and the account page read too.
   (`adoptVerifiedEmail`, from Better Auth's `validateUserInfo`), unless another user has it.
 - Any other provider login attaches to the user whose address the provider has verified.
 - Signed in, anyone can link more accounts: staff from the **Connections** tab
-  of their record (`/admin/account`), members from `/account`. `/api/auth-links` (`endpoints/links.ts`) acts on
+  of their record (`/admin/account`), anyone from `/account` (`?from=site` brings staff back there). `/api/auth-links` (`endpoints/links.ts`) acts on
   the signed-in user and starts the OAuth through a server-only Better Auth endpoint
   (`linking.ts`). Disconnecting ends the user's other sessions; a member's last sign-in can't
   be disconnected. Destiny.gg's PKCE challenge isn't RFC 7636's, so it's a Better Auth plugin
   (`destiny.ts`) rather than a built-in provider.
-- `/api/account` (`endpoints/account.ts`) is the account page's: read it, rename (members),
-  and delete the account (members only; staff are deleted by an admin).
+- `/api/account` (`endpoints/account.ts`) is the account page's: read it, rename,
+  change the site's own settings (`accountFields`, such as the card's background), and delete the account (members only; staff are deleted by an admin). Its 401 lists the
+  sign-in buttons to show: the Cloudflare Worker renders the page but has no provider
+  credentials, so the page itself can't tell which providers are configured.
 - Better Auth's endpoints are Payload endpoints under `/api/auth/*`. The ones that would
   write to the users table (`DISABLED_PATHS`) answer 404.
 - The session cookie is `pp-session`, with no `payload-token` in its name, so members get
   cached pages. Every session also gets `pp-signed-in`, readable by the page's scripts, which
-  tells `ReadingBeacon` someone is signed in and grants nothing. Staff also get `payload-token-sso` (`payloadUserCookie.ts`), which carries no
+  tells `ReadingBeacon` and the newsletter popup someone is signed in (`hasSignedInCookie`) and
+  grants nothing. Staff also get `payload-token-sso` (`payloadUserCookie.ts`), which carries no
   authority: the cache rules that keep signed-in editors off the edge look for it,
   `next.config.ts` and the Worker's cache (`PERSONAL_COOKIES` in `src/cloudflare/edgeCache.ts`)
   by name, and Cloudflare's rule because the name contains `payload-token`. Rename either
@@ -54,5 +57,12 @@ plugin and the account page read too.
 - The provider credentials are the `googleSignIn`, `discordSignIn` and `destinySignIn`
   connections (`src/integrations`); a provider's button appears once both of its variables
   are set.
+- Payload's forgot-password sends no email to anyone `isPayloadUser` refuses
+  (`noResetEmailForMembers`, a `beforeOperation` hook): `onlyPayloadUsers` would refuse the
+  link anyway. The answer is the same as for an unknown address.
+- Better Auth's verification links go out through Payload's email adapter
+  (`verificationEmail.ts`, so Cloudflare Email Sending where `siteEmail` is configured, the log
+  elsewhere), never to a placeholder. Nothing sends one yet: `/send-verification-email` and
+  `/verify-email` stay in `DISABLED_PATHS` until the account page can add an address.
 - `tests/integration/sso.test.ts` runs whole Discord sign-ins and sign-ups against the
   database, with Discord stubbed.

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
@@ -18,6 +17,20 @@ const repoPaths = new Set([
   ),
 ])
 
+/** The docs at the top of the tree, named for the admin sidebar's groups (plus Community). */
+const GROUPS = [
+  "getting-started",
+  "content",
+  "site",
+  "interactives",
+  "store",
+  "system",
+  "community",
+]
+
+/** A feature doc's sections for each kind of person, in the order they come. */
+const ROLE_SECTIONS = ["Reading", "Writing", "Editing", "Admin"]
+
 /** The area a doc sits in: the doc at the top of its branch. */
 const areaOf = (slug: string): string => {
   const parent = docs.find((doc) => doc.slug === slug)?.parent
@@ -30,14 +43,11 @@ describe.each(docs.map((doc) => [`${doc.urlPath}.md`, doc] as const))(
   (name, { slug, parent, folder, file }) => {
     const { meta, body } = parseDocFile(readFileSync(file, "utf8"), name)
 
-    // A hero image is optional.
-    it.skipIf(!meta.heroImage)(
-      "names its hero image for the doc, described for screen readers",
-      () => {
-        expect(meta.heroImage).toMatch(new RegExp(`^${slug}-hero\\.`))
-        expect(meta.heroAlt?.trim()).toBeTruthy()
-      },
-    )
+    // The bell shows it as the doc's thumbnail. It leaves out the home doc and the groups.
+    it.skipIf(parent === null)("has a hero image named for the doc, with alt text", () => {
+      expect(meta.heroImage).toMatch(new RegExp(`^${slug}-hero\\.`))
+      expect(meta.heroAlt?.trim()).toBeTruthy()
+    })
 
     it("has a short sidebar title", () => {
       expect(docNavTitle(meta).trim()).toBeTruthy()
@@ -57,17 +67,18 @@ describe.each(docs.map((doc) => [`${doc.urlPath}.md`, doc] as const))(
       expect(Object.keys(TOURS)).toContain(meta.tour)
     })
 
-    // Admin-only docs have no area of their own: one writers aren't told about is editing work.
-    // Areas and sections introduce docs for everyone, wherever they sit.
-    it.skipIf(slug === HOME_DOC_SLUG || existsSync(path.join(folder, slug)))(
-      "sits in Editing when, and only when, it's only for editors or admins",
-      () => {
-        const area = areaOf(slug)
-        const forWriters = !meta.audience?.length || meta.audience.includes("writer")
-        // A doc for everyone may sit in Reading or Writing; one writers aren't told about can't.
-        expect(area === "editing").toBe(!forWriters)
-      },
-    )
+    // The groups follow the admin's sidebar, so a doc sits where its feature does.
+    it.skipIf(slug === HOME_DOC_SLUG)("sits in one of the groups", () => {
+      expect(GROUPS).toContain(areaOf(slug))
+    })
+
+    // A feature doc speaks to each kind of person in turn, readers first.
+    it("keeps its role sections in order", () => {
+      const roles = [...body.matchAll(/^## (\S+)$/gm)]
+        .map(([, heading]) => ROLE_SECTIONS.indexOf(heading!))
+        .filter((index) => index >= 0)
+      expect(roles).toEqual([...roles].sort((a, b) => a - b))
+    })
 
     // An old address redirects, but a doc should link to where the other is now.
     it("links to other docs at their place in the tree", () => {

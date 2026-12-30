@@ -1,0 +1,5 @@
+.dashboard-view-switch {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: calc(var(--base) * 0.5);
+}

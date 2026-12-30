@@ -15,18 +15,20 @@ name: PR events
 #     "showcase" label syncs the label and the Showcase line
 #     (scripts/showcase-pr.ts), and when that says to push, runs showcase.yml
 #     from the default branch for the PR (see that file).
-#   - Opening, reopening or editing a PR that closes an issue (`Fixes #n`)
-#     assigns the PR's author to that issue if nobody owns it yet. Catches
+#   - Opening, reopening or editing a PR from this repository that closes an
+#     issue (`Fixes #n`) assigns the PR's author to that issue if nobody owns it yet. Catches
 #     work that started without the assignee step in
 #     .claude/skills/github-issues/SKILL.md. Closing keywords only link
 #     issues on PRs into the default branch, so stacked PRs aren't covered.
 #
-# pull_request_target, so the workflow file comes from the base branch and
-# fork PRs get a token that can write issues. A fork PR only gets the issue
-# assignment, which runs no PR code; everything else is for this
-# repository's PRs, which a pull_request run would trust the same way.
+# pull_request, not pull_request_target: GitHub blocks pull_request_target on
+# public repositories unless an Actions policy allows it, and nothing here
+# needs a secret. The workflow and the showcase script come from the PR's
+# merge commit, and only this repository's PRs get a token that can write, so
+# every step is for them. A PR with merge conflicts gets no run, and the events
+# it missed don't run once they're resolved: label or edit it again then.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, edited, labeled, unlabeled, ready_for_review]
 
 # Only the showcase sync is serialized, since it edits the description. GitHub
@@ -64,6 +66,7 @@ jobs:
       # never commented on the issue), so the response is checked.
       - name: Assign the author to unassigned linked issues
         if: >-
+          env.SAME_REPO == 'true' &&
           github.event.pull_request.user.type != 'Bot' &&
           contains(fromJSON('["opened", "reopened", "edited", "ready_for_review"]'), github.event.action)
         env:
@@ -120,16 +123,14 @@ jobs:
           )
         run: echo "sync=true" >> "$GITHUB_OUTPUT"
 
-      # The script from the base branch, the same commit as this workflow file:
-      # pull_request_target runs the base's copy of the workflow, so a script from
-      # the PR's head could expect a different workflow (a release PR into main
-      # carries dev's scripts). A change to the script takes effect once merged.
+      # No `ref:`, so the script comes from the same merge commit as this workflow.
       - uses: actions/checkout@v7
         if: steps.showcase.outputs.sync
         with:
           sparse-checkout: |
             scripts/showcase-pr.ts
             scripts/pr-description.ts
+            scripts/is-main.ts
           sparse-checkout-cone-mode: false
 
       # github-script brings an authenticated Octokit and runs on Node 24, which imports

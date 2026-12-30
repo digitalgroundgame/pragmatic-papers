@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest something that would help readers, writers or editors.
+type: Feature
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve
+      description: Tell us who runs into it and when. Describe the need here and save the solution for the next box.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: Describe how you'd like it to work. Sketches and links to sites that do it well help.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today
+      description: Describe any workaround you use now.

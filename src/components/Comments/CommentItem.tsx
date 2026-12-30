@@ -116,14 +116,16 @@ export const CommentItem: React.FC<{
     if (!toggled.current) return
     ;(collapsed ? expandRef : collapseRef).current?.focus()
   }, [collapsed])
-  // Arriving on a link to this comment, or to one under it, opens what hides it.
-  useEffect(() => {
-    if (!path.has(id)) return
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the link arrives after mount
-    setCollapsed(false)
-    if (linkedPastPreview()) setShowAll(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new link should reopen
-  }, [path])
+  // Arriving on a new link to this comment, or to one under it, opens what hides it. Done while
+  // rendering, not in an effect, so it can't land after a fold the reader has already made.
+  const [openedFor, setOpenedFor] = useState(path)
+  if (openedFor !== path) {
+    setOpenedFor(path)
+    if (path.has(id)) {
+      setCollapsed(false)
+      if (linkedPastPreview()) setShowAll(true)
+    }
+  }
   const toggle = (next: boolean) => {
     toggled.current = true
     setCollapsed(next)

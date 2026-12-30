@@ -92,6 +92,55 @@ describe("pushToWebhooks", () => {
     expect(await pushedTo(other)).toEqual([record])
   })
 
+  it("announces to every webhook, not only the first page of them", async () => {
+    for (let i = 0; i < 11; i++) {
+      await createWebhook({ name: `Hook ${i}`, url: `${HOOKS}/hook-${i}` })
+    }
+    const volume = await createVolume({ _status: "draft" })
+
+    await publish(volume)
+
+    expect(posted()).toHaveLength(11)
+  })
+
+  it("announces a first publish whose date was set in the draft", async () => {
+    await createWebhook()
+    const volume = await createVolume({ _status: "draft" })
+    await payload.update({
+      collection: "volumes",
+      id: volume.id,
+      draft: true,
+      overrideAccess: true,
+      data: { publishedAt: "2026-12-01T12:00:00.000Z" },
+    })
+
+    await publish(volume)
+
+    expect(posted()).toHaveLength(1)
+  })
+
+  // A new webhook has no record of the volume, so only the volume's own history can say.
+  it.each(["unpublished", "edited in a draft"])(
+    "doesn't announce a volume published again after being %s",
+    async (how) => {
+      const volume = await createVolume({ _status: "draft" })
+      await publish(volume)
+      await createWebhook()
+      await payload.update({
+        collection: "volumes",
+        id: volume.id,
+        draft: how !== "unpublished",
+        overrideAccess: true,
+        context: { disableRevalidate: true },
+        data: { _status: "draft", title: `Changed title ${volume.id}` },
+      })
+
+      await publish(volume)
+
+      expect(posted()).toEqual([])
+    },
+  )
+
   it("does nothing when there are no webhooks", async () => {
     const volume = await createVolume({ _status: "draft" })
 
@@ -116,6 +165,19 @@ describe("pushToWebhooks", () => {
     await publish(volume)
 
     expect(posted()).toEqual([])
+  })
+
+  it("announces a special edition even after another one, though neither has a number", async () => {
+    const volume = await createVolume({ _status: "draft", slug: "information-warfare" })
+    const discord = await createWebhook({ pushed: [{ volumeNumber: null, timePushed: null }] })
+
+    await publish(volume)
+
+    expect(posted()).toHaveLength(1)
+    expect(await pushedTo(discord)).toEqual([
+      expect.objectContaining({ volumeNumber: null }),
+      expect.objectContaining({ volumeNumber: null, timePushed: expect.any(String) }),
+    ])
   })
 
   it("doesn't announce a volume created already published", async () => {

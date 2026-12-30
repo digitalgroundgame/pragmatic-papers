@@ -67,13 +67,22 @@ describe("createMissingStarterPages", () => {
     expect(kv.set).toHaveBeenCalledWith("seeded:pages:b", expect.any(Object))
   })
 
-  it("ships /feeds, laid out with a Feed list for the feeds and one for the sitemaps", () => {
-    const feeds = STARTER_PAGES.find((p) => p.slug === "feeds")
-    expect(feeds?._status).toBeUndefined()
-    expect(feeds?.layout.map((block) => block.blockType === "feedsList" && block.list)).toEqual([
-      "feeds",
-      "sitemaps",
+  it("builds a page that depends on the site, and carries on when that fails", async () => {
+    const works = async () => page("privacy-policy")
+    const breaks = async () => {
+      throw new Error("no database")
+    }
+    await expect(createMissingStarterPages(payload, [breaks, works])).resolves.toEqual([
+      "privacy-policy",
     ])
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: "breaks" }),
+      "Creating a starter page failed",
+    )
+  })
+
+  it("doesn't ship /feeds: editors write their own", () => {
+    expect(STARTER_PAGES.map((p) => p.slug)).not.toContain("feeds")
   })
 
   it("ships /topics as the Topics site page: its key, a fixed slug, the list and the panels", () => {

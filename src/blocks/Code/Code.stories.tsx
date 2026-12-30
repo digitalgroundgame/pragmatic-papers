@@ -3,6 +3,7 @@ import { expect, spyOn, userEvent, waitFor, within } from "storybook/test"
 
 import { FeedHTML } from "@/stories/FeedHTML"
 import { codeBlock } from "@/stories/fixtures/blocks"
+import { inArticle } from "@/stories/inArticle"
 
 import { CodeBlock } from "./Component"
 import { codeToHTML } from "./converters"
@@ -41,6 +42,12 @@ export const Css: Story = {
   font-family: var(--font-display);
 }`,
   },
+}
+
+/** Inside an article's rich text, whose `prose` styles reach into the block. */
+export const InArticle: Story = {
+  args: TypeScript.args,
+  decorators: [inArticle],
 }
 
 /** The code in the RSS and Substack feeds: escaped, in a plain `<pre><code>`. */

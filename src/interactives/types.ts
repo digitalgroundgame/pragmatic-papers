@@ -19,7 +19,7 @@ import type {
   RecordDisplay,
   SeatBlockConfig,
   ViewBox,
-} from "@/interactives/engine/types"
+} from "@/charts/drilldown/types"
 
 import type { FileSource } from "@/integrations/files"
 import type { Integration } from "@/integrations/types"

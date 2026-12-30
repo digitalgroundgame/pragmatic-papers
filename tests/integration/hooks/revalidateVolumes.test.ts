@@ -1,6 +1,7 @@
 import type { Payload } from "payload"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import { LISTING_ROUTES } from "@/hooks/revalidateForReaders"
 import type { Volume } from "@/payload-types"
 import { createVolume } from "../helpers/content"
 import { getPayload } from "../helpers/testUsers"
@@ -22,6 +23,14 @@ beforeAll(async () => {
   payload = await getPayload()
 })
 
+/** A volume's own page and feed, then home and the listings that can show it. */
+const refreshed = (volume: Volume): string[] => [
+  `/volumes/${volume.slug}`,
+  "/volumes/feed.xml",
+  "/",
+  ...LISTING_ROUTES,
+]
+
 afterEach(() => {
   vi.clearAllMocks()
 })
@@ -42,7 +51,7 @@ describe("revalidateVolumes (afterChange)", () => {
 
     await update(volume, { title: "Retitled" })
 
-    expect(paths()).toEqual([`/volumes/${volume.slug}`, "/volumes/feed.xml", "/"])
+    expect(paths()).toEqual(refreshed(volume))
     expect(revalidateTag).toHaveBeenCalledWith("volumes-sitemap", "max")
   })
 
@@ -51,7 +60,7 @@ describe("revalidateVolumes (afterChange)", () => {
 
     await update(volume, { _status: "draft" })
 
-    expect(paths()).toEqual([`/volumes/${volume.slug}`, "/volumes/feed.xml", "/"])
+    expect(paths()).toEqual(refreshed(volume))
   })
 
   it("leaves a draft that was never published alone", async () => {
@@ -84,7 +93,7 @@ describe("revalidateDelete (afterDelete)", () => {
 
     await payload.delete({ collection: "volumes", id: volume.id, overrideAccess: true })
 
-    expect(paths()).toEqual([`/volumes/${volume.slug}`, "/volumes/feed.xml", "/"])
+    expect(paths()).toEqual(refreshed(volume))
     expect(revalidateTag).toHaveBeenCalledWith("volumes-sitemap", "max")
   })
 })

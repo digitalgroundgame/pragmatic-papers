@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { draftsCollection, readersRow } from "@/utilities/__tests__/readersCopyHelpers"
 
@@ -9,6 +8,9 @@ const { purgeEdgeCache } = vi.hoisted(() => ({ purgeEdgeCache: vi.fn() }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock("@/hooks/purgeEdgeCache", () => ({ purgeEdgeCache }))
 
+// Routes revalidated beside the paths: a page's later pages, and every listing for a save
+// that shows on them.
+const { LISTING_ROUTES, PAGE_LISTING_ROUTES } = await import("@/hooks/revalidateForReaders")
 const { revalidateHeader } = await import("@/Header/hooks/revalidateHeader")
 const { revalidateFooter } = await import("@/Footer/hooks/revalidateFooter")
 const { revalidatePage, revalidateDelete: revalidatePageDelete } =
@@ -46,7 +48,7 @@ describe("hooks that purge the edge", () => {
       {
         paths: ["/about", "/sitemap.xml"],
         shared: false,
-        revalidated: { paths: ["/about"], tags: ["pages-sitemap"] },
+        revalidated: { paths: ["/about", ...PAGE_LISTING_ROUTES], tags: ["pages-sitemap"] },
       },
     ],
     [
@@ -56,7 +58,7 @@ describe("hooks that purge the edge", () => {
       {
         paths: ["/about", "/sitemap.xml"],
         shared: false,
-        revalidated: { paths: ["/about"], tags: ["pages-sitemap"] },
+        revalidated: { paths: ["/about", ...PAGE_LISTING_ROUTES], tags: ["pages-sitemap"] },
       },
     ],
     [
@@ -73,7 +75,7 @@ describe("hooks that purge the edge", () => {
       {
         paths: ["/topics", "/sitemap.xml"],
         shared: false,
-        revalidated: { paths: ["/topics"], tags: ["pages-sitemap"] },
+        revalidated: { paths: ["/topics", ...PAGE_LISTING_ROUTES], tags: ["pages-sitemap"] },
       },
     ],
     [
@@ -83,7 +85,7 @@ describe("hooks that purge the edge", () => {
       {
         paths: ["/about", "/sitemap.xml"],
         shared: false,
-        revalidated: { paths: ["/about"], tags: ["pages-sitemap"] },
+        revalidated: { paths: ["/about", ...PAGE_LISTING_ROUTES], tags: ["pages-sitemap"] },
       },
     ],
     [
@@ -94,7 +96,7 @@ describe("hooks that purge the edge", () => {
         paths: ["/volumes/vol-1", "/volumes/feed.xml", "/"],
         shared: true,
         revalidated: {
-          paths: ["/volumes/vol-1", "/volumes/feed.xml", "/"],
+          paths: ["/volumes/vol-1", "/volumes/feed.xml", "/", ...LISTING_ROUTES],
           tags: ["volumes-sitemap"],
         },
       },
@@ -107,7 +109,7 @@ describe("hooks that purge the edge", () => {
         paths: ["/volumes/vol-1", "/volumes/feed.xml", "/"],
         shared: true,
         revalidated: {
-          paths: ["/volumes/vol-1", "/volumes/feed.xml", "/"],
+          paths: ["/volumes/vol-1", "/volumes/feed.xml", "/", ...LISTING_ROUTES],
           tags: ["volumes-sitemap"],
         },
       },
@@ -120,7 +122,7 @@ describe("hooks that purge the edge", () => {
         paths: ["/volumes/vol-1", "/volumes/feed.xml", "/"],
         shared: true,
         revalidated: {
-          paths: ["/volumes/vol-1", "/volumes/feed.xml", "/"],
+          paths: ["/volumes/vol-1", "/volumes/feed.xml", "/", ...LISTING_ROUTES],
           tags: ["volumes-sitemap"],
         },
       },
@@ -146,7 +148,10 @@ describe("hooks that purge the edge", () => {
     expect(purgeEdgeCache).toHaveBeenCalledWith(payload.logger, "author jane", {
       paths: ["/contributors/jane", "/contributors", "/"],
       shared: true,
-      revalidated: { paths: ["/contributors/jane", "/contributors", "/"], tags: [] },
+      revalidated: {
+        paths: ["/contributors/jane", "/contributors", "/", ...LISTING_ROUTES],
+        tags: [],
+      },
     })
   })
 
@@ -179,7 +184,19 @@ describe("a section's page", () => {
         previousDoc: { ...draft("articles"), key: "articles" },
       }),
     )
-    expect(revalidatePath).toHaveBeenCalledWith("/articles/[slug]", "page")
+    expect(revalidatePath).toHaveBeenCalledWith("/(frontend)/articles/[slug]", "page")
     expect(purgeEdgeCache).toHaveBeenCalledWith(payload.logger, "page articles template")
+  })
+
+  it("revalidates every page of each topic when the Topics page is saved", async () => {
+    const { revalidatePath } = await import("next/cache")
+    await revalidatePage(
+      args({
+        doc: { ...published("topics"), key: "topics" },
+        previousDoc: { ...draft("topics"), key: "topics" },
+      }),
+    )
+    expect(revalidatePath).toHaveBeenCalledWith("/(frontend)/topics/[slug]", "page")
+    expect(revalidatePath).toHaveBeenCalledWith("/(frontend)/topics/[slug]/page/[page]", "page")
   })
 })

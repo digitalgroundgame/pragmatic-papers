@@ -119,6 +119,7 @@ interface ListmonkCampaign {
   name: string
   status: string
   send_at: string | null
+  started_at?: string | null
   tags: string[] | null
   lists: { id: number; name: string }[] | null
 }
@@ -147,6 +148,14 @@ function assertListAttached(campaign: ListmonkCampaign, cfg: ListmonkConfig, ver
   }
 }
 
+/** Moves a draft campaign to `scheduled`, to go out at its `send_at`. */
+export async function scheduleCampaign(campaignId: number): Promise<void> {
+  await listmonkFetch<ListmonkCampaign>(`/campaigns/${campaignId}/status`, {
+    method: "PUT",
+    body: JSON.stringify({ status: "scheduled" }),
+  })
+}
+
 /**
  * Create a campaign in `scheduled` status, targeting the configured newsletter
  * list, with the given pre-rendered HTML body. Returns the new campaign id.
@@ -172,10 +181,7 @@ export async function createScheduledCampaign(input: CreateCampaignInput): Promi
     }),
   })
   assertListAttached(created, cfg, "created")
-  await listmonkFetch<ListmonkCampaign>(`/campaigns/${created.id}/status`, {
-    method: "PUT",
-    body: JSON.stringify({ status: "scheduled" }),
-  })
+  await scheduleCampaign(created.id)
   return created.id
 }
 
@@ -216,10 +222,7 @@ export async function updateScheduledCampaign(input: UpdateCampaignContentInput)
 
 /**
  * Returns all `scheduled` or `running` campaigns on the newsletter list with a
- * non-null send_at, including tags. Used by the job for:
- *   - latest send_at across the result = baseline for the queue-overlap policy
- *   - tag-based identifiers (vol-<N>, art-<id>) = idempotency check so retries
- *     and reorders don't create duplicates
+ * non-null send_at. The latest send_at is the baseline for the queue-overlap policy.
  */
 export async function listScheduledCampaigns(): Promise<ScheduledCampaignSummary[]> {
   const cfg = readConfig()
@@ -239,6 +242,38 @@ export async function listScheduledCampaigns(): Promise<ScheduledCampaignSummary
       sendAt: new Date(c.send_at!),
       tags: c.tags ?? [],
     }))
+}
+
+/** A campaign of any status, for matching an article to what was already made for it. */
+export interface TaggedCampaign {
+  id: number
+  status: string
+  sendAt: Date | null
+  /** Whether it ever began sending: a cancelled campaign may have reached some subscribers. */
+  started: boolean
+  tags: string[]
+}
+
+/** Every campaign carrying all of `tags`, whatever its status, sent ones included. */
+export async function listCampaignsByTags(tags: string[]): Promise<TaggedCampaign[]> {
+  const campaigns: ListmonkCampaign[] = []
+  for (let page = 1; ; page++) {
+    const { results, total } = await listmonkFetch<{ results: ListmonkCampaign[]; total: number }>(
+      "/campaigns",
+      { searchParams: { tag: tags, no_body: "true", per_page: "200", page: String(page) } },
+    )
+    campaigns.push(...results)
+    if (results.length === 0 || campaigns.length >= total) break
+  }
+  return campaigns
+    .map((c) => ({
+      id: c.id,
+      status: c.status,
+      sendAt: c.send_at ? new Date(c.send_at) : null,
+      started: Boolean(c.started_at),
+      tags: c.tags ?? [],
+    }))
+    .filter((c) => tags.every((tag) => c.tags.includes(tag)))
 }
 
 export interface SubscribeMemberInput {
@@ -271,6 +306,104 @@ export async function subscribeMember(input: SubscribeMemberInput): Promise<void
     const body = await res.text().catch(() => "")
     throw new Error(`Listmonk public subscription → ${res.status}: ${body}`)
   }
+}
+
+/** The account page waits for Listmonk no longer than this. */
+const SUBSCRIPTION_TIMEOUT_MS = 5000
+
+/**
+ * Whether an address gets the newsletter. `pending` hasn't clicked the opt-in link yet;
+ * `blocked` is blocklisted (it bounced, complained, or opted out of all email), so Listmonk won't
+ * email it at all.
+ */
+export type NewsletterStatus = "subscribed" | "pending" | "none" | "blocked"
+
+/**
+ * The part of an address to search Listmonk for. Some versions read the search as a regular
+ * expression and others as plain text, so this is its longest run that means the same in both.
+ */
+const searchTerm = (email: string): string =>
+  email
+    .split(/[^\w.@-]+/)
+    .reduce((longest, part) => (part.length > longest.length ? part : longest), "")
+
+/** The subscriber with exactly this address. Needs `subscribers:get_all`. */
+async function findSubscriber(email: string): Promise<ListmonkSubscriber | null> {
+  const wanted = email.toLowerCase()
+  const { results, total } = await listmonkFetch<{
+    results: ListmonkSubscriber[] | null
+    total: number
+  }>("/subscribers", {
+    searchParams: { search: searchTerm(wanted), per_page: "100" },
+    signal: AbortSignal.timeout(SUBSCRIPTION_TIMEOUT_MS),
+  })
+  const found = (results ?? []).find((subscriber) => subscriber.email.toLowerCase() === wanted)
+  // Listmonk before v5 ignores `search`, so a miss in one page of many says nothing.
+  if (!found && total > (results?.length ?? 0)) {
+    throw new Error(`Listmonk's subscriber search matched ${total}, too many to look through`)
+  }
+  return found ?? null
+}
+
+function newsletterStatus(subscriber: ListmonkSubscriber | null): NewsletterStatus {
+  if (!subscriber) return "none"
+  if (subscriber.status === "blocklisted") return "blocked"
+  const { newsletterListId } = readConfig()
+  const list = subscriber.lists?.find(({ id }) => id === newsletterListId)
+  if (list?.subscription_status === "confirmed") return "subscribed"
+  if (list?.subscription_status === "unconfirmed") return "pending"
+  return "none"
+}
+
+export const getNewsletterStatus = async (email: string): Promise<NewsletterStatus> =>
+  newsletterStatus(await findSubscriber(email))
+
+async function changeSubscription(
+  subscriberId: number,
+  change: { action: "add"; status: "confirmed" } | { action: "unsubscribe" },
+): Promise<void> {
+  await listmonkFetch<boolean>("/subscribers/lists", {
+    method: "PUT",
+    body: JSON.stringify({
+      ids: [subscriberId],
+      target_list_ids: [readConfig().newsletterListId],
+      ...change,
+    }),
+    signal: AbortSignal.timeout(SUBSCRIPTION_TIMEOUT_MS),
+  })
+}
+
+/**
+ * Subscribes an address without the opt-in email, so only for one its owner has proved is
+ * theirs. Needs `subscribers:manage`, and Manage on the newsletter list.
+ */
+export async function subscribeVerifiedMember(
+  input: SubscribeMemberInput,
+): Promise<NewsletterStatus> {
+  const subscriber = await findSubscriber(input.email)
+  if (subscriber) {
+    if (subscriber.status === "blocklisted") return "blocked"
+    await changeSubscription(subscriber.id, { action: "add", status: "confirmed" })
+    return "subscribed"
+  }
+  await listmonkFetch<ListmonkSubscriber>("/subscribers", {
+    method: "POST",
+    body: JSON.stringify({
+      email: input.email,
+      name: input.name || input.email.split("@")[0],
+      status: "enabled",
+      lists: [readConfig().newsletterListId],
+      preconfirm_subscriptions: true,
+    }),
+    signal: AbortSignal.timeout(SUBSCRIPTION_TIMEOUT_MS),
+  })
+  return "subscribed"
+}
+
+/** Takes an address off the newsletter. The same permissions as `subscribeVerifiedMember`. */
+export async function unsubscribeMember(email: string): Promise<void> {
+  const subscriber = await findSubscriber(email)
+  if (subscriber) await changeSubscription(subscriber.id, { action: "unsubscribe" })
 }
 
 /** Where the newsletter list stands, from Listmonk's own counts. */

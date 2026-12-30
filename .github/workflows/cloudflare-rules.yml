@@ -67,6 +67,7 @@ jobs:
           sparse-checkout: |
             cloudflare/
             scripts/cloudflare-rules.ts
+            scripts/is-main.ts
           sparse-checkout-cone-mode: false
 
       # Node 24 runs the TypeScript script directly; no install needed.
@@ -117,6 +118,7 @@ jobs:
           sparse-checkout: |
             cloudflare/
             scripts/cloudflare-rules.ts
+            scripts/is-main.ts
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7

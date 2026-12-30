@@ -164,6 +164,19 @@ export function readShopifyEnv(): ShopifyConfig | null {
   return { domain: host, token, apiVersion }
 }
 
+/**
+ * Why the sync must not write here, or null on a deployed site.
+ *
+ * A run archives every product the store doesn't list, so a developer with the store's
+ * credentials in `.env` would lose their seeded products. Every deployed image sets
+ * `BUILD_ENV`; `pnpm dev` and the tests don't, and E2E blanks it. `NODE_ENV` can't tell
+ * them apart, since `next start` is `production` everywhere.
+ */
+export function syncBlockedReason(): string | null {
+  if (process.env.BUILD_ENV?.trim()) return null
+  return "BUILD_ENV is unset, so this isn't a deployed site — the sync only runs on staging, production and previews"
+}
+
 export function storefrontEndpoint({ domain, apiVersion }: ShopifyConfig): string {
   return new URL(`/api/${encodeURIComponent(apiVersion)}/graphql.json`, `https://${domain}`).href
 }

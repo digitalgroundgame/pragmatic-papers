@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { SocialPlatform } from "@/payload-types"
 import { describe, expect, it } from "vitest"
 

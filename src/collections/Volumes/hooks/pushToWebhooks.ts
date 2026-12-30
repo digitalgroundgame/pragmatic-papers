@@ -1,30 +1,36 @@
 import { type Volume } from "@/payload-types"
-import { type CollectionAfterChangeHook } from "payload"
+import { type CollectionAfterChangeHook, type PayloadRequest } from "payload"
 import { Volumes } from ".."
 
 import { getSiteURL } from "@/utilities/getURL"
 
+import { alreadyPushed } from "./alreadyPushed"
+
+/**
+ * Whether a volume being published was published before. Its versions say so rather than its
+ * `publishedAt`, which an editor can set in a draft. This publish has already saved its own.
+ */
+async function publishedBefore(id: number, req: PayloadRequest): Promise<boolean> {
+  const { totalDocs } = await req.payload.countVersions({
+    collection: "volumes",
+    overrideAccess: true,
+    req,
+    where: { and: [{ parent: { equals: id } }, { "version._status": { equals: "published" } }] },
+  })
+  return totalDocs > 1
+}
+
 export const pushToWebhooks: CollectionAfterChangeHook<Volume> = async (args) => {
-  // NOTE: current check is supposed to filter for first publish
-  if (
-    args.previousDoc._status != "draft" ||
-    args.doc._status != "published" ||
-    args.previousDoc.publishedAt
-  )
-    return
+  if (args.previousDoc._status !== "draft" || args.doc._status !== "published") return
+  if (await publishedBefore(args.doc.id, args.req)) return
 
   // The saved doc, not the request's `data`: a publish that sends only `_status` has no slug.
   const url = `${getSiteURL()}/${Volumes.slug}/${args.doc.slug}`
   const { payload } = args.req
-  const webhooks = await payload.find({ collection: "webhooks" })
+  const webhooks = await payload.find({ collection: "webhooks", pagination: false })
 
   for (const webhook of webhooks.docs) {
-    // Older rows carry the volume's ID as their own row ID; newer ones only the volume
-    // number, since a row ID is unique across every webhook (see below).
-    const hasBeenPushed = webhook.pushed?.some(
-      (v) => v.volumeNumber === args.doc.volumeNumber || v.id === args.doc.id.toString(),
-    )
-    if (hasBeenPushed) continue
+    if (alreadyPushed(webhook.pushed, args.doc)) continue
 
     const res = await fetch(webhook.url, {
       method: "post",

@@ -1,4 +1,5 @@
-import { anyone, editor, writerOrEditor } from "@/access/collections"
+import { deleteByEditorAccess, readUntrashed } from "@/access/policies"
+import { editor, writerOrEditor } from "@/access/collections"
 import {
   MetaDescriptionField,
   MetaImageField,
@@ -19,10 +20,12 @@ import { dropInheritedAside } from "./hooks/dropInheritedAside"
 
 export const Topics: CollectionConfig = {
   slug: "topics",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: writerOrEditor,
-    delete: editor,
-    read: anyone,
+    delete: deleteByEditorAccess,
+    read: readUntrashed,
     update: editor,
   },
   admin: {

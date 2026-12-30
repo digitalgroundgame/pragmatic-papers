@@ -38,7 +38,7 @@ env:
     gateway.wrangler.jsonc
     scripts/build-worker.mjs
     src/cloudflare
-    src/interactives/whip-count/cardFonts.ts
+    src/app/(frontend)/ogFonts.ts
     .github/workflows/worker-build.yml
 
 jobs:
@@ -149,7 +149,7 @@ jobs:
           done
           failed=0
           # The seeded article and volume come from R2; the rest render in the Worker. The font
-          # is one of those the whip count's link preview card reads from the static assets.
+          # is one of those link preview images read from the static assets (OG_FONTS).
           for path in / /articles/rich-text-showcase /volumes/1 /contributors /search /articles/feed.xml /sitemap_index.xml /og-fonts/Geist-Bold.ttf; do
             status=$(curl --silent --output /dev/null --max-time 60 --write-out '%{http_code}' "$SERVER_URL$path" || echo 000)
             echo "GET $path → $status"

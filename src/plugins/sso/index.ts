@@ -3,10 +3,16 @@ import type { CollectionConfig, Condition, Field, TabsField } from "payload"
 import { registerPlugin } from "@/utilities/registerPlugin"
 
 import { configuredProviders } from "./auth"
+import {
+  DEFAULT_COOKIE_NAME,
+  DEFAULT_PAYLOAD_USER_COOKIE,
+  DEFAULT_SIGNED_IN_COOKIE,
+} from "./constants"
 import { accountEndpoints } from "./endpoints/account"
 import { authEndpoints } from "./endpoints/auth"
 import { linkEndpoints } from "./endpoints/links"
 import { endSsoSession } from "./hooks/endSsoSession"
+import { noResetEmailForMembers } from "./hooks/noResetEmailForMembers"
 import { onlyPayloadUsers } from "./hooks/onlyPayloadUsers"
 import { resolveSsoConfig } from "./session"
 import { ssoStrategy } from "./strategy"
@@ -19,8 +25,10 @@ export {
 } from "./constants"
 export { ssoAfterSchemaInit } from "./schema"
 export { getSignedInUser, type SignedInUser } from "./session"
-export { MAX_NAME_LENGTH, type AccountSummary } from "./endpoints/account"
+export { startMemberSession, type MemberSessionResult } from "./memberSession"
+export { MAX_NAME_LENGTH, type AccountSummary, type SignedOutAccount } from "./endpoints/account"
 export type {
+  SignInProvider,
   SsoPluginConfig,
   SsoProviderCredentials,
   SsoProviderId,
@@ -40,8 +48,9 @@ const betterAuthFields: Field[] = [
     admin: { hidden: true },
   },
   {
-    // Better Auth's `image`: the picture of the first account linked while the user had
-    // none of their own (`pictures.ts`), or a sign-up's. The admin's avatar falls back to it.
+    // Better Auth's `image`, and the user's avatar wherever the site shows one. The host
+    // writes the profile image's URL (or a Gravatar at signup) here; this plugin fills in a
+    // sign-up's picture, or a linked account's while it's empty (`pictures.ts`).
     name: "avatarUrl",
     type: "text",
     access: { create: () => false, read: () => false, update: () => false },
@@ -151,6 +160,42 @@ export const ssoPlugin = registerPlugin<SsoPluginConfig>({
         "“Sign in with Google”, “Sign in with Discord” and “Sign in with Destiny.gg” on the admin's login page, for people who already have an account here, the Connections tab that links them, and members' sign-ins on the site. Each provider also needs its credentials (System → Integrations).",
       defaultValue: false,
     },
+    privacy: {
+      title: "Accounts",
+      readers: [
+        {
+          data: "Your account",
+          purpose:
+            "When you sign in with Google, Discord or Destiny.gg, they send us your name, your picture, your ID there and, except from Destiny.gg, your email address. We use them to know it's you and to show who wrote a comment.",
+          stored:
+            "Kept in our database, with the access keys the service gives us, encrypted. We never use those keys to read anything else from your account there.",
+          kept: "Until you delete your account.",
+          control:
+            "Change your name or your card's background, disconnect a service or delete your account on your account page.",
+        },
+        {
+          data: "Your sign-ins",
+          purpose:
+            "Your IP address and which browser you use, recorded with each sign-in to keep you signed in.",
+          stored: "Kept in our database.",
+          kept: "A sign-in lasts 30 days. Its record goes when you delete your account, if not before.",
+          control: "Sign out or delete your account on your account page.",
+        },
+      ],
+      storage: [
+        { name: DEFAULT_COOKIE_NAME, purpose: "Keeps you signed in.", lasts: "30 days" },
+        {
+          name: DEFAULT_SIGNED_IN_COOKIE,
+          purpose: "Tells the page that someone is signed in, without saying who.",
+          lasts: "30 days",
+        },
+        {
+          name: DEFAULT_PAYLOAD_USER_COOKIE,
+          purpose: "Shows staff the newest copy of each page.",
+          lasts: "30 days",
+        },
+      ],
+    },
   },
   plugin: ({ config, plugins: _plugins, ...options }) => {
     const sso = resolveSsoConfig(options)
@@ -166,6 +211,10 @@ export const ssoPlugin = registerPlugin<SsoPluginConfig>({
           auth: { ...auth, strategies: [...(auth.strategies ?? []), ssoStrategy(sso)] },
           hooks: {
             ...collection.hooks,
+            beforeOperation: [
+              ...(collection.hooks?.beforeOperation ?? []),
+              noResetEmailForMembers(sso),
+            ],
             beforeLogin: [...(collection.hooks?.beforeLogin ?? []), onlyPayloadUsers(sso)],
             afterLogout: [...(collection.hooks?.afterLogout ?? []), endSsoSession(sso)],
           },

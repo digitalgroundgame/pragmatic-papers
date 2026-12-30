@@ -1,3 +1,7 @@
+import { Button } from "@payloadcms/ui/elements/Button"
+import { Pill, type PillStyle } from "@payloadcms/ui/elements/Pill"
+
+import { AdminMuted, AdminTable } from "@/components/AdminTable"
 import {
   excerpt,
   mergePosts,
@@ -7,23 +11,7 @@ import {
   type TickerPost,
 } from "@/components/Ticker/items"
 
-const cell = {
-  borderBottom: "1px solid var(--theme-elevation-200)",
-  padding: "0.5rem 0.75rem 0.5rem 0",
-  textAlign: "left",
-  verticalAlign: "top",
-} as const
-const muted = { color: "var(--theme-elevation-650)" }
-const button = {
-  background: "var(--theme-elevation-50)",
-  border: "1px solid var(--theme-elevation-300)",
-  borderRadius: "4px",
-  color: "var(--theme-text)",
-  cursor: "pointer",
-  font: "inherit",
-  padding: "0.25rem 0.75rem",
-  whiteSpace: "nowrap",
-} as const
+import "./TickerPostsTable.css"
 
 const SOURCE_LABELS: Record<TickerPost["source"], string> = {
   bluesky: "Bluesky",
@@ -37,6 +25,12 @@ const STATUS_LABELS: Record<TickerPostStatus, string> = {
   shown: "Visible",
   hidden: "Hidden",
   waiting: "Queued",
+}
+
+const STATUS_PILLS: Record<TickerPostStatus, PillStyle> = {
+  shown: "success",
+  hidden: "warning",
+  waiting: "light-gray",
 }
 
 /**
@@ -90,103 +84,77 @@ export function TickerPostsTable({
 }): React.ReactNode {
   const rows = tickerPostStatuses(lists, hidden)
   return (
-    <div style={{ marginBottom: "2rem", overflowX: "auto" }}>
-      <table style={{ borderCollapse: "collapse", fontSize: "0.875rem", width: "100%" }}>
-        <caption style={{ marginBottom: "0.5rem", textAlign: "left" }}>
-          <div style={{ fontWeight: 600 }}>Posts right now</div>
-          <div style={{ ...muted, fontWeight: 400 }}>
-            What the accounts under Integrations posted lately. Hide one and save, and it&apos;s
-            gone from the ticker.
+    <AdminTable
+      caption={
+        <>
+          Posts right now
+          <div className="ticker-posts__intro">
+            <AdminMuted>
+              What the accounts under Integrations posted lately. Hide one and save, and it&apos;s
+              gone from the ticker.
+            </AdminMuted>
           </div>
-        </caption>
-        <thead>
+        </>
+      }
+    >
+      <thead>
+        <tr>
+          <th scope="col">Post</th>
+          <th scope="col">Status</th>
+          <th scope="col">
+            <span className="ticker-posts__sr-only">Action</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.length === 0 && (
           <tr>
-            <th scope="col" style={cell}>
-              Post
-            </th>
-            <th scope="col" style={cell}>
-              Status
-            </th>
-            <th scope="col" style={cell}>
-              <span
-                style={{
-                  position: "absolute",
-                  width: 1,
-                  height: 1,
-                  overflow: "hidden",
-                  clip: "rect(0 0 0 0)",
-                }}
-              >
-                Action
-              </span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 && (
-            <tr>
-              <td colSpan={3} style={{ ...cell, ...muted }}>
+            <td colSpan={3}>
+              <AdminMuted>
                 No posts right now. Integrations shows whether each account is connected here.
-              </td>
-            </tr>
-          )}
-          {rows.map(({ post, status }) => {
-            const hide = status !== "hidden"
-            const text = excerpt(postText(post)) || post.url
-            return (
-              <tr key={post.id}>
-                <td style={cell}>
-                  <a href={post.url} target="_blank" rel="noopener noreferrer">
-                    {text}
-                  </a>
-                  <div style={muted}>
+              </AdminMuted>
+            </td>
+          </tr>
+        )}
+        {rows.map(({ post, status }) => {
+          const hide = status !== "hidden"
+          const text = excerpt(postText(post)) || post.url
+          return (
+            <tr key={post.id}>
+              <td>
+                <a href={post.url} target="_blank" rel="noopener noreferrer">
+                  {text}
+                </a>
+                <div>
+                  <AdminMuted>
                     {SOURCE_LABELS[post.source]} ·{" "}
                     <time dateTime={post.createdAt} suppressHydrationWarning>
                       {posted.format(new Date(post.createdAt))}
                     </time>
-                  </div>
-                </td>
-                <td style={{ ...cell, whiteSpace: "nowrap" }}>
-                  <span
-                    style={{
-                      borderRadius: "4px",
-                      display: "inline-block",
-                      padding: "0.125rem 0.5rem",
-                      ...(status === "shown"
-                        ? {
-                            background: "var(--theme-success-100)",
-                            color: "var(--theme-success-900)",
-                          }
-                        : status === "hidden"
-                          ? {
-                              background: "var(--theme-warning-100)",
-                              color: "var(--theme-warning-900)",
-                            }
-                          : {
-                              background: "var(--theme-elevation-100)",
-                              color: "var(--theme-elevation-800)",
-                            }),
-                    }}
-                  >
-                    {STATUS_LABELS[status]}
-                  </span>
-                </td>
-                <td style={{ ...cell, paddingRight: 0, textAlign: "right" }}>
-                  <button
-                    type="button"
-                    style={button}
-                    disabled={disabled}
-                    aria-label={`${hide ? "Hide" : "Show"}: ${text}`}
-                    onClick={() => onToggle(post, hide)}
-                  >
-                    {hide ? "Hide" : "Show"}
-                  </button>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+                  </AdminMuted>
+                </div>
+              </td>
+              <td>
+                <Pill pillStyle={STATUS_PILLS[status]} size="small">
+                  {STATUS_LABELS[status]}
+                </Pill>
+              </td>
+              <td className="ticker-posts__action">
+                <Button
+                  buttonStyle="secondary"
+                  size="small"
+                  margin={false}
+                  disabled={disabled}
+                  aria-label={`${hide ? "Hide" : "Show"}: ${text}`}
+                  onClick={() => onToggle(post, hide)}
+                >
+                  {hide ? "Hide" : "Show"}
+                </Button>
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </AdminTable>
   )
 }

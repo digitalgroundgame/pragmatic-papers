@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import React from "react"
 
 import { docNavTitle } from "@/plugins/docs/sections"
@@ -28,7 +28,7 @@ function PagerLink({
   const next = direction === "next"
   const Icon = next ? ChevronRight : ChevronLeft
   return (
-    <HoverPrefetchLink
+    <PrefetchLink
       href={doc.href}
       rel={direction === "next" ? "next" : "prev"}
       className={cn(
@@ -43,7 +43,7 @@ function PagerLink({
         {docNavTitle(doc)}
         {next && <Icon aria-hidden="true" className="size-4 shrink-0" />}
       </span>
-    </HoverPrefetchLink>
+    </PrefetchLink>
   )
 }
 

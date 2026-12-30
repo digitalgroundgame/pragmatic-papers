@@ -22,8 +22,8 @@ function elements(node: React.ReactNode): React.ReactElement<Record<string, unkn
 }
 
 /** Renders the page, resolving the async author list it streams in behind Suspense. */
-async function renderPage(p?: string) {
-  const tree = await AuthorsIndexPage({ searchParams: Promise.resolve({ p }) })
+async function renderPage(page?: string) {
+  const tree = await AuthorsIndexPage({ params: Promise.resolve({ page }) })
   const content = elements(tree).find(
     (el) => typeof el.type === "function" && el.type.name === "AuthorContent",
   )!
@@ -61,14 +61,20 @@ describe("authors index", () => {
     }
   })
 
-  it.each([
-    ["3", 3],
-    ["0", 1],
-    ["nope", 1],
-  ])("reads ?p=%s as page %i", async (p, page) => {
-    find.mockResolvedValue({ docs: authors, totalDocs: 15, totalPages: 3, page })
-    await renderPage(p)
-    expect(find).toHaveBeenCalledWith(expect.objectContaining({ page }))
+  it("shows a later page at /contributors/page/<n>, linking the others by path", async () => {
+    find.mockResolvedValue({ docs: authors, totalDocs: 15, totalPages: 3, page: 3 })
+    await renderPage("3")
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({ page: 3 }))
+    expect(screen.getByRole("link", { name: "2" })).toHaveAttribute("href", "/contributors/page/2")
+  })
+
+  it.each(["0", "nope", "03"])("has no page %j", async (page) => {
+    await expect(renderPage(page)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404")
+    expect(find).not.toHaveBeenCalled()
+  })
+
+  it("sends /contributors/page/1 to /contributors", async () => {
+    await expect(renderPage("1")).rejects.toThrow("NEXT_REDIRECT")
   })
 
   it("404s past the last page", async () => {

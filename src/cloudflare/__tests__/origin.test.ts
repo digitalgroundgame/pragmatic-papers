@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {
@@ -24,6 +23,8 @@ describe("isOriginPath", () => {
     "/next/purge-edge",
     "/next/warm-worker",
     "/next/seed",
+    "/next/whip-counts/senate-majority-leader-2026/image",
+    "/next/interactives/federal-courts/image",
   ])("sends %s to the origin", (path) => expect(isOriginPath(path)).toBe(true))
 
   it.each([
@@ -35,6 +36,9 @@ describe("isOriginPath", () => {
     "/next/revalidate-all",
     "/next/preview",
     "/next/versions",
+    "/next/whip-counts/senate-majority-leader-2026",
+    "/next/whip-counts/a/b/image",
+    "/next/interactives/a/b/image",
   ])("serves %s from the Worker", (path) => expect(isOriginPath(path)).toBe(false))
 })
 
@@ -84,6 +88,45 @@ describe("withOrigin", () => {
     )
     expect(await response.text()).toBe(`origin ${ORIGIN}/admin/login`)
     expect(openNext.fetch).not.toHaveBeenCalled()
+  })
+
+  describe("where the admin lives at the origin", () => {
+    const staging = env({ ORIGIN_URL: ORIGIN, ADMIN_AT_ORIGIN: "true" })
+
+    it.each(["/admin", "/admin/collections/docs/30?locale=en"])(
+      "redirects %s there",
+      async (path) => {
+        const response = await worker.fetch(new Request(`https://w.dev${path}`), staging, {})
+        expect(response.status).toBe(307)
+        expect(response.headers.get("location")).toBe(`${ORIGIN}${path}`)
+        expect(response.headers.get("cache-control")).toBe("no-store")
+        expect(fetchMock).not.toHaveBeenCalled()
+      },
+    )
+
+    it.each(["/api/users/me", "/_next/static/a.js", "/admin/login?redirect=%2F"])(
+      "still proxies %s",
+      async (path) => {
+        const response = await worker.fetch(new Request(`https://w.dev${path}`), staging, {})
+        expect(await response.text()).toBe(`origin ${ORIGIN}${path}`)
+      },
+    )
+
+    it("still proxies a post to the admin", async () => {
+      const request = new Request("https://w.dev/admin/account", { method: "POST" })
+      const response = await worker.fetch(request, staging, {})
+      expect(await response.text()).toBe(`origin ${ORIGIN}/admin/account`)
+    })
+
+    it("doesn't redirect to the hostname it's already on", async () => {
+      const response = await worker.fetch(new Request(`${ORIGIN}/admin`), staging, {})
+      expect(await response.text()).toBe(`origin ${ORIGIN}/admin`)
+    })
+
+    it("leaves the public site alone", async () => {
+      const response = await worker.fetch(new Request("https://w.dev/administration"), staging, {})
+      expect(await response.text()).toBe("next")
+    })
   })
 
   it("sends the deploy's purge to the Coolify deployment it names", async () => {

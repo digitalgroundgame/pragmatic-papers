@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import type React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -82,6 +82,19 @@ describe("SearchPage", () => {
     expect(submit).toHaveAttribute("type", "submit")
   })
 
+  it("shows the search its URL names, whatever was typed before", async () => {
+    ranks([])
+    const search = async (q: string) =>
+      (await SearchPage({ searchParams: Promise.resolve({ q }) })) as React.ReactElement
+    const { rerender } = render(await search("senate"))
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "house" } })
+    rerender(await search("house"))
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "courts" } })
+
+    rerender(await search("senate"))
+    expect(screen.getByRole("searchbox")).toHaveValue("senate")
+  })
+
   it("lists the top results by priority with no query, and no result count", async () => {
     payloadHas({ search: [row(1), row(2)] })
     await renderPage({})
@@ -128,11 +141,26 @@ describe("SearchPage", () => {
     expect(next).toBeDefined()
   })
 
-  it.each([["0"], ["-2"], ["1.5"], ["abc"]])("treats p=%s as the first page", async (p) => {
+  it.each([["0"], ["-2"], ["1.5"], ["abc"], ["99999999999999999999"]])(
+    "treats p=%s as the first page",
+    async (p) => {
+      ranks([], 0)
+      await renderPage({ q: "x", p })
+      const [ranked] = execute.mock.calls.map(([q]) => q as Query)
+      expect(ranked!.values.at(-1)).toBe(0)
+    },
+  )
+
+  it("asks Payload for the first page when p is too large, with no query", async () => {
+    await renderPage({ p: "99999999999999999999" })
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({ collection: "search", page: 1 }))
+  })
+
+  it("keeps the largest page's offset in digits Postgres reads as a bigint", async () => {
     ranks([], 0)
-    await renderPage({ q: "x", p })
+    await renderPage({ q: "x", p: String(Number.MAX_SAFE_INTEGER) })
     const [ranked] = execute.mock.calls.map(([q]) => q as Query)
-    expect(ranked!.values.at(-1)).toBe(0)
+    expect(String(ranked!.values.at(-1))).toMatch(/^\d+$/)
   })
 
   it("trims the query and cuts it at 200 characters", async () => {

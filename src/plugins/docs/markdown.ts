@@ -8,7 +8,7 @@ import {
 } from "@payloadcms/richtext-lexical"
 import type { RichTextField, SanitizedConfig } from "payload"
 
-import { DOCS_SLUG } from "./collection"
+import { DOCS_BLOCKS, DOCS_SLUG } from "./collection"
 import { formatImageLine, parseImageLine } from "./docFile"
 import { isMediaRef, type MediaRef } from "./repoDoc"
 
@@ -42,7 +42,7 @@ const mediaBlock = (slug: string, index: number, ref: MediaRef): LexicalNode => 
 
 /**
  * A doc's Markdown body as the docs editor's rich text. A picture on a line of its own becomes
- * a Media block holding a `MediaRef` to its file, which `loadRepoDocs` uploads; the rest is Payload's
+ * a Media block holding a `MediaRef` to its file, which `syncRepoDocs` uploads; the rest is Payload's
  * Markdown import, so it reads what the editor's features can hold.
  */
 export function markdownToContent(
@@ -85,6 +85,12 @@ const pictureIn = (node: LexicalNode): MediaRef | null => {
   return null
 }
 
+/** The block slugs with a `jsx` converter, which Payload's Markdown export writes. */
+const WRITABLE_BLOCKS = new Set(DOCS_BLOCKS.filter((block) => block.jsx).map((block) => block.slug))
+
+const writable = (node: LexicalNode): boolean =>
+  WRITABLE_BLOCKS.has((node.fields as { blockType?: string } | undefined)?.blockType ?? "")
+
 /**
  * The inverse, for an export: rich text whose media are `MediaRef`s as Markdown. Throws on a
  * block Markdown can't hold, naming it, rather than leaving it out of the file.
@@ -109,7 +115,7 @@ export function contentToMarkdown(
     if (picture) {
       flush()
       parts.push(formatImageLine({ alt: picture.alt ?? "", file: picture.$media }))
-    } else if (node.type === "block" || node.type === "upload") {
+    } else if (node.type === "upload" || (node.type === "block" && !writable(node))) {
       const name = (node.fields as { blockType?: string } | undefined)?.blockType ?? node.type
       throw new Error(`A ${name} block can't be written as Markdown; take it out of the doc`)
     } else {

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { blue, green, red } from "./ansi.mjs"
+import { isMain } from "./is-main.ts"
 
 // Every place that pins a Playwright Docker image tag — these must all
 // resolve to the same version as the `@playwright/test` version pnpm
@@ -91,6 +92,6 @@ export function main(): void {
 
 // CLI entry point — only runs when executed directly, not when imported.
 /* v8 ignore next 3 */
-if (process.argv[1] === import.meta.filename) {
+if (isMain(import.meta.url)) {
   main()
 }

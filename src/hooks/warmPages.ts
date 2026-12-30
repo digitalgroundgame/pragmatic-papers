@@ -17,8 +17,10 @@ export const WARM_PATHS = [
   "/sitemap_index.xml",
 ]
 
+/** The newest articles warmed, beyond the newest volume's: the ones readers most often open first. */
+export const NEWEST_ARTICLES = 24
 /** At most this many pages, so a large volume can't turn a deploy into a crawl. */
-export const MAX_WARM_PAGES = 40
+export const MAX_WARM_PAGES = 60
 /** Pages requested at once: enough to finish quickly, few enough not to load the origin. */
 const CONCURRENCY = 4
 /** A page that takes longer than this is left for its first reader. */
@@ -49,6 +51,36 @@ async function newestVolumePaths(payload: Pick<Payload, "find">): Promise<string
   return [docPath("volumes", volume.slug), ...articles]
 }
 
+/** The newest published articles' pages, which readers open from the home page. */
+async function newestArticlePaths(payload: Pick<Payload, "find">): Promise<string[]> {
+  const { docs } = await payload.find({
+    collection: "articles",
+    where: { _status: { equals: "published" } },
+    sort: "-publishedAt",
+    limit: NEWEST_ARTICLES,
+    depth: 0,
+    overrideAccess: false,
+    select: { slug: true },
+  })
+  return docs.flatMap((article) => (article.slug ? [docPath("articles", article.slug)] : []))
+}
+
+/** The paths from `lookup`, or none (logged) when it fails. */
+async function lookUp(
+  payload: Pick<Payload, "find"> & { logger: Logger },
+  what: string,
+  lookup: (payload: Pick<Payload, "find">) => Promise<string[]>,
+): Promise<string[]> {
+  try {
+    return await lookup(payload)
+  } catch (err) {
+    payload.logger.warn(
+      `Couldn't look up ${what} to warm: ${err instanceof Error ? err.message : String(err)}`,
+    )
+    return []
+  }
+}
+
 async function warm(url: string, fetchImpl: typeof fetch): Promise<boolean> {
   try {
     const response = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
@@ -69,8 +101,9 @@ export interface WarmOptions {
 }
 
 /**
- * Request the most-read pages through the site's public URL (or `baseURL`), so the origin
- * renders them and Cloudflare's edge stores them before readers arrive. A deploy empties both
+ * Request the most-read pages (the section indexes, the newest volume and the newest articles)
+ * through the site's public URL (or `baseURL`), so the origin renders them and Cloudflare's edge
+ * stores them before readers arrive. A deploy empties both
  * caches (`/next/revalidate-all`, then the edge purge), and the first reader of each page would
  * otherwise wait for its render, along with everyone who arrived with them.
  *
@@ -80,15 +113,11 @@ export async function warmPages(
   payload: Pick<Payload, "find"> & { logger: Logger },
   { fetchImpl = fetch, baseURL, occasion = "after the deploy" }: WarmOptions = {},
 ): Promise<void> {
-  let volumePaths: string[] = []
-  try {
-    volumePaths = await newestVolumePaths(payload)
-  } catch (err) {
-    payload.logger.warn(
-      `Couldn't look up the newest volume to warm: ${err instanceof Error ? err.message : String(err)}`,
-    )
-  }
-  const urls = [...new Set([...WARM_PATHS, ...volumePaths])]
+  const [volumePaths, articlePaths] = await Promise.all([
+    lookUp(payload, "the newest volume", newestVolumePaths),
+    lookUp(payload, "the newest articles", newestArticlePaths),
+  ])
+  const urls = [...new Set([...WARM_PATHS, ...volumePaths, ...articlePaths])]
     .slice(0, MAX_WARM_PAGES)
     .map((path) => (baseURL ? new URL(path, baseURL).href : absoluteURL(path)))
 

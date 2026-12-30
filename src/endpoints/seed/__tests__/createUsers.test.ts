@@ -11,14 +11,16 @@ const mockPayload = {
 } as never
 
 describe("createUsers", () => {
-  it("disables per-user revalidation on every create", async () => {
+  it("disables per-user revalidation and the Gravatar lookup on every create", async () => {
     mockCreate.mockImplementation(async ({ data }) => ({ id: 1, ...data }))
 
     const { writers } = await createUsers(mockPayload, [])
 
-    expect(mockCreate).toHaveBeenCalledTimes(writers.length + 4)
+    expect(mockCreate).toHaveBeenCalledTimes(writers.length + 5)
     for (const [options] of mockCreate.mock.calls) {
-      expect(options).toEqual(expect.objectContaining({ context: { disableRevalidate: true } }))
+      expect(options).toEqual(
+        expect.objectContaining({ context: { disableRevalidate: true, skipGravatar: true } }),
+      )
     }
   })
 })

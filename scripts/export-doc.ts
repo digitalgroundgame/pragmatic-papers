@@ -11,6 +11,10 @@ import { formatDocFile, imagesIn, parseDocFile } from "@/plugins/docs/docFile"
 import { contentToMarkdown, docsEditorConfig } from "@/plugins/docs/markdown"
 import { packMedia, type MediaRef } from "@/plugins/docs/repoDoc"
 import { DOCS_DIR, listDocFiles } from "@/plugins/docs/repoDocFiles"
+import { isMain } from "./is-main.ts"
+
+/** The focal point Payload gives an image nobody set one on. */
+const MIDDLE = "50 50"
 
 /** Copies the original upload: from public/media with local storage, otherwise from its URL. */
 async function saveMediaFile(
@@ -68,6 +72,11 @@ export async function main(slug: string | undefined): Promise<void> {
     const { heroImage, content } = packed as { heroImage?: MediaRef | null; content: unknown }
     const body = contentToMarkdown(content, docsEditorConfig(payload.config))
 
+    const focus =
+      hero && typeof hero === "object"
+        ? `${Math.round(hero.focalX ?? 50)} ${Math.round(hero.focalY ?? 50)}`
+        : MIDDLE
+
     const meta = {
       title: doc.title,
       ...(doc.navTitle ? { navTitle: doc.navTitle } : {}),
@@ -75,6 +84,7 @@ export async function main(slug: string | undefined): Promise<void> {
       publishedAt: doc.publishedAt.slice(0, 10),
       ...(doc.revisedAt ? { revisedAt: doc.revisedAt.slice(0, 10) } : {}),
       ...(heroImage ? { heroImage: heroImage.$media, heroAlt: heroImage.alt ?? "" } : {}),
+      ...(focus === MIDDLE ? {} : { heroFocus: focus }),
       ...(doc.audience?.length ? { audience: doc.audience } : {}),
       ...(doc.showTableOfContents === false ? { showTableOfContents: false } : {}),
       ...(doc.tour ? { tour: doc.tour } : {}),
@@ -129,7 +139,7 @@ export async function main(slug: string | undefined): Promise<void> {
   }
 }
 
-if (process.argv[1] === import.meta.filename) {
+if (isMain(import.meta.url)) {
   main(process.argv[2]).then(
     () => process.exit(0),
     (err: unknown) => {

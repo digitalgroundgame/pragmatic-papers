@@ -506,7 +506,7 @@ describe("members", () => {
     expect(redirect.status).toBe(403)
 
     const summary = (await (await account(cookie)).json()) as AccountSummary
-    expect(summary).toEqual({ name: "Tester", email: profile.email, managedInAdmin: false })
+    expect(summary).toMatchObject({ name: "Tester", email: profile.email, managedInAdmin: false })
   })
 
   it("makes nobody while comments are off, or from the admin's login page", async () => {
@@ -594,7 +594,7 @@ describe("members", () => {
     expect(docs[0]).toMatchObject({ name: profile.username, roles: ["member"] })
     expect(await me(cookie)).toBeNull()
     const summary = (await (await account(cookie)).json()) as AccountSummary
-    expect(summary).toEqual({ name: profile.username, email: null, managedInAdmin: false })
+    expect(summary).toMatchObject({ name: profile.username, email: null, managedInAdmin: false })
 
     // Signing in again finds the same member.
     const again = await signInWithDestiny(profile)
@@ -664,7 +664,85 @@ describe("members", () => {
     const editor = await createUser("editor")
     const cookie = await passwordLogin(editor)
 
-    expect(((await (await account(cookie)).json()) as AccountSummary).managedInAdmin).toBe(true)
+    expect((await (await account(cookie)).json()) as AccountSummary).toMatchObject({
+      managedInAdmin: true,
+      role: "Editor",
+      joinedAt: editor.createdAt,
+    })
+    const patched = await account(cookie, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cardBackground: "graph" }),
+    })
+    expect(((await patched.json()) as AccountSummary).settings).toEqual({
+      cardBackground: "graph",
+      cardRole: null,
+    })
     expect((await account(cookie, { method: "DELETE" })).status).toBe(403)
+  })
+
+  it("lets a special card be used only by those an admin gave it to", async () => {
+    const editor = await createUser("editor")
+    const cookie = await passwordLogin(editor)
+    const pick = () =>
+      account(cookie, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cardBackground: "gilt", specialCards: ["gilt"] }),
+      })
+    expect((await pick()).status).toBe(400)
+
+    const give = (user: User) =>
+      payload.update({
+        collection: "users",
+        id: editor.id,
+        data: { specialCards: ["gilt"] },
+        overrideAccess: false,
+        user: { ...user, collection: "users" },
+        context: { disableRevalidate: true },
+      })
+    const byThemselves = await give(editor)
+    expect(byThemselves).not.toHaveProperty("specialCards")
+    expect((await pick()).status).toBe(400)
+
+    expect((await give(await createUser("admin"))).specialCards).toEqual(["gilt"])
+    const picked = await pick()
+    expect(picked.status).toBe(200)
+    expect(((await picked.json()) as AccountSummary).settings).toMatchObject({
+      cardBackground: "gilt",
+    })
+  })
+
+  it("lets staff with several roles pick one of their own for the card", async () => {
+    const editor = await createUser("editor")
+    const cookie = await passwordLogin(editor)
+    const pick = (cardRole: string) =>
+      account(cookie, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cardRole }),
+      })
+    expect((await pick("editor")).status).toBe(400)
+
+    await payload.update({
+      collection: "users",
+      id: editor.id,
+      data: { roles: ["narrator", "editor"] },
+      context: { disableRevalidate: true },
+    })
+    expect((await (await account(cookie)).json()) as AccountSummary).toMatchObject({
+      role: "Editor",
+      choices: { cardRole: ["editor", "narrator"] },
+    })
+    expect((await pick("admin")).status).toBe(400)
+    expect((await (await pick("narrator")).json()) as AccountSummary).toMatchObject({
+      role: "Narrator",
+      settings: { cardRole: "narrator" },
+    })
+    // A reload reads the pick from the session's user, not from what the save returned.
+    expect((await (await account(cookie)).json()) as AccountSummary).toMatchObject({
+      role: "Narrator",
+      settings: { cardRole: "narrator" },
+    })
   })
 })

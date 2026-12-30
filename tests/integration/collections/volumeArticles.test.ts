@@ -54,4 +54,29 @@ describe("a volume's articles", () => {
       },
     })
   })
+
+  it("checks every article, not only the first page of them", async () => {
+    const draft = await createArticle({
+      authors: [authorId],
+      title: "Unpublished among many",
+      _status: "draft",
+    })
+    const published = []
+    for (let i = 0; i < 11; i++) {
+      published.push(await createArticle({ authors: [authorId], title: `Published ${i}` }))
+    }
+
+    await expect(
+      createVolume({ articles: [draft.id, ...published.map(({ id }) => id)] }),
+    ).rejects.toMatchObject({
+      data: {
+        errors: [
+          {
+            path: "articles",
+            message: "The following articles are not published: Unpublished among many",
+          },
+        ],
+      },
+    })
+  })
 })

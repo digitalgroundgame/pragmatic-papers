@@ -14,6 +14,10 @@ describe("linkHref", () => {
   })
 
   describe("reference links", () => {
+    it("returns null for a trashed document, which Payload populates as null", () => {
+      expect(linkHref(reference("pages", null))).toBeNull()
+    })
+
     it("links a page at the site root", () => {
       expect(linkHref(reference("pages", { id: 1, slug: "about" }))).toBe("/about")
     })

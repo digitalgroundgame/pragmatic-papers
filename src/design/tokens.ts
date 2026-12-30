@@ -200,15 +200,15 @@ export interface TypeStep {
 export const HEADING_SCALE: TypeStep[] = [
   {
     label: "Volume title",
-    classes: "text-6xl lg:text-7xl",
-    size: "60 / 72px",
+    classes: "text-5xl md:text-6xl",
+    size: "48 / 60px",
     where: "/volumes/[slug] only",
   },
   {
     label: "Rich text h1",
     classes: "prose-lg md:prose-xl",
     size: "48 / 56px",
-    where: "Pages built from blocks (Articles, Feeds and sitemaps, About)",
+    where: "Pages built from blocks (Articles, Feeds, About)",
   },
   {
     label: "h1",
@@ -320,7 +320,6 @@ export interface Width {
 
 /** The content widths pages and blocks use, narrowest first. */
 export const WIDTHS: Width[] = [
-  { utility: "max-w-xl", rem: 36, use: "The account page" },
   { utility: "max-w-2xl", rem: 42, use: "Article and doc body text (the reading column)" },
   {
     utility: "max-w-3xl",

@@ -2,6 +2,8 @@ import type { Payload } from "payload"
 
 import type { PluginEnabled } from "@/utilities/registerPlugin"
 
+import type { EmailContent } from "./verificationEmail"
+
 /**
  * A sign-in provider: Google and Discord are built in to Better Auth, Destiny.gg is ours
  * (`destiny.ts`).
@@ -13,6 +15,12 @@ export interface LinkedProvider {
   id: SsoProviderId
   label: string
   linked: boolean
+}
+
+/** A provider someone signed out can sign in with. */
+export interface SignInProvider {
+  id: SsoProviderId
+  label: string
 }
 
 /** An OAuth application's credentials, from the provider's developer console. */
@@ -38,6 +46,11 @@ export interface SsoPluginConfig {
    * Read once, when the first request needs it.
    */
   providers: () => Partial<Record<SsoProviderId, SsoProviderCredentials | null>>
+  /**
+   * The ways in that the account page offers someone signed out, in order. Default: every
+   * configured provider.
+   */
+  signInProviders?: () => SignInProvider[]
   /** The site's public origin, which the providers redirect back to. */
   baseURL: () => string
   /** Signs cookies and encrypts stored provider tokens. */
@@ -83,6 +96,13 @@ export interface SsoPluginConfig {
    * refuses (members). Linking a provider from there comes back to it. Default `/account`.
    */
   accountPath?: string
+  /** What the account page calls a user's role on the site ("Editor"). Default: nothing. */
+  roleLabel?: (user: Record<string, unknown>) => string | null
+  /**
+   * Text fields of the users collection that the account page reads and changes besides the
+   * name, each with the values that user can pick from. Default: none.
+   */
+  accountFields?: Record<string, (user: Record<string, unknown>) => readonly string[]>
   /** How long a sign-in lasts, in seconds. Default 7 days. */
   sessionSeconds?: number
   /**
@@ -97,6 +117,11 @@ export interface SsoPluginConfig {
    * Default: never.
    */
   hasPicture?: (args: { payload: Payload; userId: string }) => Promise<boolean>
+  /**
+   * Writes the email that confirms an address, from Better Auth's link. Default: a plain
+   * one (`plainVerificationEmail`).
+   */
+  verificationEmail?: (url: string) => Promise<EmailContent>
 }
 
 export interface SsoSignUpConfig {
@@ -114,7 +139,9 @@ export interface SsoSignUpConfig {
   afterCreate?: (args: { payload: Payload; userId: string }) => Promise<void>
 }
 
-export type ResolvedSsoConfig = Required<Omit<SsoPluginConfig, "disabled" | "enabled" | "signUp">> &
-  Pick<SsoPluginConfig, "signUp"> & {
+export type ResolvedSsoConfig = Required<
+  Omit<SsoPluginConfig, "disabled" | "enabled" | "signUp" | "signInProviders">
+> &
+  Pick<SsoPluginConfig, "signUp" | "signInProviders"> & {
     enabled: (args: { payload: Payload }) => Promise<boolean>
   }

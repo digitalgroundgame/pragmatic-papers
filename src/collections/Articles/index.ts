@@ -1,10 +1,10 @@
 import {
   canCreateArticle,
-  canDeleteArticle,
+  deleteByEditorAccess,
   isDraftOrEditor,
-  isPublishedOrStaff,
+  readPublishedOrStaff,
 } from "@/access/policies"
-import { editorFieldLevel, shownToEditors } from "@/access/fields"
+import { adminFieldLevel, editorFieldLevel, shownToEditors } from "@/access/fields"
 import { AUTHOR_ROLES } from "@/access/roles"
 import { Banner } from "@/blocks/Banner/config"
 import { Code } from "@/blocks/Code/config"
@@ -32,7 +32,7 @@ import { generateBlockImages } from "@/collections/Articles/hooks/generateBlockI
 import { trimSubstackUrl, validateSubstackUrl } from "@/collections/Articles/substackUrl"
 import { generateFootnotes } from "@/collections/Articles/hooks/generateFootnotes"
 import { populateMetaImageFromHero } from "@/collections/Articles/hooks/populateMetaImageFromHero"
-import { keepWritersOffLiveArticles } from "@/collections/Articles/hooks/keepWritersOffLiveArticles"
+import { onlyEditorsChangeLiveArticles } from "@/collections/Articles/hooks/onlyEditorsChangeLiveArticles"
 import { removeFromRankings } from "@/collections/Articles/hooks/removeFromRankings"
 import { revalidateArticle, revalidateDelete } from "@/collections/Articles/hooks/revalidateArticle"
 import { setContentUpdatedAt } from "@/collections/Articles/hooks/setContentUpdatedAt"
@@ -73,15 +73,25 @@ import { slugField } from "payload"
 import { showStatsTab, statsFlagField } from "@/collections/Articles/stats/access"
 import { articleStatsEndpoints } from "@/collections/Articles/stats/endpoint"
 import { grantAuthorsPublicProfile } from "@/collections/Articles/hooks/grantAuthorsPublicProfile"
+import {
+  clearPublishNotices,
+  notifyAuthorsOnPublish,
+} from "@/collections/Articles/hooks/notifyAuthorsOnPublish"
+import {
+  closeSuggestionsOnTrash,
+  deleteSuggestionsWithArticle,
+} from "@/collections/Suggestions/hooks/articleHooks"
 import { setCreatedBy } from "@/collections/Articles/hooks/setCreatedBy"
 import { setPublishedAtDefault } from "@/collections/Articles/hooks/setPublishedAtDefault"
 
 export const Articles: CollectionConfig = {
   slug: "articles",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: canCreateArticle,
-    delete: canDeleteArticle,
-    read: isPublishedOrStaff,
+    delete: deleteByEditorAccess,
+    read: readPublishedOrStaff,
     update: isDraftOrEditor,
   },
   endpoints: [productionSearchEndpoint, cloneFromProductionEndpoint, ...articleStatsEndpoints],
@@ -236,7 +246,7 @@ export const Articles: CollectionConfig = {
         {
           label: "Stats",
           description:
-            "How many people read this article, by our own count and Google Analytics', with its narration plays, comments and ranking. Writers see the stats of articles they're credited on, narrators of articles they narrated.",
+            "How many people read this article, by our own count and Google Analytics', with its narration plays, comments, likes and ranking. Writers see the stats of articles they're credited on, narrators of articles they narrated.",
           admin: { condition: showStatsTab },
           fields: [
             {
@@ -254,6 +264,16 @@ export const Articles: CollectionConfig = {
     },
     // END TABS FIELDS
     statsFlagField,
+    {
+      name: "suggestions",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        components: {
+          Field: "@/collections/Suggestions/components/SuggestionsField#SuggestionsField",
+        },
+      },
+    },
     {
       name: "heroImage",
       type: "upload",
@@ -274,6 +294,8 @@ export const Articles: CollectionConfig = {
     {
       name: "publishedAt",
       type: "date",
+      // A copy is dated when it's published.
+      disableDuplicate: true,
       access: {
         update: editorFieldLevel,
       },
@@ -292,14 +314,17 @@ export const Articles: CollectionConfig = {
       name: "contentUpdatedAt",
       type: "date",
       label: "Content updated",
+      access: {
+        create: adminFieldLevel,
+        update: adminFieldLevel,
+      },
       admin: {
         position: "sidebar",
-        readOnly: true,
         date: {
           pickerAppearance: "dayAndTime",
         },
         description:
-          'When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated".',
+          'When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated". Admins can correct it, or clear it to go back to the publish date.',
       },
       hooks: {
         beforeChange: [setContentUpdatedAt],
@@ -313,7 +338,11 @@ export const Articles: CollectionConfig = {
       },
       hasMany: true,
       relationTo: "users",
-      filterOptions: { roles: { in: AUTHOR_ROLES } },
+      // Someone already credited stays valid after losing their role, or no article of theirs
+      // could be saved again.
+      filterOptions: {
+        or: [{ roles: { in: AUTHOR_ROLES } }, { publicProfile: { equals: true } }],
+      },
     },
     {
       name: "topics",
@@ -328,6 +357,8 @@ export const Articles: CollectionConfig = {
     {
       name: "syndicateToSubstack",
       type: "checkbox",
+      // A copy has no post on Substack, and an editor chooses whether it gets one.
+      disableDuplicate: true,
       label: "Syndicate to Substack",
       defaultValue: false,
       access: {
@@ -344,6 +375,7 @@ export const Articles: CollectionConfig = {
     {
       name: "substackUrl",
       type: "text",
+      disableDuplicate: true,
       label: "Substack post URL",
       access: {
         create: editorFieldLevel,
@@ -388,7 +420,7 @@ export const Articles: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeOperation: [keepWritersOffLiveArticles],
+    beforeOperation: [onlyEditorsChangeLiveArticles],
     beforeChange: [
       rememberReadersCopy,
       setCreatedBy,
@@ -402,9 +434,11 @@ export const Articles: CollectionConfig = {
       revalidateArticle,
       revalidateNavLinks,
       grantAuthorsPublicProfile,
+      notifyAuthorsOnPublish,
+      closeSuggestionsOnTrash,
     ],
-    beforeDelete: [removeFromRankings],
-    afterDelete: [revalidateDelete, revalidateNavLinksDelete],
+    beforeDelete: [removeFromRankings, deleteSuggestionsWithArticle],
+    afterDelete: [revalidateDelete, revalidateNavLinksDelete, clearPublishNotices],
   },
   versions: {
     drafts: {

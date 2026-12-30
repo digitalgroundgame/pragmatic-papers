@@ -25,7 +25,12 @@ const queryTopics = cache(async (page: number) => {
 export async function TopicsListBlock({
   emptyMessage,
   pageNumber = 1,
-}: Pick<TopicsListBlockProps, "emptyMessage"> & { pageNumber?: number }): Promise<React.ReactNode> {
+  basePath,
+}: Pick<TopicsListBlockProps, "emptyMessage"> & {
+  pageNumber?: number
+  /** The page's path when it has routes for later pages; without one, only the first shows. */
+  basePath?: string
+}): Promise<React.ReactNode> {
   const [{ docs: topics, totalPages, page }, counts, covers] = await Promise.all([
     queryTopics(pageNumber),
     articleCountsByTopic(),
@@ -57,11 +62,14 @@ export async function TopicsListBlock({
               )
             })}
           </TileList>
-          <Pagination
-            className="mt-18 flex justify-center"
-            page={page ?? pageNumber}
-            totalPages={totalPages}
-          />
+          {basePath !== undefined && (
+            <Pagination
+              basePath={basePath}
+              className="mt-18 flex justify-center"
+              page={page ?? pageNumber}
+              totalPages={totalPages}
+            />
+          )}
         </>
       )}
     </section>

@@ -1,6 +1,6 @@
 "use client"
 
-import { LinkIcon, List } from "lucide-react"
+import { LinkIcon, List, ListX } from "lucide-react"
 import React from "react"
 
 import { Button } from "@/components/ui/button"
@@ -118,18 +118,20 @@ function TableOfContentsButton({
   ...props
 }: React.ComponentProps<"button">): React.ReactNode {
   const { isOpen, navId, toggle } = useTableOfContents()
+  const Icon = isOpen ? ListX : List
   return (
     <Button
-      variant={isOpen ? "outline" : "ghost"}
+      variant="ghost"
       size="icon-lg"
       aria-controls={navId}
       aria-expanded={isOpen}
       aria-label={isOpen ? "Collapse table of contents" : "Expand table of contents"}
       onClick={toggle}
-      className={className}
+      // Open, the icon says so; a filled button would stand out from the others in the row.
+      className={cn("aria-expanded:not-hover:bg-transparent", className)}
       {...props}
     >
-      <List aria-hidden="true" />
+      <Icon aria-hidden="true" />
     </Button>
   )
 }

@@ -1,11 +1,10 @@
 import type { CollectionConfig } from "payload"
 
-import { isPublishedOrStaff } from "@/access/policies"
+import { readPublishedOrStaff } from "@/access/policies"
 import { CollectionGrid } from "@/blocks/CollectionGrid/config"
 import { CallToAction } from "@/blocks/CallToAction/config"
 import { Content } from "@/blocks/Content/config"
 import { Contributors } from "@/blocks/Contributors/config"
-import { FeedsList } from "@/blocks/FeedsList/config"
 import { FormBlock } from "@/blocks/Form/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { Merch } from "@/blocks/Merch/config"
@@ -50,15 +49,16 @@ const LAYOUT_BLOCKS = [
   Timeline,
   VolumeView,
   FormBlock,
-  FeedsList,
 ].map((block) => block.slug)
 
 export const Pages: CollectionConfig<"pages"> = {
   slug: "pages",
+  // Deleting moves a document to the trash, to restore or delete for good (`@/access/trash`).
+  trash: true,
   access: {
     create: admin,
     delete: deletePageAccess,
-    read: isPublishedOrStaff,
+    read: readPublishedOrStaff,
     update: admin,
   },
   // This config controls what's populated by default when a page is referenced
@@ -118,7 +118,6 @@ export const Pages: CollectionConfig<"pages"> = {
                 Timeline,
                 VolumeView,
                 FormBlock,
-                FeedsList,
                 TopicsList,
               ],
               // A list only a site page's route can page through goes on that page alone.

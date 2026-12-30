@@ -5,7 +5,7 @@ import { getPayloadClient } from "@/data/payload"
 import type { Interactive, InteractiveSnapshot } from "@/payload-types"
 import { failure, type Result } from "@/utilities/result"
 
-import { parseWhipCount, type WhipCountData } from "./model"
+import { parseWhipCount, type WhipCountData } from "@/charts/whip-count/model"
 
 /**
  * A whip count interactive's snapshot: the published one, or the newest draft in preview.

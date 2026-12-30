@@ -39,6 +39,7 @@ const loaded = (overrides: Partial<ArticleStats> = {}): ArticleStats => ({
     },
   },
   comments: { published: 14, url: "https://pragmaticpapers.com/articles/a-slug#comments" },
+  likes: { count: 86, allowed: true },
   ranking: { position: 3, of: 20 },
   ...overrides,
 })
@@ -209,7 +210,7 @@ export const ViewCountUnavailable: Story = {
 export const NoGoogleAnalytics: Story = {
   args: {
     load: fn<LoadArticleStats>(async () =>
-      loaded({ analytics: { status: "unconfigured" }, comments: null, ranking: null }),
+      loaded({ analytics: { status: "unconfigured" }, comments: null, likes: null, ranking: null }),
     ),
   },
   play: async ({ canvasElement }) => {
@@ -271,6 +272,7 @@ export const Unpublished: Story = {
       views: null,
       analytics: null,
       comments: null,
+      likes: null,
       ranking: null,
     })),
   },
@@ -293,5 +295,17 @@ export const LoadFailed: Story = {
     await expect(await canvas.findByRole("alert")).toHaveTextContent("couldn't be loaded")
     await userEvent.click(canvas.getByRole("button", { name: "Try again" }))
     await expect(args.load).toHaveBeenCalledTimes(2)
+  },
+}
+
+export const LikesTurnedOff: Story = {
+  args: {
+    load: fn<LoadArticleStats>(async () => loaded({ likes: { count: 1204, allowed: false } })),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByText("1,204. Likes are turned off for this article."),
+    ).toBeInTheDocument()
   },
 }

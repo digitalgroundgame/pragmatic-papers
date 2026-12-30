@@ -1,10 +1,9 @@
 "use client"
 import { Button } from "@/components/ui/button"
 import { Copy } from "lucide-react"
-import { useState } from "react"
+import React, { useState } from "react"
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-export function CopyButton({ code }: { code: string }) {
+export function CopyButton({ code }: { code: string }): React.ReactNode {
   const [text, setText] = useState("Copy")
 
   function updateCopyStatus() {

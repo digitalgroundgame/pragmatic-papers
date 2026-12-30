@@ -3,9 +3,9 @@ import type { Metadata } from "next"
 import React from "react"
 
 import { Account } from "@/components/Account"
-import { BetaBadge } from "@/components/BetaBadge"
+import { getCardPieces } from "@/components/Account/getCardPieces"
+import { PageShell } from "@/components/PageShell"
 import { isPluginEnabled } from "@/globals/Plugins/isPluginEnabled"
-import { signUpProviders } from "@/plugins/signIn"
 
 export const metadata: Metadata = {
   title: "Your account — Pragmatic Papers",
@@ -20,18 +20,10 @@ export default async function AccountPage(): Promise<React.ReactNode> {
   if (!(await isPluginEnabled("sso"))) notFound()
 
   return (
-    <article className="mx-auto max-w-xl space-y-8 px-4 pb-16">
-      <header className="space-y-2">
-        <h1>
-          Your account
-          <BetaBadge feature="sso" />
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          The name you comment under, what you&apos;ve read, the accounts you sign in with, and
-          deleting your account.
-        </p>
-      </header>
-      <Account providers={signUpProviders()} />
-    </article>
+    <PageShell className="pt-8">
+      <div className="mx-auto max-w-2xl space-y-10">
+        <Account pieces={await getCardPieces()} />
+      </div>
+    </PageShell>
   )
 }

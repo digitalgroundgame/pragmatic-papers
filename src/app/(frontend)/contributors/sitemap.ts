@@ -5,7 +5,7 @@ import { MAX_SITEMAP_ENTRIES } from "@/app/(frontend)/(sitemaps)/sitemaps"
 import { getPayloadClient } from "@/data/payload"
 import { getSiteURL } from "@/utilities/getURL"
 
-// Read per request, like the author pages it lists: Next would otherwise prerender it at build
+// Read per request: Next would otherwise prerender it at build
 // time, from the build's database.
 export const dynamic = "force-dynamic"
 

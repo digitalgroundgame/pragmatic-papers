@@ -1,0 +1,22 @@
+.plugins-table__name {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--base) * 0.5);
+}
+
+.plugins-table__description {
+  margin: calc(var(--base) * 0.25) 0 0;
+  max-width: 40rem;
+}
+
+.plugins-table__status {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--base) * 0.5);
+}
+
+.plugins-table__pages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

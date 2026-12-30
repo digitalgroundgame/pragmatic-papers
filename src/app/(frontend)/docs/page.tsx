@@ -7,9 +7,9 @@ import React from "react"
 import { DocView, docMetadata } from "./[...path]/DocView"
 import { WhatsNew } from "./whats-new/WhatsNew"
 
-// Rendered per request from the data cache, which saving a doc or a deploy's docs sync refreshes:
-// a prerendered copy would keep the docs the build saw.
-export const dynamic = "force-dynamic"
+// Prerendered. Saving a doc revalidates it, and a deploy throws away the build's copy once it has
+// synced the docs (/next/revalidate-all). The hour is a backstop for what changes without either.
+export const revalidate = 3600
 
 export async function generateMetadata(): Promise<Metadata> {
   if (!(await isPluginEnabled("docs"))) return {}

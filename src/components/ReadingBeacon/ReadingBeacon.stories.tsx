@@ -5,7 +5,9 @@ import { isolatedDocs } from "@/stories/isolatedDocs"
 
 import { ReadingBeacon } from "."
 
-interface FetchCalls { mock: { calls: [string, RequestInit][] } }
+interface FetchCalls {
+  mock: { calls: [string, RequestInit][] }
+}
 const fetched = (): [string, RequestInit][] => (window.fetch as unknown as FetchCalls).mock.calls
 
 /** The views the beacon counted, by URL: each sent without the reader's cookies. */

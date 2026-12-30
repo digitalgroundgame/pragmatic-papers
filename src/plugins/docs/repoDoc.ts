@@ -3,9 +3,9 @@ import { createHash } from "node:crypto"
 import type { Role } from "@/access/roles"
 
 /**
- * A repo doc as `loadRepoDocs` reads it from `src/docs/<area>/<section>/<slug>.md` (see
+ * A repo doc as `syncRepoDocs` reads it from `src/docs/<area>/<section>/<slug>.md` (see
  * `docFile.ts`), with its body as rich text. Media ids differ from site to site, so wherever the
- * doc uses media it holds a `MediaRef` naming a file beside it; `loadRepoDocs` uploads it and puts
+ * doc uses media it holds a `MediaRef` naming a file beside it; `syncRepoDocs` uploads it and puts
  * the id back.
  */
 export interface RepoDoc {
@@ -26,6 +26,8 @@ export interface RepoDoc {
   showTableOfContents?: boolean
   /** The key of the guided tour the doc's Show me starts (see `TOURS`). */
   tour?: string
+  /** Who wrote it, when it isn't Claude. */
+  writtenBy?: string
   content: unknown
 }
 

@@ -4,7 +4,10 @@ import type React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const { setPreference } = vi.hoisted(() => ({ setPreference: vi.fn() }))
-vi.mock("@payloadcms/ui", () => ({ usePreferences: () => ({ setPreference }) }))
+vi.mock("@payloadcms/ui", async () => ({
+  CheckboxInput: (await import("@payloadcms/ui/fields/Checkbox")).CheckboxInput,
+  usePreferences: () => ({ setPreference }),
+}))
 
 import { NotificationsBell } from "../NotificationsBell"
 import type { NotificationSource } from "../types"
@@ -93,11 +96,11 @@ describe("NotificationsBell", () => {
     expect(screen.getByRole("button", { name: "Notifications, 2 unread" })).toBeInTheDocument()
   })
 
-  it("shows at most eight of each type", async () => {
-    const titles = Array.from({ length: 12 }, (_, i) => `Doc ${i}`)
+  it("shows at most 25 of each type", async () => {
+    const titles = Array.from({ length: 30 }, (_, i) => `Doc ${i}`)
     await renderBell(fakePayload([source("docs", titles)]).payload)
     openMenu()
-    expect(await screen.findAllByRole("listitem")).toHaveLength(8)
+    expect(await screen.findAllByRole("listitem")).toHaveLength(25)
   })
 
   it("leaves out a source that fails, and logs it", async () => {
@@ -121,6 +124,13 @@ describe("NotificationsBell", () => {
     expect(within(menu).getByRole("link", { name: /^Alpha/ })).toBeInTheDocument()
     expect(within(menu).queryByRole("link", { name: "All published" })).not.toBeInTheDocument()
     expect(published.itemsFor).not.toHaveBeenCalled()
+  })
+
+  it("asks a source whether it's on for this user", async () => {
+    const docs = { ...source("docs", ["Alpha"]), enabled: vi.fn(async () => true) }
+    const { payload } = fakePayload([docs])
+    await renderBell(payload)
+    expect(docs.enabled).toHaveBeenCalledWith(payload, user)
   })
 
   it("renders nothing when every source is switched off", async () => {
@@ -157,7 +167,22 @@ describe("NotificationsBell", () => {
     expect(screen.getByRole("button", { name: "Notifications, 1 unread" })).toBeInTheDocument()
   })
 
-  it("offers Show me beside Read more on an item with a tour, and saves either as read", async () => {
+  it("marks an item as read from its dot, without opening it", async () => {
+    await renderBell(fakePayload([source("docs", ["Alpha", "Beta"])]).payload)
+    openMenu()
+    fireEvent.click(await screen.findByRole("button", { name: "Mark as read: Alpha" }))
+    expect(setPreference).toHaveBeenCalledExactlyOnceWith("notifications", {
+      read: ["docs:docs-0"],
+      muted: [],
+    })
+    expect(screen.queryByRole("button", { name: "Mark as read: Alpha" })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Mark as read: Beta" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Notifications, 1 unread" })).toBeInTheDocument()
+    // Focus stays on the item, now that its dot is gone.
+    expect(screen.getByRole("link", { name: /^Alpha/ })).toHaveFocus()
+  })
+
+  it("offers Show me on an item with a tour, and saves it or the item as read", async () => {
     const tours = source("docs", ["Alpha", "Beta"])
     vi.mocked(tours.itemsFor).mockResolvedValue([
       { id: "a", title: "Alpha", href: "/docs/a", date: "2026-10-18", showMe: "/admin?tour=a" },
@@ -172,13 +197,36 @@ describe("NotificationsBell", () => {
     fireEvent.click(showMe)
     expect(setPreference).toHaveBeenLastCalledWith("notifications", { read: ["docs:a"], muted: [] })
 
-    const readMore = screen.getByRole("link", { name: "Read more: Beta" })
-    expect(readMore).toHaveAttribute("target", "_blank")
-    fireEvent.click(readMore)
+    const beta = screen.getByRole("link", { name: /^Beta/ })
+    expect(beta).toHaveAttribute("href", "/docs/b")
+    expect(beta).toHaveAttribute("target", "_blank")
+    fireEvent.click(beta)
     expect(setPreference).toHaveBeenLastCalledWith("notifications", {
       read: ["docs:a", "docs:b"],
       muted: [],
     })
+  })
+
+  it("shows initials when the avatar's picture doesn't load", async () => {
+    const docs = source("docs", ["Alpha"])
+    vi.mocked(docs.itemsFor).mockResolvedValue([
+      {
+        id: "a",
+        title: "Alpha",
+        href: "/docs/a",
+        date: "2026-10-18",
+        byline: "By Claude",
+        avatar: { url: "/gone.png", initials: "CL" },
+      },
+    ])
+    await renderBell(fakePayload([docs]).payload)
+    openMenu()
+    const picture = (await screen.findByRole("dialog")).querySelector("img")!
+    expect(picture).toHaveAttribute("src", "/gone.png")
+    expect(screen.queryByText("CL")).not.toBeInTheDocument()
+    fireEvent.error(picture)
+    expect(screen.getByText("CL")).toBeInTheDocument()
+    expect(picture).not.toBeInTheDocument()
   })
 
   it("saves everything as read at once", async () => {

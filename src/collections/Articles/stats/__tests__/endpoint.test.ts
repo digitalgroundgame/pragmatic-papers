@@ -3,12 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { PageFigures } from "@/integrations/google/analytics"
 
-import {
-  type ArticleStats,
-  articleStatsEndpoints,
-  articleStatsHandler,
-  refreshArticleStatsHandler,
-} from "../endpoint"
+import { type ArticleStats, articleStatsEndpoints, articleStatsHandler } from "../endpoint"
 import { articleFiguresCache } from "../figures"
 
 const ga = vi.hoisted(() => ({
@@ -35,6 +30,7 @@ interface Setup {
   id?: string
   article?: Record<string, unknown> | null
   comments?: boolean
+  likes?: boolean
   rankings?: { article: number | { id: number } }[]
   narrator?: number
   views?: Record<string, unknown> | Error
@@ -57,6 +53,7 @@ function request({
   id = "7",
   article = published,
   comments = true,
+  likes = true,
   rankings = [],
   narrator,
   views = { all_time: 50, last_30_days: 40, last_7_days: 12, counting_since: "2026-10-20" },
@@ -69,7 +66,7 @@ function request({
       collection === "media" ? { narrator } : article,
     ),
     findGlobal: vi.fn(async ({ slug }: { slug: string }) =>
-      slug === "plugins" ? { switches: { comments } } : { rankings },
+      slug === "plugins" ? { switches: { comments, likes } } : { rankings },
     ),
     db: {
       drizzle: {
@@ -79,9 +76,17 @@ function request({
         }),
       },
     },
-    count: vi.fn(async ({ where }: { where: { status: { equals: string } } }) => ({
-      totalDocs: counts[where.status.equals] ?? 0,
-    })),
+    count: vi.fn(
+      async ({
+        collection,
+        where,
+      }: {
+        collection: string
+        where: { status: { equals: string } }
+      }) => ({
+        totalDocs: collection === "article-likes" ? 1 : (counts[where.status.equals] ?? 0),
+      }),
+    ),
   }
   const req = { user, payload, routeParams: { id } } as unknown as PayloadRequest
   return { req, payload }
@@ -99,6 +104,8 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+// Who may see the stats, bad ids, unpublished articles, GA's errors and its hourly cache are
+// covered against a real database in tests/integration/articleStats.test.ts.
 describe("article stats endpoints", () => {
   it("registers GET for the figures and POST to refresh them", () => {
     expect(articleStatsEndpoints.map(({ path, method }) => [method, path])).toEqual([
@@ -111,40 +118,6 @@ describe("article stats endpoints", () => {
   it("refuses a request with nobody signed in", async () => {
     const response = await articleStatsHandler(request({ user: null }).req)
     expect(response.status).toBe(401)
-  })
-
-  it.each(["abc", "0", "-3", "1.5"])("refuses the article id %s", async (id) => {
-    const response = await articleStatsHandler(request({ id }).req)
-    expect(response.status).toBe(400)
-  })
-
-  it("answers 404 for an article that doesn't exist", async () => {
-    const response = await articleStatsHandler(request({ article: null }).req)
-    expect(response.status).toBe(404)
-  })
-
-  it("refuses a writer the article doesn't credit", async () => {
-    const user = { id: 3, roles: ["writer"] }
-    const response = await articleStatsHandler(request({ user }).req)
-    expect(response.status).toBe(403)
-  })
-
-  it("has nothing to count on an article that was never published", async () => {
-    const { req, payload } = request({ article: { ...published, _status: "draft" } })
-    const response = await articleStatsHandler(req)
-
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store")
-    expect(await body(response)).toEqual({
-      published: false,
-      narration: false,
-      publishedOn: null,
-      views: null,
-      analytics: null,
-      comments: null,
-      ranking: null,
-    })
-    expect(ga.pageFigures).not.toHaveBeenCalled()
-    expect(payload.count).not.toHaveBeenCalled()
   })
 
   it("gives an editor GA's figures, every comment count and the ranking", async () => {
@@ -204,6 +177,18 @@ describe("article stats endpoints", () => {
     expect(stats.ranking).toBeNull()
   })
 
+  it("counts the likes for a credited writer, however few, and says when they're turned off", async () => {
+    const stats = await body(await articleStatsHandler(request({ user: writer }).req))
+    expect(stats.likes).toEqual({ count: 1, allowed: true })
+
+    const off = request({ article: { ...published, allowLikes: false } })
+    expect((await body(await articleStatsHandler(off.req))).likes).toEqual({
+      count: 1,
+      allowed: false,
+    })
+    expect((await body(await articleStatsHandler(request({ likes: false }).req))).likes).toBeNull()
+  })
+
   it("lets the narrator of the article's audio see it, and says it has narration", async () => {
     const user = { id: 5, roles: ["narrator"] }
     const article = { ...published, narration: 11 }
@@ -217,7 +202,9 @@ describe("article stats endpoints", () => {
     const stats = await body(await articleStatsHandler(req))
 
     expect(stats.comments).toBeNull()
-    expect(payload.count).not.toHaveBeenCalled()
+    expect(payload.count).not.toHaveBeenCalledWith(
+      expect.objectContaining({ collection: "comments" }),
+    )
   })
 
   it("counts from GA's first day when the article has no publication date", async () => {
@@ -225,14 +212,6 @@ describe("article stats endpoints", () => {
     const stats = await body(await articleStatsHandler(req))
     expect(ga.pageFigures).toHaveBeenCalledWith(expect.objectContaining({ since: "2015-08-14" }))
     expect(stats.publishedOn).toBeNull()
-  })
-
-  it("says GA isn't connected when this site has no credentials", async () => {
-    ga.configured = false
-    const stats = await body(await articleStatsHandler(request().req))
-
-    expect(stats.analytics).toEqual({ status: "unconfigured" })
-    expect(ga.pageFigures).not.toHaveBeenCalled()
   })
 
   it("still shows comments and the ranking when GA fails, and logs GA's reason as an error", async () => {
@@ -249,21 +228,5 @@ describe("article stats endpoints", () => {
       { err: expect.any(Error) },
       "Google Analytics figures for article 7 failed: 3 INVALID_ARGUMENT: Field x is not valid.",
     )
-  })
-
-  it("keeps GA's reason from writers", async () => {
-    ga.pageFigures.mockRejectedValue(new Error("7 PERMISSION_DENIED: no access"))
-    const stats = await body(await articleStatsHandler(request({ user: writer }).req))
-
-    expect(stats.analytics).toEqual({ status: "error", reason: null })
-  })
-
-  it("reads GA once an hour, and Refresh straight after keeps the figures it has", async () => {
-    await articleStatsHandler(request().req)
-    await articleStatsHandler(request().req)
-    const refreshed = await body(await refreshArticleStatsHandler(request().req))
-
-    expect(ga.pageFigures).toHaveBeenCalledTimes(1)
-    expect(refreshed.analytics).toMatchObject({ status: "ok", throttled: true })
   })
 })

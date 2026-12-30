@@ -79,6 +79,61 @@ async function publicSnapshots(interactiveId: number) {
 }
 
 describe("syncInteractive against a real database", () => {
+  it("skips a disabled feed, an unknown profile and a whip count without reading anything", async () => {
+    const disabled = await createInteractive({ enabled: false })
+    expect(await syncInteractive(payload, disabled, { log: silentLog })).toEqual({
+      outcome: "skipped",
+      reason: "feed disabled",
+    })
+    const interactive = await createInteractive()
+    expect(
+      await syncInteractive(
+        payload,
+        { ...interactive, profile: "no-such-profile" } as unknown as Interactive,
+        {
+          log: silentLog,
+        },
+      ),
+    ).toEqual({ outcome: "skipped", reason: 'unknown profile "no-such-profile"' })
+    expect(
+      await syncInteractive(payload, { ...interactive, profile: "whip-count" } as Interactive, {
+        log: silentLog,
+      }),
+    ).toEqual({ outcome: "skipped", reason: "a whip count has no feed to read" })
+    expect(await findLatestSnapshot(payload, interactive.id)).toBeNull()
+  })
+
+  it("skips a feed whose credentials aren't set", async () => {
+    vi.stubEnv("COURT_TRACKER_GITHUB_TOKEN", "")
+    const interactive = await createInteractive()
+    expect(await syncInteractive(payload, interactive, { log: silentLog })).toEqual({
+      outcome: "skipped",
+      reason: "COURT_TRACKER_GITHUB_TOKEN not set",
+    })
+    vi.unstubAllEnvs()
+  })
+
+  it("stamps a rebuild that renders the same onto the snapshot it has", async () => {
+    const interactive = await createInteractive({ autoPublish: true })
+    await syncInteractive(payload, interactive, { log: silentLog, files: await upstream("v1") })
+    const before = await findLatestSnapshot(payload, interactive.id)
+
+    expect(
+      await syncInteractive(payload, interactive, {
+        log: silentLog,
+        files: await upstream("v1.1"),
+      }),
+    ).toEqual({ outcome: "unchanged", reason: "content" })
+
+    const after = await findLatestSnapshot(payload, interactive.id)
+    expect(after).toMatchObject({
+      id: before!.id,
+      _status: "published",
+      sourceVersion: "v1.1",
+      contentHash: before!.contentHash,
+    })
+  })
+
   it("writes a draft the public cannot read until an editor publishes it", async () => {
     const interactive = await createInteractive()
     const first = await syncInteractive(payload, interactive, {

@@ -1,4 +1,4 @@
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import React from "react"
 
 import { Breadcrumbs, type Crumb } from "@/components/Breadcrumbs"
@@ -47,7 +47,7 @@ function TopLink({
   className?: string
 }): React.ReactNode {
   return (
-    <HoverPrefetchLink
+    <PrefetchLink
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
@@ -57,7 +57,7 @@ function TopLink({
       )}
     >
       {children}
-    </HoverPrefetchLink>
+    </PrefetchLink>
   )
 }
 
@@ -77,7 +77,7 @@ function DocLinks({
   const link = (node: DocsNode<DocsNavItem>, label: React.ReactNode) => {
     const active = node.doc.slug === current
     return (
-      <HoverPrefetchLink
+      <PrefetchLink
         href={node.path}
         aria-current={active ? "page" : undefined}
         className={cn(
@@ -88,7 +88,7 @@ function DocLinks({
         )}
       >
         {label}
-      </HoverPrefetchLink>
+      </PrefetchLink>
     )
   }
   return (

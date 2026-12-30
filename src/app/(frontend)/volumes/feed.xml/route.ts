@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server"
 import { generateVolumeFeed } from "@/app/(frontend)/feeds/generateRssFeed"
 import { cache } from "react"
 import { getPayloadClient } from "@/data/payload"
+import { FEED_CACHE_CONTROL } from "@/utilities/cacheControl"
 
 const queryVolumes = cache(async () => {
   const payload = await getPayloadClient()
@@ -34,7 +35,7 @@ export async function GET(_request: NextRequest): Promise<Response> {
   return new Response(feed, {
     headers: {
       "Content-Type": "application/xml",
-      "Cache-Control": "public, s-maxage=1200, stale-while-revalidate=600",
+      "Cache-Control": FEED_CACHE_CONTROL,
     },
   })
 }

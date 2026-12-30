@@ -22,11 +22,11 @@
 
 import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join, relative, sep } from "node:path"
-import { fileURLToPath } from "node:url"
 import vm from "node:vm"
 import { gzipSync } from "node:zlib"
 import { blue, red, yellow } from "./ansi.mjs"
 import { collapsible, prCommentTarget, postPrReportSection } from "./pr-report"
+import { isMain } from "./is-main.ts"
 
 /** Growth in a route's gzipped JavaScript against dev, in kB, that gets flagged. */
 export const JUMP_KB = 10
@@ -274,7 +274,7 @@ export async function main(args = process.argv.slice(2)): Promise<number> {
   const report = renderReport({ routes, base })
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Bundle size\n\n${report}\n`)
-  const target = prCommentTarget()
+  const target = await prCommentTarget()
   if (target) {
     try {
       const section = collapsible({
@@ -303,6 +303,6 @@ export async function main(args = process.argv.slice(2)): Promise<number> {
 }
 
 // Only run when invoked directly, so the helpers above can be unit-tested.
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   process.exitCode = await main()
 }

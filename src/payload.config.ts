@@ -1,5 +1,7 @@
 import { isAdmin } from "@/access/roles"
+import { Suggestions } from "@/collections/Suggestions"
 import { Articles } from "@/collections/Articles"
+import { CardPieces } from "@/collections/CardPieces"
 import { Categories } from "@/collections/Categories"
 import { Interactives } from "@/collections/Interactives"
 import { InteractiveSnapshots } from "@/collections/InteractiveSnapshots"
@@ -11,16 +13,21 @@ import { Topics } from "@/collections/Topics"
 import { Users } from "@/collections/Users"
 import { Volumes } from "@/collections/Volumes"
 import { Webhooks } from "@/collections/Webhooks"
+import { dashboard } from "@/dashboard/config"
 import { defaultLexical } from "@/fields/defaultLexical"
 import { Footer } from "@/Footer/config"
 import { ArticleRecommendations } from "@/globals/ArticleRecommendations/config"
 import { Integrations } from "@/globals/Integrations/config"
+import { featureTabs } from "@/components/AdminFeatureTabs/featureTabs"
 import { Panel } from "@/blocks/Panel/config"
 import { Newsletter } from "@/globals/Newsletter/config"
 import { Plugins } from "@/globals/Plugins/config"
 import { pluginSwitches } from "@/globals/Plugins/pluginSwitches"
+import { newsletterSubscriptionEndpoints } from "@/endpoints/newsletter/subscription"
 import { SiteSettings } from "@/globals/SiteSettings/config"
 import { Header } from "@/Header/config"
+import { integrationStatus, siteEmail } from "@/integrations"
+import { cloudflareEmailAdapter } from "@/integrations/cloudflare"
 import { canRunJobs } from "@/jobs/access"
 import { syncInteractiveDataTask } from "@/jobs/syncInteractiveData"
 import { syncShopifyProductsTask } from "@/jobs/syncShopifyProducts"
@@ -30,6 +37,7 @@ import { searchVectorAfterSchemaInit } from "@/plugins/searchVector"
 import { ssoAfterSchemaInit } from "@/plugins/sso"
 import { articleViewsAfterSchemaInit } from "@/collections/Articles/stats/views/schema"
 import { sentryPayloadPlugin, skipPluginErrorsInPino } from "@/sentryPayload"
+import { sitePrivacy } from "@/sitePrivacy"
 import { getSiteURL } from "@/utilities/getURL"
 import { describePlugin } from "@/utilities/registerPlugin"
 import { migrations } from "@/migrations"
@@ -57,13 +65,16 @@ export default buildConfig({
     }),
   },
   admin: {
-    // The header's account picture: profile image, linked account's picture, Gravatar, initials.
+    // The header's account picture: profile image, saved avatar, initials.
     avatar: { Component: "@/collections/Users/components/AdminAvatar#AdminAvatar" },
     components: {
       // The `BeforeLogin` component renders a message that you see while logging into your admin panel.
       // Feel free to delete this at any time. Simply remove the line below and the import `BeforeLogin` statement on line 15.
       beforeLogin: ["@/components/BeforeLogin"],
-      beforeDashboard: ["@/components/BeforeDashboard"],
+      beforeDashboard: [
+        "@/components/BeforeDashboard",
+        "@/dashboard/ViewSwitch#DashboardViewSwitch",
+      ],
       graphics: {
         Icon: "@/components/Logo/icons/PaperIcon#PaperIconAdmin",
         Logo: "@/components/Logo/icons/LogomarkIcon#LogomarkIcon",
@@ -73,6 +84,7 @@ export default buildConfig({
         "@/components/AdminBar/AdminBarHintProvider#AdminBarHintProvider",
       ],
     },
+    dashboard,
     meta: {
       title: "Dashboard",
       description: "The Pragmatic Papers Admin Dashboard",
@@ -168,6 +180,8 @@ export default buildConfig({
     Volumes,
     Topics,
     Media,
+    Suggestions,
+    CardPieces,
     Pages,
     Interactives,
     InteractiveSnapshots,
@@ -184,6 +198,8 @@ export default buildConfig({
   // signed in there. With the list set, a request that names another origin is anonymous.
   // The admin has to be used on SERVER_URL's hostname.
   csrf: [getSiteURL()].filter(Boolean),
+  // Unset, Payload writes each email to the log instead (local dev, PR previews).
+  email: integrationStatus(siteEmail).configured ? cloudflareEmailAdapter(siteEmail) : undefined,
   globals: [
     Header,
     Footer,
@@ -209,9 +225,39 @@ export default buildConfig({
         source: "@payloadcms/plugin-sentry",
         description:
           "Reports the errors Payload answers with a 5xx to Sentry, with the signed-in user.",
+        privacy: {
+          title: "Error reports",
+          readers: [
+            {
+              data: "Errors you run into, and how fast pages load",
+              purpose:
+                "The page's address, your browser and device, what went wrong and sometimes your IP address, so we can fix it.",
+              stored:
+                "Kept by Sentry, the service we use to track errors. Our developers can see it.",
+              kept: "Until Sentry deletes the report, which it does on its own schedule.",
+              control: "Ask us to delete it.",
+            },
+          ],
+          staff: [
+            {
+              data: "Who hit an error in the admin",
+              purpose:
+                "Your account's ID, email address and IP address, sent with a report of the error so we can fix it.",
+              stored:
+                "Kept by Sentry, the service we use to track errors. Our developers can see it.",
+              kept: "Until Sentry deletes the report, which it does on its own schedule.",
+              control: "Ask an admin to delete it.",
+            },
+          ],
+        },
       },
     }),
+    sitePrivacy,
     pluginSwitches(),
+    featureTabs([
+      ["comments", "comment-violations"],
+      ["interactives", "interactive-snapshots"],
+    ]),
   ],
   secret: process.env.PAYLOAD_SECRET,
   sharp: sharp as unknown as SharpDependency,
@@ -219,6 +265,7 @@ export default buildConfig({
     outputFile: path.resolve(dirname, "payload-types.ts"),
   },
   endpoints: [
+    ...newsletterSubscriptionEndpoints,
     {
       path: "/health",
       method: "get",
@@ -240,7 +287,7 @@ export default buildConfig({
           task: "updateRecommendations",
           input: {},
         })
-        const result = await req.payload.jobs.run({ queue: "default", limit: 1 })
+        const result = await req.payload.jobs.runByID({ id: job.id })
         return Response.json({ jobId: job.id, result })
       },
     },

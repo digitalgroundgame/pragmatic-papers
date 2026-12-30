@@ -20,6 +20,7 @@ export const articleCountsByTopic = cache(async (): Promise<Map<number, number>>
   const counts = await rows<{ id: number; count: number }>(sql`
     SELECT r.topics_id AS id, COUNT(*)::int AS count
       FROM articles_rels r JOIN articles a ON a.id = r.parent_id AND a._status = 'published'
+                                     AND a.deleted_at IS NULL
      WHERE r.path = 'topics' GROUP BY r.topics_id
   `)
   return new Map(counts.map((c) => [c.id, c.count]))
@@ -30,6 +31,7 @@ export const topicCovers = cache(async (): Promise<Map<number, MediaType>> => {
   const picks = await rows<{ topic: number; media: number }>(sql`
     SELECT DISTINCT ON (r.topics_id) r.topics_id AS topic, a.meta_image_id AS media
       FROM articles_rels r JOIN articles a ON a.id = r.parent_id AND a._status = 'published'
+                                     AND a.deleted_at IS NULL
      WHERE r.path = 'topics' AND a.meta_image_id IS NOT NULL
      ORDER BY r.topics_id, a.published_at DESC NULLS LAST
   `)

@@ -102,3 +102,28 @@ export const Submitted: Story = {
     )
   },
 }
+
+/** The same form embedded twice: each block's labels, controls and errors stay its own. */
+export const TwoFormsOnOnePage: Story = {
+  render: (args) => (
+    <>
+      <FormBlock {...args} id="first-block" />
+      <FormBlock {...args} enableIntro={false} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const [firstSubmit] = await canvas.findAllByRole("button", { name: "Send it" })
+    if (!firstSubmit) throw new Error("The first form never loaded")
+    await userEvent.click(firstSubmit)
+    await waitFor(() => expect(canvas.getAllByRole("alert")).toHaveLength(4))
+
+    const [first, second] = canvas.getAllByLabelText(/^Name/)
+    await expect(first).toHaveAttribute("id", "first-block-field-name")
+    await expect(first).toHaveAccessibleDescription("This field is required")
+    await expect(second).not.toHaveAttribute("aria-invalid")
+
+    const ids = [...canvasElement.querySelectorAll("[id]")].map((element) => element.id)
+    await expect(new Set(ids).size).toBe(ids.length)
+  },
+}

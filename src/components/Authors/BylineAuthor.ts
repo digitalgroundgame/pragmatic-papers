@@ -1,4 +1,5 @@
 import type { User } from "@/payload-types"
+import { mediaVariant } from "@/utilities/mediaVariant"
 import { isResolved } from "@/utilities/relationships"
 
 /**
@@ -22,6 +23,8 @@ export function toBylineAuthor({ id, slug, name, profileImage }: User): BylineAu
     id,
     slug,
     name,
-    avatarUrl: isResolved(profileImage) ? (profileImage.sizes?.square?.url ?? null) : null,
+    avatarUrl: isResolved(profileImage)
+      ? (mediaVariant(profileImage, "square")?.url ?? null)
+      : null,
   }
 }

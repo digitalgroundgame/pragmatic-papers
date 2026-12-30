@@ -6,9 +6,10 @@ import { FeedHTML } from "@/stories/FeedHTML"
 import { interactiveMapBlock, mapAsset } from "@/stories/fixtures/blocks"
 import { storyFeedContext } from "@/stories/fixtures/feedContext"
 import { mediaFixture } from "@/stories/fixtures/media"
+import { inArticle } from "@/stories/inArticle"
 
 import { interactiveMapToHTML, interactiveMapToImage } from "./converters"
-import { logoMarkup } from "./download/downloadMapImage"
+import { logoMarkup } from "@/charts/picture/save"
 import { InteractiveMapBlock } from "./InteractiveMapBlock"
 
 // The seed's district maps, served from the static dir in .storybook/main.ts: an
@@ -157,6 +158,12 @@ export const WithOverrides: Story = {
 
 export const Biased: Story = {
   args: { colorBias: 8 },
+}
+
+/** Inside an article's rich text, whose `prose` styles reach into the block. */
+export const InArticle: Story = {
+  args: SingleMap.args,
+  decorators: [inArticle],
 }
 
 /** The map in the RSS feeds: a link back to the page, since no feed reader runs the map. */

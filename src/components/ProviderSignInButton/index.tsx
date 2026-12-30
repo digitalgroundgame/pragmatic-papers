@@ -36,7 +36,10 @@ export interface ProviderSignInButtonProps {
   className?: string
 }
 
-/** "Sign in with Google", in the provider's own colors and with its logo. */
+/**
+ * "Continue with Google", in the provider's own colors and with its logo. Not "Sign in with",
+ * since a reader's first time also makes their account.
+ */
 export const ProviderSignInButton: React.FC<ProviderSignInButtonProps> = ({
   provider,
   label,
@@ -46,7 +49,14 @@ export const ProviderSignInButton: React.FC<ProviderSignInButtonProps> = ({
   className,
 }) => {
   const logo = isBrand(provider) ? (
-    <span className="inline-flex size-5 shrink-0 [&_svg]:size-full">
+    <span
+      className={cn(
+        // `!` outranks the Button's own icon size, which would leave the logo small and off center.
+        "inline-flex size-5 shrink-0 [&_svg]:size-full!",
+        // Out of the flow, so the text is centered in the whole button.
+        !iconOnly && "absolute left-4",
+      )}
+    >
       <ProviderLogo provider={provider} />
     </span>
   ) : null
@@ -58,19 +68,19 @@ export const ProviderSignInButton: React.FC<ProviderSignInButtonProps> = ({
       disabled={disabled}
       onClick={onClick}
       data-provider={provider}
-      title={iconOnly && logo ? `Sign in with ${label}` : undefined}
+      title={iconOnly && logo ? `Continue with ${label}` : undefined}
       className={cn(
         "font-medium",
-        iconOnly && logo ? "size-10" : "h-10 justify-start gap-3 px-4",
+        iconOnly && logo ? "size-10" : "relative h-10 px-11",
         isBrand(provider) && BRANDS[provider],
         className,
       )}
     >
       {logo}
       {iconOnly && logo ? (
-        <span className="sr-only">Sign in with {label}</span>
+        <span className="sr-only">Continue with {label}</span>
       ) : (
-        <>Sign in with {label}</>
+        <>Continue with {label}</>
       )}
     </Button>
   )

@@ -200,6 +200,41 @@ describe("the code-review skill", () => {
     expect(skill).not.toContain("correctness-in-isolation")
   })
 
+  it("asks every feat PR to update its help doc, as the docs plugin's rules say", () => {
+    const bullet = skill.match(/^- \*\*Help docs\*\*[\s\S]*?(?=^- \*\*)/m)?.[0]
+    expect(bullet, "no Help docs bullet in SKILL.md").toBeDefined()
+    expect(bullet).toContain("`src/docs/`")
+    expect(bullet).toContain("`feat` PR")
+    expect(bullet).toContain("`should-fix`")
+    const docsRules = readFileSync(join(ROOT, "src/plugins/docs/AGENTS.md"), "utf8")
+    expect(docsRules).toContain("every `feat` PR does")
+  })
+
+  describe("writing findings", () => {
+    const findings = skill.match(/^## Step \d+ — Write findings\n([\s\S]+?)^## /m)?.[1]
+    const prose = findings?.replace(/\s+/g, " ")
+
+    it("caps the minor findings and nothing else, since every fix resets the gate", () => {
+      expect(findings, "no Write findings step in SKILL.md").toBeDefined()
+      expect(prose).toContain("at most five `worth-noting` findings")
+      expect(prose).toContain("`blocker` and `should-fix` findings have no cap")
+    })
+
+    it("asks for every case of a pattern in one finding", () => {
+      expect(prose).toContain("one case of a pattern")
+      expect(prose).toContain("list every place in the one finding")
+    })
+
+    it("names the failures that are never minor", () => {
+      const failures = prose?.match(/A reader or user[^.]+\./)?.[0]
+      expect(failures, "no line on what failure means").toBeDefined()
+      expect(failures).toContain("data they shouldn't")
+      expect(failures).toContain("deploy or migration")
+      expect(failures).toContain("edge cache")
+      expect(failures).toContain("at least a `should-fix`")
+    })
+  })
+
   it("numbers its steps in order, so cross-references hold", () => {
     const steps = [...skill.matchAll(/^## Step (\d+)/gm)].map((match) => Number(match[1]))
     expect(steps).toEqual(steps.map((_, index) => index))

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import configPromise from "@payload-config"
 import type { SanitizedConfig } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
@@ -163,6 +162,32 @@ describe("the block registry", () => {
     }
   })
 
+  it("has an in-article story for every block an article can hold", () => {
+    const modules = import.meta.glob<Record<string, unknown>>("../*/index.ts", { eager: true })
+    const folderOf = new Map<string, string>()
+    for (const [file, exports] of Object.entries(modules)) {
+      const folder = file.split("/")[1]!
+      for (const value of Object.values(exports).flat()) {
+        const slug = (value as { slug?: unknown } | null)?.slug
+        if (typeof slug === "string") folderOf.set(slug, folder)
+      }
+    }
+    const stories = import.meta.glob<string>("../*/*.stories.tsx", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    })
+    const withInArticle = new Set(
+      Object.entries(stories)
+        .filter(([, source]) => source.includes("decorators: [inArticle]"))
+        .map(([file]) => file.split("/")[1]),
+    )
+    const missing = slugs(editor("articles", "content").blocks).filter(
+      (slug) => !withInArticle.has(folderOf.get(slug)),
+    )
+    expect(missing, "add an InArticle story using @/stories/inArticle for these").toEqual([])
+  })
+
   it("has a descriptor for every block an editor offers", () => {
     const offered = [...editors.values()].flatMap((e) => [...e.blocks, ...e.inline])
     const missing = slugs(offered).filter((slug) => !blockDescriptor(slug))
@@ -197,16 +222,6 @@ describe("the block registry", () => {
       expect(missing, `declare \`${output}\` in these blocks' descriptors`).toEqual([])
     },
   )
-
-  it("gives reading-feed behavior only to blocks an article can hold", () => {
-    // The reading feed (/feed) shows articles' content and nothing else.
-    const { blocks, inline } = editor("articles", "content")
-    const inArticles = new Set(slugs([...blocks, ...inline]))
-    const unreachable = BLOCKS.filter(
-      ({ slug, readingFeed }) => readingFeed && !inArticles.has(slug),
-    ).map(({ slug }) => slug)
-    expect(unreachable, "the reading feed never shows these blocks").toEqual([])
-  })
 
   it("declares where every block that holds media keeps it", () => {
     const blocks = [...editors.values()].flatMap((e) => [...e.blocks, ...e.inline])

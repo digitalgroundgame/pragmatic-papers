@@ -41,6 +41,8 @@ beforeEach(() => {
   vi.mocked(collectMediaReferences).mockReset().mockResolvedValue([])
 })
 
+// Detaching for real, unpublished changes, bad requests, unsupported fields and a document
+// that's gone run against a real database in tests/integration/collections/mediaReferences.test.ts.
 describe("detachHandler", () => {
   it("clears the field, publishes, and returns what still uses the media", async () => {
     article({ id: 7, heroImage: 42, _status: "published" })
@@ -82,16 +84,6 @@ describe("detachHandler", () => {
     expect(payload.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: { profileImage: null } }),
     )
-  })
-
-  it("refuses when the document has unpublished changes", async () => {
-    article({ id: 7, heroImage: 42 }, "draft")
-
-    const response = await detachHandler(request(hero))
-
-    expect(response.status).toBe(409)
-    expect(await errorOf(response)).toContain("unpublished changes")
-    expect(payload.update).not.toHaveBeenCalled()
   })
 
   it("refuses when the field no longer uses the media", async () => {
@@ -151,38 +143,10 @@ describe("detachHandler", () => {
     expect(await errorOf(response)).toBe("The following field is invalid: Hero > Media")
   })
 
-  it("reports a document that has gone", async () => {
-    payload.findByID.mockRejectedValue(Object.assign(new Error("Not Found"), { status: 404 }))
-
-    const response = await detachHandler(request(hero))
-
-    expect(response.status).toBe(404)
-  })
-
   it("rethrows anything unexpected", async () => {
     payload.findByID.mockRejectedValue(new Error("connection lost"))
 
     await expect(detachHandler(request(hero))).rejects.toThrow("connection lost")
-  })
-
-  it.each([
-    ["no body", undefined],
-    ["a missing field", { collection: "articles", docId: 7 }],
-    ["a docId that isn't an id", { collection: "articles", docId: {}, field: "heroImage" }],
-  ])("rejects %s", async (_, body) => {
-    const response = await detachHandler(request(body))
-
-    expect(response.status).toBe(400)
-    expect(payload.findByID).not.toHaveBeenCalled()
-  })
-
-  it("refuses a field media isn't used from", async () => {
-    const response = await detachHandler(
-      request({ collection: "articles", docId: 7, field: "title" }),
-    )
-
-    expect(response.status).toBe(400)
-    expect(await errorOf(response)).toBe("Media can't be detached from articles title.")
   })
 
   it("rejects anonymous, non-staff and bad-id requests", async () => {

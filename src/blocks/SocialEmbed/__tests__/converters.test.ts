@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest"
 
 import { socialEmbedBlock } from "@/stories/fixtures/blocks"

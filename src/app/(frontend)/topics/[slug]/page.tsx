@@ -3,11 +3,12 @@ import { LivePreviewListener } from "@/components/LivePreviewListener"
 import { Pagination } from "@/components/Pagination"
 import { PayloadRedirects } from "@/components/PayloadRedirects"
 import type { Topic, User } from "@/payload-types"
-import { generateMeta, paginatedPath } from "@/utilities/generateMeta"
+import { generateMeta } from "@/utilities/generateMeta"
+import { paginatedPath, parsePageParam } from "@/utilities/pagination"
 import { querySitePage, queryTopicBySlug } from "@/data/queries"
 import type { Metadata } from "next"
 import { draftMode } from "next/headers"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import React, { cache } from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { PageHeader, PageShell } from "@/components/PageShell"
@@ -22,15 +23,18 @@ import { getPayloadClient } from "@/data/payload"
 interface Args {
   params: Promise<{
     slug: string
-  }>
-  searchParams: Promise<{
-    p?: string
+    /** The `[page]` segment, on a later page of the topic's articles. */
+    page?: string
   }>
 }
 
-// Paginated with `?p=`, which only a request carries, so this is rendered per request. That's
-// also why there's no generateStaticParams: a prerendered slug would never be served.
-export const dynamic = "force-dynamic"
+// Rendered on a topic's first request and kept: saving the topic, or an article, revalidates
+// it. The hour is a backstop. `page/[page]/page.tsx` serves later pages with this component.
+export const revalidate = 3600
+
+export function generateStaticParams(): { slug: string }[] {
+  return []
+}
 
 const ARTICLES_PER_PAGE = 5
 const queryArticlesByTopic = cache(async (topicId: number, page: number = 1) => {
@@ -53,25 +57,24 @@ const queryArticlesByTopic = cache(async (topicId: number, page: number = 1) => 
   })
 })
 
-export async function generateMetadata({ params, searchParams }: Args): Promise<Metadata> {
-  const { slug = "" } = await params
-  const { p } = await searchParams
+export async function generateMetadata({ params }: Args): Promise<Metadata> {
+  const { slug = "", page } = await params
   const topic = await queryTopicBySlug(slug)
 
-  return generateMeta({ doc: topic, canonicalPath: paginatedPath(`/topics/${slug}`, p) })
+  return generateMeta({
+    doc: topic,
+    canonicalPath: paginatedPath(`/topics/${slug}`, parsePageParam(page) ?? 1),
+  })
 }
 
-export default async function TopicPage({
-  params: params,
-  searchParams,
-}: Args): Promise<React.ReactNode> {
+export default async function TopicPage({ params }: Args): Promise<React.ReactNode> {
   const { isEnabled: draft } = await draftMode()
-  const { slug = "" } = await params
-  const { p } = await searchParams
-  let page = Number(p) || 1
-  if (!Number.isInteger(page) || page < 1) page = 1
+  const { slug = "", page: pageParam } = await params
+  const page = parsePageParam(pageParam)
+  if (!page) notFound()
 
   const url = `/topics/${slug}`
+  if (pageParam !== undefined && page === 1) permanentRedirect(url)
   const topic = await queryTopicBySlug(slug)
 
   if (!topic) return <PayloadRedirects url={url} />
@@ -139,7 +142,7 @@ export default async function TopicPage({
                     )
                   })}
                 </TileList>
-                <Pagination page={currentPage} totalPages={totalPages} />
+                <Pagination basePath={url} page={currentPage} totalPages={totalPages} />
               </>
             )}
           </section>

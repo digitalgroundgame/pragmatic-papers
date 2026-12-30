@@ -4,7 +4,8 @@ import { isEditor } from "@/access/roles"
 import { NARRATION_PLAY_EVENT } from "@/components/NarrationPlayer/events"
 import { googleAnalytics, integrationStatus } from "@/integrations"
 import { googleErrorReason, type PageFigures } from "@/integrations/google/analytics"
-import type { User } from "@/payload-types"
+import type { Article, User } from "@/payload-types"
+import { allowsLikes, countLikes } from "@/plugins/likes"
 import { absoluteURL } from "@/utilities/getURL"
 import { docPath } from "@/utilities/routes"
 import { relationshipId } from "@/utilities/relationships"
@@ -57,6 +58,12 @@ export interface ArticleStats {
     url: string
     /** The admin's list of this article's comments; for editors only. */
     moderateUrl?: string
+  } | null
+  /** Null while the likes switch is off. */
+  likes: {
+    count: number
+    /** False when likes are turned off for the article. */
+    allowed: boolean
   } | null
   /** Its place in the recommendations, or null when it isn't ranked. */
   ranking: { position: number; of: number } | null
@@ -135,6 +142,15 @@ async function commentsFor(
   return { published, held, hidden, url, moderateUrl }
 }
 
+async function likesFor(
+  req: PayloadRequest,
+  article: Pick<Article, "id" | "allowLikes">,
+): Promise<ArticleStats["likes"]> {
+  const plugins = await req.payload.findGlobal({ slug: "plugins", depth: 0, overrideAccess: true })
+  if (plugins.switches?.likes !== true) return null
+  return { count: await countLikes(article.id, req), allowed: allowsLikes(article) }
+}
+
 async function rankingFor(
   req: PayloadRequest,
   articleId: number,
@@ -166,7 +182,14 @@ async function statsHandler(req: PayloadRequest, refresh: boolean): Promise<Resp
     draft: false,
     overrideAccess: true,
     disableErrors: true,
-    select: { slug: true, publishedAt: true, authors: true, narration: true, _status: true },
+    select: {
+      slug: true,
+      publishedAt: true,
+      authors: true,
+      narration: true,
+      allowLikes: true,
+      _status: true,
+    },
     req,
   })
   if (!article) return Response.json({ error: "Not found" }, { status: 404 })
@@ -183,12 +206,13 @@ async function statsHandler(req: PayloadRequest, refresh: boolean): Promise<Resp
       views: null,
       analytics: null,
       comments: null,
+      likes: null,
       ranking: null,
     }
     return Response.json(body, { headers: { "Cache-Control": "private, no-store" } })
   }
 
-  const [views, analytics, comments, ranking] = await Promise.all([
+  const [views, analytics, comments, likes, ranking] = await Promise.all([
     viewCounts(req.payload, id).catch((err: unknown) => {
       req.payload.logger.warn({ err }, `Reading the view count of article ${id} failed`)
       return null
@@ -199,6 +223,7 @@ async function statsHandler(req: PayloadRequest, refresh: boolean): Promise<Resp
       refresh,
     ),
     commentsFor(req, id, article.slug as string),
+    likesFor(req, article),
     rankingFor(req, id),
   ])
   const narration = relationshipId(article.narration) !== null
@@ -209,6 +234,7 @@ async function statsHandler(req: PayloadRequest, refresh: boolean): Promise<Resp
     views,
     analytics,
     comments,
+    likes,
     ranking,
   }
   return Response.json(body, { headers: { "Cache-Control": "private, no-store" } })

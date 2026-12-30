@@ -61,4 +61,8 @@ describe("PageHeader", () => {
     expect(description).toHaveClass("text-muted-foreground")
     expect(screen.getByText("12 articles")).toBeInTheDocument()
   })
+  it("sets a larger title size on the h1 when asked", () => {
+    render(<PageHeader title="The Aftermath" titleClassName="text-6xl" />)
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("text-6xl")
+  })
 })

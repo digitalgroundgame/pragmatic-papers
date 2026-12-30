@@ -1,7 +1,7 @@
 import { type Topic } from "@/payload-types"
 import React from "react"
 
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Badge } from "@/components/ui/badge"
 import { isResolved } from "@/utilities/relationships"
 
@@ -39,9 +39,9 @@ export const TopicsList: React.FC<TopicsListProps> = ({
             variant="brand"
             className={badgeClassName}
             render={
-              <HoverPrefetchLink href={`/topics/${topic.slug}`} className="hover:underline">
+              <PrefetchLink href={`/topics/${topic.slug}`} className="hover:underline">
                 {topic.name}
-              </HoverPrefetchLink>
+              </PrefetchLink>
             }
           />
         ))}

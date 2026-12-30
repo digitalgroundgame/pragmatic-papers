@@ -65,7 +65,7 @@ if [ "$BUILT_WITHOUT_DATABASE" = "true" ]; then
 
     # The database copy brings staging's media rows but not their files, which live
     # in staging's storage. When the app mounts that at /staging-media, copy what this
-    # preview's own media volume lacks, maps (map-assets/) included. Nothing is
+    # preview's own media volume lacks, maps and cards (their own folders) included. Nothing is
     # overwritten, so the preview's own uploads survive, and later starts only pick up
     # what staging added since. Each file is checked by name rather than with cp -n:
     # BusyBox's cp (this image's) checks -n against each source's own destination, so
@@ -78,9 +78,11 @@ if [ "$BUILT_WITHOUT_DATABASE" = "true" ]; then
         before=$(find "$media" -type f | wc -l)
         copied=true
         copy_missing_files "$staging_media" "$media" || copied=false
-        if [ -d "$staging_media/map-assets" ]; then
-            copy_missing_files "$staging_media/map-assets" "$media/map-assets" || copied=false
-        fi
+        for folder in map-assets card-pieces; do
+            if [ -d "$staging_media/$folder" ]; then
+                copy_missing_files "$staging_media/$folder" "$media/$folder" || copied=false
+            fi
+        done
         if $copied; then
             after=$(find "$media" -type f | wc -l)
             echo "Media: copied $((after - before)), now $after files"
@@ -91,8 +93,9 @@ if [ "$BUILT_WITHOUT_DATABASE" = "true" ]; then
         # Docker creates a missing bind source as an empty root-owned folder, so this is
         # either a wrong source path or staging's media folder has been deleted.
         echo "ERROR: $staging_media is empty, so this preview gets none of staging's media."
-        echo "  Either its mount's source path is wrong, or staging's own media folder is"
-        echo "  gone (staging's files would then 500 too). See dockerfiles/README.md."
+        echo "  Either its mount's source path is wrong, Coolify added -pr-<n> to it (the"
+        echo "  mount's PR suffix is on), or staging's own media folder is gone (staging's"
+        echo "  files would then 500 too). See dockerfiles/README.md."
     fi
 else
     # Preview deployments run on their own database: apply the name the build chose

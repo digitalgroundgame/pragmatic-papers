@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const find = vi.fn()
@@ -35,6 +34,7 @@ describe("checkArticles", () => {
         where: { id: { in: [1, 2] } },
         draft: false,
         overrideAccess: true,
+        pagination: false,
       }),
     )
   })

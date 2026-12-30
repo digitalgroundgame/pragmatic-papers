@@ -13,6 +13,14 @@ Payload's own plugins so it can be lifted out without a rewrite:
   that key. The manifest is fixed facts about the plugin; what a site decides goes in options.
   It lists the plugin on the admin's **System → Plugins** page. A package that doesn't describe
   itself is wrapped with `describePlugin` where `src/plugins/index.ts` installs it.
+- The manifest's optional `privacy` says what the plugin collects about readers and staff, and what it
+  stores in their browser (`src/utilities/privacy.ts`), in sentences readers will see; one that
+  collects nothing leaves it out. The privacy policy's first draft is built from what's
+  switched on (`privacyPolicyPage`, `src/collections/Pages/starterPages/`), so change the entry
+  with the code that changes what's collected. A plugin made with Payload's own `definePlugin`
+  declares the same thing by returning `declarePrivacy(config, {...})`. What isn't a plugin
+  (Google Analytics, the newsletter, embeds, the site's own `localStorage`) is declared in
+  `src/sitePrivacy.ts` until it becomes one.
 - Every plugin takes `enabled` (checked at runtime; `isPluginOn` reads it) and `disabled`
   (`SitePluginOptions`). Switching a plugin off stops its behavior; its schema stays.
 - A plugin that checks `enabled` on each request offers a `switch` in its manifest:
@@ -21,7 +29,8 @@ Payload's own plugins so it can be lifted out without a rewrite:
   `enabled`, and routes outside the plugin gate on `isPluginEnabled("<slug>")`. A beta's switch
   starts off (`defaultValue: false`), and its manifest says `beta: { info }`: System → Plugins
   badges it, and the site marks what it adds for readers with a flask, `<BetaBadge feature="<slug>" />`
-  (`src/components/BetaBadge`) beside the heading, whose tooltip shows `info`. An experiment
+  (`src/components/BetaBadge`) beside the heading, whose tooltip shows `info` (Likes has no heading,
+  so no flask). An experiment
   does the same with `beta` on its `experimentField`. The layout reads every beta once from the
   config (`getBetaFeatures`, `src/data/betaFeatures.ts`) and hands it to the page, so a flask
   needs no wiring and renders nothing once the feature graduates. When it graduates, delete its
@@ -36,6 +45,9 @@ Payload's own plugins so it can be lifted out without a rewrite:
   switch. Settings (`site-settings`) keeps the experiments and site-wide values no one feature
   owns; a feature that already has a global (Header's ticker, Integrations) keeps its settings
   there.
+- A plugin with several collections still gets one sidebar entry: list them in `featureTabs`
+  (`src/payload.config.ts`), as Comments and Violations are. The first keeps the entry, and the
+  rest are tabs above the lists.
 - `types.ts` holds `<Name>PluginConfig`, extending `SitePluginOptions`. Options have defaults,
   and `disabled: true` leaves the schema in place (so migrations don't change) but turns the
   behavior off.

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
 
 // Stands in for the real hook and keeps the reader each collection registers it with,

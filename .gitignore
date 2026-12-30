@@ -109,3 +109,4 @@ devenv.local.yaml
 .open-next/
 .wrangler/
 coverage-storybook
+coverage-integration

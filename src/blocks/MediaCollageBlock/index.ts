@@ -1,6 +1,5 @@
 import { GalleryHorizontalEndIcon, ImagesIcon } from "lucide-react"
 
-import type { LexicalNode } from "@/blocks/readingFeed/types"
 import { defineBlock } from "@/blocks/types"
 import type { MediaCollageBlock } from "@/payload-types"
 import { describeVisual } from "@/utilities/describeVisual"
@@ -22,21 +21,6 @@ export const mediaCollageBlock = defineBlock<MediaCollageBlock>({
       .map(describeMedia)
       .filter(Boolean)
     return describeVisual("a gallery of images", descriptions.join("; "))
-  },
-  // One page per image, each shown as a media block.
-  readingFeed: {
-    placement: "split",
-    durationMs: 8000,
-    split: (node) => {
-      const fields = node.fields as { images?: StoredImage[] } | undefined
-      return imagesOf(fields?.images)
-        .filter((image): image is { media: unknown } => Boolean(image?.media))
-        .map<LexicalNode>((image) => ({
-          type: "block",
-          version: 1,
-          fields: { blockType: "mediaBlock", media: image.media },
-        }))
-    },
   },
   tableOfContents: ({ images, layout }) => {
     if (!images?.length) return null

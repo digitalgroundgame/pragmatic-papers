@@ -1,7 +1,7 @@
 import type { Crumb } from "@/components/Breadcrumbs"
 import { DocsLayout } from "@/components/DocsNav"
 import { JsonLd } from "@/components/JsonLd"
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import type { queryPublishedDocs } from "@/plugins/docs/queries"
 import {
   docPaths,
@@ -51,7 +51,7 @@ export function WhatsNew({ docs }: { docs: WhatsNewDoc[] }): React.ReactNode {
                 const thumbnail = docThumbnail(doc.heroImage)
                 return (
                   <li key={doc.id} className="border-b py-6">
-                    <HoverPrefetchLink
+                    <PrefetchLink
                       href={paths.get(doc.slug) ?? `${DOCS_PATH}/${doc.slug}`}
                       className="group/card flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6"
                     >
@@ -81,7 +81,7 @@ export function WhatsNew({ docs }: { docs: WhatsNewDoc[] }): React.ReactNode {
                           {doc.summary}
                         </span>
                       </span>
-                    </HoverPrefetchLink>
+                    </PrefetchLink>
                   </li>
                 )
               })}

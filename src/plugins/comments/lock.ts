@@ -2,13 +2,12 @@ import type { CollectionSlug, Payload } from "payload"
 
 import { VIOLATIONS_SLUG } from "./constants"
 import type { CommentSettings, ViolationSource } from "./types"
+import { DAY_MS } from "@/utilities/time"
 
 export interface Violation {
   source: ViolationSource
   createdAt: string
 }
-
-const DAY = 24 * 60 * 60 * 1000
 
 /**
  * Whether an author's violations stop them commenting, and until when. A moderator's block
@@ -25,7 +24,7 @@ export function lockFor(
 ): { until: string | null } | null {
   if (violations.some(({ source }) => source === "block")) return { until: null }
 
-  const window = settings.violationWindowDays * DAY
+  const window = settings.violationWindowDays * DAY_MS
   const active = violations
     .map(({ createdAt }) => new Date(createdAt).getTime())
     .filter((time) => time > now - window)
@@ -43,7 +42,7 @@ export async function authorLock(
   authorId: number | string,
   settings: CommentSettings,
 ): Promise<{ until: string | null } | null> {
-  const since = new Date(Date.now() - settings.violationWindowDays * DAY).toISOString()
+  const since = new Date(Date.now() - settings.violationWindowDays * DAY_MS).toISOString()
   const { docs } = await payload.find({
     collection: VIOLATIONS_SLUG as CollectionSlug,
     where: {

@@ -98,7 +98,7 @@ describe("media isCreatedByOrEditor access", () => {
   })
 
   describe("delete", () => {
-    it("allows editor to delete any media", async () => {
+    it("allows editor to move any media to the trash", async () => {
       const editor = await createUser("editor")
       const writerA = await createUser("writer")
 
@@ -111,18 +111,20 @@ describe("media isCreatedByOrEditor access", () => {
         user: writerA,
       })
 
-      const deleted = await payload.delete({
+      const deleted = await payload.update({
         collection: "media",
         id: media.id,
         overrideAccess: false,
         user: editor,
         context: { disableRevalidate: true },
+        data: { deletedAt: new Date().toISOString() },
       })
 
       expect(deleted.id).toBe(media.id)
+      expect(deleted.deletedAt).toBeTruthy()
     })
 
-    it("allows writer to delete their own media", async () => {
+    it("allows writer to move their own media to the trash", async () => {
       const writer = await createUser("writer")
 
       const media = await payload.create({
@@ -134,15 +136,17 @@ describe("media isCreatedByOrEditor access", () => {
         user: writer,
       })
 
-      const deleted = await payload.delete({
+      const deleted = await payload.update({
         collection: "media",
         id: media.id,
         overrideAccess: false,
         user: writer,
         context: { disableRevalidate: true },
+        data: { deletedAt: new Date().toISOString() },
       })
 
       expect(deleted.id).toBe(media.id)
+      expect(deleted.deletedAt).toBeTruthy()
     })
 
     it("denies writer from deleting another user's media", async () => {

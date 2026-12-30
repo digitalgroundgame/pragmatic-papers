@@ -7,6 +7,7 @@ import {
   TOPIC_NAME,
   TOPIC_SLUG,
   VOLUME_SLUG,
+  VOLUME_TITLE,
   WRITER_NAME,
   WRITER_SLUG,
   WRITER_SOCIALS,
@@ -111,7 +112,9 @@ test.describe("public routes", () => {
   test.describe("/volumes/[slug]", () => {
     test("renders the volume title and article grid", async ({ page }) => {
       await visit(page, `/volumes/${VOLUME_SLUG}`)
-      await expect(page.getByRole("heading", { level: 1, name: "Volume I" })).toBeVisible()
+      await expect(page.getByRole("heading", { level: 1, name: VOLUME_TITLE })).toBeVisible()
+      await expect(page.getByRole("article").getByText("Volume I", { exact: true })).toBeVisible()
+      await expect(page).toHaveTitle(`Volume I: ${VOLUME_TITLE} | The Pragmatic Papers`)
       await expect(
         page.getByRole("heading", { level: 2, name: "Articles in this Volume" }),
       ).toBeVisible()

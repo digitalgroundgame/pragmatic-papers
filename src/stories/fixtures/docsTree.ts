@@ -1,6 +1,7 @@
 /**
- * The areas and sections a site's docs start with (`src/docs/writing/` and `src/docs/editing/`),
- * as published docs: each area, then its sections, ids from 1, in the order a deploy seeds them.
+ * A docs tree two levels deep above its docs, as published docs: each area, then its sections,
+ * ids from 1, in the order a deploy seeds them. Editors can nest docs this deep, though the
+ * repo's own docs sit one level under their group.
  */
 const PARENTS = [
   { slug: "writing", title: "Writing", parent: null },

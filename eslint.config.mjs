@@ -122,6 +122,7 @@ const eslintConfig = [
             {
               group: [
                 ...appModules,
+                "@/charts/*",
                 "@/cloudflare/*",
                 "@/components/*",
                 "@/data/*",

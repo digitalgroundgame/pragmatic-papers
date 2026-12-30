@@ -45,8 +45,8 @@ describe("routeFromManifestPath", () => {
       routeFromManifestPath("(frontend)/articles/[slug]/page_client-reference-manifest.js"),
     ).toBe("/articles/[slug]")
     expect(
-      routeFromManifestPath("feed/[collection]/[slug]/page_client-reference-manifest.js"),
-    ).toBe("/feed/[collection]/[slug]")
+      routeFromManifestPath("(frontend)/docs/[...path]/page_client-reference-manifest.js"),
+    ).toBe("/docs/[...path]")
   })
 
   it("skips Payload's admin and Next's own error pages", () => {

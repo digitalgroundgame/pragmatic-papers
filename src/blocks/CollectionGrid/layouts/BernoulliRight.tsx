@@ -27,7 +27,6 @@ export const BernoulliRightLayout: React.FC<LayoutProps> = ({
         imagePosition="right"
         preload={preload}
         sizes="(max-width: 768px) 100vw, 620px"
-        variant="medium"
       />
     </section>
   )

@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react"
 
 import type { BlockPicker } from "@/blocks/blockImages/shapes"
-import type { FeedBlockBehavior } from "@/blocks/readingFeed/types"
 import type { FeedContext } from "@/utilities/feedHTML"
 
 /** Renders a block's fields as plain HTML for a feed. See `converters.ts` in each block. */
@@ -59,8 +58,6 @@ export interface BlockDescriptor<Fields = Record<string, unknown>> {
    * article editor offers; return "" to say nothing.
    */
   narrate?: (fields: StoredBlock, context: NarrationContext) => string
-  /** How the block takes up the reading feed's pages. Without it, it rides inline with prose. */
-  readingFeed?: FeedBlockBehavior
   /** The block's entry in the article's table of contents. Without it, it has none. */
   tableOfContents?: (fields: Fields) => BlockTableOfContentsEntry | null
   /** Required for a block with an upload field, or media it uses can be deleted under it. */

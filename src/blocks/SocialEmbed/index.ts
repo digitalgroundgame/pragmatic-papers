@@ -1,6 +1,5 @@
 import { TvIcon } from "lucide-react"
 
-import type { FeedBlockBehavior } from "@/blocks/readingFeed/types"
 import { spokenText } from "@/blocks/narration"
 import { defineBlock } from "@/blocks/types"
 
@@ -17,8 +16,6 @@ const PLATFORM_LABELS: Record<NonNullable<SocialEmbedBlock["platform"]>, string>
   twitter: "Twitter",
   youtube: "YouTube",
 }
-
-const readingFeed: FeedBlockBehavior = { placement: "full-bleed", durationMs: 8000 }
 
 /**
  * The oEmbed title captured when the embed was last saved, usable as spoken detail, but only
@@ -44,7 +41,6 @@ export const socialEmbedBlock = defineBlock<SocialEmbedBlock>({
       snapshotTitle(fields.snapshot),
     )
   },
-  readingFeed,
   tableOfContents: ({ platform }) => ({
     label: platform ? `${PLATFORM_LABELS[platform]} embed` : "Social embed",
     icon: TvIcon,
@@ -59,7 +55,6 @@ const legacyEmbed = (slug: LegacyEmbedSlug, spoken: string) =>
       import("./picker").then(({ legacyEmbedPickers }) => ({ default: legacyEmbedPickers[slug] })),
     html: socialEmbedToHTML,
     narrate: () => describeVisual(spoken),
-    readingFeed,
   })
 
 export const legacyEmbedBlocks = [

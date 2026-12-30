@@ -8,7 +8,7 @@ import { HOME_DOC_SLUG } from "./sections"
 /**
  * Where the repo keeps its docs, as the tree they make at /docs: each doc is `<slug>.md`, with
  * the files it shows beside it, and the docs under it in a `<slug>/` folder beside that, so
- * `writing/articles/footnotes.md` is the Footnotes doc in Articles, in Writing. The home doc,
+ * `content/footnotes.md` is the Footnotes doc in Content. The home doc,
  * `home.md`, is at the top. The build traces the folder into the image.
  */
 export const DOCS_DIR = path.resolve(process.cwd(), "src/docs")

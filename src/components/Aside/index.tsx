@@ -1,7 +1,7 @@
 import { sql } from "@payloadcms/db-postgres/drizzle"
 import React, { cache } from "react"
 
-import { HoverPrefetchLink } from "@/components/Link/HoverPrefetchLink"
+import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Tile, TileList } from "@/components/Tile"
 import { getPayloadClient } from "@/data/payload"
 import type { User } from "@/payload-types"
@@ -66,6 +66,7 @@ const mostRead = cache(async (topicId?: number) => {
     SELECT a.slug, a.title, a.meta_image_id AS media, SUM(v.views)::int AS views
       FROM article_views v JOIN articles a ON a.id = v.article_id
      WHERE v.day > (now() at time zone 'utc')::date - 7 AND a._status = 'published'
+       AND a.deleted_at IS NULL
        ${topicId ? sql`AND EXISTS (SELECT 1 FROM articles_rels r WHERE r.parent_id = a.id AND r.path = 'topics' AND r.topics_id = ${topicId})` : sql``}
      GROUP BY a.id ORDER BY views DESC LIMIT 5
   `)
@@ -114,8 +115,9 @@ export async function MostReadPanel({
 const latestVolume = cache(() =>
   rows<{ slug: string; title: string; volume_number: number; articles: number }>(sql`
     SELECT v.slug, v.title, v.volume_number::int AS volume_number,
-           (SELECT COUNT(*)::int FROM volumes_rels r WHERE r.parent_id = v.id AND r.path = 'articles') AS articles
-      FROM volumes v WHERE v._status = 'published'
+           (SELECT COUNT(*)::int FROM volumes_rels r JOIN articles a ON a.id = r.articles_id
+             WHERE r.parent_id = v.id AND r.path = 'articles' AND a.deleted_at IS NULL) AS articles
+      FROM volumes v WHERE v._status = 'published' AND v.deleted_at IS NULL
      ORDER BY v.published_at DESC NULLS LAST LIMIT 1
   `),
 )
@@ -127,7 +129,7 @@ export async function LatestVolumePanel({
   if (!volume) return null
   return (
     <AsidePanel title={title || "Latest volume"}>
-      <HoverPrefetchLink href={`/volumes/${volume.slug}`} className="group block space-y-1">
+      <PrefetchLink href={`/volumes/${volume.slug}`} className="group block space-y-1">
         <p className="text-muted-foreground text-xs">Volume {volume.volume_number}</p>
         <p className="font-serif text-lg leading-snug font-semibold group-hover:underline">
           {volume.title}
@@ -135,7 +137,7 @@ export async function LatestVolumePanel({
         <p className="text-muted-foreground text-xs">
           {volume.articles} {volume.articles === 1 ? "article" : "articles"}
         </p>
-      </HoverPrefetchLink>
+      </PrefetchLink>
     </AsidePanel>
   )
 }
@@ -145,7 +147,8 @@ const topicCounts = cache(() =>
     SELECT t.slug, t.name, COUNT(a.id)::int AS count
       FROM topics t
       JOIN articles_rels r ON r.topics_id = t.id AND r.path = 'topics'
-      JOIN articles a ON a.id = r.parent_id AND a._status = 'published'
+      JOIN articles a ON a.id = r.parent_id AND a._status = 'published' AND a.deleted_at IS NULL
+     WHERE t.deleted_at IS NULL
      GROUP BY t.id ORDER BY count DESC, t.name LIMIT 8
   `),
 )
@@ -159,9 +162,9 @@ function TopicCountList({
     <ul className="space-y-1.5 text-sm">
       {topics.map((t) => (
         <li key={t.slug} className="flex justify-between gap-3">
-          <HoverPrefetchLink href={`/topics/${t.slug}`} className="hover:underline">
+          <PrefetchLink href={`/topics/${t.slug}`} className="hover:underline">
             {t.name}
-          </HoverPrefetchLink>
+          </PrefetchLink>
           <span className="text-muted-foreground tabular-nums">{t.count}</span>
         </li>
       ))}
@@ -177,9 +180,9 @@ export async function TopicsPanel({
   return (
     <AsidePanel title={title || "Browse topics"}>
       <TopicCountList topics={topics} />
-      <HoverPrefetchLink href="/topics" className="text-sm underline underline-offset-4">
+      <PrefetchLink href="/topics" className="text-sm underline underline-offset-4">
         All topics
-      </HoverPrefetchLink>
+      </PrefetchLink>
     </AsidePanel>
   )
 }
@@ -188,10 +191,10 @@ const relatedTopics = cache((topicId: number) =>
   rows<{ slug: string; name: string; count: number }>(sql`
     SELECT t.slug, t.name, COUNT(*)::int AS count
       FROM articles_rels mine
-      JOIN articles a ON a.id = mine.parent_id AND a._status = 'published'
+      JOIN articles a ON a.id = mine.parent_id AND a._status = 'published' AND a.deleted_at IS NULL
       JOIN articles_rels other ON other.parent_id = mine.parent_id AND other.path = 'topics'
                               AND other.topics_id <> ${topicId}
-      JOIN topics t ON t.id = other.topics_id
+      JOIN topics t ON t.id = other.topics_id AND t.deleted_at IS NULL
      WHERE mine.path = 'topics' AND mine.topics_id = ${topicId}
      GROUP BY t.id ORDER BY count DESC, t.name LIMIT 6
   `),
@@ -219,7 +222,7 @@ const topicContributors = cache(
     const counts = await rows<{ id: number; count: number }>(sql`
       SELECT au.users_id AS id, COUNT(DISTINCT a.id)::int AS count
         FROM articles_rels t
-        JOIN articles a ON a.id = t.parent_id AND a._status = 'published'
+        JOIN articles a ON a.id = t.parent_id AND a._status = 'published' AND a.deleted_at IS NULL
         JOIN articles_rels au ON au.parent_id = a.id AND au.path = 'authors'
        WHERE t.path = 'topics' AND t.topics_id = ${topicId}
        GROUP BY au.users_id ORDER BY count DESC LIMIT 6

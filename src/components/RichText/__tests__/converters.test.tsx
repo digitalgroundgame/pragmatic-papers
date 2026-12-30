@@ -17,7 +17,7 @@ const { NewsletterSignupBlock } = await import("@/blocks/NewsletterSignup/Compon
 const { SquiggleRuleBlock } = await import("@/blocks/SquiggleRule/Component")
 const { TimelineBlock } = await import("@/blocks/Timeline/Component")
 const Embeds = await import("@/blocks/SocialEmbed/components")
-const { HoverPrefetchLink } = await import("@/components/Link/HoverPrefetchLink")
+const { PrefetchLink } = await import("@/components/Link/PrefetchLink")
 
 type Converter = (args: { node: unknown; nodesToJSX: (args: unknown) => ReactNode[] }) => ReactNode
 
@@ -99,7 +99,7 @@ describe("RichText's link converter", () => {
         node: { type: "link", fields, children: [] },
         nodesToJSX: () => ["Label"],
       }),
-      HoverPrefetchLink,
+      PrefetchLink,
     )!
 
   it("links to the internal document's path", () => {

@@ -67,10 +67,12 @@ describe("next.config.ts Cache-Control", () => {
       "/articles/some-article/substack.xml",
       "/recommended-articles.json",
       "/next/whip-counts/senate-leader/image",
+      "/next/interactives/federal-courts/image",
       "/api/ticker",
       "/next/purge-edge",
       "/next/version",
       "/next/migrations",
+      "/next/plugin-switches",
     ]) {
       expect(await cacheControlFor(path)).toBeUndefined()
     }
@@ -92,6 +94,7 @@ describe("next.config.ts Cache-Control", () => {
       // Upload files, which local storage serves from /api and anyone can read.
       "/api/media/file/hero.jpg",
       "/api/map-assets/file/counties.svg",
+      "/api/card-pieces/file/gold-seal.webp",
     ]) {
       expect(await cacheControlFor(path)).toBe("public, s-maxage=600, stale-while-revalidate=86400")
     }

@@ -14,7 +14,11 @@ import {
 } from "@payloadcms/richtext-lexical"
 import type { CollectionConfig } from "payload"
 import { slugField } from "payload"
+import { resetPasswordHTML, resetPasswordSubject } from "./emails/resetPassword"
 import { userExists } from "./hooks/userExists"
+import { gravatarOnCreate, storeProfileImageURL } from "./avatar"
+import { cardBackgroundField, specialCardsField } from "./cardBackground"
+import { cardRoleField } from "./cardRole"
 
 export const Users: CollectionConfig = {
   slug: "users",
@@ -30,7 +34,12 @@ export const Users: CollectionConfig = {
     defaultColumns: ["name", "roles", "email"],
     useAsTitle: "name",
   },
-  auth: true,
+  auth: {
+    forgotPassword: {
+      generateEmailHTML: resetPasswordHTML,
+      generateEmailSubject: resetPasswordSubject,
+    },
+  },
   fields: [
     {
       // Payload's auth already supplies an `email` field and merges this
@@ -166,6 +175,9 @@ export const Users: CollectionConfig = {
         },
       ],
     },
+    cardBackgroundField,
+    specialCardsField,
+    cardRoleField,
     {
       // Byline credits outlive a role change, so whether a user's author page is public
       // can't follow from `roles`. Set when an article or narration credits the user
@@ -185,6 +197,7 @@ export const Users: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeChange: [gravatarOnCreate, storeProfileImageURL],
     afterChange: [revalidateUser],
   },
   timestamps: true,

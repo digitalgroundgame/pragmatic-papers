@@ -2,7 +2,7 @@ import type { Media, User } from "@/payload-types"
 import type { Payload } from "payload"
 import { describe, expect, it, vi } from "vitest"
 
-import { parseWhipCount } from "@/interactives/whip-count/model"
+import { parseWhipCount } from "@/charts/whip-count/model"
 
 import { createSenateLeaderWhipCount, createWhipCountArticle, WHIP_COUNT_SLUG } from ".."
 

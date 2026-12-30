@@ -26,6 +26,7 @@ beforeEach(() => {
   vi.stubEnv("DATABASE_URI", LOCAL_URI)
   vi.stubEnv("USE_LOCAL_STORAGE", "true")
   vi.stubEnv("SEED_ALLOW_REMOTE", undefined)
+  vi.stubEnv("SEED_PRESET", undefined)
 })
 
 afterEach(() => {
@@ -116,9 +117,29 @@ describe("seed-dev main()", () => {
   it("seeds with revalidation disabled, since there is no Next.js request to revalidate", async () => {
     await main()
 
-    expect(mockSeed).toHaveBeenCalledWith(mockPayload, expect.any(Function), {
-      disableRevalidate: true,
+    expect(mockSeed).toHaveBeenCalledWith(
+      mockPayload,
+      expect.any(Function),
+      { disableRevalidate: true },
+      { preset: "full" },
+    )
+  })
+
+  it("seeds the preset SEED_PRESET names", async () => {
+    vi.stubEnv("SEED_PRESET", "stable")
+
+    await main()
+
+    expect(mockSeed).toHaveBeenCalledWith(mockPayload, expect.any(Function), expect.anything(), {
+      preset: "stable",
     })
+  })
+
+  it("refuses an unknown preset before seeding", async () => {
+    vi.stubEnv("SEED_PRESET", "everything")
+
+    await expect(main()).rejects.toThrow('Unknown seed preset "everything"')
+    expect(mockSeed).not.toHaveBeenCalled()
   })
 
   it("prints each step's progress and a completion line", async () => {
@@ -130,7 +151,7 @@ describe("seed-dev main()", () => {
     await main()
 
     expect(warn).toHaveBeenCalledWith("[3/11] Creating users...")
-    expect(warn).toHaveBeenLastCalledWith("✔ Dev seed complete")
+    expect(warn).toHaveBeenLastCalledWith("✔ Dev seed complete (full)")
     warn.mockRestore()
   })
 

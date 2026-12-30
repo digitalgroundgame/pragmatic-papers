@@ -1,4 +1,4 @@
-// @vitest-environment node
+// @vitest-environment ./tests/setup/node-environment.ts
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
@@ -45,6 +45,10 @@ describe("TikTokEmbedBlock", () => {
     const html = await render({ snapshot: { status: "forbidden" } })
     expect(html).toContain("This post is unavailable or no longer embeddable.")
     expect(html).not.toContain("<iframe")
+  })
+
+  it("still plays when the platform only failed to answer", async () => {
+    expect(await render({ snapshot: { status: "timeout" } })).toContain("<iframe")
   })
 
   it("rejects a URL with no video id", async () => {

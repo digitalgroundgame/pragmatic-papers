@@ -1,7 +1,7 @@
 import type { Endpoint, PayloadRequest } from "payload"
 
 import { isAdmin } from "@/access/roles"
-import { getSiteURL } from "@/utilities/getURL"
+import { getSiteURL, PRODUCTION_URL } from "@/utilities/getURL"
 
 import {
   ArticleNotFoundError,
@@ -9,7 +9,7 @@ import {
   type CloneResult,
   type CreatedCounts,
 } from "./logic"
-import { PRODUCTION_URL, searchProductionArticles } from "./source"
+import { searchProductionArticles } from "./source"
 
 const hostOf = (url: string | undefined): string | undefined => {
   try {

@@ -1,9 +1,11 @@
 import type { Block } from "payload"
 
 import { blockImages } from "@/blocks/blockImages"
+import { codeJSX } from "./markdown"
 
 export const Code: Block = {
   slug: "code",
+  jsx: codeJSX,
   admin: { images: blockImages("code") },
   interfaceName: "CodeBlock",
   fields: [

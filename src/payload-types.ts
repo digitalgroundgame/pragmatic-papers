@@ -173,6 +173,8 @@ export interface Config {
     volumes: Volume;
     topics: Topic;
     media: Media;
+    suggestions: Suggestion;
+    'card-pieces': CardPiece;
     pages: Page;
     interactives: Interactive;
     'interactive-snapshots': InteractiveSnapshot;
@@ -186,11 +188,14 @@ export interface Config {
     forms: Form;
     'form-submissions': FormSubmission;
     docs: Doc;
+    'notification-inbox': NotificationInbox;
     comments: Comment;
     'comment-violations': CommentViolation;
     achievements: Achievement;
     awards: Award;
     'articles-read': ArticlesRead;
+    'article-likes': ArticleLike;
+    invites: Invite;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -207,6 +212,8 @@ export interface Config {
     volumes: VolumesSelect<false> | VolumesSelect<true>;
     topics: TopicsSelect<false> | TopicsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    suggestions: SuggestionsSelect<false> | SuggestionsSelect<true>;
+    'card-pieces': CardPiecesSelect<false> | CardPiecesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     interactives: InteractivesSelect<false> | InteractivesSelect<true>;
     'interactive-snapshots': InteractiveSnapshotsSelect<false> | InteractiveSnapshotsSelect<true>;
@@ -220,11 +227,14 @@ export interface Config {
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     docs: DocsSelect<false> | DocsSelect<true>;
+    'notification-inbox': NotificationInboxSelect<false> | NotificationInboxSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
     'comment-violations': CommentViolationsSelect<false> | CommentViolationsSelect<true>;
     achievements: AchievementsSelect<false> | AchievementsSelect<true>;
     awards: AwardsSelect<false> | AwardsSelect<true>;
     'articles-read': ArticlesReadSelect<false> | ArticlesReadSelect<true>;
+    'article-likes': ArticleLikesSelect<false> | ArticleLikesSelect<true>;
+    invites: InvitesSelect<false> | InvitesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -244,6 +254,7 @@ export interface Config {
     plugins: Plugin;
     'article-recommendations': ArticleRecommendation;
     'comment-settings': CommentSetting;
+    'like-settings': LikeSetting;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
@@ -255,10 +266,12 @@ export interface Config {
     plugins: PluginsSelect<false> | PluginsSelect<true>;
     'article-recommendations': ArticleRecommendationsSelect<false> | ArticleRecommendationsSelect<true>;
     'comment-settings': CommentSettingsSelect<false> | CommentSettingsSelect<true>;
+    'like-settings': LikeSettingsSelect<false> | LikeSettingsSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
   widgets: {
+    'my-articles': MyArticlesWidget;
     collections: CollectionsWidget;
   };
   user: User;
@@ -353,7 +366,7 @@ export interface Article {
   enableMathRendering?: boolean | null;
   publishedAt?: string | null;
   /**
-   * When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated".
+   * When readers last saw a change to the title, text, hero image, authors or narration. The article shows it as "Updated". Admins can correct it, or clear it to go back to the publish date.
    */
   contentUpdatedAt?: string | null;
   authors?: (number | User)[] | null;
@@ -375,8 +388,13 @@ export interface Article {
    * Locked keeps its comments readable but closes them to new comments and replies. Off hides them. Readers see the change once it's published.
    */
   commenting?: ('open' | 'locked' | 'off') | null;
+  /**
+   * Unticked, the article has no Like button. Readers see the change once it's published.
+   */
+  allowLikes?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -445,7 +463,6 @@ export interface Page {
     | TimelineBlock
     | VolumeView
     | FormBlock
-    | FeedsListBlock
     | TopicsListBlock
   )[];
   aside?: PanelBlock[] | null;
@@ -478,6 +495,7 @@ export interface Page {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -522,6 +540,7 @@ export interface Media {
   _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   url?: string | null;
   thumbnailURL?: string | null;
   filename?: string | null;
@@ -621,6 +640,12 @@ export interface User {
   profileImage?: (number | null) | Media;
   socials?: MenuField;
   roles?: ('admin' | 'chief-editor' | 'editor' | 'writer' | 'narrator' | 'member')[] | null;
+  cardBackground?: string | null;
+  /**
+   * Extra backgrounds they can pick for their card on /account.
+   */
+  specialCards?: ('postmarked' | 'gilt' | 'embossed')[] | null;
+  cardRole?: string | null;
   /**
    * Keeps /contributors/<slug> public whatever the roles. Turned on when an article or narration credits this user.
    */
@@ -632,6 +657,10 @@ export interface User {
    * When their earliest published comment was posted. Comments keep it up to date.
    */
   firstCommentedAt?: string | null;
+  /**
+   * What the articles you create start with. You can change it on each one, and articles you already have stay as they are.
+   */
+  defaultCommenting?: ('open' | 'locked' | 'off') | null;
   /**
    * Give an achievement that's given by hand with Add new, or open one to revoke it. Verified isn't listed until it's revoked: add a row for it with Revoked ticked.
    */
@@ -649,6 +678,10 @@ export interface User {
     currentStreak?: number | null;
     longestStreak?: number | null;
   };
+  /**
+   * What the articles you create start with. You can change it on each one, and articles you already have stay as they are.
+   */
+  defaultAllowLikes?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -742,7 +775,14 @@ export interface CollectionGridBlock {
 export interface Volume {
   id: number;
   title: string;
-  volumeNumber: number;
+  /**
+   * Special editions (a volume whose slug isn't a number) have no number.
+   */
+  volumeNumber?: number | null;
+  /**
+   * The volume's cover art. It heads the volume's page, and is its share image when the SEO tab has none.
+   */
+  cover?: (number | null) | Media;
   description: string;
   editorsNote?: {
     root: {
@@ -772,6 +812,7 @@ export interface Volume {
     description?: string | null;
   };
   publishedAt?: string | null;
+  createdBy?: (number | null) | User;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -779,6 +820,7 @@ export interface Volume {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -935,7 +977,7 @@ export interface MerchBlock {
   blockType: 'merch';
 }
 /**
- * Synced from Shopify every few hours and stored as Shopify reports it — prices are raw amounts, not formatted strings, and the block decides how they read. Commerce fields are read-only; edit them in Shopify. The presentation fields at the bottom are ours and survive a sync.
+ * Synced from Shopify once a day and stored as Shopify reports it — prices are raw amounts, not formatted strings, and the block decides how they read. Commerce fields are read-only; edit them in Shopify. The presentation fields at the bottom are ours and survive a sync.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "merch".
@@ -1245,21 +1287,6 @@ export interface Form {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FeedsListBlock".
- */
-export interface FeedsListBlock {
-  /**
-   * Which links to show. They're kept up to date by the site itself: you only write the heading and introduction.
-   */
-  list: 'feeds' | 'sitemaps';
-  title?: string | null;
-  description?: string | null;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'feedsList';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TopicsListBlock".
  */
 export interface TopicsListBlock {
@@ -1302,6 +1329,119 @@ export interface Topic {
   slug: string;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * What articles could use. Editors make suggestions on any article from its own page; writers answer the ones on theirs, and can ask for help.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "suggestions".
+ */
+export interface Suggestion {
+  id: number;
+  article: number | Article;
+  reasons: ('hero' | 'title' | 'seo' | 'meta-image' | 'copy-edit' | 'other')[];
+  note?: string | null;
+  /**
+   * What its writers and the editors have said since, oldest first.
+   */
+  messages?:
+    | {
+        kind: 'ready' | 'not-yet' | 'reply';
+        body?: string | null;
+        by?: (number | null) | User;
+        at: string;
+        id?: string | null;
+      }[]
+    | null;
+  status: 'open' | 'fixed';
+  suggestedBy?: (number | null) | User;
+  waitingOn?: ('writers' | 'editor') | null;
+  fixedBy?: (number | null) | User;
+  fixedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * The papers, trims, corners, perforations, marks and pins readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "card-pieces".
+ */
+export interface CardPiece {
+  id: number;
+  name: string;
+  /**
+   * What cards know this piece by, like gold-seal. Fixed once it's saved, so the piece can be renamed.
+   */
+  key: string;
+  /**
+   * Paper is what the card is made of, a trim runs along its edge, corners hold it from behind, over any trim, and a perforation is the line of holes between its two parts. A mark goes on top: a seal, stamp or sticker. A pin is an achievement's badge. Fixed once it's saved.
+   */
+  kind: 'paper' | 'trim' | 'corners' | 'perforation' | 'mark' | 'pin';
+  /**
+   * A card looks the same in the site's light and dark themes.
+   */
+  tone?: ('light' | 'dark') | null;
+  /**
+   * Width in pixels. The picture should be twice this wide, so it stays sharp. Leave it empty for one picture that covers the whole card.
+   */
+  tileSize?: number | null;
+  /**
+   * Names and numbers.
+   */
+  textColor?: string | null;
+  /**
+   * Dates and labels.
+   */
+  mutedColor?: string | null;
+  /**
+   * Paper and cloth do: print sinks in, holes can be punched, and it wears. Untick it for plastic.
+   */
+  porous?: boolean | null;
+  /**
+   * Three holes and a margin line down the side, with the print moved clear of them.
+   */
+  punched?: boolean | null;
+  /**
+   * Wear runs over everything but wax, which is too thick.
+   */
+  finish?: ('ink' | 'foil' | 'embossed' | 'postage' | 'stuck' | 'wax') | null;
+  /**
+   * Unless a card picks another. Only the picture's shape is used, so its own color doesn't matter. White is for dark paper.
+   */
+  ink?: ('black' | 'blue' | 'red' | 'green' | 'purple' | 'white') | null;
+  /**
+   * In pixels on a computer. A phone shows it at half that. The picture should be twice as tall.
+   */
+  size?: number | null;
+  /**
+   * Degrees. Below zero leans left.
+   */
+  tilt?: number | null;
+  /**
+   * The reader's totals, to match the foil. Leave it empty for the paper's own.
+   */
+  totalsColor?: string | null;
+  /**
+   * Foil looks right a little darker there: 0.7, say. Empty is unchanged.
+   */
+  paleBrightness?: number | null;
+  /**
+   * Above 1 is stronger color. Empty is unchanged.
+   */
+  paleSaturation?: number | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
 }
 /**
  * Interactive pages drawn by a code-owned profile from a researcher's data feed. Editors own the words, the sources and when a data snapshot goes live; the feed owns the numbers.
@@ -1564,32 +1704,27 @@ export interface Redirect {
           value: number | Page;
         } | null)
       | ({
+          relationTo: 'articles';
+          value: number | Article;
+        } | null)
+      | ({
           relationTo: 'volumes';
           value: number | Volume;
         } | null)
       | ({
-          relationTo: 'articles';
-          value: number | Article;
+          relationTo: 'topics';
+          value: number | Topic;
+        } | null)
+      | ({
+          relationTo: 'interactives';
+          value: number | Interactive;
+        } | null)
+      | ({
+          relationTo: 'docs';
+          value: number | Doc;
         } | null);
     url?: string | null;
   };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "form-submissions".
- */
-export interface FormSubmission {
-  id: number;
-  form: number | Form;
-  submissionData?:
-    | {
-        field: string;
-        value: string;
-        id?: string | null;
-      }[]
-    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1654,9 +1789,9 @@ export interface Doc {
    * A guided tour of the feature, offered as Show me in the help bell and on the doc. One of: articles.
    */
   tour?: string | null;
-  /**
-   * Seeded from src/docs/ by an earlier deploy. The doc is yours: deploys never change it.
-   */
+  author?: (number | null) | User;
+  syncedFromRepo?: boolean | null;
+  writtenBy?: string | null;
   sourceHash?: string | null;
   breadcrumbs?:
     | {
@@ -1669,6 +1804,39 @@ export interface Doc {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions".
+ */
+export interface FormSubmission {
+  id: number;
+  form: number | Form;
+  submissionData?:
+    | {
+        field: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-inbox".
+ */
+export interface NotificationInbox {
+  id: number;
+  user?: (number | null) | User;
+  type: string;
+  key: string;
+  title: string;
+  summary?: string | null;
+  href: string;
+  date: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Hide a comment to take it off the page and count it against its author; replies to it stay. Publish a held or hidden one to restore it and reverse its violation. Deleting a comment deletes its replies too.
@@ -1713,6 +1881,49 @@ export interface ArticlesRead {
   user: number | User;
   article: number | Article;
   readAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-likes".
+ */
+export interface ArticleLike {
+  id: number;
+  user: number | User;
+  article: number | Article;
+  likedAt: string;
+}
+/**
+ * Links that create an account with a role. Each works once, until it expires or is revoked. Copy the link and send it yourself.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invites".
+ */
+export interface Invite {
+  id: number;
+  /**
+   * A name or note, so you know who has the link.
+   */
+  invitee: string;
+  role: 'writer' | 'narrator' | 'editor' | 'chief-editor' | 'admin';
+  /**
+   * Only this address can accept. Leave empty for whoever has the link.
+   */
+  email?: string | null;
+  /**
+   * Copy this and send it. It works once.
+   */
+  link?: string | null;
+  token?: string | null;
+  expiresAt: string;
+  /**
+   * Stops the link working.
+   */
+  revoked?: boolean | null;
+  createdBy?: (number | null) | User;
+  acceptedBy?: (number | null) | User;
+  acceptedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1858,6 +2069,14 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'suggestions';
+        value: number | Suggestion;
+      } | null)
+    | ({
+        relationTo: 'card-pieces';
+        value: number | CardPiece;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
@@ -1910,6 +2129,10 @@ export interface PayloadLockedDocument {
         value: number | Doc;
       } | null)
     | ({
+        relationTo: 'notification-inbox';
+        value: number | NotificationInbox;
+      } | null)
+    | ({
         relationTo: 'comments';
         value: number | Comment;
       } | null)
@@ -1928,6 +2151,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'articles-read';
         value: number | ArticlesRead;
+      } | null)
+    | ({
+        relationTo: 'article-likes';
+        value: number | ArticleLike;
+      } | null)
+    | ({
+        relationTo: 'invites';
+        value: number | Invite;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2001,8 +2232,10 @@ export interface ArticlesSelect<T extends boolean = true> {
   substackUrl?: T;
   createdBy?: T;
   commenting?: T;
+  allowLikes?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -2035,6 +2268,7 @@ export interface LinkFieldSelect<T extends boolean = true> {
 export interface VolumesSelect<T extends boolean = true> {
   title?: T;
   volumeNumber?: T;
+  cover?: T;
   description?: T;
   editorsNote?: T;
   articles?: T;
@@ -2046,10 +2280,12 @@ export interface VolumesSelect<T extends boolean = true> {
         description?: T;
       };
   publishedAt?: T;
+  createdBy?: T;
   generateSlug?: T;
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -2072,6 +2308,7 @@ export interface TopicsSelect<T extends boolean = true> {
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2088,6 +2325,7 @@ export interface MediaSelect<T extends boolean = true> {
   _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   url?: T;
   thumbnailURL?: T;
   filename?: T;
@@ -2174,6 +2412,64 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "suggestions_select".
+ */
+export interface SuggestionsSelect<T extends boolean = true> {
+  article?: T;
+  reasons?: T;
+  note?: T;
+  messages?:
+    | T
+    | {
+        kind?: T;
+        body?: T;
+        by?: T;
+        at?: T;
+        id?: T;
+      };
+  status?: T;
+  suggestedBy?: T;
+  waitingOn?: T;
+  fixedBy?: T;
+  fixedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "card-pieces_select".
+ */
+export interface CardPiecesSelect<T extends boolean = true> {
+  name?: T;
+  key?: T;
+  kind?: T;
+  tone?: T;
+  tileSize?: T;
+  textColor?: T;
+  mutedColor?: T;
+  porous?: T;
+  punched?: T;
+  finish?: T;
+  ink?: T;
+  size?: T;
+  tilt?: T;
+  totalsColor?: T;
+  paleBrightness?: T;
+  paleSaturation?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
@@ -2199,7 +2495,6 @@ export interface PagesSelect<T extends boolean = true> {
         timeline?: T | TimelineBlockSelect<T>;
         volumeView?: T | VolumeViewSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
-        feedsList?: T | FeedsListBlockSelect<T>;
         topicsList?: T | TopicsListBlockSelect<T>;
       };
   aside?: T | {};
@@ -2221,6 +2516,7 @@ export interface PagesSelect<T extends boolean = true> {
   slug?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -2376,17 +2672,6 @@ export interface FormBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FeedsListBlock_select".
- */
-export interface FeedsListBlockSelect<T extends boolean = true> {
-  list?: T;
-  title?: T;
-  description?: T;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TopicsListBlock_select".
  */
 export interface TopicsListBlockSelect<T extends boolean = true> {
@@ -2513,11 +2798,15 @@ export interface UsersSelect<T extends boolean = true> {
   profileImage?: T;
   socials?: T | MenuFieldSelect<T>;
   roles?: T;
+  cardBackground?: T;
+  specialCards?: T;
+  cardRole?: T;
   publicProfile?: T;
   emailVerified?: T;
   avatarUrl?: T;
   ssoConnections?: T;
   firstCommentedAt?: T;
+  defaultCommenting?: T;
   awards?: T;
   reading?:
     | T
@@ -2527,6 +2816,7 @@ export interface UsersSelect<T extends boolean = true> {
         currentStreak?: T;
         longestStreak?: T;
       };
+  defaultAllowLikes?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -2784,6 +3074,9 @@ export interface DocsSelect<T extends boolean = true> {
   audience?: T;
   showTableOfContents?: T;
   tour?: T;
+  author?: T;
+  syncedFromRepo?: T;
+  writtenBy?: T;
   sourceHash?: T;
   breadcrumbs?:
     | T
@@ -2796,6 +3089,21 @@ export interface DocsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-inbox_select".
+ */
+export interface NotificationInboxSelect<T extends boolean = true> {
+  user?: T;
+  type?: T;
+  key?: T;
+  title?: T;
+  summary?: T;
+  href?: T;
+  date?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2863,6 +3171,33 @@ export interface ArticlesReadSelect<T extends boolean = true> {
   user?: T;
   article?: T;
   readAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-likes_select".
+ */
+export interface ArticleLikesSelect<T extends boolean = true> {
+  user?: T;
+  article?: T;
+  likedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invites_select".
+ */
+export interface InvitesSelect<T extends boolean = true> {
+  invitee?: T;
+  role?: T;
+  email?: T;
+  link?: T;
+  token?: T;
+  expiresAt?: T;
+  revoked?: T;
+  createdBy?: T;
+  acceptedBy?: T;
+  acceptedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2989,10 +3324,27 @@ export interface SiteSetting {
    * Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.
    */
   experiments?: {
-    /**
-     * The full-screen article feed at /feed and its header button.
-     */
     feed?: boolean | null;
+    /**
+     * A reel of other articles at the end of every article, above Recommended.
+     */
+    newsreel?: boolean | null;
+    /**
+     * Opening an article or volume fades the page in. Only where links navigate in place (the Worker), in browsers with view transitions, and never with reduced motion. Off stills the animation; the browser still runs an instant view transition, which only a deploy removes.
+     */
+    pageTransitions?: boolean | null;
+    /**
+     * The admin dashboard starts each staff member on what their role works with, such as their own articles for writers. Someone who has rearranged their dashboard keeps their own layout.
+     */
+    staffDashboard?: boolean | null;
+    /**
+     * Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It shows after five seconds or a full screen of scrolling, whichever comes first, but not on the first page of a visit from a search engine. Closing it hides it for 30 days.
+     */
+    newsletterPopup?: boolean | null;
+    /**
+     * Editors can suggest changes to an article, with reasons. Its writers can ask for help with their own, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.
+     */
+    suggestions?: boolean | null;
     /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
@@ -3138,6 +3490,14 @@ export interface Plugin {
      * Badges beside readers' names on comments, achievements and reading totals on their account page, and recording what signed-in readers read. First-members achievements are still awarded while it's off.
      */
     achievements?: boolean | null;
+    /**
+     * The Like button under each article. Needs Single sign-on and Comments on too, since readers make their accounts through them.
+     */
+    likes?: boolean | null;
+    /**
+     * Invite links and the page they open. Links already sent stop working while it's off.
+     */
+    invites?: boolean | null;
   };
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -3192,6 +3552,19 @@ export interface CommentSetting {
    * Off, anyone signed in can comment. On, only people whose sign-in provider verified their address can, and staff.
    */
   requireVerifiedEmail?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "like-settings".
+ */
+export interface LikeSetting {
+  id: number;
+  /**
+   * Off, readers can still like articles, and only an article's writers and narrator, and the editors, see the number, on its Stats tab. On, the number shows to everyone once 3 people like the article.
+   */
+  showCounts?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3262,6 +3635,11 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | T
     | {
         feed?: T;
+        newsreel?: T;
+        pageTransitions?: T;
+        staffDashboard?: T;
+        newsletterPopup?: T;
+        suggestions?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;
@@ -3346,6 +3724,8 @@ export interface PluginsSelect<T extends boolean = true> {
         sso?: T;
         comments?: T;
         achievements?: T;
+        likes?: T;
+        invites?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -3385,6 +3765,16 @@ export interface CommentSettingsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "like-settings_select".
+ */
+export interface LikeSettingsSelect<T extends boolean = true> {
+  showCounts?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats_select".
  */
 export interface PayloadJobsStatsSelect<T extends boolean = true> {
@@ -3392,6 +3782,16 @@ export interface PayloadJobsStatsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "my-articles_widget".
+ */
+export interface MyArticlesWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3624,6 +4024,7 @@ export interface SquiggleRuleBlock {
  */
 export interface SocialEmbedSnapshot {
   status?: ('ok' | 'not_found' | 'forbidden' | 'error' | 'timeout' | 'aborted' | 'invalid_oembed_response') | null;
+  url?: string | null;
   fetchedAt?: string | null;
   providerName?: string | null;
   providerURL?: string | null;

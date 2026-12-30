@@ -1,24 +1,18 @@
 "use client"
 
-import React, { useCallback, useEffect, useState } from "react"
+import React, { useEffect, useState } from "react"
 
 import type { ArticleStats, GoogleAnalyticsStats } from "@/collections/Articles/stats/endpoint"
 import type { ViewCounts } from "@/collections/Articles/stats/views/count"
 import { CalendarClock, Info } from "lucide-react"
 
+import { AdminMuted, AdminTable } from "@/components/AdminTable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import type { PageRangeFigures } from "@/integrations/google/analytics"
 import { formatLongDate, formatTimeAgo } from "@/utilities/formatDate"
+import { attempt } from "@/utilities/result"
 
 /** Fetches the article's stats; `refresh` asks GA again rather than reading the cache. */
 export type LoadArticleStats = (refresh: boolean) => Promise<ArticleStats>
@@ -41,9 +35,6 @@ interface Row {
   /** A share to show after the number, such as the readers who finished. */
   share?: (range: RangeKey) => string | null
 }
-
-/** Cells flush with the card's own padding, so every section lines up. */
-const EDGE = "first:pl-0 last:pr-0"
 
 const finishedShare = (range: PageRangeFigures): string | null =>
   range.readers > 0 ? percent.format(range.readersWhoFinished / range.readers) : null
@@ -185,41 +176,36 @@ function ReadersCard({
         </CardHeader>
         <CardContent className="space-y-3">
           {rows.length > 0 && (
-            <Table aria-labelledby="article-stats-readers" className="tabular-nums">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className={EDGE}>
+            <AdminTable aria-labelledby="article-stats-readers" condensed>
+              <thead>
+                <tr>
+                  <th scope="col">
                     <span className="sr-only">Figure</span>
-                  </TableHead>
+                  </th>
                   {COLUMNS.map((column) => (
-                    <TableHead
-                      key={column.key}
-                      className={`text-muted-foreground text-right font-normal ${EDGE}`}
-                    >
+                    <th key={column.key} scope="col" className="admin-table__numeric">
                       {column.label}
-                    </TableHead>
+                    </th>
                   ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                </tr>
+              </thead>
+              <tbody>
                 {rows.map((row) => (
-                  <TableRow key={row.key}>
-                    <TableHead scope="row" className={`font-normal ${EDGE}`}>
-                      {row.label}
-                    </TableHead>
+                  <tr key={row.key}>
+                    <th scope="row">{row.label}</th>
                     {COLUMNS.map((column) => {
                       const share = row.share?.(column.key)
                       return (
-                        <TableCell key={column.key} className={`text-right ${EDGE}`}>
+                        <td key={column.key} className="admin-table__numeric">
                           {number.format(row.value(column.key))}
-                          {share && <span className="text-muted-foreground"> ({share})</span>}
-                        </TableCell>
+                          {share && <AdminMuted> ({share})</AdminMuted>}
+                        </td>
                       )
                     })}
-                  </TableRow>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
+              </tbody>
+            </AdminTable>
           )}
           {views ? (
             <Note>
@@ -280,28 +266,24 @@ function ReadersCard({
             <CardTitle id="article-stats-referrers">Where readers came from</CardTitle>
           </CardHeader>
           <CardContent>
-            <Table aria-labelledby="article-stats-referrers" className="tabular-nums">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className={`text-muted-foreground font-normal ${EDGE}`}>
-                    Source
-                  </TableHead>
-                  <TableHead className={`text-muted-foreground text-right font-normal ${EDGE}`}>
+            <AdminTable aria-labelledby="article-stats-referrers" condensed>
+              <thead>
+                <tr>
+                  <th scope="col">Source</th>
+                  <th scope="col" className="admin-table__numeric">
                     Views since publication
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
                 {analytics.figures.referrers.map((referrer) => (
-                  <TableRow key={referrer.source}>
-                    <TableCell className={EDGE}>{referrer.source}</TableCell>
-                    <TableCell className={`text-right ${EDGE}`}>
-                      {number.format(referrer.views)}
-                    </TableCell>
-                  </TableRow>
+                  <tr key={referrer.source}>
+                    <td>{referrer.source}</td>
+                    <td className="admin-table__numeric">{number.format(referrer.views)}</td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
+              </tbody>
+            </AdminTable>
           </CardContent>
         </Card>
       )}
@@ -315,27 +297,21 @@ function Shell({ children }: { children: React.ReactNode }): React.ReactNode {
 
 /**
  * An article's Stats tab: our own view count, GA's reader figures (cached for an hour, with a
- * Refresh button), its narration plays, its comments and its place in the recommendations.
+ * Refresh button), its narration plays, its comments, its likes and its place in the recommendations.
  */
 export function ArticleStatsView({ load }: { load: LoadArticleStats }): React.ReactNode {
   const [stats, setStats] = useState<ArticleStats | null>(null)
   const [failed, setFailed] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
-  const fetchStats = useCallback(
-    async (refresh: boolean) => {
-      setFailed(false)
-      if (refresh) setRefreshing(true)
-      try {
-        setStats(await load(refresh))
-      } catch {
-        setFailed(true)
-      } finally {
-        setRefreshing(false)
-      }
-    },
-    [load],
-  )
+  async function fetchStats(refresh: boolean) {
+    setFailed(false)
+    if (refresh) setRefreshing(true)
+    const result = await attempt(() => load(refresh))
+    if (result.success) setStats(result.value)
+    else setFailed(true)
+    setRefreshing(false)
+  }
 
   useEffect(() => {
     let current = true
@@ -413,6 +389,15 @@ export function ArticleStatsView({ load }: { load: LoadArticleStats }): React.Re
                       </a>
                     </>
                   )}
+                </dd>
+              </div>
+            )}
+            {stats.likes && (
+              <div>
+                <dt className="font-medium">Likes</dt>
+                <dd className="m-0 mt-1">
+                  {number.format(stats.likes.count)}
+                  {!stats.likes.allowed && ". Likes are turned off for this article."}
                 </dd>
               </div>
             )}

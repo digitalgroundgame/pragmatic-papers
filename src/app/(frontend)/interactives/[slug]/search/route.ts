@@ -1,6 +1,7 @@
 import { draftMode } from "next/headers"
 
 import { loadInteractiveSearchIndex, queryInteractiveBySlug } from "@/interactives/load"
+import { INTERACTIVE_DATA_CACHE_CONTROL } from "@/utilities/cacheControl"
 
 interface Args {
   params: Promise<{ slug: string }>
@@ -21,9 +22,7 @@ export async function GET(_req: Request, { params }: Args): Promise<Response> {
   return Response.json(index, {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": draft
-        ? "no-store"
-        : "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control": draft ? "no-store" : INTERACTIVE_DATA_CACHE_CONTROL,
     },
   })
 }

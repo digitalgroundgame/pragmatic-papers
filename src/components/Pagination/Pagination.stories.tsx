@@ -2,14 +2,13 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, within } from "storybook/test"
 
 import { PageRange } from "@/components/PageRange"
-import { PaginationVolumes } from "@/components/PaginationVolumes"
 
 import { Pagination } from "."
 
 const meta = {
   title: "Components/Pagination",
   component: Pagination,
-  args: { page: 3, totalPages: 8 },
+  args: { basePath: "/topics", page: 3, totalPages: 8 },
   argTypes: {
     page: { control: { type: "number", min: 1 } },
     totalPages: { control: { type: "number", min: 1 } },
@@ -28,8 +27,21 @@ export const Middle: Story = {
     )
     await expect(within(nav).getByRole("link", { name: "Go to next page" })).toHaveAttribute(
       "href",
-      "?p=4",
+      "/topics/page/4",
     )
+    // The first page is the listing itself.
+    await expect(within(nav).getByRole("link", { name: "2" })).toHaveAttribute(
+      "href",
+      "/topics/page/2",
+    )
+  },
+}
+
+export const SecondPage: Story = {
+  args: { page: 2 },
+  play: async ({ canvasElement }) => {
+    const nav = within(canvasElement).getByRole("navigation", { name: "pagination" })
+    await expect(within(nav).getByRole("link", { name: "1" })).toHaveAttribute("href", "/topics")
   },
 }
 
@@ -56,11 +68,7 @@ export const LastPage: Story = {
 }
 
 export const CustomHrefs: Story = {
-  args: { buildHref: (page) => `/search/page/${page}?q=turnout` },
-}
-
-export const Volumes: Story = {
-  render: (args) => <PaginationVolumes page={args.page} totalPages={args.totalPages} />,
+  args: { buildHref: (page) => `/search?q=turnout&p=${page}` },
 }
 
 /** One page of results has nowhere to go, so the component renders nothing. */
@@ -78,16 +86,6 @@ export const NoResults: Story = {
   // Renders nothing, so the docs page leaves it out.
   tags: ["!autodocs"],
   args: { page: undefined, totalPages: 0 },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByRole("navigation")).not.toBeInTheDocument()
-  },
-}
-
-export const VolumesSinglePage: Story = {
-  // Renders nothing, so the docs page leaves it out.
-  tags: ["!autodocs"],
-  args: { page: 1, totalPages: 1 },
-  render: (args) => <PaginationVolumes page={args.page} totalPages={args.totalPages} />,
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).queryByRole("navigation")).not.toBeInTheDocument()
   },

@@ -49,7 +49,7 @@ export function SitePageHeader({
     <>
       {media && (
         <figure className="space-y-3">
-          <Media media={media} sizes="(max-width: 1280px) 100vw, 1248px" variant="large" preload />
+          <Media media={media} sizes="(max-width: 1280px) 100vw, 1248px" preload />
           {media.caption && (
             <figcaption className="text-muted-foreground text-sm">
               <RichText data={media.caption} enableGutter={false} enableProse={false} />

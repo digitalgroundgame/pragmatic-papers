@@ -38,6 +38,12 @@ export const FormBlock: React.FC<FormBlockType> = ({ form, ...block }) => {
   })
 
   return (
-    <FormBlockClient form={form} intro={intro} confirmation={confirmation} messages={messages} />
+    <FormBlockClient
+      blockId={block.id}
+      form={form}
+      intro={intro}
+      confirmation={confirmation}
+      messages={messages}
+    />
   )
 }

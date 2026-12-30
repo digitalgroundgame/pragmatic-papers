@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest"
 
 import { bannerBlock } from "@/stories/fixtures/blocks"

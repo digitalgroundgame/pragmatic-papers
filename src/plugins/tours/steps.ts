@@ -6,7 +6,7 @@ export interface TourProgress {
   step: number
 }
 
-export const PROGRESS_KEY = "pp:tour"
+export const PROGRESS_KEY = "pp-tours-progress"
 
 const trimSlash = (path: string): string => (path.length > 1 ? path.replace(/\/+$/, "") : path)
 

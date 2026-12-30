@@ -30,8 +30,7 @@ describe("InteractiveSnapshots access", () => {
     const profiles: Record<string, string> = { "3": "whip-count", "4": "federal-courts" }
     const findByID = vi.fn(async ({ id }: { id: number | string }) => {
       const profile = profiles[String(id)]
-      if (!profile) throw new Error("Not Found")
-      return { id, profile }
+      return profile ? { id, profile } : null
     })
     const as = (user: User | null, data: unknown, interactive: unknown = 3) =>
       create({ req: { user, payload: { findByID } }, data: { data, interactive } })
@@ -46,6 +45,8 @@ describe("InteractiveSnapshots access", () => {
     expect(await as(editor, whipCountData, 99)).toBe(false)
     expect(await as(editor, whipCountData, null)).toBe(false)
     expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ id: 3, draft: true }))
+    // A thrown NotFound would roll back the request's transaction, even if caught.
+    expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ id: 99, disableErrors: true }))
   })
 
   it("lets editors change a whip count's data, and nothing else", () => {

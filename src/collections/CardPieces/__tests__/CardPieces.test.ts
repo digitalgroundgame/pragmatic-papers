@@ -1,5 +1,5 @@
 import type { Field, PayloadRequest } from "payload"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { CardPieces, validateHexColor, validateKey } from ".."
 
@@ -15,7 +15,9 @@ const fields = CardPieces.fields.flatMap((field) =>
 const field = (name: string) => fields.find((candidate) => candidate.name === name)!
 
 const shownFor = (kind: string) =>
-  fields.filter(({ admin }) => admin?.condition?.({ kind })).map(({ name }) => name)
+  fields
+    .filter(({ name, admin }) => name !== "availability" && admin?.condition?.({ kind }))
+    .map(({ name }) => name)
 
 const allows = (operation: "create" | "update" | "delete" | "read", role?: string) =>
   CardPieces.access![operation]!({
@@ -99,7 +101,6 @@ describe("card pieces", () => {
   })
 
   it("lets editors add and change pieces, and only admins delete them", () => {
-    expect(allows("read")).toBe(true)
     for (const operation of ["create", "update"] as const) {
       expect(allows(operation, "editor")).toBe(true)
       expect(allows(operation, "writer")).toBe(false)
@@ -107,6 +108,38 @@ describe("card pieces", () => {
     }
     expect(allows("delete", "editor")).toBe(false)
     expect(allows("delete", "admin")).toBe(true)
+  })
+
+  it("keeps a piece that isn't out to editors, except a pin", async () => {
+    expect(await allows("read", "editor")).toBe(true)
+    expect(await allows("read", "writer")).toEqual({
+      or: [{ availability: { not_equals: "unreleased" } }, { kind: { equals: "pin" } }],
+    })
+    vi.stubEnv("CARDS_PUBLISH_KEY", "key")
+    const headers = new Headers({ authorization: "Bearer key" })
+    expect(await CardPieces.access!.read!({ req: { user: null, headers } } as never)).toBe(true)
+    vi.unstubAllEnvs()
+  })
+
+  it("asks who can use everything but a pin, which an achievement gives", () => {
+    const { condition } = field("availability").admin!
+    for (const kind of ["paper", "trim", "corners", "perforation", "mark"]) {
+      expect(condition!({ kind })).toBe(true)
+    }
+    expect(condition!({ kind: "pin" })).toBe(false)
+  })
+
+  it("starts a piece as not out, and lets only editors put it out", () => {
+    const { access, defaultValue } = field("availability") as unknown as {
+      access: Record<"create" | "update", (args: unknown) => boolean>
+      defaultValue: string
+    }
+    expect(defaultValue).toBe("unreleased")
+    const headers = new Headers({ authorization: "Bearer key" })
+    for (const operation of ["create", "update"] as const) {
+      expect(access[operation]({ req: { user: { roles: ["editor"] } } })).toBe(true)
+      expect(access[operation]({ req: { user: null, headers } })).toBe(false)
+    }
   })
 
   it("takes no SVG, which could carry a script", () => {

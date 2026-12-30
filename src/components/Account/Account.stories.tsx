@@ -11,6 +11,50 @@ import { landscapeImage, squareImage } from "@/stories/fixtures/media"
 import { isolatedDocs } from "@/stories/isolatedDocs"
 
 import { Account } from "."
+import type { CardPieces, PublishedPiece } from "./cardPieces"
+
+const pieceOf = (
+  kind: PublishedPiece["kind"],
+  name: string,
+  picture: string,
+  [width, height]: [number, number],
+  settings: Partial<PublishedPiece> = {},
+): PublishedPiece => ({
+  kind,
+  name,
+  image: { src: `/cards/${picture}.webp`, width, height },
+  ...settings,
+})
+
+/** As if published, with the site's own pictures. */
+const openPieces: CardPieces = {
+  "cream-paper": pieceOf("paper", "Cream paper", "cream-paper", [1120, 1120], {
+    tone: "light",
+    tileSize: 560,
+    textColor: "#1f1c18",
+    mutedColor: "#57524a",
+  }),
+  "cloth-paper": pieceOf("paper", "Green cloth", "cloth-paper", [760, 760], {
+    tone: "dark",
+    tileSize: 380,
+    textColor: "#f2ead6",
+    mutedColor: "#dfd8c0",
+  }),
+  "gold-trim": pieceOf("trim", "Gold foil", "gold-trim", [240, 240], { paleBrightness: 0.68 }),
+  "leather-corners": pieceOf("corners", "Leather corners", "leather-corners", [384, 384]),
+  "perforation-pinholes": pieceOf("perforation", "Pinholes", "perforation-pinholes", [288, 28]),
+  "gold-seal": pieceOf("mark", "Gold seal", "gold-seal", [280, 280], { finish: "foil", size: 124 }),
+  "ink-well-read": pieceOf("mark", "Ink: Well read", "ink-well-read", [380, 211], {
+    finish: "ink",
+    ink: "green",
+    size: 96,
+  }),
+  "stamp-night-owl": pieceOf("mark", "Stamp: Night owl", "stamp-night-owl", [232, 289], {
+    finish: "postage",
+    size: 132,
+    tilt: 5,
+  }),
+}
 
 const member: AccountSummary = {
   name: "Ada Reader",
@@ -118,6 +162,11 @@ function serve(account: AccountSummary | null, { isNew = false } = {}) {
       }
       if (url.endsWith("/reading/mine")) return Response.json(isNew ? nothingRead : reading)
       if (url.endsWith("/likes/mine")) return Response.json(isNew ? { articles: [] } : likes)
+      if (url.endsWith("/card/pieces")) return Response.json(openPieces)
+      if (url.endsWith("/card/mine")) {
+        const design: unknown = init?.method === "PUT" ? JSON.parse(String(init.body)) : null
+        return Response.json({ design, pieces: openPieces })
+      }
       if (url.endsWith("/account") && current && init?.method === "PATCH") {
         const { name = current.name, ...settings } = JSON.parse(String(init.body)) as {
           name?: string
@@ -186,6 +235,28 @@ export const Settings: Story = {
 
     await userEvent.click(canvas.getByRole("button", { name: "Delete account" }))
     await expect(canvas.getByRole("button", { name: "Yes, delete my account" })).toBeInTheDocument()
+  },
+}
+
+/** A reader puts a card together from the published pieces. */
+export const Designer: Story = {
+  args: { designer: true },
+  beforeEach: serve(member),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole("tab", { name: "Design" }))
+    await userEvent.click(await canvas.findByRole("radio", { name: "Green cloth" }))
+    await userEvent.click(canvas.getByRole("tab", { name: "Edge" }))
+    await userEvent.click(canvas.getByRole("radio", { name: "Gold foil" }))
+    await userEvent.click(canvas.getByRole("tab", { name: "Marks" }))
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Stamp: Night owl" }))
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Ink: Well read" }))
+    await userEvent.click(canvas.getByRole("radio", { name: "White" }))
+    const card = canvas.getByRole("region", { name: "Your card" })
+    await expect(card.querySelector("[data-paper]")).toHaveAttribute("data-paper", "cloth")
+    await expect(card.querySelector("[data-ink]")).toHaveAttribute("data-ink", "white")
+    await userEvent.click(canvas.getByRole("button", { name: "Save card" }))
+    await expect(await canvas.findByText("Saved.")).toBeInTheDocument()
   },
 }
 

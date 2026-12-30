@@ -10,3 +10,12 @@ import { hasBearer } from "@/utilities/hasBearer"
  */
 export const editorOrPublisher: Access = ({ req }) =>
   isEditor(req.user) || hasBearer(req, process.env.CARDS_PUBLISH_KEY)
+
+/**
+ * A piece that isn't out yet is theirs alone, its picture included. Not a pin: an achievement
+ * shows its own wherever it's listed.
+ */
+export const readPieces: Access = async (args) =>
+  (await editorOrPublisher(args)) || {
+    or: [{ availability: { not_equals: "unreleased" } }, { kind: { equals: "pin" } }],
+  }

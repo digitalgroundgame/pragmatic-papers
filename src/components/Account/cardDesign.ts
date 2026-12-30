@@ -467,13 +467,16 @@ export type PieceRef<Name extends string> = Name | (string & {})
 
 export type MarkRef = PieceRef<CardMarkName>
 
+/** How many marks a card holds. `placeMarks` has a spot for each. */
+export const MOST_MARKS = 3
+
 export interface CardDesign {
   paper: PieceRef<CardPaperName>
   trim?: PieceRef<CardTrimName>
   corners?: PieceRef<CardCornersName>
   /** None unless it's set. Plastic can't be punched, so any of them presses a line into it. */
   perforation?: PieceRef<CardPerforationName>
-  /** Up to three. A phone has room for the first only. */
+  /** Up to `MOST_MARKS`. A phone has room for the first only. */
   marks?: MarkRef[]
   /** The ink a stamp is struck in, if it isn't its own. */
   inks?: Partial<Record<MarkRef, CardInkName>>
@@ -722,7 +725,7 @@ function besideRight(name: MarkRef, top: MarkRef, pieces?: CardPieces): number {
  * postmark is ink, but it's struck over the stamp beside it.
  */
 export function placeMarks(marks: MarkRef[] = [], pieces?: CardPieces): PlacedMark[] {
-  const picked = [...new Set(marks)].slice(0, 3)
+  const picked = [...new Set(marks)].slice(0, MOST_MARKS)
   const others: MarkRef[] = picked.filter((name) => name !== "postmark")
   let [top = picked[0], below, beside] = others
   if (!top) return []

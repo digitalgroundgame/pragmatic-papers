@@ -10,12 +10,14 @@ async function read<T>(url: string): Promise<T | null> {
 
 /**
  * Something of the signed-in reader's from the API: undefined while it loads, and null when
- * there's none to show (its feature is switched off, or the request failed).
+ * there's none to show (its feature is switched off, or the request failed). No URL asks for
+ * nothing, and is null too.
  */
-export function useOwn<T>(url: string): T | null | undefined {
+export function useOwn<T>(url: string | null): T | null | undefined {
   const [value, setValue] = useState<T | null | undefined>(undefined)
 
   useEffect(() => {
+    if (url === null) return
     let cancelled = false
     void read<T>(url).then((answer) => {
       if (!cancelled) setValue(answer)
@@ -25,5 +27,5 @@ export function useOwn<T>(url: string): T | null | undefined {
     }
   }, [url])
 
-  return value
+  return url === null ? null : value
 }

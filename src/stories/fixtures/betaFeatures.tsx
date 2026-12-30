@@ -10,6 +10,7 @@ export const betaFeatures: BetaFeatures = {
   sso: "Accounts are in beta: we're still trying them out, so they may change.",
   achievements: "Achievements are in beta: we're still trying them out, so they may change.",
   interactives: "Interactive pages are in beta: we're still trying them out, so they may change.",
+  cardDesigner: "Designing your card is in beta: we're still trying it out, so it may change.",
   newsreel: "Newsreel is in beta: we're still trying it out, so it may change.",
 }
 

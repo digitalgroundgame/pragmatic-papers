@@ -2,6 +2,7 @@ import { isAdmin } from "@/access/roles"
 import { Suggestions } from "@/collections/Suggestions"
 import { Articles } from "@/collections/Articles"
 import { CardPieces } from "@/collections/CardPieces"
+import { ReaderCards } from "@/collections/ReaderCards"
 import { Categories } from "@/collections/Categories"
 import { Interactives } from "@/collections/Interactives"
 import { InteractiveSnapshots } from "@/collections/InteractiveSnapshots"
@@ -24,6 +25,7 @@ import { Newsletter } from "@/globals/Newsletter/config"
 import { Plugins } from "@/globals/Plugins/config"
 import { pluginSwitches } from "@/globals/Plugins/pluginSwitches"
 import { newsletterSubscriptionEndpoints } from "@/endpoints/newsletter/subscription"
+import { readerCardEndpoints } from "@/endpoints/readerCard"
 import { SiteSettings } from "@/globals/SiteSettings/config"
 import { Header } from "@/Header/config"
 import { integrationStatus, siteEmail } from "@/integrations"
@@ -188,6 +190,7 @@ export default buildConfig({
     MapAssets,
     Merch,
     Users,
+    ReaderCards,
     Webhooks,
     Categories,
   ],
@@ -266,6 +269,7 @@ export default buildConfig({
   },
   endpoints: [
     ...newsletterSubscriptionEndpoints,
+    ...readerCardEndpoints,
     {
       path: "/health",
       method: "get",

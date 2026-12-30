@@ -8,12 +8,14 @@ import { Button } from "@/components/ui/button"
 import { LinkButton } from "@/components/ui/link-button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import type { MyCard } from "@/endpoints/readerCard"
 import type { MyAchievements, MyReading } from "@/plugins/achievements"
 import type { MyLikes } from "@/plugins/likes"
 import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
 import type { SignInProvider } from "@/plugins/sso/types"
 
 import { CardBackgroundPicker } from "./CardBackgroundPicker"
+import { CardDesigner } from "./CardDesigner"
 import type { CardPieces } from "./cardPieces"
 import { CardRolePicker } from "./CardRolePicker"
 import { DeleteAccount } from "./DeleteAccount"
@@ -31,6 +33,8 @@ export interface AccountProps {
   apiPath?: string
   /** The published pieces of readers' cards. */
   pieces?: CardPieces
+  /** Whether readers can design their own card. */
+  designer?: boolean
 }
 
 type Load =
@@ -50,27 +54,42 @@ const SignedIn: React.FC<{
   apiPath: string
   url: string
   pieces?: CardPieces
+  designer: boolean
   onChange: (account: AccountSummary) => void
   onSignOut: () => void
-}> = ({ account, apiPath, url, pieces, onChange, onSignOut }) => {
+}> = ({ account, apiPath, url, pieces, designer, onChange, onSignOut }) => {
   const reading = useOwn<MyReading>(`${apiPath}/reading/mine`)
   const achievements = useOwn<MyAchievements>(`${apiPath}/achievements/mine`)
   const likes = useOwn<MyLikes>(`${apiPath}/likes/mine`)
+  const cardUrl = `${apiPath}/card/mine`
+  const loadedCard = useOwn<MyCard>(designer ? cardUrl : null)
+  const [savedCard, setSavedCard] = useState<MyCard | null>(null)
+  const card = savedCard ?? loadedCard
+  // Kept here, so it's still there after a look at another tab.
+  const [draft, setDraft] = useState<MyCard | null>(null)
   const [toSignIns, setToSignIns] = useState(backFromConnecting)
   const [tab, setTab] = useState(toSignIns ? "settings" : "reading")
 
+  const shown = (tab === "design" && draft) || card
+
   return (
     <>
-      <ReaderCard
-        account={account}
-        reading={reading}
-        achievements={achievements}
-        pieces={pieces}
-        onVerifyEmail={() => {
-          setToSignIns(true)
-          setTab("settings")
-        }}
-      />
+      {card === undefined ? (
+        // Their background would show first, and change under them.
+        <Skeleton className="h-96" />
+      ) : (
+        <ReaderCard
+          account={account}
+          reading={reading}
+          achievements={achievements}
+          design={shown?.design ?? undefined}
+          pieces={{ ...pieces, ...shown?.pieces }}
+          onVerifyEmail={() => {
+            setToSignIns(true)
+            setTab("settings")
+          }}
+        />
+      )}
       <Tabs
         value={tab}
         onValueChange={(value) => {
@@ -82,6 +101,7 @@ const SignedIn: React.FC<{
         <div className="relative">
           <TabsList>
             <TabsTrigger value="reading">Reading</TabsTrigger>
+            {card ? <TabsTrigger value="design">Design</TabsTrigger> : null}
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
           <Button
@@ -96,10 +116,26 @@ const SignedIn: React.FC<{
         <TabsContent value="reading">
           <ReadingTab reading={reading} likes={likes} />
         </TabsContent>
+        {card ? (
+          <TabsContent value="design">
+            <CardDesigner
+              apiPath={apiPath}
+              card={card}
+              draft={draft}
+              onDraft={setDraft}
+              onSaved={(saved) => {
+                setSavedCard(saved)
+                setDraft(null)
+              }}
+            />
+          </TabsContent>
+        ) : null}
         <TabsContent value="settings">
           <NameForm account={account} url={url} onSaved={onChange} />
           <CardRolePicker account={account} url={url} onChange={onChange} />
-          <CardBackgroundPicker account={account} url={url} onChange={onChange} />
+          {card?.design ? null : (
+            <CardBackgroundPicker account={account} url={url} onChange={onChange} />
+          )}
           <Newsletter apiPath={apiPath} />
           {/* It reads the link callback's `?error=`, which a static page only has in the browser. */}
           <Suspense fallback={null}>
@@ -131,7 +167,7 @@ const SignedIn: React.FC<{
  * The account page's content: who is signed in, read from `/api/account` (never cached, so
  * the page around it can be), as their card, with their reading and their settings under it.
  */
-export const Account: React.FC<AccountProps> = ({ apiPath = "/api", pieces }) => {
+export const Account: React.FC<AccountProps> = ({ apiPath = "/api", pieces, designer = false }) => {
   const [load, setLoad] = useState<Load>({ state: "loading" })
   // Bumped to ask again after signing out, whose answer has the ways to sign back in.
   const [reloads, setReloads] = useState(0)
@@ -181,6 +217,7 @@ export const Account: React.FC<AccountProps> = ({ apiPath = "/api", pieces }) =>
           apiPath={apiPath}
           url={url}
           pieces={pieces}
+          designer={designer}
           onChange={(changed) => setLoad({ state: "ready", account: changed })}
           onSignOut={() => void signOut(account.managedInAdmin)}
         />

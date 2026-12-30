@@ -17,6 +17,7 @@ import { AchievementBadge } from "./AchievementItem"
 import { CardBack } from "./CardBack"
 import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
 import {
+  CardHolder,
   DesignDivider,
   DesignMarks,
   OVER_WEAR,
@@ -182,7 +183,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   const { size, room } = fitName(name, design)
   const held = achievements?.achievements
   return (
-    <div className="perspective-[2400px]">
+    <CardHolder design={design}>
       <div
         className={cn(
           "relative transition-transform duration-700 ease-in-out transform-3d motion-reduce:transition-none",
@@ -303,6 +304,6 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
           />
         </div>
       </div>
-    </div>
+    </CardHolder>
   )
 }

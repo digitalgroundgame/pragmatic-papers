@@ -11,7 +11,7 @@ import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 import { PINS, pinOf } from "../achievementPins"
 import { AchievementBadge } from "../AchievementItem"
 import { CardBack } from "../CardBack"
-import { DesignDivider, DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
+import { CardHolder, DesignDivider, DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
 import {
   CARD_CORNERS,
   CARD_FOLDS,
@@ -34,6 +34,7 @@ import {
   markWidth,
   paperOf,
   placeMarks,
+  trimOf,
 } from "../cardDesign"
 import { CardMark, CardPaper } from "../CardPaper"
 import { CardPhoto } from "../CardPhoto"
@@ -246,6 +247,7 @@ describe("layers", () => {
 
   it.each(corners)("%s corners have their picture", async (name) => {
     expect(await sizeOf(CARD_CORNERS[name].image)).toEqual({ width: 512, height: 512 })
+    expect(await sizeOf(CARD_CORNERS[name].backing)).toEqual({ width: 256, height: 256 })
   })
 
   it.each<Partial<CardDesign>>([
@@ -262,42 +264,26 @@ describe("layers", () => {
         </CardShell>,
       ).container.querySelector("[data-turn]")!.className
     expect(spot(true)).toBe(spot(false))
-    // Leather makes the card's box 8px larger on every side.
-    expect(spot(false)).toContain(design.corners ? "right-5 bottom-5" : "right-3 bottom-3")
+    expect(spot(false)).toContain("right-3 bottom-3")
   })
 
-  it("holds a card by leather corners, over its trim, stripe and wear", () => {
-    const card = (design: Omit<CardDesign, "paper">) =>
-      render(
-        <CardShell label="Card" design={{ paper: "kraft", ...design }}>
-          Name
-        </CardShell>,
-      ).container.querySelector("section")!
-    const held = card({ trim: "gold", corners: "leather" })
-    // As far out as it pads the card, so the card is one size with or without them.
-    expect(held).toHaveClass("-m-2", "p-2")
-    expect(held.querySelector("[data-stripe]")).toHaveClass("bg-brand", "inset-x-2")
-    expect(held.querySelector("[data-trim=gold]")).toHaveClass("inset-x-2", "bottom-2")
-    // Above the wear (5) and the holes (6). Foil is on the paper, so it wears.
-    expect(held.querySelector("[data-corners=leather]")).toHaveClass("z-7")
-    expect(held.querySelector("[data-trim]")).not.toHaveClass("z-7")
-
-    const gold = card({ trim: "gold" })
-    expect(gold).not.toHaveClass("-m-2")
-    expect(gold.querySelector("[data-stripe]")).toHaveClass("bg-brand", "inset-x-0")
-    expect(gold.querySelector("[data-corners]")).not.toBeInTheDocument()
-  })
-
-  it("holds the back by the same corners, without the trim", () => {
+  it("holds a card in one leather that stays put as it turns over", () => {
     const { container } = render(
-      <CardBack
-        name="Morgan Reader"
-        achievements={[]}
-        design={{ paper: "cloth", trim: "gold", corners: "leather" }}
-      />,
+      <CardHolder design={{ paper: "kraft", trim: "gold", corners: "leather" }}>
+        <p>Card</p>
+      </CardHolder>,
     )
-    expect(container.querySelector("[data-corners=leather]")).toBeInTheDocument()
-    expect(container.querySelector("[data-trim]")).not.toBeInTheDocument()
+    const [backing, card, held, ...rest] = container.firstElementChild!.children
+    expect(rest).toHaveLength(0)
+    // Behind the card and past it, then the card, then the corners over all of it.
+    expect(backing).toHaveAttribute("data-backing", "leather")
+    expect(backing).toHaveClass("absolute", "-inset-2")
+    expect(card).toHaveTextContent("Card")
+    expect(held).toHaveAttribute("data-corners", "leather")
+    expect(held).toHaveClass("absolute", "-inset-2", "z-1", "pointer-events-none")
+
+    const loose = render(<CardHolder design={{ paper: "kraft" }}>Card</CardHolder>).container
+    expect(loose.querySelector("[data-backing], [data-corners]")).not.toBeInTheDocument()
   })
 
   it.each(wears)("%s wear has its pictures, wide and tall", async (wear) => {
@@ -348,7 +334,6 @@ describe("layers", () => {
   it("wears paper inside its corners without tearing it, and never plastic", () => {
     const backed = worn({ paper: "kraft", corners: "leather" }, ["corner", "tears", "folds"])
     expect(backed.wear).toHaveAttribute("data-wear", "folds")
-    expect(backed.wear).toHaveClass("inset-2")
     expect(backed.edge).not.toBeInTheDocument()
 
     const plastic = worn({ paper: "plastic" }, ["corner", "folds"])
@@ -373,6 +358,18 @@ describe("layers", () => {
     expect(light("cream")).toHaveClass("[--glow:#fff9]")
     expect(light("cloth")).toHaveClass("[--glow:#fff4]")
     expect(light("cream").nextElementSibling).toHaveAttribute("data-stripe")
+  })
+
+  it.each(trims)("rubs %s foil on a scuffed card only", async (trim) => {
+    const shown = (wear: CardWearName[], paper: CardPaperName = "cloth") =>
+      trimOf({ paper, trim, wear })!.image
+    const { image, worn: rubbed } = CARD_TRIMS[trim]
+    expect(await sizeOf(rubbed)).toEqual(await sizeOf(image))
+    expect(shown([])).toBe(image)
+    expect(shown(["dirt", "folds"])).toBe(image)
+    expect(shown(["scuffs"])).toBe(rubbed)
+    // Plastic doesn't wear, whatever its design says.
+    expect(shown(["scuffs"], "plastic")).toBe(image)
   })
 
   it("darkens foil on light paper only", () => {
@@ -485,6 +482,25 @@ describe("layers", () => {
       const mark = container.querySelector(`[data-mark=${name}]`)
       expect(mark).toHaveClass(under.includes(name) ? "z-1" : "z-10")
     }
+  })
+
+  it("keeps seals clear of a perforated line, and lets it run under the rest", () => {
+    const classes = (names: CardMarkName[], perforation?: CardPerforationName) => {
+      const { container } = render(
+        <DesignMarks design={{ paper: "kraft", marks: names, perforation }} />,
+      )
+      return names.map((name) => container.querySelector(`[data-mark=${name}]`)!.className)
+    }
+    const [wax, foil] = classes(["waxNavy", "silverSeal"], "slits")
+    expect(wax).toContain("-bottom-17")
+    expect(foil).toContain("bottom-2")
+    expect(foil).not.toContain("top-54")
+    const [first, second] = classes(["waxNavy", "silverSeal"])
+    expect(first).toContain("-bottom-12")
+    expect(second).toContain("top-54")
+    const [stamp, sticker] = classes(["courts", "coffee"], "slits")
+    expect(stamp).toContain("-bottom-12")
+    expect(sticker).toContain("top-54")
   })
 
   it("puts the perforated line under a piece stuck over it, and the card's wear over both", () => {
@@ -766,6 +782,25 @@ describe("CardBack", () => {
     const signed = screen.getByRole("img", { name: "Signed by Ada" })
     expect(signed).toHaveClass("z-6")
     expect(signed.parentElement).not.toHaveClass("z-6")
+  })
+
+  it("keeps stains under the plastic that's signed, and the rest of the wear over it", () => {
+    const wear: CardWearName[] = ["water", "coffee", "dirt", "folds"]
+    const design: CardDesign = { paper: "kraft", wear }
+    const { container } = render(
+      <CardBack name="Ada" design={design} achievements={[]} signature={null} />,
+    )
+    expect(container.querySelector("[data-panel]")).toHaveClass("z-4")
+    expect(container.querySelector("[data-wear='dirt coffee water']")).toHaveClass("z-3")
+    expect(container.querySelector("[data-wear='folds']")).toHaveClass("z-5")
+
+    // Nothing on the front is plastic, so its wear is one layer.
+    const front = render(
+      <CardShell label="Card" design={design}>
+        Ada
+      </CardShell>,
+    ).container
+    expect(front.querySelectorAll("[data-wear]")).toHaveLength(1)
   })
 
   it("wears the small print, and leaves the pins on it over the wear", () => {

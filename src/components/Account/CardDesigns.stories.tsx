@@ -8,7 +8,14 @@ import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 import { cn } from "@/utilities/utils"
 
-import { DesignDivider, DesignMark, DesignPaper, DesignWear, WornEdge } from "./CardLayers"
+import {
+  CardHolder,
+  DesignDivider,
+  DesignMark,
+  DesignPaper,
+  DesignWear,
+  WornEdge,
+} from "./CardLayers"
 import {
   CARD_CORNERS,
   CARD_FOLDS,
@@ -653,8 +660,12 @@ export const GiltInLeather: Story = {
     thirdMark: "none",
   },
   play: async ({ canvasElement }) => {
-    for (const side of canvasElement.querySelectorAll("section"))
-      await expect(side.querySelector("[data-corners=leather]")).toBeInTheDocument()
+    // One leather for both sides, outside what turns over.
+    for (const part of ["backing", "corners"]) {
+      const leather = canvasElement.querySelectorAll(`[data-${part}=leather]`)
+      await expect(leather).toHaveLength(1)
+      await expect(leather[0]!.closest(".transform-3d")).toBeNull()
+    }
     await expect(canvasElement.querySelector("[data-trim=gold]")).toBeInTheDocument()
   },
 }
@@ -700,8 +711,12 @@ export const EveryCorner: Story = {
       {corners.flatMap((name) =>
         [undefined, ...trims].map((trim) => (
           <li key={`${name} ${trim}`} className="space-y-2 text-sm">
-            <div className="relative isolate aspect-2/1 overflow-hidden rounded-sm shadow-md">
-              <DesignPaper design={{ paper: "cloth", trim, corners: name }} />
+            <div className="p-2">
+              <CardHolder design={{ paper: "cloth", corners: name }}>
+                <div className="relative aspect-2/1 overflow-hidden rounded-sm">
+                  <DesignPaper design={{ paper: "cloth", trim }} />
+                </div>
+              </CardHolder>
             </div>
             {CARD_CORNERS[name].label}
             {trim ? ` over ${CARD_TRIMS[trim].label.toLowerCase()}` : null}
@@ -798,16 +813,18 @@ const DesignSwitcher: React.FC = () => {
 export const OneHeight: Story = {
   parameters: { controls: { disable: true } },
   render: () => <DesignSwitcher />,
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     const card = canvas.getByRole("region", { name: "Your card" })
     const plain = card.getBoundingClientRect()
     for (const { paper, corners: held } of fullDesigns) {
       await userEvent.click(canvas.getByRole("button", { name: CARD_PAPERS[paper].label }))
       await expect(card.querySelector(`[data-paper=${paper}]`)).toBeInTheDocument()
-      const { top, bottom, left, right } = card.getBoundingClientRect()
-      const leather = held ? 8 : 0
-      await expect([plain.top - top, bottom - plain.bottom]).toEqual([leather, leather])
-      await expect([plain.left - left, right - plain.right]).toEqual([leather, leather])
+      await expect(card.getBoundingClientRect()).toEqual(plain)
+      const leather = canvasElement.querySelector("[data-backing]")?.getBoundingClientRect()
+      await expect(!!leather).toBe(!!held)
+      if (!leather) continue
+      await expect([plain.top - leather.top, leather.bottom - plain.bottom]).toEqual([8, 8])
+      await expect([plain.left - leather.left, leather.right - plain.right]).toEqual([8, 8])
     }
   },
 }

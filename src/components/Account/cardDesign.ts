@@ -115,6 +115,8 @@ export type CardPaperName = keyof typeof CARD_PAPERS
 export interface CardTrimLayer {
   label: string
   image: string
+  /** Rubbed, for a card that's scuffed. */
+  worn: string
   /** Foil catches less light on pale paper, so it's darker there: a CSS filter. */
   onLight?: string
   /** The totals' color on dark paper, to match the foil. */
@@ -129,18 +131,21 @@ export const CARD_TRIMS = {
   gold: {
     label: "Gold foil",
     image: "/cards/gold-trim.webp",
+    worn: "/cards/gold-trim-worn.webp",
     onLight: "brightness(0.68) saturate(1.7)",
     totals: "#e6c67c",
   },
   silver: {
     label: "Silver foil",
     image: "/cards/silver-trim.webp",
+    worn: "/cards/silver-trim-worn.webp",
     onLight: "brightness(0.62)",
     totals: "#dfe5ea",
   },
   copper: {
     label: "Copper foil",
     image: "/cards/copper-trim.webp",
+    worn: "/cards/copper-trim-worn.webp",
     onLight: "brightness(0.8)",
     totals: "#e9b795",
   },
@@ -151,10 +156,15 @@ export type CardTrimName = keyof typeof CARD_TRIMS
 /**
  * What a card is held by, over any trim. The card lies on a wider piece, which shows for 8px all
  * around it and wraps over its corners: a border image too, cut 128px (64 in CSS) from each side.
+ * `backing` is what's behind the card, which shows as it turns over.
  */
 export const CARD_CORNERS = {
-  leather: { label: "Leather", image: "/cards/leather-corners.webp" },
-} satisfies Record<string, { label: string; image: string }>
+  leather: {
+    label: "Leather",
+    image: "/cards/leather-corners.webp",
+    backing: "/cards/leather-backing.webp",
+  },
+} satisfies Record<string, { label: string; image: string; backing: string }>
 
 export type CardCornersName = keyof typeof CARD_CORNERS
 
@@ -178,6 +188,8 @@ interface CardWearLayer {
   perforation?: boolean
   /** It dents or scratches the back's magnetic strip, as `strip-worn-<name>`. */
   strip?: boolean
+  /** It soaks into paper, so it leaves anything plastic on the card dry. */
+  soaks?: boolean
   /** A stain: how wide its picture is, and where its middle is before it slides, in percent. */
   spot?: { size: number; x: number; y: number }
   /** How far it can move across and down, in percent of the card. Without it, it stays put. */
@@ -233,12 +245,14 @@ export const CARD_WEAR = {
   },
   dirt: {
     label: "Dirt",
+    soaks: true,
     perforation: true,
     scales: [50, 150],
     trim: { x: 0.3, y: 0.3, from: "50% 50%" },
   },
   coffee: {
     label: "Coffee ring",
+    soaks: true,
     spot: { size: 360, x: 54, y: 86 },
     slides: { x: [-54, 46], y: [-86, 14] },
     // Any smaller and it isn't a cup's.
@@ -246,6 +260,7 @@ export const CARD_WEAR = {
   },
   water: {
     label: "Water stain",
+    soaks: true,
     spot: { size: 450, x: 2, y: 97 },
     slides: { x: [-2, 98], y: [-97, 3] },
     scales: [60, 150],
@@ -517,14 +532,29 @@ export function paperOf({ paper, pieces }: CardDesign): CardPaperLayer {
   }
 }
 
-export function trimOf({ trim, pieces }: CardDesign): CardTrimLayer | undefined {
+/** A card's wear, topmost first. Corners hold the paper's edge, so nothing tears there. */
+export function wearOf(design: CardDesign): { worn: CardWearName[]; outline: CardWearName[] } {
+  const names = (Object.keys(CARD_WEAR) as CardWearName[]).filter(
+    (name) => paperOf(design).porous && design.wear?.includes(name),
+  )
+  const cuts = (name: CardWearName) => "outline" in CARD_WEAR[name]
+  return {
+    worn: design.corners ? names.filter((name) => name === "scuffs" || !cuts(name)) : names,
+    outline: design.corners ? [] : names.filter(cuts),
+  }
+}
+
+export function trimOf(design: CardDesign): CardTrimLayer | undefined {
+  const { trim, pieces } = design
   if (!trim) return undefined
-  const own: CardTrimLayer = CARD_TRIMS[trim]
-  const piece = pieceFor(pieces, "trim", keyOfPicture(own.image))
+  const scuffed = wearOf(design).worn.includes("scuffs")
+  const fresh: CardTrimLayer = CARD_TRIMS[trim]
+  const own = scuffed ? { ...fresh, image: fresh.worn } : fresh
+  const piece = pieceFor(pieces, "trim", keyOfPicture(fresh.image))
   if (!piece) return own
   return {
     ...own,
-    image: piece.image.src,
+    image: scuffed ? fresh.worn : piece.image.src,
     onLight: paleFilter(piece),
     totals: piece.totalsColor ?? undefined,
   }
@@ -560,18 +590,6 @@ export const pieceKeys = ({
     .filter((src) => src !== undefined)
     .map(keyOfPicture),
 ]
-
-/** A card's wear, topmost first. Corners hold the paper's edge, so nothing tears there. */
-export function wearOf(design: CardDesign): { worn: CardWearName[]; outline: CardWearName[] } {
-  const names = (Object.keys(CARD_WEAR) as CardWearName[]).filter(
-    (name) => paperOf(design).porous && design.wear?.includes(name),
-  )
-  const cuts = (name: CardWearName) => "outline" in CARD_WEAR[name]
-  return {
-    worn: design.corners ? names.filter((name) => name === "scuffs" || !cuts(name)) : names,
-    outline: design.corners ? [] : names.filter(cuts),
-  }
-}
 
 /** The strip is tape, so stains don't soak into it and its folds don't fray. */
 export const stripWear = (design: CardDesign): CardWearName[] =>

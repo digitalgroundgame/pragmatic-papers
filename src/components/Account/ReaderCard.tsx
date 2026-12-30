@@ -13,7 +13,7 @@ import type { MyAchievements, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 import { cn } from "@/utilities/utils"
 
-import { AchievementBadge } from "./AchievementItem"
+import { AchievementRow } from "./AchievementItem"
 import { CardBack } from "./CardBack"
 import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
 import {
@@ -250,19 +250,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                     <BetaBadge feature="achievements" />
                   </h2>
                 ) : null}
-                {held?.length ? (
-                  <ul className={cn("flex flex-wrap gap-x-2 gap-y-3 sm:gap-x-6", UNEVEN_INK)}>
-                    {held.map((achievement) => (
-                      <AchievementBadge
-                        key={achievement.key}
-                        achievement={achievement}
-                        pieces={pieces}
-                      />
-                    ))}
-                    {/* Room for the button, which `CardShell` places: a line of its own if need be. */}
-                    <li aria-hidden="true" className="ml-auto h-5 w-15" />
-                  </ul>
-                ) : null}
+                {held?.length ? <AchievementRow achievements={held} pieces={pieces} /> : null}
                 {email && held?.length === 0 ? (
                   <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
                     The ones you earn go here.

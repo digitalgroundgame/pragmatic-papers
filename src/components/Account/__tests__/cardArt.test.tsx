@@ -9,7 +9,7 @@ import type { MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
 import { PINS, pinOf } from "../achievementPins"
-import { AchievementBadge } from "../AchievementItem"
+import { AchievementBadge, AchievementRow } from "../AchievementItem"
 import { CardBack } from "../CardBack"
 import { CardHolder, DesignDivider, DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
 import {
@@ -35,7 +35,6 @@ import {
   MOST_MARKS,
   paperOf,
   placeMarks,
-  trimOf,
 } from "../cardDesign"
 import { CardMark, CardPaper } from "../CardPaper"
 import { CardPhoto } from "../CardPhoto"
@@ -394,18 +393,6 @@ describe("layers", () => {
     expect(light("cream")).toHaveClass("[--glow:#fff9]")
     expect(light("cloth")).toHaveClass("[--glow:#fff4]")
     expect(light("cream").nextElementSibling).toHaveAttribute("data-stripe")
-  })
-
-  it.each(trims)("rubs %s foil on a scuffed card only", async (trim) => {
-    const shown = (wear: CardWearName[], paper: CardPaperName = "cloth") =>
-      trimOf({ paper, trim, wear })!.image
-    const { image, worn: rubbed } = CARD_TRIMS[trim]
-    expect(await sizeOf(rubbed)).toEqual(await sizeOf(image))
-    expect(shown([])).toBe(image)
-    expect(shown(["dirt", "folds"])).toBe(image)
-    expect(shown(["scuffs"])).toBe(rubbed)
-    // Plastic doesn't wear, whatever its design says.
-    expect(shown(["scuffs"], "plastic")).toBe(image)
   })
 
   it("darkens foil on light paper only", () => {
@@ -935,6 +922,39 @@ describe("pins and photo", () => {
     expect(container.querySelector("img")).toHaveClass("size-9", "sm:size-11")
     expect(container.querySelector("img")).not.toHaveClass("size-11")
     expect(screen.getByRole("listitem")).toHaveClass("text-[0.8rem]", "sm:text-sm")
+  })
+
+  it("keeps achievements to one row on a phone: pins alone past two, and a count past five", () => {
+    const row = (count: number) => {
+      const { container, unmount } = render(
+        <AchievementRow
+          achievements={Array.from({ length: count }, (_, at) => ({
+            key: `${at}`,
+            label: `Achievement ${at}`,
+            description: "",
+            starter: null,
+            badge: null,
+            earnedAt: null,
+          }))}
+        />,
+      )
+      // Screen readers get every name, whatever a phone has room for.
+      expect(screen.getAllByText(/^Achievement \d$/)).toHaveLength(count)
+      const items = [...container.querySelectorAll("li:not([aria-hidden])")]
+      const shown = {
+        pins: items.filter((item) => !item.classList.contains("max-sm:sr-only")).length,
+        names: items.filter((item) => !item.lastElementChild!.classList.contains("max-sm:sr-only"))
+          .length,
+        more: screen.queryByText(/^\+/)?.textContent,
+      }
+      unmount()
+      return shown
+    }
+    expect(row(2)).toEqual({ pins: 2, names: 2, more: undefined })
+    expect(row(3)).toEqual({ pins: 3, names: 0, more: undefined })
+    expect(row(5)).toEqual({ pins: 5, names: 0, more: undefined })
+    expect(row(6)).toEqual({ pins: 4, names: 0, more: "+2" })
+    expect(row(7)).toEqual({ pins: 4, names: 0, more: "+3" })
   })
 
   it("glues a print to paper, prints on plastic, and leaves a plain card's photo round", () => {

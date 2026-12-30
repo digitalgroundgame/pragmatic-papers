@@ -115,8 +115,6 @@ export type CardPaperName = keyof typeof CARD_PAPERS
 export interface CardTrimLayer {
   label: string
   image: string
-  /** Rubbed, for a card that's scuffed. */
-  worn: string
   /** Foil catches less light on pale paper, so it's darker there: a CSS filter. */
   onLight?: string
   /** The totals' color on dark paper, to match the foil. */
@@ -131,21 +129,18 @@ export const CARD_TRIMS = {
   gold: {
     label: "Gold foil",
     image: "/cards/gold-trim.webp",
-    worn: "/cards/gold-trim-worn.webp",
     onLight: "brightness(0.68) saturate(1.7)",
     totals: "#e6c67c",
   },
   silver: {
     label: "Silver foil",
     image: "/cards/silver-trim.webp",
-    worn: "/cards/silver-trim-worn.webp",
     onLight: "brightness(0.62)",
     totals: "#dfe5ea",
   },
   copper: {
     label: "Copper foil",
     image: "/cards/copper-trim.webp",
-    worn: "/cards/copper-trim-worn.webp",
     onLight: "brightness(0.8)",
     totals: "#e9b795",
   },
@@ -532,17 +527,14 @@ export function paperOf({ paper, pieces }: CardDesign): CardPaperLayer {
   }
 }
 
-export function trimOf(design: CardDesign): CardTrimLayer | undefined {
-  const { trim, pieces } = design
+export function trimOf({ trim, pieces }: CardDesign): CardTrimLayer | undefined {
   if (!trim) return undefined
-  const scuffed = paperOf(design).porous && design.wear?.includes("scuffs")
-  const fresh: CardTrimLayer = CARD_TRIMS[trim]
-  const own = scuffed ? { ...fresh, image: fresh.worn } : fresh
-  const piece = pieceFor(pieces, "trim", keyOfPicture(fresh.image))
+  const own: CardTrimLayer = CARD_TRIMS[trim]
+  const piece = pieceFor(pieces, "trim", keyOfPicture(own.image))
   if (!piece) return own
   return {
     ...own,
-    image: scuffed ? fresh.worn : piece.image.src,
+    image: piece.image.src,
     onLight: paleFilter(piece),
     totals: piece.totalsColor ?? undefined,
   }

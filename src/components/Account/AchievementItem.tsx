@@ -15,21 +15,25 @@ interface AchievementProps {
 }
 
 /** Pinned on when it was earned, so it's over the card's wear. */
-const Pin: React.FC<AchievementProps> = ({ achievement: { starter }, pieces }) => (
+const Pin: React.FC<AchievementProps & { className?: string }> = ({
+  achievement: { starter },
+  pieces,
+  className,
+}) => (
   <Image
     src={pinPicture(starter, pieces)}
     width={132}
     height={132}
     alt=""
     unoptimized
-    className={cn("mb-0! size-11 shrink-0", OVER_WEAR)}
+    className={cn("mb-0! size-11 shrink-0", OVER_WEAR, className)}
   />
 )
 
 /** An achievement on the card's front: its pin and name, so there's room for many. */
 export const AchievementBadge: React.FC<AchievementProps> = ({ achievement, pieces }) => (
-  <li className="flex items-center gap-1.5 text-sm font-semibold sm:gap-2">
-    <Pin achievement={achievement} pieces={pieces} />
+  <li className="flex items-center gap-1.5 text-[0.8rem] font-semibold sm:gap-2 sm:text-sm">
+    <Pin achievement={achievement} pieces={pieces} className="size-9 sm:size-11" />
     <span className={PRINTED_SMALL}>{achievement.label}</span>
   </li>
 )

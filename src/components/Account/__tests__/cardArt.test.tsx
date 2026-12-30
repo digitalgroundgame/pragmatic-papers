@@ -931,6 +931,10 @@ describe("pins and photo", () => {
     expect(pictures(container)).toEqual(["/cards/pin-mail.webp"])
     expect(container.querySelector("img")).toHaveClass("z-6")
     expect(screen.getByText("Email verified")).toBeInTheDocument()
+    // A touch smaller on a phone, where the card is narrow.
+    expect(container.querySelector("img")).toHaveClass("size-9", "sm:size-11")
+    expect(container.querySelector("img")).not.toHaveClass("size-11")
+    expect(screen.getByRole("listitem")).toHaveClass("text-[0.8rem]", "sm:text-sm")
   })
 
   it("glues a print to paper, prints on plastic, and leaves a plain card's photo round", () => {

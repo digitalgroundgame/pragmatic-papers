@@ -120,6 +120,7 @@ interface CardExampleProps
   firstMark: MarkChoice
   secondMark: MarkChoice
   thirdMark: MarkChoice
+  fourthMark: MarkChoice
   inkColor: CardInkName | "own"
   pieceAge: CardPieceAge
   fold: CardFoldName
@@ -143,7 +144,9 @@ const designOf = (args: CardExampleProps): CardDesign => ({
       { x: args[`${wear}-x`], y: args[`${wear}-y`], scale: args[`${wear}-scale`] },
     ]),
   ),
-  marks: [args.firstMark, args.secondMark, args.thirdMark].filter((mark) => mark !== "none"),
+  marks: [args.firstMark, args.secondMark, args.thirdMark, args.fourthMark].filter(
+    (mark) => mark !== "none",
+  ),
   inks:
     args.inkColor === "own"
       ? undefined
@@ -155,7 +158,7 @@ const designOf = (args: CardExampleProps): CardDesign => ({
 
 /** The controls' choices that make a design. */
 const choicesOf = ({
-  marks: [first, second, third] = [],
+  marks: [first, second, third, fourth] = [],
   wear,
   placed,
   inks: inkColors,
@@ -170,6 +173,7 @@ const choicesOf = ({
   firstMark: first ?? "none",
   secondMark: second ?? "none",
   thirdMark: third ?? "none",
+  fourthMark: fourth ?? "none",
   inkColor: Object.values(inkColors ?? {})[0] ?? "own",
   pieceAge: Object.values(pieceAges ?? {})[0] ?? "used",
   ...Object.fromEntries(wears.map((name) => [name, wear?.includes(name) ?? false])),
@@ -257,7 +261,7 @@ const unworn = Object.fromEntries([
 ])
 
 /**
- * A reader's card is made of layers: one paper, a trim if they have one, up to three marks
+ * A reader's card is made of layers: one paper, a trim if they have one, up to four marks
  * (seals, postage stamps, ink stamps), and what it's been through. Press Randomize, or change the
  * controls under the first card, to try a mix. The line under the button names what's on it. This page is the easiest place to do it on a phone, where a single story hides them.
  */
@@ -273,6 +277,7 @@ const meta = {
     firstMark: "elections",
     secondMark: "waxSeal",
     thirdMark: "none",
+    fourthMark: "none",
     inkColor: "own",
     pieceAge: "used",
     fold: "sixths",
@@ -323,6 +328,7 @@ const meta = {
     firstMark: { name: "first mark", ...markControl },
     secondMark: { name: "second mark", ...markControl },
     thirdMark: { name: "third mark", ...markControl },
+    fourthMark: { name: "fourth mark", ...markControl },
     inkColor: {
       name: "ink color",
       description: "For every ink stamp on the card",
@@ -573,6 +579,27 @@ export const SealsOffTheLine: Story = {
     await expect(box("[data-mark=waxNavy]").bottom).toBeLessThan(middle)
     const [total] = canvas.getAllByText("days visited")
     await expect(total!.getBoundingClientRect().right).toBeLessThan(lower.left - 100)
+  },
+}
+
+/** All a card has room for. None of them covers a total or the line. */
+export const FourMarks: Story = {
+  args: {
+    paper: "kraft",
+    trim: "none",
+    perforation: "slits",
+    firstMark: "waxNavy",
+    secondMark: "silverSeal",
+    thirdMark: "courts",
+    fourthMark: "coffee",
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const box = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect()
+    const line = box("[data-perforation]")
+    const fourth = box("[data-mark=coffee]")
+    await expect(fourth.bottom).toBeLessThan((line.top + line.bottom) / 2)
+    const [total] = canvas.getAllByText("days visited")
+    await expect(fourth.left).toBeGreaterThan(total!.getBoundingClientRect().right)
   },
 }
 

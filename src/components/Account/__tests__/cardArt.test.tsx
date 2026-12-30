@@ -32,6 +32,7 @@ import {
   type CardWearName,
   markOf,
   markWidth,
+  MOST_MARKS,
   paperOf,
   placeMarks,
   trimOf,
@@ -192,8 +193,43 @@ describe("placeMarks", () => {
     })
   })
 
-  it("keeps three at most, each once", () => {
-    expect(placeMarks(["waxSeal", "waxSeal", "courts", "elections", "newsletter"])).toHaveLength(3)
+  it("puts a fourth beside the lower one, off the totals", () => {
+    expect(spots(["waxSeal", "courts", "elections", "coffee"])).toEqual({
+      top: "waxSeal",
+      below: "courts",
+      beside: "elections",
+      low: "coffee",
+    })
+    // The postmark takes the place beside the top one, so the third goes low.
+    expect(spots(["courts", "postmark", "waxSeal", "coffee"])).toEqual({
+      top: "courts",
+      below: "waxSeal",
+      beside: "postmark",
+      low: "coffee",
+    })
+    // A wide one trades with a narrow one, up where the room is.
+    expect(spots(["courts", "waxSeal", "coffee", "barcode"])).toEqual({
+      top: "courts",
+      below: "waxSeal",
+      beside: "barcode",
+      low: "coffee",
+    })
+    const low = placeMarks(["waxSeal", "goldSeal", "elections", "coffee"]).find(
+      ({ spot }) => spot === "low",
+    )!
+    expect(low.right).toBe(32 + markWidth("goldSeal") + 8)
+  })
+
+  it(`keeps ${MOST_MARKS} at most, each once`, () => {
+    const many: CardMarkName[] = [
+      "waxSeal",
+      "waxSeal",
+      "courts",
+      "elections",
+      "newsletter",
+      "coffee",
+    ]
+    expect(order(many).sort()).toEqual(["courts", "elections", "newsletter", "waxSeal"])
     expect(placeMarks()).toEqual([])
   })
 })

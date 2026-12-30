@@ -188,6 +188,8 @@ const SPOTS: Record<MarkSpot, string> = {
   top: "right-6 -bottom-12 sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
   below: "top-54 right-(--mark-right) max-sm:hidden",
   beside: "top-24 right-(--mark-right) max-md:hidden",
+  // Beside the one below, and clear of the line, which has a gap for one piece only.
+  low: "bottom-2 right-(--mark-right) max-md:hidden",
 }
 
 /** For a seal on a card with a perforated line, which wouldn't be stuck or pressed over holes. */

@@ -480,7 +480,7 @@ export interface CardDesign {
   corners?: CardCornersName
   /** None unless it's set. Plastic can't be punched, so any of them presses a line into it. */
   perforation?: CardPerforationName
-  /** Up to three. A phone has room for the first only. */
+  /** Up to `MOST_MARKS`. A phone has room for the first only. */
   marks?: CardMarkName[]
   /** The ink a stamp is struck in, if it isn't its own. */
   inks?: Partial<Record<CardMarkName, CardInkName>>
@@ -625,7 +625,7 @@ export function markOf(name: CardMarkName, pieces?: CardPieces): CardMarkLayer {
   }
 }
 
-export type MarkSpot = "top" | "beside" | "below"
+export type MarkSpot = "top" | "beside" | "below" | "low"
 
 export interface PlacedMark {
   name: CardMarkName
@@ -654,37 +654,46 @@ function besideRight(name: CardMarkName, top: CardMarkName, pieces?: CardPieces)
   return EDGE + markWidth(top, pieces) - lap
 }
 
+/** How many marks a card has room for. A phone shows the first only. */
+export const MOST_MARKS = 4
+
 /**
  * Where each mark goes, the flattest first, so that wax lies on a sticker and never under it. A
  * postmark is ink, but it's struck over the stamp beside it.
  */
 export function placeMarks(marks: CardMarkName[] = [], pieces?: CardPieces): PlacedMark[] {
-  const picked = [...new Set(marks)].slice(0, 3)
+  const picked = [...new Set(marks)].slice(0, MOST_MARKS)
   const others: CardMarkName[] = picked.filter((name) => name !== "postmark")
-  let [top = picked[0], below, beside] = others
-  if (!top) return []
   const stamped = picked.length > others.length && others.length > 0
-  // The space below ends at the totals, so a wide mark there would cover the last one.
+  const [top = picked[0], below, ...rest] = others
+  const [beside, low] = stamped ? (["postmark", ...rest] as const) : rest
+  if (!top) return []
+  const spots: Partial<Record<MarkSpot, CardMarkName>> = { top, below, beside, low }
+  // The two lower spaces end at the totals, so a wide mark there would cover the last one.
   // With no narrow one to trade places with, it stays there.
   const narrow = (name?: CardMarkName) => !name || markWidth(name, pieces) <= BELOW_ROOM
-  if (!narrow(below)) {
-    if (!stamped && narrow(beside)) [below, beside] = [beside, below]
-    else if (narrow(top)) [top, below] = [below!, top]
+  for (const spot of ["below", "low"] as const) {
+    if (narrow(spots[spot])) continue
+    const to = (["beside", "top"] as const).find((at) => narrow(spots[at]))
+    if (to) [spots[spot], spots[to]] = [spots[to], spots[spot]]
   }
-  if (stamped) beside = "postmark"
   const height = ({ name }: PlacedMark) =>
     name === "postmark" ? HEIGHTS.stuck + 0.5 : HEIGHTS[markOf(name, pieces).kind]
-  // A postmark goes where the mark it's struck over goes.
-  const raised = (name: CardMarkName) =>
-    markOf(name === "postmark" ? top : name, pieces).kind === "wax"
-  const place = (name: CardMarkName, spot: MarkSpot, right = EDGE): PlacedMark => ({
-    name,
-    spot,
-    right,
-    raised: raised(name),
-  })
-  const placed = [place(top, "top")]
-  if (below) placed.push(place(below, "below"))
-  if (beside) placed.push(place(beside, "beside", besideRight(beside, top, pieces)))
-  return placed.sort((a, b) => height(a) - height(b))
+  return (Object.keys(spots) as MarkSpot[])
+    .flatMap((spot): PlacedMark[] => {
+      const name = spots[spot]
+      if (!name) return []
+      const next = spot === "beside" ? spots.top : spot === "low" ? spots.below : undefined
+      // A postmark goes where the mark it's struck over goes.
+      const lies = name === "postmark" ? spots.top! : name
+      return [
+        {
+          name,
+          spot,
+          right: next ? besideRight(name, next, pieces) : EDGE,
+          raised: markOf(lies, pieces).kind === "wax",
+        },
+      ]
+    })
+    .sort((a, b) => height(a) - height(b))
 }

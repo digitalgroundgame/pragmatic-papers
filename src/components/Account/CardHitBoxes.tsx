@@ -51,24 +51,9 @@ const HitBox: React.FC<{
   </Popover>
 )
 
-/** A clip path of rectangles, whose overlaps are holes. */
-const cut = (...boxes: [left: string, top: string, right: string, bottom: string][]) =>
-  `polygon(evenodd, ${boxes
-    .map(([l, t, r, b]) => `0 0, ${l} ${t}, ${r} ${t}, ${r} ${b}, ${l} ${b}, ${l} ${t}, 0 0`)
-    .join(", ")})`
-
-const EDGE = cut(
-  ["0px", "0px", "100%", "100%"],
-  ["24px", "24px", "calc(100% - 24px)", "calc(100% - 24px)"],
-)
-const CORNER = "44px"
-const FAR = `calc(100% - ${CORNER})`
-const CORNERS = cut(
-  ["0px", "0px", CORNER, CORNER],
-  [FAR, "0px", "100%", CORNER],
-  ["0px", FAR, CORNER, "100%"],
-  [FAR, FAR, "100%", "100%"],
-)
+/** All but the middle of the card. */
+const EDGE =
+  "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 24px 24px, calc(100% - 24px) 24px, calc(100% - 24px) calc(100% - 24px), 24px calc(100% - 24px), 24px 24px)"
 
 const DASHED = "rounded-sm border border-dashed border-current/70 bg-current/5"
 
@@ -86,7 +71,7 @@ export function cardHitBoxes(
       <HitBox
         label={`Change the ${found.title.toLowerCase()}`}
         title={found.title}
-        whole={part !== "perforation"}
+        whole={part === "paper" || part === "trim"}
         className={className}
         style={{ clipPath }}
       >
@@ -125,7 +110,8 @@ export function cardHitBoxes(
       <>
         {box("paper", "inset-0 z-10")}
         {box("trim", "inset-0 z-11 bg-current/5", EDGE)}
-        {box("corners", "inset-0 z-12 bg-current/10", CORNERS)}
+        {/* They're changed together, so one stands for all four. */}
+        {box("corners", cn("top-1 left-1 z-12 size-11", DASHED))}
       </>
     ),
     line: box("perforation", cn("inset-x-6 -top-4 z-11 h-8", DASHED)),

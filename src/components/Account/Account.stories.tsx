@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { expect, spyOn, userEvent, within } from "storybook/test"
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test"
 
 import { OPEN_CARD_BACKGROUNDS, type SpecialCard } from "@/collections/Users/cardBackground"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
@@ -271,6 +271,17 @@ export const DesignerOnTheCard: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Change the edge" }))
     const edges = within(await page.findByRole("dialog", { name: "Edge" }))
     await userEvent.click(edges.getByRole("radio", { name: "Gold foil" }))
+    await userEvent.keyboard("{Escape}")
+    // One corner's box stands for all four: the others are part of the edge.
+    const corner = canvas.getByRole("button", { name: "Change the corners" })
+    const edge = canvas.getByRole("button", { name: "Change the edge" })
+    const { left, top, right, bottom } = edge.getBoundingClientRect()
+    const at = (x: number, y: number) => canvasElement.ownerDocument.elementFromPoint(x, y)
+    await waitFor(() => expect(at(left + 20, top + 20)).toBe(corner))
+    await expect(at(right - 12, top + 12)).toBe(edge)
+    await expect(at(right - 12, bottom - 12)).toBe(edge)
+    await userEvent.click(corner)
+    await expect(await page.findByRole("dialog", { name: "Corners" })).toBeInTheDocument()
     await userEvent.keyboard("{Escape}")
     await userEvent.click(await canvas.findByRole("button", { name: "Add a mark" }))
     const marks = within(await page.findByRole("dialog"))

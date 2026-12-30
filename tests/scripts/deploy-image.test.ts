@@ -1,22 +1,32 @@
-import { readFileSync } from "node:fs"
-import { resolve } from "node:path"
+import { execFileSync } from "node:child_process"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import { parse } from "yaml"
 
 const WORKFLOW = resolve(__dirname, "../../.github/workflows/deploy-image.yml")
+const DEPLOYMENTS = resolve(__dirname, "../../.github/workflows/deployments.yml")
 
 interface Job {
   if: string
+  needs?: string
+  environment: { name: string; deployment: boolean }
+  outputs?: Record<string, string>
   env: Record<string, string>
   steps: {
+    id?: string
     name?: string
     uses?: string
+    run?: string
     env?: Record<string, string>
     with?: Record<string, string>
   }[]
 }
 
-const job = () => (parse(readFileSync(WORKFLOW, "utf8")) as { jobs: { deploy: Job } }).jobs.deploy
+const jobs = () =>
+  (parse(readFileSync(WORKFLOW, "utf8")) as { jobs: { switch: Job; deploy: Job } }).jobs
+const job = () => jobs().deploy
 
 /** Evaluates a GitHub expression that only compares strings with ==, !=, && and ||. */
 function evaluate(expression: string, ref: string, vars: Record<string, string>): unknown {
@@ -25,30 +35,63 @@ function evaluate(expression: string, ref: string, vars: Record<string, string>)
   return new Function("github", "vars", `return (${js})`)({ ref_name: ref }, proxy)
 }
 
-const BOTH = {
-  COOLIFY_STAGING_GHCR_APP_UUID: "staging-uuid",
-  COOLIFY_PRODUCTION_GHCR_APP_UUID: "production-uuid",
+/** Runs the switch job's step in bash and returns what it writes to GITHUB_OUTPUT. */
+function readSwitch(appUuid: string): string {
+  const dir = mkdtempSync(join(tmpdir(), "deploy-image-"))
+  try {
+    const output = join(dir, "output")
+    const step = jobs().switch.steps.find(({ id }) => id === "switch")!
+    execFileSync("bash", ["-eo", "pipefail", "-c", step.run!], {
+      env: { ...process.env, APP_UUID: appUuid, GITHUB_OUTPUT: output },
+    })
+    return readFileSync(output, "utf8").trim()
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
 }
 
 describe("deploy-image.yml", () => {
   it.each([
-    ["dev", BOTH, true],
-    ["main", BOTH, true],
-    ["dev", { COOLIFY_PRODUCTION_GHCR_APP_UUID: "production-uuid" }, false],
-    ["main", { COOLIFY_STAGING_GHCR_APP_UUID: "staging-uuid" }, false],
-    ["feat/x", BOTH, false],
-  ])("on %s with %j runs: %s", (ref, vars, runs) => {
-    expect(Boolean(evaluate(job().if, ref, vars))).toBe(runs)
+    ["dev", true],
+    ["main", true],
+    ["feat/x", false],
+  ])("on %s reads the switch: %s", (ref, runs) => {
+    expect(evaluate(jobs().switch.if, ref, {})).toBe(runs)
+  })
+
+  it("does nothing until the environment has COOLIFY_APP_UUID", () => {
+    const { switch: gate, deploy } = jobs()
+    const step = gate.steps.find(({ id }) => id === "switch")!
+    expect(step.env!.APP_UUID).toBe("${{ vars.COOLIFY_APP_UUID }}")
+    expect(readSwitch("")).toBe("on=false")
+    expect(readSwitch("staging-uuid")).toBe("on=true")
+    expect(gate.outputs!.on).toBe("${{ steps.switch.outputs.on }}")
+    expect(deploy.needs).toBe("switch")
+    expect(deploy.if).toBe("needs.switch.outputs.on == 'true'")
+  })
+
+  // The environments deployments.yml records its Deployments in: a second Deployment per
+  // push would show there as another deploy.
+  it.each([
+    ["dev", "Staging"],
+    ["main", "Production"],
+  ])("on %s both jobs use the %s environment, without a Deployment", (ref, name) => {
+    for (const { environment } of Object.values(jobs())) {
+      expect(evaluate(environment.name, ref, {})).toBe(name)
+      expect(environment.deployment).toBe(false)
+    }
+    const recorded = parse(readFileSync(DEPLOYMENTS, "utf8")) as { jobs: { wait: Job } }
+    expect(evaluate(recorded.jobs.wait.environment.name, ref, {})).toBe(name)
   })
 
   it.each([
-    ["dev", "staging", "staging-uuid"],
-    ["main", "production", "production-uuid"],
-  ])("deploys %s as %s to its own app", (ref, target, uuid) => {
+    ["dev", "staging"],
+    ["main", "production"],
+  ])("deploys %s as %s to its environment's app", (ref, target) => {
     const { env, steps } = job()
-    expect(evaluate(env.TARGET!, ref, BOTH)).toBe(target)
+    expect(evaluate(env.TARGET!, ref, {})).toBe(target)
     const deploy = steps.find((step) => step.name === "Deploy to Coolify")!
-    expect(evaluate(deploy.env!.COOLIFY_APP_UUID!, ref, BOTH)).toBe(uuid)
+    expect(deploy.env!.COOLIFY_APP_UUID).toBe("${{ vars.COOLIFY_APP_UUID }}")
     expect(deploy.env!.IMAGE).toBe("${{ steps.image.outputs.name }}")
     expect(deploy.env!.TAG).toBe("${{ steps.image.outputs.tag }}")
     const build = steps.find((step) => step.uses === "./.github/actions/build-app-image")!

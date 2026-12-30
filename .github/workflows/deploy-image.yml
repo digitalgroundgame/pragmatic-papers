@@ -8,21 +8,24 @@
 #   - a Docker Image app, whose tag is set to this commit's.
 # Either way Coolify's build server builds nothing.
 #
-# Each environment has its own switch, so either can fall back to Coolify building it:
-#   - variable COOLIFY_STAGING_GHCR_APP_UUID     the staging app's UUID (either kind)
-#   - variable COOLIFY_PRODUCTION_GHCR_APP_UUID  the production app's UUID (either kind)
-# Cleared, this skips that environment; point its app back at
-# PragmaticPapers.Dockerfile and turn its Auto Deploy back on (dockerfiles/README.md,
-# "Staging and production built in GitHub Actions").
-#
-# SETUP (Settings → Secrets and variables → Actions), besides the two switches:
-#   - secret   COOLIFY_API_TOKEN       `read`, `deploy`, and `write` for a Docker Image
-#                                      app's tag; shared with the preview workflows
-#   - variable COOLIFY_DASHBOARD_URL   shared with the preview workflows
-#   - variable SHOWCASE_STAGING_URL    staging's SERVER_URL, for next/image's host list
+# SETUP, per environment (Settings → Environments → Staging or Production, the two
+# deployments.yml lists), under the same names in each:
+#   - variable COOLIFY_APP_UUID        the switch: the environment's app's UUID (either
+#                                      kind). Never set it for the whole repository: both
+#                                      environments would fall back to that one app.
 #   - secret   SENTRY_UPLOAD_TOKEN     optional: a Sentry token with `org:ci`, to upload
 #                                      source maps as Coolify's builds do
-#   - secret   GH_FONT_READ            shared with every image build
+# Without COOLIFY_APP_UUID this skips that environment, so either can fall back to Coolify
+# building it: point its app back at PragmaticPapers.Dockerfile and turn its Auto Deploy
+# back on (dockerfiles/README.md, "Staging and production built in GitHub Actions").
+#
+# Shared with other workflows, so set for the whole repository (Settings → Secrets and
+# variables → Actions):
+#   - secret   COOLIFY_API_TOKEN       `read`, `deploy`, and `write` for a Docker Image
+#                                      app's tag; previews use it too
+#   - variable COOLIFY_DASHBOARD_URL   previews use it too
+#   - variable SHOWCASE_STAGING_URL    staging's SERVER_URL, for next/image's host list
+#   - secret   GH_FONT_READ            every image build uses it
 #
 # workflow_dispatch on `dev` or `main` rebuilds and redeploys that branch's head, for
 # when a push's run failed for reasons outside the code.
@@ -42,12 +45,40 @@ concurrency:
 permissions: {}
 
 jobs:
+  # An environment's variables only exist once a job is on a runner, so the deploy job's own
+  # `if` can't read the switch: this job does. `deployment: false` in both, because
+  # deployments.yml already records each push as a Deployment of the same environment.
+  switch:
+    name: Read the switch
+    if: github.ref_name == 'dev' || github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: ${{ github.ref_name == 'main' && 'Production' || 'Staging' }}
+      deployment: false
+    outputs:
+      on: ${{ steps.switch.outputs.on }}
+    steps:
+      - name: Is COOLIFY_APP_UUID set for this environment?
+        id: switch
+        env:
+          APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+        run: |
+          if [ -n "$APP_UUID" ]; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not set: Coolify builds this environment itself."
+            echo "on=false" >> "$GITHUB_OUTPUT"
+          fi
+
   deploy:
     name: Build and deploy ${{ github.ref_name == 'main' && 'production' || 'staging' }}
-    if: >-
-      (github.ref_name == 'dev' && vars.COOLIFY_STAGING_GHCR_APP_UUID != '') ||
-      (github.ref_name == 'main' && vars.COOLIFY_PRODUCTION_GHCR_APP_UUID != '')
+    needs: switch
+    if: needs.switch.outputs.on == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref_name == 'main' && 'Production' || 'Staging' }}
+      deployment: false
     # The build takes ~10 min; Coolify's pull and deploy up to 30 (scripts/coolify-image-deploy.ts).
     timeout-minutes: 50
     permissions:
@@ -110,7 +141,7 @@ jobs:
         env:
           COOLIFY_DASHBOARD_URL: ${{ vars.COOLIFY_DASHBOARD_URL }}
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
-          COOLIFY_APP_UUID: ${{ github.ref_name == 'main' && vars.COOLIFY_PRODUCTION_GHCR_APP_UUID || vars.COOLIFY_STAGING_GHCR_APP_UUID }}
+          COOLIFY_APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
           IMAGE: ${{ steps.image.outputs.name }}
           TAG: ${{ steps.image.outputs.tag }}
         with:

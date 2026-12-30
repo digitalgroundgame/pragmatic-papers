@@ -1,5 +1,5 @@
 # The staging app's Dockerfile while it runs images built in GitHub Actions
-# (.github/workflows/deploy-image.yml, switched on by COOLIFY_STAGING_GHCR_APP_UUID).
+# (.github/workflows/deploy-image.yml, switched on by the Staging environment's COOLIFY_APP_UUID).
 #
 # The workflow builds PragmaticPapers.ci.Dockerfile on a GitHub runner, pushes it to GHCR as
 # :<branch>-<commit> and :dev, then asks Coolify to deploy this app. Coolify's "build" of

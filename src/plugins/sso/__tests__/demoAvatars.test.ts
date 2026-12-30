@@ -60,11 +60,27 @@ describe("createDemoAvatars()", () => {
 })
 
 describe("seedDemoAvatars()", () => {
+  const all = (outcome: string) => DEMO_AVATARS.map(() => outcome)
+
   it("uploads them once per site, so ones an editor deletes stay deleted", async () => {
     const { payload, create } = fakePayload()
 
-    await expect(seedDemoAvatars(payload)).resolves.toBe("created")
-    await expect(seedDemoAvatars(payload)).resolves.toBe("seededBefore")
+    await expect(seedDemoAvatars(payload)).resolves.toEqual(all("created"))
+    await expect(seedDemoAvatars(payload)).resolves.toEqual(all("seededBefore"))
     expect(create).toHaveBeenCalledTimes(DEMO_AVATARS.length)
+  })
+
+  it("uploads each only once when a deploy fails partway and the next one finishes", async () => {
+    const { payload, create } = fakePayload()
+    const upload = create.getMockImplementation()!
+    create.mockImplementationOnce(upload).mockRejectedValueOnce(new Error("disk full"))
+
+    await expect(seedDemoAvatars(payload)).rejects.toThrow("disk full")
+    await seedDemoAvatars(payload)
+
+    // One failed attempt, then every drawing exactly once.
+    expect(create).toHaveBeenCalledTimes(DEMO_AVATARS.length + 1)
+    const names = create.mock.calls.map(([{ file }]) => file.name.split("-")[1])
+    expect(names.filter((name) => name === DEMO_AVATARS[0])).toHaveLength(1)
   })
 })

@@ -67,10 +67,19 @@ export async function createDemoAvatars(
   return Object.fromEntries(await Promise.all(uploads)) as Record<DemoAvatar, Media>
 }
 
-/** Puts the drawings in a deployed site's Media once, for its test accounts to pick from. */
-export function seedDemoAvatars(payload: Payload): Promise<SeedOutcome> {
-  return seedOnce(payload, "media", "demo-avatars", {
-    exists: async () => false,
-    create: () => createDemoAvatars(payload, { disableRevalidate: true }),
-  })
+/**
+ * Puts each drawing in a deployed site's Media once, for its test accounts to pick from. Each
+ * has its own key, so one that fails is retried alone, and one added later still arrives.
+ */
+export async function seedDemoAvatars(payload: Payload): Promise<SeedOutcome[]> {
+  const outcomes: SeedOutcome[] = []
+  for (const name of DEMO_AVATARS) {
+    outcomes.push(
+      await seedOnce(payload, "media", `demo-avatar-${name}`, {
+        exists: async () => false,
+        create: () => uploadDemoAvatar(payload, name, { disableRevalidate: true }),
+      }),
+    )
+  }
+  return outcomes
 }

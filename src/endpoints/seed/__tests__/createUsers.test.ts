@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
 import type { Media } from "@/payload-types"
-import { DEMO_AVATARS } from "@/plugins/sso/demoAvatars"
+import { DEMO_AVATARS } from "@/endpoints/seed/demoAvatars"
 
 import { createUsers } from "../users"
 

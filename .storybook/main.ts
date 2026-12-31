@@ -74,7 +74,6 @@ const config: StorybookConfig = {
   staticDirs: [
     "../public",
     { from: "./assets", to: "/storybook-assets" },
-    { from: "../src/plugins/sso/demoAvatars", to: "/demo-avatars" },
     { from: "../src/endpoints/seed/fixtures", to: "/seed-fixtures" },
     // Help docs' pictures, for stories that show a doc as the admin does.
     { from: "../src/docs", to: "/docs-assets" },

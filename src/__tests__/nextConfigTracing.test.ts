@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 
 import nextConfig from "../../next.config"
 import { OG_FONTS } from "../app/(frontend)/ogFonts"
-import { DEMO_AVATARS_DIR } from "../plugins/sso/demoAvatars"
+import { DEMO_AVATARS_DIR } from "../endpoints/seed/demoAvatars"
 
 describe("outputFileTracingIncludes", () => {
   it("copies the link preview card's fonts for every route, so a new next/og route needs no line", () => {

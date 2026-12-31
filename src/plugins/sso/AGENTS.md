@@ -64,9 +64,5 @@ plugin and the account page read too.
   (`verificationEmail.ts`, so Cloudflare Email Sending where `siteEmail` is configured, the log
   elsewhere), never to a placeholder. Nothing sends one yet: `/send-verification-email` and
   `/verify-email` stay in `DISABLED_PATHS` until the account page can add an address.
-- `demoAvatars/` holds twelve drawn pictures for made-up accounts: the local seed gives them to
-  its users, and staging's deploy puts them in Media once. No real reader is given one: an
-  account with no picture shows its initials. To add one, draw a 512x512 SVG that
-  also reads cropped to a circle and at 32px, and list it in `DEMO_AVATARS`.
 - `tests/integration/sso.test.ts` runs whole Discord sign-ins and sign-ups against the
   database, with Discord stubbed.

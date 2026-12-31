@@ -66,7 +66,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": [
       "./src/docs/**/*",
-      "./src/plugins/sso/demoAvatars/*.svg",
+      "./src/endpoints/seed/fixtures/avatars/*.svg",
       ...OG_FONTS.map((font) => `./${font.file}`),
     ],
   },

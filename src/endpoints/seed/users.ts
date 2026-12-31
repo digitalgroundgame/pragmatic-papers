@@ -1,6 +1,6 @@
 import type { Media, User } from "@/payload-types"
-import type { DemoAvatar } from "@/plugins/sso/demoAvatars"
 import type { Payload, RequiredDataFromCollection } from "payload"
+import type { DemoAvatar } from "./demoAvatars"
 import { createRichTextFromString } from "./richtext"
 
 export interface SeededUsers {

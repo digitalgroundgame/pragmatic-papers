@@ -17,7 +17,6 @@ function fakePayload() {
   )
   const payload = {
     create,
-    config: { sharp },
     kv: {
       has: async (key: string) => kv.has(key),
       set: async (key: string, value: unknown) => void kv.set(key, value),

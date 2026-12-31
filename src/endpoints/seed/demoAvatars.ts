@@ -1,11 +1,15 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 
+import sharp from "@/cloudflare/sharp"
 import type { Media } from "@/payload-types"
 import { seedOnce, type SeedOutcome } from "@/utilities/seedOnce"
 import type { Payload } from "payload"
 
-/** Drawn pictures for made-up accounts, never given to a real one. Each is `<name>.svg` here. */
+/**
+ * Drawn pictures for made-up accounts, never given to a real one. Each is
+ * `fixtures/avatars/<name>.svg`: 512x512, and readable cropped to a circle at 32px.
+ */
 export const DEMO_AVATARS = [
   "owl",
   "fox",
@@ -25,7 +29,7 @@ export type DemoAvatar = (typeof DEMO_AVATARS)[number]
 
 // From the working directory, not `import.meta.url`, which the build rewrites. next.config.ts
 // traces the drawings into the image.
-export const DEMO_AVATARS_DIR = path.resolve(process.cwd(), "src/plugins/sso/demoAvatars")
+export const DEMO_AVATARS_DIR = path.resolve(process.cwd(), "src/endpoints/seed/fixtures/avatars")
 
 const SIZE = 1024
 
@@ -34,9 +38,6 @@ async function uploadDemoAvatar(
   name: DemoAvatar,
   context: Record<string, unknown>,
 ): Promise<Media> {
-  // Payload's own sharp: importing it here would break the Worker build.
-  const { sharp } = payload.config
-  if (!sharp) throw new Error("The demo avatars need `sharp` in the Payload config")
   const svg = await readFile(path.join(DEMO_AVATARS_DIR, `${name}.svg`))
   // Payload makes no sizes for an SVG, and a byline only shows the square one.
   const data = await sharp(svg, { density: 144 }).resize(SIZE, SIZE).png().toBuffer()

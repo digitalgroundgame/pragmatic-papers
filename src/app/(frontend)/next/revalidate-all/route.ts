@@ -2,7 +2,7 @@ import { revalidatePath, revalidateTag } from "next/cache"
 
 import { createMissingStarterPages } from "@/collections/Pages/starterPages"
 import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
-import { seedDemoAvatars } from "@/plugins/sso/demoAvatars"
+import { seedDemoAvatars } from "@/endpoints/seed/demoAvatars"
 import { readerAchievements } from "@/plugins/readerAchievements"
 import { getPayloadClient } from "@/data/payload"
 import { revalidateNextPath } from "@/hooks/revalidateForReaders"

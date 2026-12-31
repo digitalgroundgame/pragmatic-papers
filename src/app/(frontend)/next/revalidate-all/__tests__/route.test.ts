@@ -22,7 +22,7 @@ vi.mock("@/collections/Pages/starterPages", () => ({ createMissingStarterPages }
 vi.mock("@/plugins/readerAchievements", () => ({
   readerAchievements: { seed: seedAchievements },
 }))
-vi.mock("@/plugins/sso/demoAvatars", () => ({ seedDemoAvatars }))
+vi.mock("@/endpoints/seed/demoAvatars", () => ({ seedDemoAvatars }))
 vi.mock("@/plugins/docs/syncRepoDocs", () => ({ syncRepoDocs }))
 vi.mock("@/data/payload", () => ({ getPayloadClient: async () => payload }))
 

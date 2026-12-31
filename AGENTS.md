@@ -132,7 +132,7 @@ loads when you work under `src/hooks/`.
 
 - Code with a request (hooks, endpoints, access functions, validation, jobs) reads Payload from `req.payload`, inside the request's transaction. Code without one (pages, layouts, route handlers, `generateMetadata`) uses `getPayloadClient` from `@/data/payload`, never `getPayload({ config })`
 - Wrap data queries in `React.cache()` to dedupe per request
-- Use `unstable_cache` with cache tags for long-lived caching (globals, redirects, sitemaps)
+- `unstable_cache` with cache tags for long-lived caching (globals, redirects, sitemaps)
 - Sitemaps: each is a `sitemap.ts` in the folder of the section it lists (served at `/<route>/sitemap.xml`), added to `SITEMAPS` in `src/data/feeds.ts`, which `/sitemap_index.xml` and robots.txt read. Google News reads `articles/news-sitemap.xml/route.ts`, a route handler, because `sitemap.ts` can't write `news:` tags
 - Respect `draftMode()`: pass `draft` and `overrideAccess: draft` into Payload queries
 - Paginated listings keep the page number in the path, never the query: page 2 of `/topics` is `/topics/page/2` (`paginatedPath`, `parsePageParam` in `@/utilities/pagination`), served by a `page/[page]/page.tsx` that re-exports the listing's own page. A page that reads `searchParams` renders per request, so only `/search` does. A new listing route also goes in `LISTING_ROUTES` (`src/hooks/revalidateForReaders.ts`), which a `shared` save revalidates by route pattern

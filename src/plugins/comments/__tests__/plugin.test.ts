@@ -1,5 +1,5 @@
-import type { CollectionConfig, Config } from "payload"
-import { describe, expect, it } from "vitest"
+import type { GroupField, TabsField, CollectionConfig, Config } from "payload"
+import { describe, expect, it, vi } from "vitest"
 
 import { commentsPlugin, type CommentsPluginConfig } from ".."
 
@@ -22,6 +22,7 @@ const pages: CollectionConfig = { slug: "pages", fields: [] }
 const apply = (pluginOptions: CommentsPluginConfig, config: Partial<Config> = {}) =>
   commentsPlugin(pluginOptions)({
     collections: [articles, users, pages],
+    globals: [{ slug: "site-settings", fields: [{ type: "tabs", tabs: [] }] }],
     ...config,
   } as Config) as Config
 
@@ -30,8 +31,11 @@ const collection = (config: Config, slug: string) =>
 const field = (config: Config, slug: string, name: string) =>
   collection(config, slug).fields.find((f) => "name" in f && f.name === name)
 
+const settingsGroup = (config: Config) =>
+  (config.globals![0]!.fields[0] as TabsField).tabs[0]!.fields[0] as GroupField
+
 describe("commentsPlugin", () => {
-  it("adds comments, violations and the settings global", () => {
+  it("adds comments, violations and a settings tab only admins read", () => {
     const config = apply(options)
 
     expect(config.collections!.map(({ slug }) => slug)).toEqual([
@@ -41,15 +45,17 @@ describe("commentsPlugin", () => {
       "comments",
       "comment-violations",
     ])
-    expect(config.globals!.map(({ slug }) => slug)).toEqual(["comment-settings"])
+    expect(config.globals!.map(({ slug }) => slug)).toEqual(["site-settings"])
+    expect(config.globals![0]!.fields[0]).toMatchObject({
+      tabs: [{ label: "Comments", fields: [{ name: "comments", type: "group" }] }],
+    })
   })
 
-  it("puts comments in Content, and violations and the settings in System", () => {
+  it("puts comments in Content and violations in System", () => {
     const config = apply(options)
 
     expect(collection(config, "comments").admin?.group).toBe("Content")
     expect(collection(config, "comment-violations").admin?.group).toBe("System")
-    expect(config.globals![0]!.admin?.group).toBe("System")
   })
 
   it("moves only the parts whose group it's given", () => {
@@ -57,7 +63,6 @@ describe("commentsPlugin", () => {
 
     expect(collection(config, "comments").admin?.group).toBe("Content")
     expect(collection(config, "comment-violations").admin?.group).toBe("Community")
-    expect(config.globals![0]!.admin?.group).toBe("System")
   })
 
   it("cleans up after an article and an author, after their own hooks", () => {
@@ -81,17 +86,21 @@ describe("commentsPlugin", () => {
     expect(field(apply(options), "comments", "author")).not.toHaveProperty("required")
   })
 
-  it("lets nobody create a comment through Payload, and admins alone change the settings", () => {
-    const admins = () => false
-    const config = apply({ ...options, admins })
+  it("lets nobody create a comment through Payload, and admins alone see and change the settings", async () => {
+    const isAdmin = vi.fn(() => false)
+    const config = apply({ ...options, admins: isAdmin, moderators: () => true })
+    const { access } = settingsGroup(config)
 
     expect(collection(config, "comments").access?.create?.({} as never)).toBe(false)
-    expect(config.globals![0]!.access?.update).toBe(admins)
-    expect(config.globals![0]!.access?.read).toBe(options.moderators)
+    for (const answer of [false, true]) {
+      isAdmin.mockReturnValue(answer)
+      expect(await access!.read!({ req: {} } as never)).toBe(answer)
+      expect(await access!.update!({ req: {} } as never)).toBe(answer)
+    }
   })
 
   it("adds a verified-email switch to the settings, off by default", () => {
-    const fields = apply(options).globals![0]!.fields
+    const { fields } = settingsGroup(apply(options))
     expect(fields.find((f) => "name" in f && f.name === "requireVerifiedEmail")).toMatchObject({
       type: "checkbox",
       defaultValue: false,

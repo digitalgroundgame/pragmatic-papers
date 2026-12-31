@@ -10,7 +10,7 @@ or member, and staff get a badge.
 - The article page doesn't render comments. `src/components/Comments` loads them from
   `GET /api/comments/thread/:id` once the reader scrolls near, and posts to the same path, so
   the page stays one cached copy for everyone.
-- **Replies** store `parent` and `depth`. The reply depth is in the **Comment settings** global
+- **Replies** store `parent` and `depth`. The reply depth is on Settings' **Comments** tab
   (admins), checked only when a reply is posted, so lowering it never touches old threads.
   A removed comment with replies still showing comes back as a placeholder (`thread.ts`).
 - **Checks** run on each post (`checks.ts`: link limit, repeated comment, plus the `checks`
@@ -25,7 +25,7 @@ or member, and staff get a badge.
   (`commentingOf`): a writer's choice on a live article waits in their draft for an editor.
 - **New documents** start with their creator's `defaultCommenting`, a field the plugin adds to
   users (`startWithUsersDefault`). The likes plugin does the same with `defaultAllowLikes`.
-- **Require a verified email address** (off by default) in Comment settings limits posting
+- **Require a verified email address** (off by default) on Settings' Comments tab limits posting
   to authors `isVerified` accepts: staff, or a provider-verified `emailVerified`.
 - **Violations** (`comment-violations`) lock commenting once the settings' threshold is active
   within its window, until enough age out or are reversed (`lockFor`); a `block` locks until

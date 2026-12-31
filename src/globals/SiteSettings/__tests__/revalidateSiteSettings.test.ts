@@ -14,11 +14,12 @@ vi.mock("@/hooks/purgeEdgeCache", () => ({ purgeEdgeCache: mockPurgeEdgeCache })
 
 const { revalidateSiteSettings } = await import("../hooks/revalidateSiteSettings")
 
-const doc = { experiments: { interactives: true } }
+const doc = { experiments: { interactives: true }, comments: { maxLinks: 2 }, updatedAt: "2" }
+const before = { ...doc, experiments: { interactives: false }, updatedAt: "1" }
 const logger = { info: vi.fn() }
 
-const args = (disableRevalidate: boolean) =>
-  ({ doc, req: { payload: { logger }, context: { disableRevalidate } } }) as never
+const args = (disableRevalidate: boolean, previousDoc: object = before) =>
+  ({ doc, previousDoc, req: { payload: { logger }, context: { disableRevalidate } } }) as never
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -30,6 +31,21 @@ describe("revalidateSiteSettings", () => {
     expect(mockRevalidateTag).toHaveBeenCalledWith("global_site-settings", "max")
     expect(mockRevalidatePath).toHaveBeenCalledWith("/", "layout")
     expect(mockPurgeEdgeCache).toHaveBeenCalledWith(logger, "site settings saved")
+  })
+
+  it.each([
+    ["comments", { ...doc, comments: { maxLinks: 7 }, updatedAt: "1" }],
+    ["likes", { ...doc, likes: { showCounts: true }, updatedAt: "1" }],
+  ])("keeps the cached pages when only the %s tab changed", (_tab, previousDoc) => {
+    expect(revalidateSiteSettings(args(false, previousDoc))).toBe(doc)
+    expect(mockRevalidateTag).not.toHaveBeenCalled()
+    expect(mockRevalidatePath).not.toHaveBeenCalled()
+    expect(mockPurgeEdgeCache).not.toHaveBeenCalled()
+  })
+
+  it("clears the cache on the first save", () => {
+    revalidateSiteSettings(args(false, {}))
+    expect(mockPurgeEdgeCache).toHaveBeenCalledOnce()
   })
 
   it("does nothing when revalidation is disabled", () => {

@@ -1882,7 +1882,7 @@ export interface Comment {
   createdAt: string;
 }
 /**
- * Too many recent violations stop an account commenting (Comment settings says how many). Tick Reversed to lift one. Add a Block to stop someone at once, until it's reversed.
+ * Too many recent violations stop an account commenting (admins set how many). Tick Reversed to lift one. Add a Block to stop someone at once, until it's reversed.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "comment-violations".
@@ -3414,6 +3414,35 @@ export interface SiteSetting {
      */
     tableOfContents?: boolean | null;
   };
+  comments: {
+    /**
+     * How many levels of replies can sit below a top-level comment. 0 allows no replies. Lowering it never removes replies already posted; it only stops new ones past the limit.
+     */
+    maxDepth: number;
+    /**
+     * An account with this many active violations can't comment until enough of them expire or are reversed.
+     */
+    violationThreshold: number;
+    violationWindowDays: number;
+    /**
+     * A comment with more links than this is held for a moderator.
+     */
+    maxLinks: number;
+    /**
+     * Hold a comment its author already posted, word for word, in the past day.
+     */
+    blockDuplicates?: boolean | null;
+    /**
+     * Off, anyone signed in can comment. On, only people whose sign-in provider verified their address can, and staff.
+     */
+    requireVerifiedEmail?: boolean | null;
+  };
+  likes?: {
+    /**
+     * Off, readers can still like articles, and only an article's writers and narrator, and the editors, see the number, on its Stats tab. On, the number shows to everyone once 3 people like the article.
+     */
+    showCounts?: boolean | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3575,26 +3604,11 @@ export interface ArticleRecommendation {
  */
 export interface CommentSetting {
   id: number;
-  /**
-   * How many levels of replies can sit below a top-level comment. 0 allows no replies. Lowering it never removes replies already posted; it only stops new ones past the limit.
-   */
   maxDepth: number;
-  /**
-   * An account with this many active violations can't comment until enough of them expire or are reversed.
-   */
   violationThreshold: number;
   violationWindowDays: number;
-  /**
-   * A comment with more links than this is held for a moderator.
-   */
   maxLinks: number;
-  /**
-   * Hold a comment its author already posted, word for word, in the past day.
-   */
   blockDuplicates?: boolean | null;
-  /**
-   * Off, anyone signed in can comment. On, only people whose sign-in provider verified their address can, and staff.
-   */
   requireVerifiedEmail?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -3605,9 +3619,6 @@ export interface CommentSetting {
  */
 export interface LikeSetting {
   id: number;
-  /**
-   * Off, readers can still like articles, and only an article's writers and narrator, and the editors, see the number, on its Stats tab. On, the number shows to everyone once 3 people like the article.
-   */
   showCounts?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -3691,6 +3702,21 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         tours?: T;
         sso?: T;
         tableOfContents?: T;
+      };
+  comments?:
+    | T
+    | {
+        maxDepth?: T;
+        violationThreshold?: T;
+        violationWindowDays?: T;
+        maxLinks?: T;
+        blockDuplicates?: T;
+        requireVerifiedEmail?: T;
+      };
+  likes?:
+    | T
+    | {
+        showCounts?: T;
       };
   updatedAt?: T;
   createdAt?: T;

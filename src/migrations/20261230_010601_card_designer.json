@@ -20769,6 +20769,55 @@
           "notNull": false,
           "default": true
         },
+        "comments_max_depth": {
+          "name": "comments_max_depth",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 5
+        },
+        "comments_violation_threshold": {
+          "name": "comments_violation_threshold",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 3
+        },
+        "comments_violation_window_days": {
+          "name": "comments_violation_window_days",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 30
+        },
+        "comments_max_links": {
+          "name": "comments_max_links",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 2
+        },
+        "comments_block_duplicates": {
+          "name": "comments_block_duplicates",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "comments_require_verified_email": {
+          "name": "comments_require_verified_email",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "likes_show_counts": {
+          "name": "likes_show_counts",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -22580,6 +22629,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "8537f1b7-7a61-4be9-809e-f9b8f9e72e08",
+  "id": "4eda78d4-4121-48bb-b266-e790599f5e9f",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

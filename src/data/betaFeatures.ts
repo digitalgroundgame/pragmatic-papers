@@ -1,7 +1,8 @@
-import type { Config, Field } from "payload"
+import type { Config } from "payload"
 
 import type { PluginSwitchName } from "@/globals/Plugins/isPluginEnabled"
 import type { Experiment } from "@/globals/SiteSettings/isExperimentEnabled"
+import { experimentsGroup } from "@/globals/SiteSettings/experimentsGroup"
 import { getPayloadClient } from "@/data/payload"
 import { type BetaNote, isBeta, registeredPlugins } from "@/utilities/registerPlugin"
 
@@ -17,12 +18,7 @@ const info = (note: BetaNote): string => note.info ?? DEFAULT_BETA_INFO
 
 /** The experiments in the Settings global whose field carries a `beta` note. */
 function betaExperiments(config: Pick<Config, "globals">): [string, BetaNote][] {
-  const settings = config.globals?.find((global) => global.slug === "site-settings")
-  const group = settings?.fields.find(
-    (field): field is Extract<Field, { type: "group" }> =>
-      field.type === "group" && "name" in field && field.name === "experiments",
-  )
-  return (group?.fields ?? []).flatMap((field): [string, BetaNote][] => {
+  return (experimentsGroup(config)?.fields ?? []).flatMap((field): [string, BetaNote][] => {
     const beta = (field.custom as { beta?: BetaNote } | undefined)?.beta
     return "name" in field && beta ? [[field.name, beta]] : []
   })

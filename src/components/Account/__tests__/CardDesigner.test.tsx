@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { OPEN_CARD_BACKGROUNDS } from "@/collections/Users/cardBackground"
 import type { MyCard } from "@/endpoints/readerCard"
+import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
 import { Account } from ".."
@@ -51,10 +52,35 @@ const linen: MyCard = {
   pieces,
 }
 
+const reading: MyReading = {
+  articlesRead: 14,
+  volumesRead: 2,
+  daysVisited: 23,
+  currentStreak: 4,
+  longestStreak: 9,
+  volumes: [],
+  next: null,
+  recent: [],
+}
+const held = (key: string, label: string): HeldAchievement => ({
+  key,
+  label,
+  description: "",
+  starter: null,
+  badge: null,
+  earnedAt: null,
+})
+
 const requests: { method: string; url: string; body: unknown }[] = []
 
 /** Signed in, with what the card's own requests answer. */
-function serve(answers: { mine?: () => Response; pieces?: () => Response; save?: () => Response }) {
+function serve(answers: {
+  mine?: () => Response
+  pieces?: () => Response
+  save?: () => Response
+  account?: Partial<AccountSummary>
+  reading?: Partial<MyReading>
+}) {
   vi.stubGlobal("fetch", async (input: unknown, init?: RequestInit) => {
     const url = String(input)
     const method = init?.method ?? "GET"
@@ -67,7 +93,15 @@ function serve(answers: { mine?: () => Response; pieces?: () => Response; save?:
         answers.save?.() ?? Response.json(method === "DELETE" ? noCard : { design: body, pieces })
       )
     }
-    return url.endsWith("/account") ? Response.json(member) : Response.json({}, { status: 404 })
+    if (url.endsWith("/reading/mine") && answers.reading) {
+      return Response.json({ ...reading, ...answers.reading })
+    }
+    if (url.endsWith("/achievements/mine")) {
+      return Response.json({ achievements: [held("1", "Early"), held("2", "Verified")] })
+    }
+    return url.endsWith("/account")
+      ? Response.json({ ...member, ...answers.account })
+      : Response.json({}, { status: 404 })
   })
 }
 
@@ -270,6 +304,68 @@ describe("designing a card", () => {
     const added = within(await screen.findByRole("dialog", { name: "Add a mark" }))
     fireEvent.click(added.getByRole("radio", { name: "Star" }))
     expect(await marks()).toHaveLength(3)
+  })
+
+  it("swaps a total for another, or for one that's on the card already", async () => {
+    serve({ reading: {} })
+    render(<Account designer />)
+    await open()
+    const totals = async () =>
+      [...(await card()).querySelectorAll("dl dt")].map((label) => label.textContent)
+    fireEvent.click(await screen.findByRole("button", { name: "Change Days visited" }))
+    const popup = within(await screen.findByRole("dialog"))
+    fireEvent.click(popup.getByRole("radio", { name: "Longest streak" }))
+    expect(await totals()).toEqual(["articles read", "volumes read", "longest streak"])
+    fireEvent.click(popup.getByRole("radio", { name: "Articles read" }))
+    expect(await totals()).toEqual(["longest streak", "volumes read", "articles read"])
+    fireEvent.click(button("Save card"))
+    expect(await screen.findByText("Saved.")).toBeInTheDocument()
+    expect(requests.at(-1)?.body).toMatchObject({ stats: ["longest", "volumes", "articles"] })
+  })
+
+  it("offers only the totals the site counts", async () => {
+    serve({ reading: { volumesRead: null } })
+    render(<Account designer />)
+    await open()
+    fireEvent.click(await screen.findByRole("button", { name: "Change Articles read" }))
+    const popup = within(await screen.findByRole("dialog"))
+    expect(popup.getAllByRole("radio")).toHaveLength(4)
+    expect(popup.queryByRole("radio", { name: "Volumes read" })).not.toBeInTheDocument()
+  })
+
+  it("leaves pins off the front, but never the last one, and keeps them on the back", async () => {
+    serve({})
+    render(<Account designer />)
+    await open()
+    fireEvent.click(await screen.findByRole("button", { name: "Change the pins" }))
+    const popup = within(await screen.findByRole("dialog", { name: "Pins" }))
+    fireEvent.click(popup.getByRole("checkbox", { name: "Early" }))
+    expect(within(await card()).queryByText("Early")).not.toBeInTheDocument()
+    expect(within(await card()).getByText("Verified")).toBeInTheDocument()
+    expect(popup.getByRole("checkbox", { name: "Verified" })).toBeDisabled()
+    expect(screen.getAllByText("Early").length).toBeGreaterThan(1)
+    fireEvent.click(popup.getByRole("checkbox", { name: "Early" }))
+    expect(within(await card()).getByText("Early")).toBeInTheDocument()
+  })
+
+  it.each([
+    ["a picture", "/ada.webp", "Your picture"],
+    ["none", null, "Slate"],
+  ])("puts initials on a color for a reader with %s, and back", async (_, image, first) => {
+    serve({ account: { image } })
+    render(<Account designer />)
+    await open()
+    fireEvent.click(await screen.findByRole("button", { name: "Change the photo" }))
+    const popup = within(await screen.findByRole("dialog", { name: "Photo" }))
+    expect(popup.getByRole("radio", { name: first })).toBeChecked()
+    fireEvent.click(popup.getByRole("radio", { name: "Green" }))
+    expect((await card()).querySelector("[data-slot=avatar-fallback]")).toHaveStyle({
+      backgroundColor: "#1a412e",
+    })
+    fireEvent.click(popup.getByRole("radio", { name: first }))
+    expect((await card()).querySelector("[data-slot=avatar-fallback]")).toHaveStyle({
+      backgroundColor: "#3a4148",
+    })
   })
 
   it("says so when there's nothing to pick from, or it didn't load", async () => {

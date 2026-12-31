@@ -18,7 +18,7 @@ At /account, a reader has a **card** with their name, their picture, what they'v
 
 ### Design your card
 
-Where the card designer is switched on, a third tab, **Design**, lets you put your card together from its pieces: the paper, edge, corners, perforation and up to three marks. Click a part of the card to change it there, or pick from everything under the tab. A stamped mark also comes in several inks. The card shows each change as you make it, but nothing is kept until you click **Save card**. **Undo changes** goes back to the card you saved, and **Use a background instead** takes your design off.
+Where the card designer is switched on, a third tab, **Design**, lets you put your card together from its pieces: the paper, edge, corners, perforation and up to three marks. Click a part of the card to change it there, or pick its pieces under the tab. Clicking the card also changes what it says about you: the photo can be your picture or your initials in a color, each total can be swapped for another, such as your longest streak, and you choose which achievement pins are on the front. A stamped mark also comes in several inks. The card shows each change as you make it, but nothing is kept until you click **Save card**. **Undo changes** goes back to the card you saved, and **Use a background instead** takes your design off.
 
 ## Writing
 

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react"
 
 import { type CardPieces, keyOfPicture, pieceFor, type PublishedPiece } from "./cardPieces"
+import type { CardStatName } from "./cardStats"
 
 export interface CardPaperLayer {
   label: string
@@ -310,6 +311,18 @@ export const CARD_INKS = {
 
 export type CardInkName = keyof typeof CARD_INKS
 
+/** What a reader's initials can be printed on, in place of their picture. */
+export const INITIALS_COLORS = {
+  slate: { label: "Slate", color: "#3a4148" },
+  black: CARD_INKS.black,
+  blue: CARD_INKS.blue,
+  red: CARD_INKS.red,
+  green: CARD_INKS.green,
+  purple: CARD_INKS.purple,
+}
+
+export type InitialsColorName = keyof typeof INITIALS_COLORS
+
 /** How a sticker, postage stamp or label has held up since it was stuck on, whatever the card's wear. */
 export const CARD_PIECE_AGES = {
   new: { label: "New" },
@@ -488,6 +501,12 @@ export interface CardDesign {
   fold?: CardFoldName
   /** Where each kind of wear is and how big. */
   placed?: Partial<Record<CardWearName, CardWearPlace>>
+  /** Their initials on this color instead of their picture. */
+  photo?: InitialsColorName
+  /** The totals on the front, in order. */
+  stats?: CardStatName[]
+  /** Achievements left off the front, by key, so that a new one shows. */
+  hiddenPins?: string[]
   /** Published pieces to draw it with, instead of the site's own copies. */
   pieces?: CardPieces
 }

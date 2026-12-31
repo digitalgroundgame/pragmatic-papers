@@ -16,6 +16,10 @@ export interface HitBoxes {
   card: React.ReactNode
   marks: React.ReactNode
   line: React.ReactNode
+  photo: React.ReactNode
+  /** One for each total, in order. */
+  stats: React.ReactNode[]
+  pins: React.ReactNode
 }
 
 /** Part of the card, which opens what it can be changed to. */
@@ -63,7 +67,7 @@ const NEXT_SPOTS: MarkSpot[] = ["top", "below", "beside"]
 export function cardHitBoxes(
   design: SavedDesign | null,
   pieces: CardPieces,
-  { parts, markContent }: CardParts,
+  { parts, markContent, details }: CardParts,
 ): HitBoxes {
   const box = (part: CardPart["part"], className: string, clipPath?: string) => {
     const found = parts.find((candidate) => candidate.part === part)
@@ -114,6 +118,31 @@ export function cardHitBoxes(
         {box("corners", cn("top-1 left-1 z-12 size-11", DASHED))}
       </>
     ),
+    photo: (
+      <HitBox
+        label="Change the photo"
+        title="Photo"
+        className={cn("-inset-1 z-13 -rotate-2", DASHED)}
+      >
+        {details.photo}
+      </HitBox>
+    ),
+    // Under the marks, which can lie over the last of them.
+    stats: details.stats.map(({ label, content }, index) => (
+      <HitBox
+        key={index}
+        label={label}
+        title={label}
+        className={cn("-inset-x-1.5 -inset-y-1 z-12", DASHED)}
+      >
+        {content}
+      </HitBox>
+    )),
+    pins: details.pins ? (
+      <HitBox label="Change the pins" title="Pins" className={cn("-inset-1 z-12", DASHED)}>
+        {details.pins}
+      </HitBox>
+    ) : null,
     line: box("perforation", cn("inset-x-6 -top-4 z-11 h-8", DASHED)),
     marks: parts.some(({ part }) => part === "marks")
       ? marks.map(({ index, label, spot, right, size, tilt, image }) => (

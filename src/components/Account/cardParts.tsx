@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import type { SavedDesign } from "@/collections/ReaderCards/design"
 
 import { CARD_INKS, type CardInkName, markOf, MOST_MARKS } from "./cardDesign"
+import { type CardDetails, cardDetails, type CardOwner } from "./cardDetails"
 import type { CardPieces, PublishedPiece } from "./cardPieces"
 import { type Choice, Choices, LineSwatch, MarkSwatch, PaperSwatch } from "./CardSwatches"
 
@@ -115,12 +116,14 @@ export interface CardParts {
   parts: CardPart[]
   /** Where one of the marks is changed, or put on. */
   markContent: (index: number) => React.ReactNode
+  details: CardDetails
 }
 
 /** What there is to pick for each part of a card. Null when there's no paper to put anything on. */
 export function cardParts(
   design: SavedDesign | null,
   pieces: CardPieces,
+  owner: CardOwner,
   onChange: (design: SavedDesign) => void,
 ): CardParts | null {
   const keys = (kind: PublishedPiece["kind"]) =>
@@ -239,5 +242,5 @@ export function cardParts(
       </>
     )
   }
-  return { parts, markContent }
+  return { parts, markContent, details: cardDetails(design, owner, change) }
 }

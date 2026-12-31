@@ -78,7 +78,18 @@ const SignedIn: React.FC<{
   const design = (draft ?? card)?.design ?? null
   const parts =
     openPieces &&
-    cardParts(design, openPieces, (changed) => setDraft({ design: changed, pieces: openPieces }))
+    cardParts(
+      design,
+      openPieces,
+      {
+        name: account.name,
+        image: account.image,
+        reading,
+        achievements: achievements?.achievements,
+        pieces,
+      },
+      (changed) => setDraft({ design: changed, pieces: openPieces }),
+    )
   const shown = (tab === "design" && draft) || card
 
   return (

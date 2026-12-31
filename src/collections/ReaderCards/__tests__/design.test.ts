@@ -41,6 +41,16 @@ describe("parseDesign", () => {
     ).toMatchObject({ marks: ["postmark"], inks: { postmark: "red" } })
   })
 
+  it("reads what the card says about its reader", () => {
+    const details = {
+      photo: "green" as const,
+      stats: ["longest", "articles", "streak"] as const,
+      hiddenPins: ["1", "verified"],
+    }
+    expect(parseDesign({ ...design, ...details })).toEqual({ ...design, ...details })
+    expect(parseDesign({ ...design, photo: null, stats: null, hiddenPins: null })).toEqual(design)
+  })
+
   it.each([
     ["nothing", null],
     ["no paper", { marks: [] }],
@@ -56,6 +66,14 @@ describe("parseDesign", () => {
       },
     ],
     ["inks that aren't a list", { paper: "cream-paper", inks: [] }],
+    ["a photo color we don't have", { paper: "cream-paper", photo: "constructor" }],
+    ["a total we don't count", { paper: "cream-paper", stats: ["constructor"] }],
+    ["totals that aren't a list", { paper: "cream-paper", stats: "days" }],
+    ["a total twice", { paper: "cream-paper", stats: ["days", "days"] }],
+    ["too many totals", { paper: "cream-paper", stats: ["articles", "volumes", "days", "streak"] }],
+    ["pins that aren't a list", { paper: "cream-paper", hiddenPins: "1" }],
+    ["a pin that isn't a key", { paper: "cream-paper", hiddenPins: ["<b>"] }],
+    ["pins that never end", { paper: "cream-paper", hiddenPins: Array(201).fill("1") }],
     ["an ink we don't have", { paper: "cream-paper", inks: { postmark: "constructor" } }],
   ])("refuses %s", (_, input) => {
     expect(parseDesign(input)).toBeNull()
@@ -74,6 +92,8 @@ describe("the pieces of a design", () => {
 
   it("come off a saved card when they can't be used any more", () => {
     expect(withoutUnusable(design, usable)).toEqual(design)
+    const more = { ...design, photo: "red" as const, stats: ["days" as const], hiddenPins: ["1"] }
+    expect(withoutUnusable(more, usable)).toEqual(more)
     expect(
       withoutUnusable(design, { "cream-paper": { kind: "paper" }, "gold-seal": { kind: "mark" } }),
     ).toEqual({ paper: "cream-paper", marks: ["gold-seal"], inks: design.inks })

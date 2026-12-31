@@ -99,7 +99,7 @@ export const CardDesigner: React.FC<CardDesignerProps> = ({
       ) : (
         <>
           <p className="text-muted-foreground text-sm">
-            Click a part of the card above to change it, or pick from everything here.
+            Click a part of the card above to change it, or pick its pieces here.
           </p>
           <Pieces parts={parts.parts} />
         </>

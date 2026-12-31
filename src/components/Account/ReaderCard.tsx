@@ -13,6 +13,7 @@ import type { MyAchievements, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 import { cn } from "@/utilities/utils"
 
+import { pinsShown } from "./achievementPins"
 import { AchievementBadge } from "./AchievementItem"
 import { CardBack } from "./CardBack"
 import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
@@ -39,31 +40,24 @@ import type { CardPieces } from "./cardPieces"
 import type { HitBoxes } from "./CardHitBoxes"
 import { CardPhoto } from "./CardPhoto"
 import { CardShell } from "./CardShell"
+import { CARD_STATS, type CardStatName, statsOf } from "./cardStats"
 
 const monthAndYear = (date: string) =>
   new Date(date).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
 
-const Stats: React.FC<{ reading: MyReading | undefined; color?: string }> = ({
-  reading,
-  color,
-}) => {
-  const stats: [count: number | undefined, one: string, many: string][] = [
-    [reading?.articlesRead, "article read", "articles read"],
-    ...(reading?.volumesRead === null
-      ? []
-      : [
-          [reading?.volumesRead, "volume read", "volumes read"] as [
-            number | undefined,
-            string,
-            string,
-          ],
-        ]),
-    [reading?.daysVisited, "day visited", "days visited"],
-  ]
-  return (
-    <dl className={cn("grid grid-cols-3 gap-4", UNEVEN_INK)}>
-      {stats.map(([count, one, many]) => (
-        <div key={many} className="flex flex-col-reverse justify-end gap-1">
+const Stats: React.FC<{
+  reading: MyReading | undefined
+  names: CardStatName[]
+  color?: string
+  hitBoxes?: React.ReactNode[]
+}> = ({ reading, names, color, hitBoxes }) => (
+  <dl className={cn("grid grid-cols-3 gap-4", UNEVEN_INK)}>
+    {names.map((name, index) => {
+      const { count: countOf, one, many } = CARD_STATS[name]
+      const count = reading && countOf(reading)
+      return (
+        // By place, so a popup stays open while its total is swapped for others.
+        <div key={index} className="relative flex flex-col-reverse justify-end gap-1">
           <dt className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
             {count === 1 ? one : many}
           </dt>
@@ -74,14 +68,15 @@ const Stats: React.FC<{ reading: MyReading | undefined; color?: string }> = ({
             {count === undefined ? (
               <Skeleton className="h-[1em] w-12" />
             ) : (
-              <span className={PRINTED}>{count.toLocaleString("en-US")}</span>
+              <span className={PRINTED}>{count?.toLocaleString("en-US")}</span>
             )}
+            {hitBoxes?.[index]}
           </dd>
         </div>
-      ))}
-    </dl>
-  )
-}
+      )
+    })}
+  </dl>
+)
 
 export interface ReaderCardProps {
   account: AccountSummary
@@ -223,7 +218,10 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 className="flex items-center gap-4 sm:pr-(--name-room) md:pr-(--name-room-wide)"
                 style={room}
               >
-                <CardPhoto name={name} image={image} design={design} />
+                <div className="relative shrink-0">
+                  <CardPhoto name={name} image={image} design={design} />
+                  {hitBoxes?.photo}
+                </div>
                 <div className="@container min-w-0 grow space-y-2">
                   <p
                     className="font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:min-h-15 md:content-center md:text-(length:--name-size)"
@@ -240,7 +238,14 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
               </div>
               {design ? <DesignMarks design={design} /> : null}
               {hitBoxes?.marks}
-              {reading === null ? null : <Stats reading={reading} color={totals} />}
+              {reading === null ? null : (
+                <Stats
+                  reading={reading}
+                  names={statsOf(design?.stats, reading)}
+                  color={totals}
+                  hitBoxes={hitBoxes?.stats}
+                />
+              )}
             </div>
             {held || (achievements === null && !email) ? (
               <div
@@ -258,17 +263,20 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   </h2>
                 ) : null}
                 {held?.length ? (
-                  <ul className={cn("flex flex-wrap gap-x-2 gap-y-3 sm:gap-x-6", UNEVEN_INK)}>
-                    {held.map((achievement) => (
-                      <AchievementBadge
-                        key={achievement.key}
-                        achievement={achievement}
-                        pieces={pieces}
-                      />
-                    ))}
-                    {/* Room for the button, which `CardShell` places: a line of its own if need be. */}
-                    <li aria-hidden="true" className="ml-auto h-5 w-15" />
-                  </ul>
+                  <div className="relative">
+                    <ul className={cn("flex flex-wrap gap-x-2 gap-y-3 sm:gap-x-6", UNEVEN_INK)}>
+                      {pinsShown(held, design?.hiddenPins).map((achievement) => (
+                        <AchievementBadge
+                          key={achievement.key}
+                          achievement={achievement}
+                          pieces={pieces}
+                        />
+                      ))}
+                      {/* Room for the button, which `CardShell` places: a line of its own if need be. */}
+                      <li aria-hidden="true" className="ml-auto h-5 w-15" />
+                    </ul>
+                    {hitBoxes?.pins}
+                  </div>
                 ) : null}
                 {email && held?.length === 0 ? (
                   <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>

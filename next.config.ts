@@ -343,8 +343,8 @@ const config = withSentryConfig(payloadConfig, {
   // (~4.6 → ~8.5 GiB), more than the Coolify build server's 8 GB of RAM.
   buildTimeInstrumentation: false,
 
-  // Log wherever source maps are uploaded: builds with SENTRY_AUTH_TOKEN (Coolify
-  // production/staging). GitHub Actions deliberately has no token.
+  // Log wherever source maps are uploaded: builds with SENTRY_AUTH_TOKEN, which only
+  // staging's and production's get (Coolify's, or deploy-image.yml's in GitHub Actions).
   silent: !process.env.SENTRY_AUTH_TOKEN,
 
   // For all available options, see:

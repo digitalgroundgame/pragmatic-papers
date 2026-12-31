@@ -13,11 +13,18 @@
 #   - start.sh then throws away what the build prerendered from the empty database
 #     (/next/revalidate-all), so every route renders from the real one.
 #
-# It stays a separate file while Coolify still builds staging and production from the
-# other one: Coolify injects its variables into every RUN that has no secret mount of
-# its own, so the explicit mounts below would strip the rest of its variables there.
+# The same file builds staging's and production's images when deploy-image.yml is
+# switched on for them (BUILD_ENV=staging or production), which their Coolify apps pull
+# through dockerfiles/ghcr/: start.sh skips the preview steps there, and Payload
+# migrates their own database when it starts.
 #
-# Build (see .github/actions/build-app-image, which playwright.yml's image job runs):
+# It stays a separate file while Coolify can still build staging and production from the
+# other one (the fallback): Coolify injects its variables into every RUN that has no
+# secret mount of its own, so the explicit mounts below would strip the rest of its
+# variables there.
+#
+# Build (see .github/actions/build-app-image, which playwright.yml's image job and
+# deploy-image.yml run):
 #   docker buildx build -f dockerfiles/PragmaticPapers.ci.Dockerfile --network host \
 #     --secret id=GH_FONT_READ,env=GH_FONT_READ --build-arg DATABASE_URI=... \
 #     --build-arg PACKAGE_MANAGER="$(jq -r .packageManager package.json)" \
@@ -75,7 +82,8 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 COPY . .
 
 # None of these is a secret: DATABASE_URI points at the workflow's throwaway database.
-# The deployment's real values come from Coolify at runtime.
+# The deployment's real values come from Coolify at runtime. BUILD_ENV is the exception,
+# set per image: next.config.ts reads it while building.
 ARG DATABASE_URI
 ARG BUILD_ENV=preview
 ARG COOLIFY_FQDN=
@@ -99,7 +107,10 @@ ENV NODE_ENV=production \
 # PAYLOAD_SECRET only has to exist for the build; the deployment's real one comes from
 # Coolify at runtime. It's set here rather than as an ARG, which Docker's
 # SecretsUsedInArgOrEnv check flags whatever the value.
-RUN export PAYLOAD_SECRET=build-only && \
+# SENTRY_AUTH_TOKEN, passed only for staging and production, uploads the source maps;
+# without it the Sentry plugin skips the upload quietly.
+RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN \
+    export PAYLOAD_SECRET=build-only && \
     echo "--- PHASE: MIGRATING THE BUILD DATABASE ---" && \
     pnpm payload migrate && \
     echo "--- PHASE: BUILDING NEXT.JS ---" && \

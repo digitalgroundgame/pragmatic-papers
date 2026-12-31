@@ -1,6 +1,9 @@
 /**
- * The commit this deployment runs: Coolify gives the container `SOURCE_COMMIT` at runtime
- * (null where nothing sets it, like `pnpm dev` and the Worker).
+ * The commit this deployment runs (null where nothing sets it, like `pnpm dev` and the
+ * Worker). An image built in GitHub Actions carries it as `IMAGE_COMMIT`, which wins:
+ * Coolify sets `SOURCE_COMMIT` to `HEAD` on a Docker Image app's container (previews), and
+ * staging and production pull their branch's latest image, which can be a newer push's
+ * than the commit Coolify checked out. One Coolify builds itself has only `SOURCE_COMMIT`.
  *
  * `.github/workflows/deployments.yml` polls it on staging and production after each push,
  * to mark the push's GitHub Deployment live once the site answers with that commit. Public,
@@ -11,7 +14,7 @@ export const dynamic = "force-dynamic"
 
 export function GET(): Response {
   return Response.json(
-    { commit: process.env.SOURCE_COMMIT || null },
+    { commit: process.env.IMAGE_COMMIT || process.env.SOURCE_COMMIT || null },
     { headers: { "Cache-Control": "no-store" } },
   )
 }

@@ -147,7 +147,7 @@ jobs:
           pnpm exec wrangler r2 bucket info "$bucket" >/dev/null 2>&1 || pnpm exec wrangler r2 bucket create "$bucket"
           pnpm exec wrangler d1 info "$database" >/dev/null 2>&1 || pnpm exec wrangler d1 create "$database"
 
-      # The Coolify app migrates its database while it builds the same push. Deploying
+      # The Coolify app migrates its database while it deploys the same push. Deploying
       # before that would run this commit's code against the old schema, so wait until
       # it reports the newest migration in this commit (`/next/migrations`). A push
       # without a new migration passes at once.

@@ -284,7 +284,9 @@ export const DesignerOnTheCard: Story = {
     await waitFor(() => expect(at(left + 20, top + 20)).toBe(corner))
     await expect(at(right - 12, top + 12)).toBe(edge)
     await expect(at(right - 12, bottom - 12)).toBe(edge)
-    await expect(at(left + 60, top + 26)).toBe(edge)
+    await expect(at(left + 48, top + 48)).toBe(corner)
+    await expect(at(left + 66, top + 26)).toBe(edge)
+    await expect(at(right - 66, top + 26)).toBe(edge)
     // The name's box lets the click through to the paper, which covers the card.
     const tag = canvas.getByText("Paper", { selector: "span" }).getBoundingClientRect()
     await expect(at(tag.left + 20, tag.bottom + 12)).toBe(

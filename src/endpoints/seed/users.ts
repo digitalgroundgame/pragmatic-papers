@@ -1,5 +1,6 @@
 import type { Media, User } from "@/payload-types"
 import type { Payload, RequiredDataFromCollection } from "payload"
+import type { DemoAvatar } from "./demoAvatars"
 import { createRichTextFromString } from "./richtext"
 
 export interface SeededUsers {
@@ -205,7 +206,7 @@ const SOCIAL_URLS: Record<string, string> = {
   LinkedIn: "https://linkedin.com/in",
 }
 
-function generateWriterData(index: number, media: Media[]): UserData {
+function generateWriterData(index: number, avatars: Media[]): UserData {
   const data = WRITER_DATA[index]!
   const slug = `${data.first.toLowerCase()}-${data.last.toLowerCase()}`
     .replace(/'/g, "")
@@ -229,12 +230,18 @@ function generateWriterData(index: number, media: Media[]): UserData {
     slug,
     affiliation: data.affiliation,
     biography: createRichTextFromString(biography),
-    profileImage: media[index % 4]?.id,
+    profileImage: avatars[index % avatars.length]?.id,
     socials,
   }
 }
 
-export const createUsers = async (payload: Payload, media: Media[]): Promise<SeededUsers> => {
+/** With no `avatars` (the `fresh` preset uploads no media), accounts have no picture. */
+export const createUsers = async (
+  payload: Payload,
+  avatars: Partial<Record<DemoAvatar, Media>> = {},
+): Promise<SeededUsers> => {
+  const { owl, ...others } = avatars
+  const writerAvatars = Object.values(others)
   const context: UserContext = { disableRevalidate: true, skipGravatar: true }
   const admin = await createUser(
     payload,
@@ -244,7 +251,7 @@ export const createUsers = async (payload: Payload, media: Media[]): Promise<See
       name: "John Admin",
       roles: ["admin"],
       slug: "superadmin",
-      profileImage: media[0]?.id,
+      profileImage: avatars.tortoise?.id,
     },
     "admin",
     context,
@@ -258,7 +265,7 @@ export const createUsers = async (payload: Payload, media: Media[]): Promise<See
       name: "Jane Chief",
       roles: ["chief-editor"],
       slug: "chiefjane",
-      profileImage: media[1]?.id,
+      profileImage: avatars.badger?.id,
     },
     "chiefEditor",
     context,
@@ -272,7 +279,7 @@ export const createUsers = async (payload: Payload, media: Media[]): Promise<See
       name: "Stacy The Editor",
       roles: ["editor"],
       slug: "stacytheeditor",
-      profileImage: media[2]?.id,
+      profileImage: avatars.koala?.id,
     },
     "editor",
     context,
@@ -280,7 +287,7 @@ export const createUsers = async (payload: Payload, media: Media[]): Promise<See
 
   const writers: User[] = []
   for (let i = 0; i < WRITER_DATA.length; i++) {
-    const writerData = generateWriterData(i, media)
+    const writerData = generateWriterData(i, writerAvatars)
     const writer = await createUser(payload, writerData, `writer${i + 1}`, context)
     writers.push(writer)
   }
@@ -297,7 +304,7 @@ export const createUsers = async (payload: Payload, media: Media[]): Promise<See
       biography: createRichTextFromString(
         "A professional voice artist specializing in academic and educational content narration.",
       ),
-      profileImage: media[2]?.id,
+      profileImage: avatars.duck?.id,
     },
     "narrator",
     context,
@@ -311,6 +318,7 @@ export const createUsers = async (payload: Payload, media: Media[]): Promise<See
       name: "Morgan Reader",
       slug: "morgan-reader",
       roles: ["member"],
+      profileImage: owl?.id,
     },
     "member",
     context,

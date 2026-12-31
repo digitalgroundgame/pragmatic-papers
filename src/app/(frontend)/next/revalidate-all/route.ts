@@ -2,6 +2,7 @@ import { revalidatePath, revalidateTag } from "next/cache"
 
 import { createMissingStarterPages } from "@/collections/Pages/starterPages"
 import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
+import { seedDemoAvatars } from "@/endpoints/seed/demoAvatars"
 import { readerAchievements } from "@/plugins/readerAchievements"
 import { getPayloadClient } from "@/data/payload"
 import { revalidateNextPath } from "@/hooks/revalidateForReaders"
@@ -12,8 +13,8 @@ import { hasPayloadSecret } from "../bearer"
  * Run once each time a deploy goes live. Creates any starter page the site doesn't have yet as a draft for
  * an editor to publish (`createMissingStarterPages`), creates the achievements a site starts
  * with, once per site (`readerAchievements.seed`; Early member goes to the members who signed
- * up before it), brings the repo's help docs in step with src/docs/ (`syncRepoDocs`), then throws
- * away every page and route Next.js
+ * up before it), brings the repo's help docs in step with src/docs/ (`syncRepoDocs`), uploads the demo
+ * avatars to staging's Media once (`seedDemoAvatars`), then throws away every page and route Next.js
  * prerendered at build time, so each renders again from that database on its next request.
  *
  * An image built in CI is built against an empty database, so the
@@ -75,6 +76,11 @@ export async function POST(request: Request): Promise<Response> {
     payload.logger.error({ err }, "Syncing the help docs failed")
     return null
   })
+  if (process.env.BUILD_ENV === "staging") {
+    await seedDemoAvatars(payload).catch((err: unknown) => {
+      payload.logger.error({ err }, "Uploading the demo avatars failed")
+    })
+  }
   revalidatePath("/", "layout")
 
   return Response.json({

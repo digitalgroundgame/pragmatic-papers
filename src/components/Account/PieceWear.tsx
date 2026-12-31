@@ -3,7 +3,7 @@ import React from "react"
 
 import { cn } from "@/utilities/utils"
 
-import { CARD_MARKS, type CardMarkName, type CardPieceAge, markOf } from "./cardDesign"
+import { CARD_MARKS, type CardPieceAge, markOf, type MarkRef } from "./cardDesign"
 import type { CardPieces } from "./cardPieces"
 
 const CORNERS = {
@@ -49,16 +49,25 @@ const Layer: React.FC<{ name: string; style: React.CSSProperties }> = ({ name, s
   <span data-piece-wear={name} className="absolute inset-0" style={style} />
 )
 
+const OWN_MARKS = Object.keys(CARD_MARKS)
+
+/** Which part of the wear a piece shows, so that they don't all match. One the site doesn't know gets it from its key. */
+export function wearPlace(name: string): number {
+  const own = OWN_MARKS.indexOf(name)
+  if (own >= 0) return own
+  return [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 7)
+}
+
 /** A sticker, postage stamp or label, and what has happened to it since it was stuck on. */
 export const AgedPiece: React.FC<{
-  name: CardMarkName
+  name: MarkRef
   age: CardPieceAge
   pieces?: CardPieces
 }> = ({ name, age, pieces }) => {
   const { image, bend, round } = markOf(name, pieces)
   const picture = <Image {...image} alt="" unoptimized className="mb-0! size-full max-w-none" />
   if (age === "new") return <span className={cn("absolute inset-0", SHADOW)}>{picture}</span>
-  const place = Object.keys(CARD_MARKS).indexOf(name)
+  const place = wearPlace(name)
   // Nobody rips off a sticker that still looks new.
   const old = age !== "used"
   const shape = `url(${image.src})`

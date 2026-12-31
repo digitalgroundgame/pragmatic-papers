@@ -27,6 +27,7 @@ import {
 } from "./CardLayers"
 import {
   type CardDesign,
+  drawable,
   markOf,
   type MarkSpot,
   markWidth,
@@ -177,7 +178,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   const { name, image, joinedAt, role, email, settings } = account
   const background = isCardBackground(settings.cardBackground) ? settings.cardBackground : "plain"
   const picked = shown ?? CARD_BACKGROUND_LOOKS[background].special?.design
-  const design = picked && { ...picked, pieces }
+  const design = picked && drawable({ ...picked, pieces })
   const totals = design && paperOf(design).theme === "dark" ? trimOf(design)?.totals : undefined
   const { size, room } = fitName(name, design)
   const held = achievements?.achievements

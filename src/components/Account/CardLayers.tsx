@@ -7,7 +7,6 @@ import {
   CARD_INKS,
   type CardDesign,
   type CardInkName,
-  type CardMarkName,
   type CardPieceAge,
   cornersPicture,
   markOf,
@@ -17,6 +16,7 @@ import {
   paperOf,
   perforationOf,
   perforationWear,
+  type MarkRef,
   placeMarks,
   stripWear,
   trimOf,
@@ -162,7 +162,7 @@ const SPOTS: Record<MarkSpot, string> = {
 }
 
 export const DesignMark: React.FC<{
-  name: CardMarkName
+  name: MarkRef
   onDark?: boolean
   className?: string
   right?: number
@@ -170,7 +170,7 @@ export const DesignMark: React.FC<{
   age?: CardPieceAge
   pieces?: CardPieces
 }> = ({ name, onDark, className, right, ink, age = "used", pieces }) => {
-  const { kind, image, size, tilt, onLight, ink: own } = markOf(name, pieces)
+  const { kind, image, size, tilt, onLight, embossed, ink: own } = markOf(name, pieces)
   const color = ink ?? own
   const place = cn(
     "pointer-events-none mb-0! h-[calc(var(--mark)/2)] w-auto max-w-none sm:h-(--mark)",
@@ -214,7 +214,7 @@ export const DesignMark: React.FC<{
       alt=""
       unoptimized
       data-mark={name}
-      className={cn(name === "embossedSeal" && onDark && "opacity-70 mix-blend-hard-light", place)}
+      className={cn(embossed && onDark && "opacity-70 mix-blend-hard-light", place)}
       style={{ ...style, filter: onDark ? undefined : onLight }}
     />
   )

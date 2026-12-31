@@ -32,7 +32,7 @@ Staff have a card at /account too, with their role on it, and the same tabs. If 
 
 **Who can use it** decides whether readers can put a piece on their own card with the card designer. Pins don't have it, since achievements give them out.
 
-- **Not out yet**: only editors see it. Every new piece starts here, the published ones too, so set it to **Everyone** when it's ready.
+- **Not out yet**: only editors see it. Every new piece starts here, the published ones too, so set it to **Everyone** when it's ready. To put out several at once, tick them in the list, click **Edit** and pick **Who can use it**.
 - **Everyone**: any reader can pick it.
 - **Given as a reward** and **For sale**: nobody can pick it yet, but its picture is public.
 

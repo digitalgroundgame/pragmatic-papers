@@ -127,6 +127,8 @@ describe("card pieces", () => {
       expect(condition!({ kind })).toBe(true)
     }
     expect(condition!({ kind: "pin" })).toBe(false)
+    // Several being edited at once.
+    expect(condition!({})).toBe(true)
   })
 
   it("starts a piece as not out, and lets only editors put it out", () => {

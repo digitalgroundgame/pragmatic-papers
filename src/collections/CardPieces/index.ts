@@ -155,7 +155,8 @@ export const CardPieces: CollectionConfig = {
         update: ({ req }) => isEditor(req.user),
       },
       admin: {
-        condition: isKind("paper", "trim", "corners", "perforation", "mark"),
+        // Not `isKind`: editing several at once has no kind, and this is how they're put out together.
+        condition: (data) => data?.kind !== "pin",
         description:
           "Everyone can pick it when they design their card. Nobody can pick a reward or one for sale yet, but anyone can find its picture. Only editors can see one that isn't out. Taking a piece back takes it off the cards that have it.",
       },

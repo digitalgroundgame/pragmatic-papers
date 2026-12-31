@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 const find = vi.fn()
 
+vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("@payload-config", () => ({ default: {} }))
 vi.mock("payload", () => ({ getPayload: vi.fn(async () => ({ find })) }))
 
@@ -39,6 +40,7 @@ describe("GET /articles/feed.xml", () => {
     expect(response.status).toBe(200)
     expect(response.headers.get("Content-Type")).toBe("application/xml")
     expect(response.headers.get("Cache-Control")).toBe(FEED_CACHE_CONTROL)
+    expect(xml).toContain("The Daily Pragmatist - Articles")
     expect(xml).toMatch(/href="[^"]*\/articles\/one"/)
     expect(xml).toMatch(/href="[^"]*\/articles\/feed\.xml"/)
     expect(find).toHaveBeenCalledWith(
@@ -60,6 +62,7 @@ describe("GET /volumes/feed.xml", () => {
     expect(response.status).toBe(200)
     expect(response.headers.get("Content-Type")).toBe("application/xml")
     expect(response.headers.get("Cache-Control")).toBe(FEED_CACHE_CONTROL)
+    expect(xml).toContain("The Daily Pragmatist - Volumes")
     expect(xml).toMatch(/href="[^"]*\/volumes\/1"/)
     expect(xml).toMatch(/href="[^"]*\/volumes\/feed\.xml"/)
     expect(find).toHaveBeenCalledWith(

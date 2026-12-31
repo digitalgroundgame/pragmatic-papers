@@ -14,6 +14,7 @@ import { paginatedPath, parsePageParam } from "@/utilities/pagination"
 import { notFound, permanentRedirect } from "next/navigation"
 import { buildBreadcrumbJsonLd } from "@/utilities/structuredData"
 import { Breadcrumbs, type Crumb } from "@/components/Breadcrumbs"
+import { getSiteName } from "@/data/siteName"
 
 // Rendered on a slug's first request and kept: saving the page revalidates it, and so does a
 // save to anything its lists show. The hour is a backstop. `page/[page]/page.tsx` serves a
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const canonicalPath = hasPaginatedBlock(page?.layout)
     ? paginatedPath(`/${slug}`, parsePageParam(pageParam) ?? 1)
     : `/${slug}`
-  return generateMeta({ doc: page, canonicalPath })
+  return generateMeta({ doc: page, canonicalPath, siteName: await getSiteName() })
 }
 
 interface Args {

@@ -139,7 +139,7 @@ loads when you work under `src/hooks/`.
 - Always respect `draftMode()` — pass `draft` and `overrideAccess: draft` into Payload queries
 - Paginated listings keep the page number in the path, never the query: page 2 of `/topics` is `/topics/page/2` (`paginatedPath`, `parsePageParam` in `@/utilities/pagination`), served by a `page/[page]/page.tsx` that re-exports the listing's own page. A page that reads `searchParams` renders per request, so only `/search` does. A new listing route also goes in `LISTING_ROUTES` (`src/hooks/revalidateForReaders.ts`), which a `shared` save revalidates by route pattern
 - Next.js 16: `params` and `searchParams` are `Promise`s (must be `await`ed)
-- Metadata: use `generateMeta({ doc, canonicalPath })` from `@/utilities/generateMeta`
+- Metadata: `generateMeta({ doc, canonicalPath, siteName: await getSiteName() })`
 - Static generation: implement `generateStaticParams()` with `overrideAccess: false` and `draft: false`
 
 ### Key Patterns

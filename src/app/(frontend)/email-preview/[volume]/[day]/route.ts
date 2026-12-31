@@ -9,6 +9,7 @@ import { isResolved } from "@/utilities/relationships"
 
 import type { Article, Volume } from "@/payload-types"
 import { getPayloadClient } from "@/data/payload"
+import { getSiteName } from "@/data/siteName"
 
 /**
  * Editor-only HTML preview of the daily Volume-article email.
@@ -70,6 +71,7 @@ export async function GET(
       dayIndex: dayIndex + 1,
       totalDays: articles.length,
       siteUrl,
+      siteName: await getSiteName(),
     }),
   )
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } })

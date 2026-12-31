@@ -27,6 +27,8 @@ import React, { cache } from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { relationshipId } from "@/utilities/relationships"
 import { ARTICLES_PER_PAGE, queryArticlesByAuthor } from "./queryArticlesByAuthor"
+import { getSiteName } from "@/data/siteName"
+import { pageTitle } from "@/utilities/siteName"
 
 // Rendered on a contributor's first request and kept: saving the contributor, or an article,
 // revalidates it. The hour is a backstop. `page/[page]/page.tsx` serves later pages with this
@@ -66,10 +68,11 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const user = await queryUserBySlug(slug)
 
   const name = user?.name || "Contributor"
-  const title = `${name} — Pragmatic Papers`
+  const siteName = await getSiteName()
+  const title = pageTitle(name, siteName)
 
   const affiliationPart = user?.affiliation ? `, ${user.affiliation}` : ""
-  const description = `Articles and contributions by ${name}${affiliationPart}. Read their work on Pragmatic Papers.`
+  const description = `Articles and contributions by ${name}${affiliationPart}. Read their work on ${siteName}.`
 
   const profileImage = user?.profileImage
   const ogImage =
@@ -83,7 +86,7 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   return {
     title,
     description,
-    openGraph: mergeOpenGraph({
+    openGraph: mergeOpenGraph(siteName, {
       title,
       description,
       url: canonicalUrl,

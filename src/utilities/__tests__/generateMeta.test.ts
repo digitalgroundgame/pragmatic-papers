@@ -32,6 +32,7 @@ describe("generateMeta", () => {
     const meta = await generateMeta({
       doc: article({ title: "The Case", description: "Why it matters", image: media(OG_IMAGE) }),
       canonicalPath: "/articles/the-case",
+      siteName: "The Pragmatic Papers",
     })
 
     expect(meta).toEqual({
@@ -56,7 +57,11 @@ describe("generateMeta", () => {
   })
 
   it("falls back to the site title and image for a missing doc", async () => {
-    const meta = await generateMeta({ doc: null, canonicalPath: "/" })
+    const meta = await generateMeta({
+      doc: null,
+      canonicalPath: "/",
+      siteName: "The Pragmatic Papers",
+    })
 
     expect(meta.title).toBe("The Pragmatic Papers")
     expect(meta.description).toBe(DEFAULT_DESCRIPTION)
@@ -71,7 +76,11 @@ describe("generateMeta", () => {
   })
 
   it("uses the site image when the meta image is not populated", async () => {
-    const meta = await generateMeta({ doc: article({ image: 7 }), canonicalPath: "/about" })
+    const meta = await generateMeta({
+      doc: article({ image: 7 }),
+      canonicalPath: "/about",
+      siteName: "The Pragmatic Papers",
+    })
 
     expect(meta.openGraph?.images).toEqual(DEFAULT_OG_IMAGES)
     expect(meta.twitter).toMatchObject({ images: undefined })
@@ -81,7 +90,11 @@ describe("generateMeta", () => {
     ["no meta description", article({ title: "Untitled" })],
     ["an empty meta description", article({ title: "Untitled", description: "" })],
   ])("keeps the site's default description for a doc with %s", async (_, doc) => {
-    const meta = await generateMeta({ doc, canonicalPath: "/about" })
+    const meta = await generateMeta({
+      doc,
+      canonicalPath: "/about",
+      siteName: "The Pragmatic Papers",
+    })
 
     expect(meta.openGraph?.description).toBe(DEFAULT_DESCRIPTION)
     expect(meta.description).toBe(DEFAULT_DESCRIPTION)
@@ -89,9 +102,28 @@ describe("generateMeta", () => {
   })
 
   it("uses the site image when the media has no og size", async () => {
-    const meta = await generateMeta({ doc: article({ image: media() }), canonicalPath: "/about" })
+    const meta = await generateMeta({
+      doc: article({ image: media() }),
+      canonicalPath: "/about",
+      siteName: "The Pragmatic Papers",
+    })
 
     expect(meta.openGraph?.images).toEqual(DEFAULT_OG_IMAGES)
     expect(meta.twitter).toMatchObject({ images: undefined })
+  })
+
+  it("titles a page saved under the default name, and one with no title, with the current one", async () => {
+    const renamed = { canonicalPath: "/about", siteName: "The Daily Pragmatist" }
+    const saved = await generateMeta({
+      doc: article({ title: "About | The Pragmatic Papers" }),
+      ...renamed,
+    })
+
+    expect(saved.title).toBe("About | The Daily Pragmatist")
+    expect(saved.openGraph).toMatchObject({
+      title: "About | The Daily Pragmatist",
+      siteName: "The Daily Pragmatist",
+    })
+    expect((await generateMeta({ doc: null, ...renamed })).title).toBe("The Daily Pragmatist")
   })
 })

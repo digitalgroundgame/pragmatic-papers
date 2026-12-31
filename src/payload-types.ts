@@ -3320,6 +3320,12 @@ export interface Footer {
  */
 export interface SiteSetting {
   id: number;
+  general: {
+    /**
+     * The name search engines, link previews, feeds and emails use. The logo and the wording on pages don't change with it. Google News lists us under this name, so change it there too.
+     */
+    siteName: string;
+  };
   /**
    * Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.
    */
@@ -3642,6 +3648,11 @@ export interface FooterSelect<T extends boolean = true> {
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
+  general?:
+    | T
+    | {
+        siteName?: T;
+      };
   experiments?:
     | T
     | {

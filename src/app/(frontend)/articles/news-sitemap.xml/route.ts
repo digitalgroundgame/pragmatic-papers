@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache"
 import { getPayloadClient } from "@/data/payload"
 import { getSiteURL } from "@/utilities/getURL"
 import { DAY_MS } from "@/utilities/time"
+import { getSiteName } from "@/data/siteName"
 
 // Google News reads only articles from the last two days, and asks that older ones leave the
 // news sitemap: https://developers.google.com/search/docs/crawling-indexing/sitemaps/news-sitemap
@@ -13,7 +14,7 @@ const NEWS_WINDOW_MS = 2 * DAY_MS
 const MAX_NEWS_ENTRIES = 1000
 
 const getNewsSitemap = unstable_cache(
-  async () => {
+  async (publicationName: string) => {
     const payload = await getPayloadClient()
     const siteUrl = getSiteURL()
 
@@ -45,7 +46,7 @@ const getNewsSitemap = unstable_cache(
               lastmod: article.contentUpdatedAt ?? undefined,
               news: {
                 title: article.title,
-                publicationName: "The Pragmatic Papers",
+                publicationName,
                 publicationLanguage: "en",
                 date: article.publishedAt,
               },
@@ -65,5 +66,5 @@ const getNewsSitemap = unstable_cache(
  * is in /articles/sitemap.xml.
  */
 export async function GET(): Promise<Response> {
-  return getServerSideSitemap(await getNewsSitemap())
+  return getServerSideSitemap(await getNewsSitemap(await getSiteName()))
 }

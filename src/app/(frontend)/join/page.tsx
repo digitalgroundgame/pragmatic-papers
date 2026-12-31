@@ -4,11 +4,16 @@ import React from "react"
 import { Join } from "@/components/Join"
 import { getGlobal } from "@/data/globals"
 import { isPluginEnabled } from "@/globals/Plugins/isPluginEnabled"
+import { getSiteName } from "@/data/siteName"
+import { pageTitle } from "@/utilities/siteName"
 
-export const metadata: Metadata = {
-  title: "Join us — Pragmatic Papers",
-  description: "Sign in to The Pragmatic Papers, or join the community on Discord.",
-  alternates: { canonical: "/join" },
+export async function generateMetadata(): Promise<Metadata> {
+  const siteName = await getSiteName()
+  return {
+    title: pageTitle("Join us", siteName),
+    description: `Sign in to ${siteName}, or join the community on Discord.`,
+    alternates: { canonical: "/join" },
+  }
 }
 
 /** Where the header's Join Us button leads: sign in, or join the Discord. */

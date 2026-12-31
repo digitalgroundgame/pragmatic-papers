@@ -6,6 +6,7 @@ import type { Article, Interactive, Page, Topic, Volume } from "../payload-types
 import { getMediaUrl } from "./getMediaUrl"
 import { getSiteURL } from "./getURL"
 import { DEFAULT_DESCRIPTION, mergeOpenGraph } from "./mergeOpenGraph"
+import { renamedTitle } from "./siteName"
 
 export const generateMeta = async (args: {
   doc:
@@ -16,14 +17,15 @@ export const generateMeta = async (args: {
     | Partial<Interactive>
     | null
   canonicalPath: string
+  siteName: string
 }): Promise<Metadata> => {
-  const { doc, canonicalPath } = args
+  const { doc, canonicalPath, siteName } = args
   const ogImage =
     typeof doc?.meta?.image === "object"
       ? getMediaUrl(mediaVariant(doc?.meta?.image, "og")?.url)
       : undefined
 
-  const title = doc?.meta?.title ? doc?.meta?.title : "The Pragmatic Papers"
+  const title = doc?.meta?.title ? renamedTitle(doc.meta.title, siteName) : siteName
   const canonicalUrl = `${getSiteURL()}${canonicalPath}`
   const description = doc?.meta?.description || DEFAULT_DESCRIPTION
 
@@ -32,7 +34,7 @@ export const generateMeta = async (args: {
       canonical: canonicalUrl,
     },
     description,
-    openGraph: mergeOpenGraph({
+    openGraph: mergeOpenGraph(siteName, {
       description,
       images: ogImage
         ? [

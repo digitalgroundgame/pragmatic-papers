@@ -47,6 +47,7 @@ function email(props: Partial<VolumeArticleEmailProps> = {}): ReactElement {
     dayIndex: 2,
     totalDays: 5,
     siteUrl: SITE,
+    siteName: "The Pragmatic Papers",
     ...props,
   })
 }

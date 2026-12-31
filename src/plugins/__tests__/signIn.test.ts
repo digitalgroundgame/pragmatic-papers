@@ -33,6 +33,16 @@ describe("ssoOptions", () => {
     expect(ssoOptions.isPayloadUser?.({ roles: ["member"] })).toBe(false)
   })
 
+  it("asks to confirm an address for the site by its name in Settings", async () => {
+    const payload = {
+      findGlobal: async () => ({ general: { siteName: "The Daily Pragmatist" } }),
+    } as unknown as Payload
+    const email = await ssoOptions.verificationEmail?.("https://example.com/v", { payload })
+
+    expect(email?.subject).toBe("Confirm your email address for The Daily Pragmatist")
+    expect(email?.text).toContain("your account on The Daily Pragmatist")
+  })
+
   it("opens sign-ups with comments", async () => {
     const { signUp } = ssoOptions
     expect(await signUp?.enabled({ payload: payloadWith({ comments: true, sso: true }) })).toBe(

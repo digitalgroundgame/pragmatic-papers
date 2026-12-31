@@ -10,6 +10,7 @@ const { load, draft, generateMeta, drilldown, whipCountPage } = vi.hoisted(() =>
   whipCountPage: vi.fn(),
 }))
 
+vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("@/interactives/load", () => load)
 vi.mock("next/headers", () => ({ draftMode: async () => draft }))
 vi.mock("@/utilities/generateMeta", () => ({ generateMeta }))
@@ -173,6 +174,7 @@ describe("generateMetadata", () => {
     expect(generateMeta).toHaveBeenCalledWith({
       doc: interactive,
       canonicalPath: "/interactives/courts",
+      siteName: "The Daily Pragmatist",
     })
     expect(meta.openGraph?.images).toEqual([
       expect.objectContaining({

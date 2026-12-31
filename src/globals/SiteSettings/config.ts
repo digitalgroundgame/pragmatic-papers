@@ -1,6 +1,7 @@
 import type { CheckboxField, GlobalConfig } from "payload"
 import type { BetaNote } from "@/utilities/registerPlugin"
 import { isAdmin } from "@/access/roles"
+import { DEFAULT_SITE_NAME } from "@/utilities/siteName"
 import { revalidateSiteSettings } from "./hooks/revalidateSiteSettings"
 
 /**
@@ -58,6 +59,29 @@ export const SiteSettings: GlobalConfig = {
       type: "tabs",
       // Plugins add theirs after these (`addSettingsTab`).
       tabs: [
+        {
+          label: "General",
+          fields: [
+            {
+              name: "general",
+              type: "group",
+              label: false,
+              fields: [
+                {
+                  name: "siteName",
+                  type: "text",
+                  label: "Site name",
+                  required: true,
+                  defaultValue: DEFAULT_SITE_NAME,
+                  admin: {
+                    description:
+                      "The name search engines, link previews, feeds and emails use. The logo and the wording on pages don't change with it. Google News lists us under this name, so change it there too.",
+                  },
+                },
+              ],
+            },
+          ],
+        },
         {
           label: "Experiments",
           fields: [

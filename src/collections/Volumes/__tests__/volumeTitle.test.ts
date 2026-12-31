@@ -60,40 +60,71 @@ describe("volumeMetaTitle", () => {
   const volume = { volumeNumber: 56, title: "The Aftermath of a Blue Tsunami" }
 
   it("gives an unset SEO title the volume's title", () => {
-    expect(volumeMetaTitle({ ...volume, meta: {} })).toBe(
+    expect(volumeMetaTitle({ ...volume, meta: {} }, "The Pragmatic Papers")).toBe(
       "Volume LVI: The Aftermath of a Blue Tsunami | The Pragmatic Papers",
     )
-    expect(defaultVolumeMetaTitle(volume)).toBe(volumeMetaTitle(volume))
+    expect(defaultVolumeMetaTitle(volume, "The Pragmatic Papers")).toBe(
+      volumeMetaTitle(volume, "The Pragmatic Papers"),
+    )
   })
 
   it("reads the old default as unset", () => {
     expect(
-      volumeMetaTitle({ ...volume, meta: { title: "Volume LVI | The Pragmatic Papers" } }),
+      volumeMetaTitle(
+        { ...volume, meta: { title: "Volume LVI | The Pragmatic Papers" } },
+        "The Pragmatic Papers",
+      ),
     ).toBe("Volume LVI: The Aftermath of a Blue Tsunami | The Pragmatic Papers")
   })
 
   it("keeps an SEO title an editor wrote", () => {
-    expect(volumeMetaTitle({ ...volume, meta: { title: "Blue Tsunami" } })).toBe("Blue Tsunami")
+    expect(
+      volumeMetaTitle({ ...volume, meta: { title: "Blue Tsunami" } }, "The Pragmatic Papers"),
+    ).toBe("Blue Tsunami")
   })
 
   it("replaces a default written for an earlier title", () => {
     expect(
-      volumeMetaTitle({
-        ...volume,
-        meta: { title: "Volume LVI: Working title | The Pragmatic Papers" },
-      }),
-    ).toBe(volumeMetaTitle({ ...volume, meta: {} }))
+      volumeMetaTitle(
+        {
+          ...volume,
+          meta: { title: "Volume LVI: Working title | The Pragmatic Papers" },
+        },
+        "The Pragmatic Papers",
+      ),
+    ).toBe(volumeMetaTitle({ ...volume, meta: {} }, "The Pragmatic Papers"))
   })
 
   it("keeps an editor's title that names another volume", () => {
     const title = "Volume LV: Looking back | The Pragmatic Papers"
-    expect(volumeMetaTitle({ ...volume, meta: { title } })).toBe(title)
+    expect(volumeMetaTitle({ ...volume, meta: { title } }, "The Pragmatic Papers")).toBe(title)
   })
 
   it("falls back to the number when there's no title", () => {
-    expect(volumeMetaTitle({ volumeNumber: 3, title: "Volume III" })).toBe(
+    expect(volumeMetaTitle({ volumeNumber: 3, title: "Volume III" }, "The Pragmatic Papers")).toBe(
       "Volume III | The Pragmatic Papers",
     )
+  })
+})
+
+describe("volumeMetaTitle on a renamed site", () => {
+  const volume = { volumeNumber: 56, title: "Blue Tsunami" }
+  const under = (title: string) =>
+    volumeMetaTitle({ ...volume, meta: { title } }, "The Daily Pragmatist")
+
+  it.each([
+    [
+      "Volume LVI: Old title | The Pragmatic Papers",
+      "Volume LVI: Blue Tsunami | The Daily Pragmatist",
+    ],
+    [
+      "Volume LVI: Old title | The Daily Pragmatist",
+      "Volume LVI: Blue Tsunami | The Daily Pragmatist",
+    ],
+    ["Our election issue | The Pragmatic Papers", "Our election issue | The Daily Pragmatist"],
+    ["Our election issue", "Our election issue"],
+  ])("%s", (stored, expected) => {
+    expect(under(stored)).toBe(expected)
   })
 })
 
@@ -146,11 +177,14 @@ describe("special editions", () => {
 
   it("get Special Edition in their SEO title", () => {
     expect(
-      defaultVolumeMetaTitle({
-        volumeNumber: 26,
-        slug: "information-warfare",
-        title: "Information Warfare",
-      }),
+      defaultVolumeMetaTitle(
+        {
+          volumeNumber: 26,
+          slug: "information-warfare",
+          title: "Information Warfare",
+        },
+        "The Pragmatic Papers",
+      ),
     ).toBe("Special Edition: Information Warfare | The Pragmatic Papers")
   })
 })

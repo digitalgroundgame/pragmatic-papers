@@ -31,6 +31,7 @@ export interface VolumeArticleEmailProps {
   dayIndex: number
   totalDays: number
   siteUrl: string
+  siteName: string
 }
 
 function articleExcerpt(
@@ -102,6 +103,7 @@ export function VolumeArticleEmail({
   dayIndex,
   totalDays,
   siteUrl,
+  siteName,
 }: VolumeArticleEmailProps): React.ReactElement {
   const excerpt = articleExcerpt(article, volume)
   const heroUrl = heroImageUrl(article, siteUrl)
@@ -188,13 +190,12 @@ export function VolumeArticleEmail({
                 className="mx-auto my-3 block w-fit rounded-md px-5 py-3 text-center font-medium text-white no-underline"
                 style={{ backgroundColor: "#ff401a" }}
               >
-                Read on The Pragmatic Papers
+                {`Read on ${siteName}`}
               </Link>
             </Section>
             <Hr className="my-8 border-neutral-200" />
             <Text className="text-xs text-neutral-600">
-              You&apos;re receiving this because you subscribed to The Pragmatic Papers. Catch up on
-              the full{" "}
+              {`You're receiving this because you subscribed to ${siteName}. Catch up on the full`}{" "}
               <Link href={volumeUrl} style={{ color: "#ff401a" }}>
                 {volumeShortLabel(volume)}
               </Link>{" "}

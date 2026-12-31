@@ -8,6 +8,7 @@ const { queryPublishedDocs, experiment } = vi.hoisted(() => ({
   queryPublishedDocs: vi.fn(),
   experiment: { enabled: true },
 }))
+vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("@/plugins/docs/queries", () => ({ queryPublishedDocs }))
 vi.mock("@/globals/Plugins/isPluginEnabled", () => ({
   isPluginEnabled: async () => experiment.enabled,
@@ -96,7 +97,7 @@ describe("WhatsNewPage", () => {
 
   it("has a canonical URL and title", async () => {
     const meta = await generateMetadata()
-    expect(meta.title).toBe("What's new — Pragmatic Papers docs")
+    expect(meta.title).toBe("What's new in the docs | The Daily Pragmatist")
     expect(meta.alternates?.canonical).toMatch(/\/docs\/whats-new$/)
   })
 })

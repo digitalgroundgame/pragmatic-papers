@@ -1,6 +1,7 @@
 import { convertLexicalToHTML } from "@payloadcms/richtext-lexical/html"
 
 import type { FeedContext, RichTextData } from "@/utilities/feedHTML"
+import { DEFAULT_SITE_NAME } from "@/utilities/siteName"
 
 export const PAGE_PATH = "/articles/example-article"
 
@@ -13,6 +14,7 @@ export const PAGE_PATH = "/articles/example-article"
 export function feedContext(siteUrl = "https://example.org"): FeedContext {
   return {
     siteUrl,
+    siteName: DEFAULT_SITE_NAME,
     pageUrl: `${siteUrl}${PAGE_PATH}`,
     richTextToHTML: (data: RichTextData) =>
       convertLexicalToHTML({ data: data as never, disableContainer: true }),

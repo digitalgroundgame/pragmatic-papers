@@ -8,9 +8,8 @@ import { notFound } from "next/navigation"
 import React from "react"
 
 import { WhatsNew } from "./WhatsNew"
-
-const TITLE = "What's new — Pragmatic Papers docs"
-const DESCRIPTION = "Every Pragmatic Papers doc, newest first."
+import { getSiteName } from "@/data/siteName"
+import { pageTitle } from "@/utilities/siteName"
 
 // Prerendered. Saving a doc revalidates it, and a deploy throws away the build's copy once it has
 // synced the docs (/next/revalidate-all). The hour is a backstop for what changes without either.
@@ -19,11 +18,14 @@ export const revalidate = 3600
 export async function generateMetadata(): Promise<Metadata> {
   if (!(await isPluginEnabled("docs"))) return {}
   const canonicalUrl = `${getSiteURL()}${WHATS_NEW_PATH}`
+  const siteName = await getSiteName()
+  const title = pageTitle("What's new in the docs", siteName)
+  const description = `Every ${siteName} help doc, newest first.`
   return {
-    title: TITLE,
-    description: DESCRIPTION,
+    title,
+    description,
     alternates: { canonical: canonicalUrl },
-    openGraph: mergeOpenGraph({ title: TITLE, description: DESCRIPTION, url: canonicalUrl }),
+    openGraph: mergeOpenGraph(siteName, { title, description, url: canonicalUrl }),
   }
 }
 

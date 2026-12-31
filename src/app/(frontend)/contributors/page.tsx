@@ -148,6 +148,8 @@ export default async function AuthorsIndexPage({ params }: Args): Promise<React.
   if (!page) notFound()
   if (pageParam !== undefined && page === 1) permanentRedirect("/contributors")
 
+  const siteName = await getSiteName()
+
   return (
     <>
       <Breadcrumbs items={[{ name: "Contributors", path: "/contributors" }]} />
@@ -157,7 +159,7 @@ export default async function AuthorsIndexPage({ params }: Args): Promise<React.
         <header className="space-y-3">
           <h1>Contributors</h1>
           <p className="text-muted-foreground text-sm">
-            Learn more about The Pragmatic Papers contributors and explore their work.
+            Learn more about {siteName} contributors and explore their work.
           </p>
         </header>
 

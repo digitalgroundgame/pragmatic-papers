@@ -186,7 +186,11 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
                     {commentsEnabled &&
                       (published ? (
                         <BlockBoundary what="The comments">
-                          <Comments articleId={article.id} slug={article.slug ?? undefined} />
+                          <Comments
+                            articleId={article.id}
+                            slug={article.slug ?? undefined}
+                            siteName={siteName}
+                          />
                         </BlockBoundary>
                       ) : (
                         <CommentsUnpublished />

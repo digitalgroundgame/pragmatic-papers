@@ -13,6 +13,7 @@ import { SIGN_IN_FAILED, signInErrorMessage } from "@/components/ProviderSignInB
 import { goToRedirect } from "@/plugins/sso/components/goToRedirect"
 import { useInView } from "@/hooks/useInView"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { DEFAULT_SITE_NAME } from "@/utilities/siteName"
 import { formatLongDate } from "@/utilities/formatDate"
 import { cn } from "@/utilities/utils"
 
@@ -29,6 +30,7 @@ import {
   threadView,
   useHash,
 } from "./threadNav"
+import { SiteNameContext } from "./siteName"
 import { buildTree, sortRoots, visibleCount } from "./tree"
 import { useCommentOrder } from "./useCommentOrder"
 
@@ -42,6 +44,8 @@ export interface CommentsProps {
   apiPath?: string
   /** The article's slug, which analytics events name it by. */
   slug?: string
+  /** The site's name, for the staff badges. */
+  siteName?: string
 }
 
 type Load =
@@ -84,7 +88,12 @@ const Locked: React.FC<{ until: string | null }> = ({ until }) => (
  * An article's comments, loaded once the reader scrolls near them, so the page itself stays
  * one cached copy for everyone and readers who never get this far cost nothing.
  */
-export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api", slug }) => {
+export const Comments: React.FC<CommentsProps> = ({
+  articleId,
+  apiPath = "/api",
+  slug,
+  siteName = DEFAULT_SITE_NAME,
+}) => {
   const { ref, inView } = useInView<HTMLElement>({ rootMargin: "400px" })
   const [load, setLoad] = useState<Load>({ state: "idle" })
   const [signInError, setSignInError] = useState<string | null>(null)
@@ -360,20 +369,22 @@ export const Comments: React.FC<CommentsProps> = ({ articleId, apiPath = "/api",
           {thread.comments.length === 0 ? (
             <p className="text-muted-foreground text-sm">No comments yet.</p>
           ) : (
-            <ThreadNavContext.Provider value={nav}>
-              <TooltipProvider>
-                {rootId ? (
-                  <a
-                    href="#comments"
-                    className={cn(buttonVariants({ variant: "link", size: "sm" }), "h-auto px-0")}
-                  >
-                    <ArrowLeftIcon aria-hidden="true" data-icon="inline-start" />
-                    Back to all comments
-                  </a>
-                ) : null}
-                <ol className="space-y-5">{items}</ol>
-              </TooltipProvider>
-            </ThreadNavContext.Provider>
+            <SiteNameContext.Provider value={siteName}>
+              <ThreadNavContext.Provider value={nav}>
+                <TooltipProvider>
+                  {rootId ? (
+                    <a
+                      href="#comments"
+                      className={cn(buttonVariants({ variant: "link", size: "sm" }), "h-auto px-0")}
+                    >
+                      <ArrowLeftIcon aria-hidden="true" data-icon="inline-start" />
+                      Back to all comments
+                    </a>
+                  ) : null}
+                  <ol className="space-y-5">{items}</ol>
+                </TooltipProvider>
+              </ThreadNavContext.Provider>
+            </SiteNameContext.Provider>
           )}
         </>
       )}

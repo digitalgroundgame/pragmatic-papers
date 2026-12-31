@@ -16,9 +16,9 @@ The pages under **System** run the site rather than fill it. Most are for admins
 
 ### The site's name
 
-**System → Settings → General** holds the site's name. It's what search engines and link previews show, and what page titles, feeds, newsletters, account emails and Discord posts call the site. A page title saved with an earlier name still shows it, unless that name was _The Pragmatic Papers_, which updates by itself.
+**System → Settings → General** holds the site's name. It's what search engines and link previews show, and what page titles, feeds, newsletters, account emails (their sender too), staff badges on comments and Discord posts call the site. A page title saved with an earlier name still shows it, unless that name was _The Pragmatic Papers_, which updates by itself.
 
-The logo and the wording on pages don't change with it. Google News lists the site under this name too, so if you change it, change it in Google's Publisher Center as well.
+The logo doesn't change with it, nor does the newsletter's sender, which is set where the site is hosted. Text an editor wrote stays too, such as a newsletter signup's heading or the privacy policy. Google News lists the site under this name too, so if you change it, change it in Google's Publisher Center as well.
 
 ### Experiments
 

@@ -75,7 +75,7 @@ export const SiteSettings: GlobalConfig = {
                   defaultValue: DEFAULT_SITE_NAME,
                   admin: {
                     description:
-                      "The name search engines, link previews, feeds and emails use. The logo and the wording on pages don't change with it. Google News lists us under this name, so change it there too.",
+                      "The name search engines, link previews, feeds and emails use. The logo, and text an editor wrote, don't change with it. Google News lists us under this name, so change it there too.",
                   },
                 },
               ],

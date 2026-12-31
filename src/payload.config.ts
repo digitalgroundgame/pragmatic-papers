@@ -26,6 +26,7 @@ import { Plugins } from "@/globals/Plugins/config"
 import { pluginSwitches } from "@/globals/Plugins/pluginSwitches"
 import { newsletterSubscriptionEndpoints } from "@/endpoints/newsletter/subscription"
 import { SiteSettings } from "@/globals/SiteSettings/config"
+import { siteNameOf } from "@/globals/SiteSettings/siteNameOf"
 import { Header } from "@/Header/config"
 import { integrationStatus, siteEmail } from "@/integrations"
 import { cloudflareEmailAdapter } from "@/integrations/cloudflare"
@@ -200,7 +201,9 @@ export default buildConfig({
   // The admin has to be used on SERVER_URL's hostname.
   csrf: [getSiteURL()].filter(Boolean),
   // Unset, Payload writes each email to the log instead (local dev, PR previews).
-  email: integrationStatus(siteEmail).configured ? cloudflareEmailAdapter(siteEmail) : undefined,
+  email: integrationStatus(siteEmail).configured
+    ? cloudflareEmailAdapter(siteEmail, siteNameOf)
+    : undefined,
   globals: [
     Header,
     Footer,

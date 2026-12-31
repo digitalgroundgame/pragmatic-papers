@@ -97,6 +97,11 @@ describe("JoinPage", () => {
   )
 })
 
+it("says whom the community is behind by the site's name", async () => {
+  await renderPage()
+  expect(screen.getByText(/volunteer community behind The Daily Pragmatist/)).toBeInTheDocument()
+})
+
 describe("generateMetadata", () => {
   it("names the site as Settings does", async () => {
     expect(await generateMetadata()).toMatchObject({

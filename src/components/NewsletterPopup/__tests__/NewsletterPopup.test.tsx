@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }))
 const sendGAEvent = vi.hoisted(() => vi.fn())
 vi.mock("@next/third-parties/google", () => ({ sendGAEvent }))
 const switches = vi.hoisted(() => ({ popup: true, sso: true, comments: true }))
+vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("@/globals/SiteSettings/isExperimentEnabled", () => ({
   isExperimentEnabled: async (name: string) => name === "newsletterPopup" && switches.popup,
 }))
@@ -34,7 +35,7 @@ async function read() {
   await act(() => vi.advanceTimersByTimeAsync(100))
 }
 
-const popup = () => screen.queryByRole("dialog", { name: "Get Daily Pragmatic Papers" })
+const popup = () => screen.queryByRole("dialog", { name: "Get The Daily Pragmatist daily" })
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
@@ -56,6 +57,11 @@ describe("NewsletterPopup", () => {
     expect(await NewsletterPopup()).toBeNull()
   })
 
+  it("names the site as Settings does", async () => {
+    const { props } = (await NewsletterPopup()) as React.ReactElement<{ siteName: string }>
+    expect(props.siteName).toBe("The Daily Pragmatist")
+  })
+
   it("offers signing in only where readers can make accounts", async () => {
     const props = async () =>
       ((await NewsletterPopup()) as React.ReactElement<{ accounts: boolean }>).props
@@ -67,7 +73,7 @@ describe("NewsletterPopup", () => {
 
 describe("NewsletterPopupTrigger", () => {
   it("asks once the reader is reading, and No thanks puts it away for a while", async () => {
-    render(<NewsletterPopupTrigger accounts />)
+    render(<NewsletterPopupTrigger accounts siteName="The Daily Pragmatist" />)
     expect(popup()).not.toBeInTheDocument()
     await read()
 
@@ -84,7 +90,7 @@ describe("NewsletterPopupTrigger", () => {
   })
 
   it("closes on Escape but not on a click outside it", async () => {
-    render(<NewsletterPopupTrigger accounts={false} />)
+    render(<NewsletterPopupTrigger accounts={false} siteName="The Daily Pragmatist" />)
     await read()
     const backdrop = document.querySelector('[data-slot="sheet-overlay"]')!
     fireEvent.pointerDown(backdrop)
@@ -98,7 +104,7 @@ describe("NewsletterPopupTrigger", () => {
   })
 
   it("never asks a subscriber again", async () => {
-    render(<NewsletterPopupTrigger accounts={false} />)
+    render(<NewsletterPopupTrigger accounts={false} siteName="The Daily Pragmatist" />)
     await read()
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "I already get it" }))
@@ -110,7 +116,7 @@ describe("NewsletterPopupTrigger", () => {
       "fetch",
       vi.fn(async () => Response.json({ ok: true })),
     )
-    render(<NewsletterPopupTrigger accounts />)
+    render(<NewsletterPopupTrigger accounts siteName="The Daily Pragmatist" />)
     await read()
     fireEvent.change(screen.getByLabelText("Email address"), {
       target: { value: "reader@example.com" },
@@ -127,21 +133,21 @@ describe("NewsletterPopupTrigger", () => {
 
   it("waits for a search visitor's second page", async () => {
     setReferrer("https://www.google.com/")
-    const { rerender } = render(<NewsletterPopupTrigger accounts />)
+    const { rerender } = render(<NewsletterPopupTrigger accounts siteName="The Daily Pragmatist" />)
     await read()
     expect(popup()).not.toBeInTheDocument()
 
     nav.pathname = "/articles/another"
-    rerender(<NewsletterPopupTrigger accounts />)
+    rerender(<NewsletterPopupTrigger accounts siteName="The Daily Pragmatist" />)
     await read()
     expect(popup()).toBeInTheDocument()
   })
 
   it("closes, unanswered, when the reader follows its sign-in link", async () => {
-    const { rerender } = render(<NewsletterPopupTrigger accounts />)
+    const { rerender } = render(<NewsletterPopupTrigger accounts siteName="The Daily Pragmatist" />)
     await read()
     nav.pathname = "/join"
-    rerender(<NewsletterPopupTrigger accounts />)
+    rerender(<NewsletterPopupTrigger accounts siteName="The Daily Pragmatist" />)
     await waitFor(() => expect(popup()).not.toBeInTheDocument())
     expect(isAnswered()).toBe(false)
   })

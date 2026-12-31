@@ -19,11 +19,12 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Where the header's Join Us button leads: sign in, or join the Discord. */
 export default async function JoinPage(): Promise<React.ReactNode> {
   // Sign-ups open with comments (`ssoOptions.signUp`).
-  const [sso, comments, footer] = await Promise.all([
+  const [sso, comments, footer, siteName] = await Promise.all([
     isPluginEnabled("sso"),
     isPluginEnabled("comments"),
     getGlobal("footer", 2),
+    getSiteName(),
   ])
 
-  return <Join accounts={sso && comments} footer={footer} />
+  return <Join accounts={sso && comments} footer={footer} siteName={siteName} />
 }

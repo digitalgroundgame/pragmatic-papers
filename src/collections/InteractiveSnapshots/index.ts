@@ -33,16 +33,16 @@ async function forWhipCount(req: PayloadRequest, interactive: unknown): Promise<
       ? (interactive as { id: unknown }).id
       : interactive
   if (typeof id !== "number" && typeof id !== "string") return false
-  const doc = await req.payload
-    .findByID({
-      req,
-      collection: "interactives",
-      id,
-      draft: true,
-      depth: 0,
-      select: { profile: true },
-    })
-    .catch(() => null)
+  // `disableErrors` rather than a catch: a thrown NotFound rolls back the request's transaction.
+  const doc = await req.payload.findByID({
+    req,
+    collection: "interactives",
+    id,
+    draft: true,
+    depth: 0,
+    disableErrors: true,
+    select: { profile: true },
+  })
   return profileKind(doc?.profile) === "whip-count"
 }
 

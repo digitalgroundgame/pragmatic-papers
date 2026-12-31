@@ -30,28 +30,16 @@ const Pin: React.FC<AchievementProps & { className?: string }> = ({
   />
 )
 
-/** How many pins fit on a phone's one row, beside the turn button. */
-const PHONE_PINS = 5
-
 interface RowProps {
   achievements: HeldAchievement[]
   pieces?: CardPieces
 }
 
-/**
- * The front's achievements, each a pin and its name. A phone has one row of pins alone, and the
- * card's back names them all. Screen readers get every name here too.
- */
+/** The front's achievements, each a pin and its name. A phone shows pins alone: the back names them. */
 export const AchievementRow: React.FC<RowProps> = ({ achievements, pieces }) => (
   <ul className={cn("flex flex-wrap gap-x-1.5 gap-y-3 sm:gap-x-6", UNEVEN_INK)}>
-    {achievements.map((achievement, at) => (
-      <li
-        key={achievement.key}
-        className={cn(
-          "flex items-center gap-2 text-sm font-semibold",
-          at >= PHONE_PINS && "max-sm:sr-only",
-        )}
-      >
+    {achievements.map((achievement) => (
+      <li key={achievement.key} className="flex items-center gap-2 text-sm font-semibold">
         <Pin achievement={achievement} pieces={pieces} className="size-9 sm:size-11" />
         <span className={cn(PRINTED_SMALL, "max-sm:sr-only")}>{achievement.label}</span>
       </li>

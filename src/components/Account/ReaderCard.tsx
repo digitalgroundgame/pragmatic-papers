@@ -28,6 +28,7 @@ import {
 } from "./CardLayers"
 import {
   type CardDesign,
+  drawable,
   markOf,
   type MarkSpot,
   markWidth,
@@ -60,10 +61,11 @@ const Stats: React.FC<{ reading: MyReading | undefined; color?: string }> = ({
     [reading?.daysVisited, "day visited", "days visited"],
   ]
   return (
-    <dl className={cn("grid max-w-108 grid-cols-3 gap-4", UNEVEN_INK)}>
+    <dl className={cn("grid max-w-108 grid-cols-3 gap-2 sm:gap-4", UNEVEN_INK)}>
       {stats.map(([count, one, many]) => (
         <div key={many} className="flex flex-col-reverse justify-end gap-1">
-          <dt className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
+          {/* On one line at any width, since a phone's mark sits over the last total. */}
+          <dt className={cn("text-muted-foreground text-sm max-[22.5rem]:text-xs", PRINTED_SMALL)}>
             {count === 1 ? one : many}
           </dt>
           <dd
@@ -178,7 +180,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   const { name, image, joinedAt, role, email, settings } = account
   const background = isCardBackground(settings.cardBackground) ? settings.cardBackground : "plain"
   const picked = shown ?? CARD_BACKGROUND_LOOKS[background].special?.design
-  const design = picked && { ...picked, pieces }
+  const design = picked && drawable({ ...picked, pieces })
   const totals = design && paperOf(design).theme === "dark" ? trimOf(design)?.totals : undefined
   const { size, room } = fitName(name, design)
   const held = achievements?.achievements
@@ -201,7 +203,13 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
               ) : null
             }
           >
-            <div className="relative space-y-8 p-6 md:px-(--card-padding,2rem) md:py-8">
+            <div
+              className={cn(
+                "relative space-y-8 p-6 md:px-(--card-padding,2rem) md:py-8",
+                // With no totals to sit over, a phone's mark goes lower, clear of the name.
+                reading === null && "[--phone-mark:2.5rem]",
+              )}
+            >
               <div
                 className={cn(
                   "flex items-center justify-between gap-4",

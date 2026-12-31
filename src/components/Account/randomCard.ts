@@ -12,6 +12,9 @@ import {
   type CardWearName,
   markOf,
   MOST_MARKS,
+  ownPiece,
+  paperOf,
+  trimOf,
 } from "./cardDesign"
 import { placeOf } from "./wearPictures"
 
@@ -66,7 +69,7 @@ export function randomCard(random: () => number = Math.random): CardDesign {
 
 /** A card in words, to say which one looks wrong, with how far its wear moved across and down, and its size. */
 export function describeCard(design: CardDesign): string {
-  const { paper, trim, corners, perforation, marks, wear } = design
+  const { corners, perforation, marks, wear } = design
   const moved = (name: CardWearName) => {
     const { x, y, scale } = placeOf(design, name)
     return (x || y ? ` (${x}, ${y})` : "") + (scale === 100 ? "" : ` at ${scale}%`)
@@ -75,15 +78,15 @@ export function describeCard(design: CardDesign): string {
     CARD_WEAR[name].label +
     (name === "folds" && design.fold ? ` ${CARD_FOLDS[design.fold].label}` : "")
   return [
-    CARD_PAPERS[paper].label,
-    trim && CARD_TRIMS[trim].label,
-    corners && `${CARD_CORNERS[corners].label} corners`,
-    perforation && CARD_PERFORATIONS[perforation].label,
+    paperOf(design).label,
+    trimOf(design)?.label,
+    corners && `${ownPiece(CARD_CORNERS, corners)?.label ?? corners} corners`,
+    perforation && (ownPiece(CARD_PERFORATIONS, perforation)?.label ?? perforation),
     ...(marks ?? []).map((mark) => {
       const ink = design.inks?.[mark]
       const age = design.ages?.[mark]
       return (
-        CARD_MARKS[mark].label +
+        markOf(mark, design.pieces).label +
         (ink ? ` in ${CARD_INKS[ink].label.toLowerCase()}` : "") +
         (age ? `, ${CARD_PIECE_AGES[age].label.toLowerCase()}` : "")
       )

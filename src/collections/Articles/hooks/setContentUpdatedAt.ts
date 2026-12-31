@@ -91,19 +91,21 @@ export const setContentUpdatedAt: FieldHook<Article, Article["contentUpdatedAt"]
 ) => {
   const { context, operation, originalDoc, req, siblingData } = args
   const id = originalDoc?.id
+  // `trash`, or an article being restored isn't found and loses its date. `disableErrors`
+  // rather than a catch: a thrown NotFound rolls back the request's transaction.
   const row: ReadersRow | null =
     operation === "update" && id != null
-      ? ((await req.payload
-          .findByID({
-            collection: "articles",
-            id,
-            draft: false,
-            depth: 0,
-            req,
-            overrideAccess: true,
-            select: { contentUpdatedAt: true, _status: true, ...selectReaderFields },
-          })
-          .catch(() => null)) as ReadersRow | null)
+      ? ((await req.payload.findByID({
+          collection: "articles",
+          id,
+          draft: false,
+          depth: 0,
+          disableErrors: true,
+          trash: true,
+          req,
+          overrideAccess: true,
+          select: { contentUpdatedAt: true, _status: true, ...selectReaderFields },
+        })) as ReadersRow | null)
       : null
   const kept = row?.contentUpdatedAt ?? null
 

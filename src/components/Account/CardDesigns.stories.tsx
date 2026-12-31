@@ -37,6 +37,7 @@ import {
   type CardTrimName,
   type CardWearName,
   markOf,
+  paperOf,
 } from "./cardDesign"
 import { describeCard, randomCard } from "./randomCard"
 import { ReaderCard } from "./ReaderCard"
@@ -131,6 +132,9 @@ interface CardExampleProps
   earnedCount: number
 }
 
+const inkAll = (color: CardInkName) =>
+  Object.fromEntries(marks.filter((mark) => markOf(mark).ink).map((mark) => [mark, color]))
+
 const designOf = (args: CardExampleProps): CardDesign => ({
   paper: args.paper,
   trim: args.trim === "none" ? undefined : args.trim,
@@ -147,12 +151,7 @@ const designOf = (args: CardExampleProps): CardDesign => ({
   marks: [args.firstMark, args.secondMark, args.thirdMark, args.fourthMark].filter(
     (mark) => mark !== "none",
   ),
-  inks:
-    args.inkColor === "own"
-      ? undefined
-      : Object.fromEntries(
-          marks.filter((mark) => markOf(mark).ink).map((mark) => [mark, args.inkColor]),
-        ),
+  inks: args.inkColor === "own" ? undefined : inkAll(args.inkColor),
   ages: Object.fromEntries(stuck.map((mark) => [mark, args.pieceAge])),
 })
 
@@ -582,6 +581,26 @@ export const SealsOffTheLine: Story = {
   },
 }
 
+/** A phone's one mark is over the last total's corner: off the line, the number and its label. */
+export const MarkOnAPhone: Story = {
+  args: {
+    paper: "looseLeaf",
+    trim: "none",
+    perforation: "fine",
+    firstMark: "barcode",
+    secondMark: "none",
+    thirdMark: "none",
+    earnedCount: achievements.length,
+  },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: async ({ canvas, canvasElement }) => {
+    const mark = canvasElement.querySelector("[data-mark=barcode]")!.getBoundingClientRect()
+    const [label] = canvas.getAllByText("days visited")
+    const total = label!.closest("div")!.getBoundingClientRect()
+    await expect(mark.bottom).toBeLessThan(total.top + 8)
+  },
+}
+
 /** All a card has room for. None of them covers a total or the line. */
 export const FourMarks: Story = {
   args: {
@@ -843,7 +862,7 @@ const DesignSwitcher: React.FC = () => {
       <div className="flex flex-wrap gap-3">
         {fullDesigns.map((choice) => (
           <Button key={choice.paper} variant="outline" onClick={() => setDesign(choice)}>
-            {CARD_PAPERS[choice.paper].label}
+            {paperOf(choice).label}
           </Button>
         ))}
       </div>
@@ -865,8 +884,9 @@ export const OneHeight: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const card = canvas.getByRole("region", { name: "Your card" })
     const plain = card.getBoundingClientRect()
-    for (const { paper, corners: held } of fullDesigns) {
-      await userEvent.click(canvas.getByRole("button", { name: CARD_PAPERS[paper].label }))
+    for (const choice of fullDesigns) {
+      const { paper, corners: held } = choice
+      await userEvent.click(canvas.getByRole("button", { name: paperOf(choice).label }))
       await expect(card.querySelector(`[data-paper=${paper}]`)).toBeInTheDocument()
       await expect(card.getBoundingClientRect()).toEqual(plain)
       const leather = canvasElement.querySelector("[data-backing]")?.getBoundingClientRect()
@@ -875,6 +895,69 @@ export const OneHeight: Story = {
       await expect([plain.top - leather.top, leather.bottom - plain.bottom]).toEqual([8, 8])
       await expect([plain.left - leather.left, leather.right - plain.right]).toEqual([8, 8])
     }
+  },
+}
+
+const picture = (src: string, width: number, height: number) => ({ image: { src, width, height } })
+
+/** Every piece is one the site's code doesn't name, so all it knows of them is what was published. */
+export const PublishedPiecesOnly: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <ReaderCard
+      account={reader}
+      reading={reading}
+      achievements={{ achievements }}
+      onVerifyEmail={fn()}
+      design={{
+        paper: "ledger-paper",
+        trim: "rose-trim",
+        perforation: "perforation-stars",
+        marks: ["stamp-parks", "wax-seal-teal", "taken-down"],
+      }}
+      pieces={{
+        "ledger-paper": {
+          name: "Ledger",
+          kind: "paper",
+          tone: "light",
+          tileSize: 560,
+          textColor: "#1f1c18",
+          mutedColor: "#57524a",
+          ...picture("/cards/cream-paper.webp", 1120, 1120),
+        },
+        "rose-trim": {
+          name: "Rose foil",
+          kind: "trim",
+          paleBrightness: 0.8,
+          ...picture("/cards/copper-trim.webp", 240, 240),
+        },
+        "perforation-stars": {
+          name: "Stars",
+          kind: "perforation",
+          ...picture("/cards/perforation-wide.webp", 288, 28),
+        },
+        "stamp-parks": {
+          name: "Parks",
+          kind: "mark",
+          finish: "postage",
+          size: 132,
+          tilt: 4,
+          ...picture("/cards/stamp-world.webp", 232, 289),
+        },
+        "wax-seal-teal": {
+          name: "Teal wax seal",
+          kind: "mark",
+          finish: "wax",
+          size: 112,
+          ...picture("/cards/wax-seal.webp", 240, 240),
+        },
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const drawn = [...canvasElement.querySelectorAll<HTMLElement>("[data-mark]")]
+    await expect(drawn.map(({ dataset }) => dataset.mark)).toEqual(["stamp-parks", "wax-seal-teal"])
+    await expect(canvasElement.querySelector("[data-paper=ledger-paper]")).toBeInTheDocument()
   },
 }
 

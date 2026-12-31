@@ -514,15 +514,12 @@ describe("layers", () => {
       )
       return names.map((name) => container.querySelector(`[data-mark=${name}]`)!.className)
     }
-    const [wax, foil] = classes(["waxNavy", "silverSeal"], "slits")
-    expect(wax).toContain("-bottom-17")
+    const [, foil] = classes(["waxNavy", "silverSeal"], "slits")
     expect(foil).toContain("bottom-2")
     expect(foil).not.toContain("top-54")
-    const [first, second] = classes(["waxNavy", "silverSeal"])
-    expect(first).toContain("-bottom-12")
+    const [, second] = classes(["waxNavy", "silverSeal"])
     expect(second).toContain("top-54")
-    const [stamp, sticker] = classes(["courts", "coffee"], "slits")
-    expect(stamp).toContain("-bottom-12")
+    const [, sticker] = classes(["courts", "coffee"], "slits")
     expect(sticker).toContain("top-54")
   })
 
@@ -543,20 +540,17 @@ describe("layers", () => {
       const gap = (name: string) => parseFloat(style.getPropertyValue(name))
       return {
         under: view.querySelector("[data-divider=under]"),
-        phone: gap("--to") - gap("--from"),
-        wide: gap("--wide-to") - gap("--wide-from"),
+        wide: gap("--to") - gap("--from"),
       }
     }
-    // The first piece is over it on a phone, at half size, and the second on a wider card.
+    // The second piece is over it, except on a phone, where the only one is above the totals.
     const both = line(["elections", "courts"])
-    expect(both.under).toHaveClass("z-0")
+    expect(both.under).toHaveClass("z-0", "max-sm:hidden")
     // Its part of the line is only the gap, or the dirt along the rest would show twice.
-    expect(both.under).toHaveStyle({ "--from": "16px", "--wide-from": "24px" })
+    expect(both.under).toHaveStyle({ "--from": "24px" })
     expect(both.under!.className).toContain("to_left,#0000_var(--from),#000_0,#000_var(--to)")
-    expect(both.phone).toBe(markWidth("elections") / 2 + 16)
     expect(both.wide).toBe(markWidth("courts") + 16)
-    expect(line(["elections"]).wide).toBe(0)
-    expect(line(["hotOffPress", "courts"]).phone).toBe(0)
+    expect(line(["elections"])).toEqual({ under: null, wide: NaN })
     // Ink and wax aren't stuck: holes go through ink, and wax is over everything.
     expect(line(["hotOffPress", "waxSeal"]).under).toBeNull()
   })
@@ -925,7 +919,7 @@ describe("pins and photo", () => {
     expect(container.querySelector("img")).not.toHaveClass("size-11")
   })
 
-  it("shows a phone one row of five pins, and screen readers every name", () => {
+  it("shows a phone every pin, and screen readers every name", () => {
     const { container } = render(
       <AchievementRow
         achievements={Array.from({ length: 7 }, (_, at) => ({
@@ -941,12 +935,9 @@ describe("pins and photo", () => {
     const names = screen.getAllByText(/^Achievement \d$/)
     expect(names).toHaveLength(7)
     for (const name of names) expect(name).toHaveClass("max-sm:sr-only")
-    const items = [...container.querySelectorAll("li:not([aria-hidden])")]
-    expect(items.map((item) => item.classList.contains("max-sm:sr-only"))).toEqual([
-      ...Array<boolean>(5).fill(false),
-      true,
-      true,
-    ])
+    const pins = container.querySelectorAll("li:not([aria-hidden]) > img")
+    expect(pins).toHaveLength(7)
+    for (const pin of pins) expect(pin.closest(".max-sm\\:sr-only")).toBeNull()
   })
 
   it("glues a print to paper, prints on plastic, and leaves a plain card's photo round", () => {

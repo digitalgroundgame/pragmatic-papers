@@ -1,7 +1,8 @@
 import type { CardPiece } from "@/payload-types"
 
-/** The settings of a published piece that change how a card is drawn. */
+/** What a card needs to know of a published piece. */
 export const PIECE_SETTINGS = [
+  "name",
   "kind",
   "tone",
   "tileSize",

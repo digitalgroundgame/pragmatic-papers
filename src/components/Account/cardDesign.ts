@@ -345,6 +345,8 @@ export interface CardMarkLayer {
   bend?: PieceCorner
   /** It has no corners, so the bend is drawn larger to reach it. */
   round?: boolean
+  /** The paper itself raised, with no color of its own. */
+  embossed?: boolean
   image: { src: string; width: number; height: number }
   /** Its height where it's largest; a phone shows it at half that. */
   size: number
@@ -416,6 +418,7 @@ export const CARD_MARKS = {
   embossedSeal: {
     label: "Embossed seal",
     kind: "pressed",
+    embossed: true,
     image: { src: "/cards/embossed-seal.webp", width: 280, height: 280 },
     size: 124,
   },
@@ -469,18 +472,23 @@ export const CARD_MARKS = {
 
 export type CardMarkName = keyof typeof CARD_MARKS
 
+/** One of the site's own pieces by its name in the lists above, or any published one by its key. */
+export type PieceRef<Name extends string> = Name | (string & {})
+
+export type MarkRef = PieceRef<CardMarkName>
+
 export interface CardDesign {
-  paper: CardPaperName
-  trim?: CardTrimName
-  corners?: CardCornersName
+  paper: PieceRef<CardPaperName>
+  trim?: PieceRef<CardTrimName>
+  corners?: PieceRef<CardCornersName>
   /** None unless it's set. Plastic can't be punched, so any of them presses a line into it. */
-  perforation?: CardPerforationName
+  perforation?: PieceRef<CardPerforationName>
   /** Up to `MOST_MARKS`. A phone has room for the first only. */
-  marks?: CardMarkName[]
+  marks?: MarkRef[]
   /** The ink a stamp is struck in, if it isn't its own. */
-  inks?: Partial<Record<CardMarkName, CardInkName>>
+  inks?: Partial<Record<MarkRef, CardInkName>>
   /** How each sticker, stamp and label has aged. Used unless it's set. */
-  ages?: Partial<Record<CardMarkName, CardPieceAge>>
+  ages?: Partial<Record<MarkRef, CardPieceAge>>
   /** Any of them, in any order. Only paper and cloth wear, so plastic ignores it. */
   wear?: CardWearName[]
   /** How it was folded, if it has folds. In sixths unless it's set. */
@@ -491,10 +499,37 @@ export interface CardDesign {
   pieces?: CardPieces
 }
 
-const paperKey = (paper: CardPaperName) =>
-  `${paper.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}-paper`
+const perforationPicture = (name: string) => `/cards/perforation-${name}.webp`
 
-const perforationPicture = (name: CardPerforationName) => `/cards/perforation-${name}.webp`
+/** The site's own piece of this name, if it has one. */
+export const ownPiece = <Layer>(
+  list: Record<string, Layer>,
+  name: string | undefined,
+): Layer | undefined => (name !== undefined && Object.hasOwn(list, name) ? list[name] : undefined)
+
+const pictureKey = (list: Record<string, { image: string }>) => (ref: string) =>
+  keyOfPicture(ownPiece(list, ref)?.image ?? ref)
+
+/** What each kind of piece is known by in the Cards collection, from either way of naming it. */
+const KEYS = {
+  paper: (ref: string) =>
+    ownPiece<CardPaperLayer>(CARD_PAPERS, ref)
+      ? `${ref.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}-paper`
+      : ref,
+  trim: pictureKey(CARD_TRIMS),
+  corners: pictureKey(CARD_CORNERS),
+  perforation: (ref: string) =>
+    ownPiece<unknown>(CARD_PERFORATIONS, ref) ? keyOfPicture(perforationPicture(ref)) : ref,
+  mark: (ref: string) => keyOfPicture(ownPiece<CardMarkLayer>(CARD_MARKS, ref)?.image.src ?? ref),
+}
+
+const OWN: Record<keyof typeof KEYS, Record<string, unknown>> = {
+  paper: CARD_PAPERS,
+  trim: CARD_TRIMS,
+  corners: CARD_CORNERS,
+  perforation: CARD_PERFORATIONS,
+  mark: CARD_MARKS,
+}
 
 const paleFilter = ({ paleBrightness, paleSaturation }: PublishedPiece): string | undefined =>
   [
@@ -505,11 +540,12 @@ const paleFilter = ({ paleBrightness, paleSaturation }: PublishedPiece): string 
     .join(" ") || undefined
 
 export function paperOf({ paper, pieces }: CardDesign): CardPaperLayer {
-  const own: CardPaperLayer = CARD_PAPERS[paper]
-  const piece = pieceFor(pieces, "paper", paperKey(paper))
-  if (!piece) return own
+  const own = ownPiece<CardPaperLayer>(CARD_PAPERS, paper)
+  const piece = pieceFor(pieces, "paper", KEYS.paper(paper))
+  if (!piece) return own ?? CARD_PAPERS.cream
   const { image, tone, tileSize, textColor, mutedColor, punched, porous } = piece
   return {
+    label: piece.name,
     ...own,
     theme: tone === "dark" ? "dark" : "theme-light",
     colors: {
@@ -529,10 +565,11 @@ export function paperOf({ paper, pieces }: CardDesign): CardPaperLayer {
 
 export function trimOf({ trim, pieces }: CardDesign): CardTrimLayer | undefined {
   if (!trim) return undefined
-  const own: CardTrimLayer = CARD_TRIMS[trim]
-  const piece = pieceFor(pieces, "trim", keyOfPicture(own.image))
+  const own = ownPiece<CardTrimLayer>(CARD_TRIMS, trim)
+  const piece = pieceFor(pieces, "trim", KEYS.trim(trim))
   if (!piece) return own
   return {
+    label: piece.name,
     ...own,
     image: piece.image.src,
     onLight: paleFilter(piece),
@@ -542,14 +579,19 @@ export function trimOf({ trim, pieces }: CardDesign): CardTrimLayer | undefined 
 
 export function cornersPicture({ corners, pieces }: CardDesign): string | undefined {
   if (!corners) return undefined
-  const { image } = CARD_CORNERS[corners]
-  return pieceFor(pieces, "corners", keyOfPicture(image))?.image.src ?? image
+  return (
+    pieceFor(pieces, "corners", KEYS.corners(corners))?.image.src ??
+    ownPiece(CARD_CORNERS, corners)?.image
+  )
 }
 
 export function perforationOf({ perforation, pieces }: CardDesign): string | undefined {
   if (!perforation) return undefined
-  const own = perforationPicture(perforation)
-  return pieceFor(pieces, "perforation", keyOfPicture(own))?.image.src ?? own
+  const own = ownPiece<unknown>(CARD_PERFORATIONS, perforation)
+  return (
+    pieceFor(pieces, "perforation", KEYS.perforation(perforation))?.image.src ??
+    (own ? perforationPicture(perforation) : undefined)
+  )
 }
 
 /** The keys in the Cards collection of all that a design is made of. */
@@ -560,16 +602,50 @@ export const pieceKeys = ({
   perforation,
   marks = [],
 }: CardDesign): string[] => [
-  paperKey(paper),
-  ...[
-    trim && CARD_TRIMS[trim].image,
-    corners && CARD_CORNERS[corners].image,
-    perforation && perforationPicture(perforation),
-    ...marks.map((mark) => CARD_MARKS[mark].image.src),
-  ]
-    .filter((src) => src !== undefined)
-    .map(keyOfPicture),
+  KEYS.paper(paper),
+  ...(trim ? [KEYS.trim(trim)] : []),
+  ...(corners ? [KEYS.corners(corners)] : []),
+  ...(perforation ? [KEYS.perforation(perforation)] : []),
+  ...marks.map(KEYS.mark),
 ]
+
+/**
+ * The design with only what there's a picture of, since a piece can be taken down after it's put
+ * on a card. The site's own pieces go by their names here, so what the code knows of them (how a
+ * stamp bends, where a postmark is struck) holds for a design that has their keys.
+ */
+export function drawable(design: CardDesign): CardDesign {
+  const { pieces, marks = [], inks = {}, ages = {} } = design
+  const find = (kind: keyof typeof KEYS, ref: string | undefined): string | undefined => {
+    if (!ref) return undefined
+    const own = OWN[kind]
+    const name = ownPiece(own, ref) ? ref : Object.keys(own).find((n) => KEYS[kind](n) === ref)
+    if (name) return name
+    const piece = pieceFor(pieces, kind, ref)
+    return piece && (kind !== "mark" || (piece.finish && piece.size)) ? ref : undefined
+  }
+  const found = marks.flatMap((ref) => {
+    const name = find("mark", ref)
+    return name ? [{ ref, name }] : []
+  })
+  const renamed = <Value>(of: Partial<Record<string, Value>>) =>
+    Object.fromEntries(
+      found.flatMap(({ ref, name }) => {
+        const value = of[ref]
+        return value === undefined ? [] : [[name, value]]
+      }),
+    )
+  return {
+    ...design,
+    paper: find("paper", design.paper) ?? "cream",
+    trim: find("trim", design.trim),
+    corners: find("corners", design.corners),
+    perforation: find("perforation", design.perforation),
+    marks: found.map(({ name }) => name),
+    inks: renamed(inks),
+    ages: renamed(ages),
+  }
+}
 
 /** A card's wear, topmost first. Corners hold the paper's edge, so nothing tears there. */
 export function wearOf(design: CardDesign): { worn: CardWearName[]; outline: CardWearName[] } {
@@ -602,14 +678,19 @@ const FINISH_KINDS = {
   wax: "wax",
 } as const satisfies Record<NonNullable<PublishedPiece["finish"]>, CardMarkLayer["kind"]>
 
-export function markOf(name: CardMarkName, pieces?: CardPieces): CardMarkLayer {
-  const own: CardMarkLayer = CARD_MARKS[name]
-  const piece = pieceFor(pieces, "mark", keyOfPicture(own.image.src))
-  if (!piece?.finish || !piece.size) return own
+export function markOf(name: MarkRef, pieces?: CardPieces): CardMarkLayer {
+  const own = ownPiece<CardMarkLayer>(CARD_MARKS, name)
+  const piece = pieceFor(pieces, "mark", KEYS.mark(name))
+  if (!piece?.finish || !piece.size) {
+    if (!own) throw new Error(`No mark is called ${name}: use drawable() first`)
+    return own
+  }
   return {
+    label: piece.name,
     ...own,
+    embossed: piece.finish === "embossed",
     kind: FINISH_KINDS[piece.finish],
-    ink: piece.finish === "ink" ? (piece.ink ?? own.ink) : undefined,
+    ink: piece.finish === "ink" ? (piece.ink ?? own?.ink ?? "black") : undefined,
     image: piece.image,
     size: piece.size,
     tilt: piece.tilt ?? undefined,
@@ -620,7 +701,7 @@ export function markOf(name: CardMarkName, pieces?: CardPieces): CardMarkLayer {
 export type MarkSpot = "top" | "beside" | "below" | "low"
 
 export interface PlacedMark {
-  name: CardMarkName
+  name: MarkRef
   spot: MarkSpot
   /** How far it is from the card's right edge, in pixels, where the card is wide enough. */
   right: number
@@ -633,13 +714,13 @@ const BELOW_ROOM = 140
 /** How high each kind stands off the paper. */
 const HEIGHTS = { ink: 0, pressed: 0, stuck: 1, wax: 2 }
 
-export const markWidth = (name: CardMarkName, pieces?: CardPieces): number => {
+export const markWidth = (name: MarkRef, pieces?: CardPieces): number => {
   const { image, size } = markOf(name, pieces)
   return Math.round((size * image.width) / image.height)
 }
 
 /** A mark beside another laps over it a little, unless either is part of the paper. */
-function besideRight(name: CardMarkName, top: CardMarkName, pieces?: CardPieces): number {
+function besideRight(name: MarkRef, top: MarkRef, pieces?: CardPieces): number {
   const flat = [name, top].some((mark) => HEIGHTS[markOf(mark, pieces).kind] === 0)
   // The post office's mark runs well over the stamp it cancels.
   const lap = name === "postmark" ? 62 : flat ? -8 : 12
@@ -653,17 +734,17 @@ export const MOST_MARKS = 4
  * Where each mark goes, the flattest first, so that wax lies on a sticker and never under it. A
  * postmark is ink, but it's struck over the stamp beside it.
  */
-export function placeMarks(marks: CardMarkName[] = [], pieces?: CardPieces): PlacedMark[] {
+export function placeMarks(marks: MarkRef[] = [], pieces?: CardPieces): PlacedMark[] {
   const picked = [...new Set(marks)].slice(0, MOST_MARKS)
-  const others: CardMarkName[] = picked.filter((name) => name !== "postmark")
+  const others: MarkRef[] = picked.filter((name) => name !== "postmark")
   const stamped = picked.length > others.length && others.length > 0
   const [top = picked[0], below, ...rest] = others
   const [beside, low] = stamped ? (["postmark", ...rest] as const) : rest
   if (!top) return []
-  const spots: Partial<Record<MarkSpot, CardMarkName>> = { top, below, beside, low }
+  const spots: Partial<Record<MarkSpot, MarkRef>> = { top, below, beside, low }
   // The two lower spaces end at the totals, so a wide mark there would cover the last one.
   // With no narrow one to trade places with, it stays there.
-  const narrow = (name?: CardMarkName) => !name || markWidth(name, pieces) <= BELOW_ROOM
+  const narrow = (name?: MarkRef) => !name || markWidth(name, pieces) <= BELOW_ROOM
   for (const spot of ["below", "low"] as const) {
     if (narrow(spots[spot])) continue
     // A postmark stays over the stamp it cancels.

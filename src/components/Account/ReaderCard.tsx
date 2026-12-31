@@ -225,18 +225,21 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   <CardPhoto name={name} image={image} design={design} />
                   {hitBoxes?.photo}
                 </div>
-                <div className="@container min-w-0 grow space-y-2">
-                  <p
-                    className="font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:min-h-15 md:content-center md:text-(length:--name-size)"
-                    style={size}
-                  >
-                    <span className={PRINTED}>{name}</span>
-                  </p>
-                  {joinedAt ? (
-                    <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
-                      Since {monthAndYear(joinedAt)}
+                <div className="@container min-w-0 grow">
+                  <div className="relative flex w-fit max-w-full flex-col gap-2">
+                    <p
+                      className="font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:min-h-15 md:content-center md:text-(length:--name-size)"
+                      style={size}
+                    >
+                      <span className={PRINTED}>{name}</span>
                     </p>
-                  ) : null}
+                    {joinedAt ? (
+                      <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
+                        Since {monthAndYear(joinedAt)}
+                      </p>
+                    ) : null}
+                    {hitBoxes?.name}
+                  </div>
                 </div>
               </div>
               {design ? <DesignMarks design={design} /> : null}

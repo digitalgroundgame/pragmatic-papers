@@ -264,6 +264,10 @@ describe("designing a card", () => {
     render(<Account designer />)
     await open()
     fireEvent.click(await screen.findByRole("button", { name: "Change the paper" }))
+    // The tag on the name's box, which stops where the next mark goes.
+    expect(
+      screen.getByText("Paper", { selector: "[aria-hidden] > span" }).parentElement,
+    ).toHaveStyle({ "--name-end": "144px" })
     const papers = within(await screen.findByRole("dialog", { name: "Paper" }))
     fireEvent.click(papers.getByRole("radio", { name: "Linen" }))
     expect(await paper()).toBe("linen-paper")
@@ -273,6 +277,9 @@ describe("designing a card", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Reading" }))
     expect(screen.queryByRole("button", { name: "Change the paper" })).not.toBeInTheDocument()
+    expect(
+      screen.queryByText("Paper", { selector: "[aria-hidden] > span" }),
+    ).not.toBeInTheDocument()
   })
 
   it("puts a mark on by its spot, swaps it, inks it and takes it off", async () => {

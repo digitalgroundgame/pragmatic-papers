@@ -17,6 +17,8 @@ export interface HitBoxes {
   marks: React.ReactNode
   line: React.ReactNode
   photo: React.ReactNode
+  /** Shows the paper can be clicked. The click itself goes through to `card`. */
+  name: React.ReactNode
   /** One for each total, in order. */
   stats: React.ReactNode[]
   pins: React.ReactNode
@@ -143,6 +145,17 @@ export function cardHitBoxes(
     "--line-end-wide": `${onWide ? onWide.right + onWide.width + GAP : 24}px`,
   } as React.CSSProperties
 
+  // The name's box stops at the marks beside it, which a long name can run under.
+  const ends = (...spots: MarkSpot[]) =>
+    Math.max(
+      0,
+      ...marks.filter(({ spot }) => spots.includes(spot)).map(({ right, width }) => right + width),
+    )
+  const nameEnds = {
+    "--name-end": `${ends("top")}px`,
+    "--name-end-wide": `${ends("top", "beside")}px`,
+  } as React.CSSProperties
+
   return {
     card: (
       <>
@@ -164,6 +177,20 @@ export function cardHitBoxes(
         {details.photo}
       </HitBox>
     ),
+    name: parts.some(({ part }) => part === "paper") ? (
+      <span
+        aria-hidden="true"
+        style={nameEnds}
+        className={cn(
+          "pointer-events-none absolute -inset-x-2 -inset-y-1 z-11",
+          "sm:max-w-[calc(100cqw+var(--name-room)+32px-var(--name-end))]",
+          "md:max-w-[calc(100cqw+var(--name-room-wide)+32px-var(--name-end-wide))]",
+          DASHED,
+        )}
+      >
+        <span className="absolute bottom-full left-0 text-xs leading-5">Paper</span>
+      </span>
+    ) : null,
     // Under the marks, which can lie over the last of them.
     stats: details.stats.map(({ label, content }, index) => (
       <HitBox

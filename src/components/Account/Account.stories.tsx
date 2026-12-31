@@ -285,6 +285,11 @@ export const DesignerOnTheCard: Story = {
     await expect(at(right - 12, top + 12)).toBe(edge)
     await expect(at(right - 12, bottom - 12)).toBe(edge)
     await expect(at(left + 60, top + 26)).toBe(edge)
+    // The name's box lets the click through to the paper, which covers the card.
+    const tag = canvas.getByText("Paper", { selector: "span" }).getBoundingClientRect()
+    await expect(at(tag.left + 20, tag.bottom + 12)).toBe(
+      canvas.getByRole("button", { name: "Change the paper" }),
+    )
     // The pins' box stops short of the turn button.
     const pinsBox = canvas.getByRole("button", { name: "Change the pins" })
     const row = pinsBox.getBoundingClientRect()

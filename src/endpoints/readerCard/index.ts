@@ -19,7 +19,6 @@ import { getSiteURL } from "@/utilities/getURL"
 export interface MyCard {
   /** Null until they design one. */
   design: SavedDesign | null
-  /** The pieces it's made of. */
   pieces: CardPieces
 }
 

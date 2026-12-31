@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/utilities/utils"
 
 import { drawable, markOf, type MarkSpot, markWidth, MOST_MARKS, placeMarks } from "./cardDesign"
-import { SPOTS } from "./CardLayers"
+import { markPlace } from "./CardLayers"
 import type { CardPart, CardParts } from "./cardParts"
 import type { CardPieces } from "./cardPieces"
 
@@ -30,20 +30,24 @@ const HitBox: React.FC<{
   whole?: boolean
   className?: string
   style?: React.CSSProperties
+  /** Drawn in the box itself. */
+  outline?: React.ReactNode
   children: React.ReactNode
-}> = ({ label, title, whole, className, style, children }) => (
+}> = ({ label, title, whole, className, style, outline, children }) => (
   <Popover>
     <PopoverTrigger
       aria-label={label}
       title={label}
       style={style}
       className={cn(
-        "absolute cursor-pointer text-current ring-current outline-none ring-inset hover:ring-2 focus-visible:ring-3",
+        "group absolute cursor-pointer text-current ring-current outline-none ring-inset hover:ring-2 focus-visible:ring-3",
         // Nothing over what's being picked.
         "data-popup-open:bg-transparent data-popup-open:ring-2",
         className,
       )}
-    />
+    >
+      {outline}
+    </PopoverTrigger>
     <PopoverContent
       aria-label={title}
       align="center"
@@ -55,11 +59,18 @@ const HitBox: React.FC<{
   </Popover>
 )
 
-/** All but the middle of the card. */
-const EDGE =
-  "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 24px 24px, calc(100% - 24px) 24px, calc(100% - 24px) calc(100% - 24px), 24px calc(100% - 24px), 24px 24px)"
-
 const DASHED = "rounded-sm border border-dashed border-current/70 bg-current/5"
+
+/** All but the middle of the card, and the box that shows it can be clicked, at the top middle. */
+const EDGE =
+  "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 24px 24px, calc(50% - 22px) 24px, calc(50% - 22px) 48px, calc(50% + 22px) 48px, calc(50% + 22px) 24px, calc(100% - 24px) 24px, calc(100% - 24px) calc(100% - 24px), 24px calc(100% - 24px), 24px 24px)"
+
+/** All but the bottom right, where `CardShell` puts the turn button: the whole end of a single row. */
+const BESIDE_TURN =
+  "polygon(0 0, 100% 0, 100% max(0px, 100% - 52px), calc(100% - 72px) max(0px, 100% - 52px), calc(100% - 72px) 100%, 0 100%)"
+
+/** Between a mark and the end of the line's box, with room for the mark's tilt. */
+const GAP = 8
 
 /** The spot the next mark gets, in the order `placeMarks` fills them. */
 const NEXT_SPOTS: MarkSpot[] = ["top", "below", "beside"]
@@ -69,7 +80,11 @@ export function cardHitBoxes(
   pieces: CardPieces,
   { parts, markContent, details }: CardParts,
 ): HitBoxes {
-  const box = (part: CardPart["part"], className: string, clipPath?: string) => {
+  const box = (
+    part: CardPart["part"],
+    className: string,
+    more?: { style: React.CSSProperties; outline?: React.ReactNode },
+  ) => {
     const found = parts.find((candidate) => candidate.part === part)
     return found ? (
       <HitBox
@@ -77,7 +92,7 @@ export function cardHitBoxes(
         title={found.title}
         whole={part === "paper" || part === "trim"}
         className={className}
-        style={{ clipPath }}
+        {...more}
       >
         {found.content}
       </HitBox>
@@ -91,8 +106,19 @@ export function cardHitBoxes(
     const mark = placed.find((candidate) => candidate.name === name)
     if (!mark) return []
     const { label, image, size, tilt } = markOf(name, pieces)
+    const { spot, right } = mark
     return [
-      { index, label: `Change ${label}`, spot: mark.spot, right: mark.right, size, tilt, image },
+      {
+        index,
+        name,
+        label: `Change ${label}`,
+        spot,
+        right,
+        width: markWidth(name, pieces),
+        size,
+        tilt,
+        image,
+      },
     ]
   })
   const first = placed.find(({ spot }) => spot === "top")
@@ -100,20 +126,35 @@ export function cardHitBoxes(
   if (next && names.length < MOST_MARKS) {
     marks.push({
       index: names.length,
+      name: "",
       label: "Add a mark",
       spot: next,
       right: 32 + (next === "beside" && first ? markWidth(first.name, pieces) + 8 : 0),
+      width: 112,
       size: 112,
       tilt: undefined,
       image: { src: "", width: 1, height: 1 },
     })
   }
 
+  // The line's box ends where the mark across it begins: on a phone the first, at half its size.
+  const onPhone = marks.find(({ spot }) => spot === "top")
+  const onWide = marks.find(({ spot }) => spot === "below")
+  const lineEnds = {
+    "--line-end": `${onPhone ? 24 + onPhone.width / 2 + GAP : 24}px`,
+    "--line-end-wide": `${onWide ? onWide.right + onWide.width + GAP : 24}px`,
+  } as React.CSSProperties
+
   return {
     card: (
       <>
         {box("paper", "inset-0 z-10")}
-        {box("trim", "inset-0 z-11 bg-current/5", EDGE)}
+        {box("trim", "inset-0 z-11 bg-current/5", {
+          style: { clipPath: EDGE },
+          outline: (
+            <span className={cn("absolute top-1 left-1/2 size-11 -translate-x-1/2", DASHED)} />
+          ),
+        })}
         {/* They're changed together, so one stands for all four. */}
         {box("corners", cn("top-1 left-1 z-12 size-11", DASHED))}
       </>
@@ -139,13 +180,26 @@ export function cardHitBoxes(
       </HitBox>
     )),
     pins: details.pins ? (
-      <HitBox label="Change the pins" title="Pins" className={cn("-inset-1 z-12", DASHED)}>
+      <HitBox
+        label="Change the pins"
+        title="Pins"
+        className={cn("-inset-1 z-12", DASHED)}
+        style={{ clipPath: BESIDE_TURN }}
+        outline={
+          // The sides the turn button's corner cuts off, just inside the cut.
+          <span className="absolute -right-px -bottom-px h-[calc(min(100%+2px,52px)+1px)] w-[73px] border-t border-l border-dashed border-current/70 group-hover:border-2 group-hover:border-solid group-hover:border-current" />
+        }
+      >
         {details.pins}
       </HitBox>
     ) : null,
-    line: box("perforation", cn("inset-x-6 -top-4 z-11 h-8", DASHED)),
+    line: box(
+      "perforation",
+      cn("-top-4 right-(--line-end) left-6 z-11 h-8 sm:right-(--line-end-wide)", DASHED),
+      { style: lineEnds },
+    ),
     marks: parts.some(({ part }) => part === "marks")
-      ? marks.map(({ index, label, spot, right, size, tilt, image }) => (
+      ? marks.map(({ index, name, label, spot, right, size, tilt, image }) => (
           <HitBox
             // By place, so a popup stays open while its mark is swapped for others.
             key={index}
@@ -155,7 +209,7 @@ export function cardHitBoxes(
               "z-13 mb-0! h-[calc(var(--mark)/2)] sm:h-(--mark)",
               "flex items-center justify-center text-2xl",
               DASHED,
-              SPOTS[spot],
+              markPlace({ name, spot }),
             )}
             style={
               {

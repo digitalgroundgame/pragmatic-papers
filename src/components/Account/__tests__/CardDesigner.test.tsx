@@ -306,6 +306,39 @@ describe("designing a card", () => {
     expect(await marks()).toHaveLength(3)
   })
 
+  it("puts a mark's box where the mark is, clear of the perforated line's", async () => {
+    const design = {
+      paper: "linen-paper",
+      perforation: "dotted-line",
+      marks: ["sun-seal", "read-stamp", "moon-seal"],
+    }
+    const all = { ...pieces, "dotted-line": piece("perforation", "Dotted") }
+    serve({
+      mine: () => Response.json({ design, pieces: all }),
+      pieces: () => Response.json(all),
+    })
+    render(<Account designer />)
+    await open()
+    await screen.findByRole("button", { name: "Change Sun" })
+    const place = (element: Element) =>
+      [...element.classList].filter((name) =>
+        /^(max-)?(\w+:)?-?(top|right|bottom|hidden)/.test(name),
+      )
+    for (const [key, name] of [
+      ["sun-seal", "Sun"],
+      ["read-stamp", "Read"],
+      ["moon-seal", "Moon"],
+    ]) {
+      const mark = (await card()).querySelector(`[data-mark="${key}"]`)!
+      expect(place(mark).length).toBeGreaterThan(1)
+      expect(place(button(`Change ${name}`))).toEqual(place(mark))
+    }
+    const { style } = button("Change the perforation")
+    // The first is half as big on a phone, 24px from the edge. The one below is 32px from it.
+    expect(style.getPropertyValue("--line-end")).toBe("82px")
+    expect(style.getPropertyValue("--line-end-wide")).toBe("140px")
+  })
+
   it("swaps a total for another, or for one that's on the card already", async () => {
     serve({ reading: {} })
     render(<Account designer />)

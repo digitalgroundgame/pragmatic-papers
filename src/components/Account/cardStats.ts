@@ -7,7 +7,6 @@ interface CardStat {
   many: string
 }
 
-/** The totals a card can show. */
 export const CARD_STATS = {
   articles: {
     label: "Articles read",
@@ -45,7 +44,6 @@ export type CardStatName = keyof typeof CARD_STATS
 
 const FIRST_STATS: CardStatName[] = ["articles", "volumes", "days"]
 
-/** How many of them a card shows. */
 export const STATS_SHOWN = FIRST_STATS.length
 
 export const isCardStat = (value: unknown): value is CardStatName =>

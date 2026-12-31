@@ -154,12 +154,15 @@ export const DesignWear: React.FC<{ design: CardDesign; back?: boolean }> = ({ d
   )
 }
 
-export const SPOTS: Record<MarkSpot, string> = {
+const SPOTS: Record<MarkSpot, string> = {
   // On a phone it sits over the line above the achievements, clear of the name.
   top: "right-6 -bottom-12 sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
   below: "top-54 right-(--mark-right) max-sm:hidden",
   beside: "top-24 right-(--mark-right) max-md:hidden",
 }
+
+/** Where a mark goes, for the mark and for the box that's clicked to change it. */
+export const markPlace = ({ spot }: Pick<PlacedMark, "name" | "spot">): string => SPOTS[spot]
 
 export const DesignMark: React.FC<{
   name: MarkRef
@@ -223,7 +226,7 @@ export const DesignMark: React.FC<{
 /** Every mark of a design, over the card's top part. */
 export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
   return placeMarks(design.marks, design.pieces).map((mark) => {
-    const { name, spot, right, raised } = mark
+    const { name, right, raised } = mark
     return (
       <DesignMark
         key={name}
@@ -233,7 +236,7 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
         age={design.ages?.[name]}
         right={right}
         pieces={design.pieces}
-        className={cn("absolute", raised ? "z-10" : "z-1", SPOTS[spot])}
+        className={cn("absolute", raised ? "z-10" : "z-1", markPlace(mark))}
       />
     )
   })

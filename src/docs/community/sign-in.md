@@ -3,7 +3,7 @@ title: Sign in with Google, Discord or Destiny.gg
 navTitle: Signing in
 summary: Readers sign in with Google, Discord or Destiny.gg to comment. Staff can use Google or Discord on the admin's login page once they've linked them.
 publishedAt: 2026-12-27
-revisedAt: 2026-12-30
+revisedAt: 2026-12-31
 heroImage: sign-in-hero.webp
 heroAlt: Sign in with Google and Sign in with Discord buttons above the email and password form
 ---
@@ -28,7 +28,7 @@ Staff have a card at /account too, with their role on it, and the same tabs. If 
 
 ## Editing
 
-**Content → Cards** holds the pieces cards are made of: papers, trims, corners, perforations, marks (seals, stamps and stickers) and the pins for achievements. The special cards and the achievement pins at /account use them, and change as soon as a piece is saved. Until a piece has been published, the site shows its own copy of it.
+**Content → Cards** holds the pieces cards are made of: papers, trims, corners, perforations, marks (seals, stamps and stickers) and the pins for achievements. The achievement pins at /account use a pin as soon as it's saved. The special cards use a piece once it's out, with any **Who can use it** but **Not out yet**. Until then, the site shows its own copy of it.
 
 **Who can use it** decides whether readers can put a piece on their own card with the card designer. Pins don't have it, since achievements give them out.
 

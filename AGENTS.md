@@ -1,7 +1,5 @@
 # AGENTS.md
 
-This file provides guidance to tools like Claude Code (claude.ai/code) when working with code in this repository.
-
 Guidance for one area lives in an `AGENTS.md` in that area's folder, with a `CLAUDE.md` beside it
 that holds only `@AGENTS.md`. Keep the pair: while any `CLAUDE.md` is in the working directory or
 above it, Claude Code reads only `CLAUDE.md` files, so a folder's `AGENTS.md` loads through its
@@ -150,7 +148,7 @@ loads when you work under `src/hooks/`.
 - **React Compiler**: `reactCompiler` in `next.config.ts` memoizes client components and hooks, so don't write `useMemo`, `useCallback` or `memo()`. An effect that shouldn't re-run when a function changes calls it through `useEffectEvent` instead. The compiler skips a component it can't handle (most often a `try`/`finally`, or `throw` inside `try`) and runs it as written; `src/__tests__/reactCompiler.test.ts` lists the ones it skips and fails on a new one, or on hand memoization in a compiled component. Move the `try` into a plain function outside the component, as `openRegion` in `src/charts/drilldown/navigation.ts` does, or call `attempt` from `@/utilities/result`, which hands back what was thrown as a `Result`. A dynamic `import()` goes in a module-level function too. Vitest and Storybook compile client code too (`react-compiler.config.mts`). shadcn's files in `components/ui/` keep their memoization, to match upstream
 - **Errors on a page**: `src/app/(frontend)/error.tsx` keeps the header and footer when a page fails to render. Wrap a client component that can crash on its own (a map, the comments) in `BlockBoundary` (`src/components/BlockBoundary`), so the rest of the page stays. It only catches errors in the browser: one on the server still answers 500 with `error.tsx`, or 200, and cached, under `<Suspense>`
 - **Browser storage**: a key or cookie is `pp-<feature>-<setting>` (`pp-comments-sort`), declared in its feature's `privacy`
-- **Colocation**: Prefer colocating logic near where it's used. A helper only one feature uses lives with that feature; `src/utilities/` is for what several features share (see [Utilities](#utilities)).
+- **Colocation**: A helper only one feature uses lives with that feature; `src/utilities/` is for what several features share (see [Utilities](#utilities)).
 - **Commit trailers**: don't add a `Claude-Session:` trailer (or any other link to an agent session) to commit messages. A `Co-Authored-By:` trailer is fine.
 - **What a comment is for**: write one only for what the code can't say: why it is this way, a constraint it works around, a trap for the next reader. Don't restate what a name, a type, a value or the next line already says (`/** A reader's account: comments, achievements, no admin. */` above a `member` user, `// Create the article` above `payload.create`), and that holds for JSDoc on an export too. No comment beats one that repeats the code.
 - **Issue and PR numbers in comments**: comments and docs describe the code as it is now; why and when it changed is what `git log` and `git blame` are for. Don't write "added in #970", "before #672" or "see #883" — the sentence should stand on its own. Two exceptions, each a pointer with an exit: an upstream bug a workaround depends on (full URL; remove the workaround when it's fixed), and an **open** issue tracking a known gap or a skipped check (say what to remove when it closes, as `knownContrastIssue` does for #998). When that issue closes, delete the comment and what it guards; never append to it.
@@ -209,6 +207,8 @@ Coverage reporting is informational only — chore/docs PRs don't need special h
 
 - before pushing, run `pnpm check` (while fixing, rerun only what failed: `pnpm check --only lint,types`)
 - run integration tests as needed, _skip running e2e_.
+- before a branch's first push, have a subagent that hasn't seen your chat run
+  **`code-review`** on the diff, and fix what holds up. Skip docs and tiny changes.
 - before pushing a new test, break the line it covers and watch it fail; a test that relies on data another test made checks that data itself first.
 - touched a block or component? run `pnpm test:storybook`, and add or update its story.
 - does the change, or what you tell someone, depend on how Payload, Coolify, GitHub, Cloudflare or

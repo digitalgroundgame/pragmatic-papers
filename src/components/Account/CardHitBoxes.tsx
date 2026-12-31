@@ -59,9 +59,9 @@ const HitBox: React.FC<{
 
 export const DASHED = "rounded-sm border border-dashed border-current/70 bg-current/5"
 
-/** All but the middle of the card, and the box that shows it can be clicked, at the top middle. */
+/** All but the middle of the card, and the box that shows it can be clicked, along the top left. */
 const EDGE =
-  "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 24px 24px, calc(50% - 22px) 24px, calc(50% - 22px) 28px, calc(50% + 22px) 28px, calc(50% + 22px) 24px, calc(100% - 24px) 24px, calc(100% - 24px) calc(100% - 24px), 24px calc(100% - 24px), 24px 24px)"
+  "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 24px 24px, 52px 24px, 52px 28px, 50% 28px, 50% 24px, calc(100% - 24px) 24px, calc(100% - 24px) calc(100% - 24px), 24px calc(100% - 24px), 24px 24px)"
 
 /** All but the bottom right, where `CardShell` puts the turn button: the whole end of a single row. */
 const BESIDE_TURN =
@@ -149,9 +149,7 @@ export function cardHitBoxes(
         {box("paper", "inset-0 z-10")}
         {box("trim", "inset-0 z-11 bg-current/5", {
           style: { clipPath: EDGE },
-          outline: (
-            <span className={cn("absolute top-1 left-1/2 h-6 w-11 -translate-x-1/2", DASHED)} />
-          ),
+          outline: <span className={cn("absolute top-1 right-1/2 left-13 h-6", DASHED)} />,
         })}
         {/* They're changed together, so one stands for all four. */}
         {box("corners", cn("top-1 left-1 z-12 size-11", DASHED))}

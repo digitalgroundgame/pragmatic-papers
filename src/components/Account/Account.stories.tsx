@@ -284,7 +284,7 @@ export const DesignerOnTheCard: Story = {
     await waitFor(() => expect(at(left + 20, top + 20)).toBe(corner))
     await expect(at(right - 12, top + 12)).toBe(edge)
     await expect(at(right - 12, bottom - 12)).toBe(edge)
-    await expect(at((left + right) / 2, top + 26)).toBe(edge)
+    await expect(at(left + 60, top + 26)).toBe(edge)
     // The pins' box stops short of the turn button.
     const pinsBox = canvas.getByRole("button", { name: "Change the pins" })
     const row = pinsBox.getBoundingClientRect()

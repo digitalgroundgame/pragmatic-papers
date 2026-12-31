@@ -51,13 +51,13 @@ const Stats: React.FC<{
   color?: string
   hitBoxes?: React.ReactNode[]
 }> = ({ reading, names, color, hitBoxes }) => (
-  <dl className={cn("grid grid-cols-3 gap-4", UNEVEN_INK)}>
+  <dl className={cn("grid max-w-108 grid-cols-3 gap-4", UNEVEN_INK)}>
     {names.map((name, index) => {
       const { count: countOf, one, many } = CARD_STATS[name]
       const count = reading && countOf(reading)
       return (
         // By place, so a popup stays open while its total is swapped for others.
-        <div key={index} className="relative flex flex-col-reverse justify-end gap-1">
+        <div key={index} className="relative flex w-fit flex-col-reverse justify-end gap-1">
           <dt className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
             {count === 1 ? one : many}
           </dt>
@@ -210,7 +210,10 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
               >
                 <LogomarkIcon className={cn("h-4 w-auto sm:h-5", PRINTED_LOGO)} />
                 <p className="flex items-center font-serif text-xs font-bold tracking-widest whitespace-nowrap uppercase">
-                  <span className={PRINTED_SMALL}>{role ?? "Reader"}</span>
+                  <span className="relative">
+                    <span className={PRINTED_SMALL}>{role ?? "Reader"}</span>
+                    {hitBoxes?.role}
+                  </span>
                   <BetaBadge feature="sso" />
                 </p>
               </div>

@@ -339,6 +339,55 @@ describe("designing a card", () => {
     expect(style.getPropertyValue("--line-end-wide")).toBe("140px")
   })
 
+  it("changes the role from the card, for someone with several, and says when it didn't save", async () => {
+    const editor = {
+      role: "Editor",
+      settings: { cardBackground: null, cardRole: null },
+      choices: { ...member.choices, cardRole: ["editor", "writer"] },
+    }
+    serve({ account: editor })
+    render(<Account designer />)
+    await open()
+    const answer = globalThis.fetch
+    let saves = true
+    const patches: unknown[] = []
+    vi.stubGlobal("fetch", async (input: unknown, init?: RequestInit) => {
+      if (init?.method !== "PATCH") return answer(input as string, init)
+      patches.push(JSON.parse(String(init.body)))
+      return saves
+        ? Response.json({
+            ...member,
+            ...editor,
+            role: "Staff writer",
+            settings: { ...editor.settings, cardRole: "writer" },
+          })
+        : Response.json({}, { status: 500 })
+    })
+    const pick = async (role: string) => {
+      const box = await screen.findByRole("button", { name: "Change the role" })
+      await vi.waitFor(() => expect(box).toBeEnabled())
+      fireEvent.click(box)
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: role }))
+    }
+    await pick("Staff writer")
+    expect(await card()).toHaveTextContent("Staff writer")
+    expect(patches).toEqual([{ cardRole: "writer" }])
+    expect(screen.queryByRole("button", { name: "Save card" })).not.toBeInTheDocument()
+
+    saves = false
+    await pick("Editor")
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your role didn't save")
+    expect(await card()).toHaveTextContent("Staff writer")
+  })
+
+  it("has no box for the role of someone with one", async () => {
+    serve({})
+    render(<Account designer />)
+    await open()
+    await screen.findByRole("button", { name: "Change the paper" })
+    expect(screen.queryByRole("button", { name: "Change the role" })).not.toBeInTheDocument()
+  })
+
   it("swaps a total for another, or for one that's on the card already", async () => {
     serve({ reading: {} })
     render(<Account designer />)

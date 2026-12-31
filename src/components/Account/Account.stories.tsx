@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, spyOn, userEvent, waitFor, within } from "storybook/test"
 
+import { cardRoleLabel } from "@/collections/Users/cardRole"
 import { OPEN_CARD_BACKGROUNDS, type SpecialCard } from "@/collections/Users/cardBackground"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { MyLikes } from "@/plugins/likes"
@@ -171,7 +172,9 @@ function serve(account: AccountSummary | null, { isNew = false } = {}) {
         const { name = current.name, ...settings } = JSON.parse(String(init.body)) as {
           name?: string
         }
-        current = { ...current, name, settings: { ...current.settings, ...settings } }
+        const { cardRole } = settings as { cardRole?: string }
+        const role = cardRole ? cardRoleLabel(cardRole) : current.role
+        current = { ...current, name, role, settings: { ...current.settings, ...settings } }
         return Response.json(current)
       }
       if (url.endsWith("/account")) {
@@ -281,7 +284,7 @@ export const DesignerOnTheCard: Story = {
     await waitFor(() => expect(at(left + 20, top + 20)).toBe(corner))
     await expect(at(right - 12, top + 12)).toBe(edge)
     await expect(at(right - 12, bottom - 12)).toBe(edge)
-    await expect(at((left + right) / 2, top + 40)).toBe(edge)
+    await expect(at((left + right) / 2, top + 26)).toBe(edge)
     // The pins' box stops short of the turn button.
     const pinsBox = canvas.getByRole("button", { name: "Change the pins" })
     const row = pinsBox.getBoundingClientRect()
@@ -299,7 +302,9 @@ export const DesignerOnTheCard: Story = {
     const stampBox = canvas.getByRole("button", { name: "Change Stamp: Night owl" })
     await expect(stampBox.getBoundingClientRect().top).toBeCloseTo(stamp.top, 0)
     await expect(stampBox.getBoundingClientRect().left).toBeCloseTo(stamp.left, 0)
-    await userEvent.click(canvas.getByRole("button", { name: "Change Days visited" }))
+    const lastTotal = canvas.getByRole("button", { name: "Change Days visited" })
+    await expect(lastTotal.getBoundingClientRect().right).toBeLessThan(stamp.left)
+    await userEvent.click(lastTotal)
     const totals = within(await page.findByRole("dialog"))
     await userEvent.click(totals.getByRole("radio", { name: "Longest streak" }))
     await expect(within(card).getByText("longest streak")).toBeInTheDocument()
@@ -373,6 +378,33 @@ export const Staff: Story = {
       "/admin/account",
     )
     await expect(canvas.queryByRole("button", { name: "Delete account" })).not.toBeInTheDocument()
+  },
+}
+
+/** Someone with several roles picks the one on their card by clicking it. */
+export const DesignerForStaff: Story = {
+  args: { designer: true },
+  beforeEach: serve({
+    ...member,
+    role: "Editor",
+    settings: { cardBackground: null, cardRole: null },
+    choices: { ...member.choices, cardRole: ["editor", "writer", "narrator"] },
+    managedInAdmin: true,
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole("tab", { name: "Design" }))
+    const role = await canvas.findByRole("button", { name: "Change the role" })
+    const { left, top, width, height } = role.getBoundingClientRect()
+    await expect(
+      canvasElement.ownerDocument.elementFromPoint(left + width / 2, top + height / 2),
+    ).toBe(role)
+    await userEvent.click(role)
+    await userEvent.click(await page.findByRole("menuitemradio", { name: "Narrator" }))
+    await waitFor(() =>
+      expect(canvas.getByRole("region", { name: "Your card" })).toHaveTextContent("Narrator"),
+    )
   },
 }
 

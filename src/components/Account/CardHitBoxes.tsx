@@ -20,7 +20,15 @@ export interface HitBoxes {
   /** One for each total, in order. */
   stats: React.ReactNode[]
   pins: React.ReactNode
+  /** Only for someone with more than one. */
+  role?: React.ReactNode
 }
+
+export const HIT = cn(
+  "group absolute cursor-pointer text-current ring-current outline-none ring-inset hover:ring-2 focus-visible:ring-3",
+  // Nothing over what's being picked.
+  "data-popup-open:bg-transparent data-popup-open:ring-2",
+)
 
 /** Part of the card, which opens what it can be changed to. */
 const HitBox: React.FC<{
@@ -35,17 +43,7 @@ const HitBox: React.FC<{
   children: React.ReactNode
 }> = ({ label, title, whole, className, style, outline, children }) => (
   <Popover>
-    <PopoverTrigger
-      aria-label={label}
-      title={label}
-      style={style}
-      className={cn(
-        "group absolute cursor-pointer text-current ring-current outline-none ring-inset hover:ring-2 focus-visible:ring-3",
-        // Nothing over what's being picked.
-        "data-popup-open:bg-transparent data-popup-open:ring-2",
-        className,
-      )}
-    >
+    <PopoverTrigger aria-label={label} title={label} style={style} className={cn(HIT, className)}>
       {outline}
     </PopoverTrigger>
     <PopoverContent
@@ -59,11 +57,11 @@ const HitBox: React.FC<{
   </Popover>
 )
 
-const DASHED = "rounded-sm border border-dashed border-current/70 bg-current/5"
+export const DASHED = "rounded-sm border border-dashed border-current/70 bg-current/5"
 
 /** All but the middle of the card, and the box that shows it can be clicked, at the top middle. */
 const EDGE =
-  "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 24px 24px, calc(50% - 22px) 24px, calc(50% - 22px) 48px, calc(50% + 22px) 48px, calc(50% + 22px) 24px, calc(100% - 24px) 24px, calc(100% - 24px) calc(100% - 24px), 24px calc(100% - 24px), 24px 24px)"
+  "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 24px 24px, calc(50% - 22px) 24px, calc(50% - 22px) 28px, calc(50% + 22px) 28px, calc(50% + 22px) 24px, calc(100% - 24px) 24px, calc(100% - 24px) calc(100% - 24px), 24px calc(100% - 24px), 24px 24px)"
 
 /** All but the bottom right, where `CardShell` puts the turn button: the whole end of a single row. */
 const BESIDE_TURN =
@@ -152,7 +150,7 @@ export function cardHitBoxes(
         {box("trim", "inset-0 z-11 bg-current/5", {
           style: { clipPath: EDGE },
           outline: (
-            <span className={cn("absolute top-1 left-1/2 size-11 -translate-x-1/2", DASHED)} />
+            <span className={cn("absolute top-1 left-1/2 h-6 w-11 -translate-x-1/2", DASHED)} />
           ),
         })}
         {/* They're changed together, so one stands for all four. */}

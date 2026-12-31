@@ -19,7 +19,7 @@ import { CardDesigner } from "./CardDesigner"
 import { cardHitBoxes } from "./CardHitBoxes"
 import { cardParts } from "./cardParts"
 import type { CardPieces } from "./cardPieces"
-import { CardRolePicker } from "./CardRolePicker"
+import { CardRoleBox, CardRolePicker } from "./CardRolePicker"
 import { DeleteAccount } from "./DeleteAccount"
 import { LinkedSignIns } from "./LinkedSignIns"
 import { NameForm } from "./NameForm"
@@ -103,7 +103,14 @@ const SignedIn: React.FC<{
           reading={reading}
           achievements={achievements}
           design={shown?.design ?? undefined}
-          hitBoxes={parts && openPieces ? cardHitBoxes(design, openPieces, parts) : undefined}
+          hitBoxes={
+            parts && openPieces
+              ? {
+                  ...cardHitBoxes(design, openPieces, parts),
+                  role: <CardRoleBox account={account} url={url} onChange={onChange} />,
+                }
+              : undefined
+          }
           pieces={{ ...pieces, ...shown?.pieces }}
           onVerifyEmail={() => {
             setToSignIns(true)

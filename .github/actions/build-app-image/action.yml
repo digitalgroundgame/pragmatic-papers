@@ -1,9 +1,10 @@
 name: "Build the app image"
 description: >-
-  Builds dockerfiles/PragmaticPapers.ci.Dockerfile once, for E2E to test and the
-  PR preview to deploy. Nothing environment-specific is built in: the
-  server reads SERVER_URL and the rest at runtime. Saves the image as the
-  `app-image` artifact, and pushes it to GHCR when `push-tag` is set.
+  Builds dockerfiles/PragmaticPapers.ci.Dockerfile: once per run for E2E to test
+  and the PR preview to deploy (playwright.yml), or for staging or production
+  (deploy-image.yml). The server reads SERVER_URL and the rest at runtime; only
+  BUILD_ENV is built in. Saves the image as the `app-image` artifact unless
+  `save-artifact` is "false", and pushes it to GHCR when `push-tag` is set.
   The calling job must run on the bare runner (not in a container), with a
   Postgres service on localhost:5432 whose database is `build`: `next build`
   prerenders from it.
@@ -16,13 +17,37 @@ inputs:
     description: "The commit the image is built from (Sentry release, image label)"
     required: true
   push-tag:
-    description: "Full image reference to push to GHCR, e.g. ghcr.io/org/repo:tag. Empty: don't push."
+    description: "Full image references to push to GHCR, one per line, e.g. ghcr.io/org/repo:tag. Empty: don't push."
     required: false
     default: ""
   registry-token:
     description: "Token that can write packages; required with push-tag"
     required: false
     default: ""
+  build-env:
+    description: >-
+      The image's BUILD_ENV: preview, staging or production. Built in because
+      next.config.ts reads it while building (Sentry source maps are skipped for
+      previews), and start.sh names a database per preview only for `preview`.
+    required: false
+    default: "preview"
+  server-url:
+    description: >-
+      SERVER_URL while building. next.config.ts lets next/image load from its host,
+      a list fixed at build time; the server still reads its own SERVER_URL at
+      runtime. Empty: http://localhost:8000, as E2E and previews use.
+    required: false
+    default: ""
+  sentry-auth-token:
+    description: >-
+      Sentry token that can upload source maps (org:ci). Empty: none are uploaded,
+      as for previews and E2E.
+    required: false
+    default: ""
+  save-artifact:
+    description: '"false" to skip saving the image as the `app-image` artifact, for a run that only pushes it'
+    required: false
+    default: "true"
   save-cache:
     description: >-
       "true" to write the layer cache back to GitHub's cache. Exporting it takes
@@ -107,6 +132,7 @@ runs:
       uses: docker/build-push-action@v7
       env:
         GH_FONT_READ: ${{ inputs.gh-font-read-token }}
+        SENTRY_AUTH_TOKEN: ${{ inputs.sentry-auth-token }}
       with:
         context: .
         file: dockerfiles/PragmaticPapers.ci.Dockerfile
@@ -116,11 +142,17 @@ runs:
           ${{ inputs.push-tag }}
         network: host
         allow: network.host
-        secret-envs: GH_FONT_READ=GH_FONT_READ
-        # No SERVER_URL or COOLIFY_FQDN: they're read at runtime, so one image serves
-        # E2E on localhost and the preview on its own host.
+        # The action skips the blank line when there's no Sentry token.
+        secret-envs: |
+          GH_FONT_READ=GH_FONT_READ
+          ${{ inputs.sentry-auth-token != '' && 'SENTRY_AUTH_TOKEN=SENTRY_AUTH_TOKEN' || '' }}
+        # No COOLIFY_FQDN, and SERVER_URL only for next/image's list of hosts: both are
+        # read at runtime, so one image serves E2E on localhost and the preview on its
+        # own host.
         build-args: |
           DATABASE_URI=postgres://postgres:postgres@127.0.0.1:5432/build
+          BUILD_ENV=${{ inputs.build-env }}
+          SERVER_URL=${{ inputs.server-url }}
           SOURCE_COMMIT=${{ inputs.source-commit }}
           PACKAGE_MANAGER=${{ steps.package-manager.outputs.value }}
           NODE_REGISTRY=${{ steps.node-registry.outputs.value }}
@@ -133,6 +165,7 @@ runs:
         cache-to: ${{ inputs.save-cache == 'true' && 'type=gha,scope=app-image,mode=max' || '' }}
 
     - name: Save the image for later jobs
+      if: inputs.save-artifact != 'false'
       uses: actions/upload-artifact@v7
       with:
         name: app-image
@@ -144,7 +177,9 @@ runs:
       if: inputs.push-tag != ''
       shell: bash
       env:
-        TAG: ${{ inputs.push-tag }}
+        TAGS: ${{ inputs.push-tag }}
       run: |
         docker load -i "$RUNNER_TEMP/app-image.tar"
-        docker push "$TAG"
+        while read -r tag; do
+          if [ -n "$tag" ]; then docker push "$tag"; fi
+        done <<< "$TAGS"

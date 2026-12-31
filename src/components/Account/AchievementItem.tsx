@@ -37,15 +37,21 @@ interface RowProps {
 
 /** The front's achievements, each a pin and its name. A phone shows pins alone: the back names them. */
 export const AchievementRow: React.FC<RowProps> = ({ achievements, pieces }) => (
-  <ul className={cn("flex flex-wrap gap-x-1.5 gap-y-3 sm:gap-x-6", UNEVEN_INK)}>
+  <ul
+    className={cn("flex flex-wrap gap-x-1.5 gap-y-3 max-[25rem]:gap-x-0.5 sm:gap-x-6", UNEVEN_INK)}
+  >
     {achievements.map((achievement) => (
       <li key={achievement.key} className="flex items-center gap-2 text-sm font-semibold">
-        <Pin achievement={achievement} pieces={pieces} className="size-9 sm:size-11" />
+        <Pin
+          achievement={achievement}
+          pieces={pieces}
+          className="size-9 max-[25rem]:size-8 sm:size-11"
+        />
         <span className={cn(PRINTED_SMALL, "max-sm:sr-only")}>{achievement.label}</span>
       </li>
     ))}
     {/* Room for the button, which `CardShell` places: a line of its own if need be. */}
-    <li aria-hidden="true" className="ml-auto h-5 w-15" />
+    <li aria-hidden="true" className="ml-auto h-5 w-5 sm:w-15" />
   </ul>
 )
 

@@ -188,7 +188,7 @@ export const DesignWear: React.FC<{ design: CardDesign; back?: boolean }> = ({ d
 
 const SPOTS: Record<MarkSpot, string> = {
   // On a phone its middle is at one height, over the last total's corner and under the name.
-  top: "right-6 bottom-[calc(var(--phone-mark,7rem)-var(--mark)/4)] sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
+  top: "right-6 bottom-[calc(var(--phone-mark,7.5rem)-var(--mark)/4)] sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
   below: "top-54 right-(--mark-right) max-sm:hidden",
   beside: "top-24 right-(--mark-right) max-md:hidden",
   // Beside the one below, and clear of the line, which has a gap for one piece only.

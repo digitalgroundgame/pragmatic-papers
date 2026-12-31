@@ -70,7 +70,7 @@ export const CardShell: React.FC<CardShellProps & { label: string; children: Rea
         )}
         {children}
         {turn ? (
-          <div data-turn className="absolute right-3 bottom-3 md:right-5">
+          <div data-turn className="absolute right-3 bottom-5 sm:bottom-3 md:right-5">
             {turn}
           </div>
         ) : null}

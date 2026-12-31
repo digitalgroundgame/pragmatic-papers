@@ -299,7 +299,7 @@ describe("layers", () => {
         </CardShell>,
       ).container.querySelector("[data-turn]")!.className
     expect(spot(true)).toBe(spot(false))
-    expect(spot(false)).toContain("right-3 bottom-3")
+    expect(spot(false)).toContain("right-3 bottom-5 sm:bottom-3")
   })
 
   it("holds a card in one leather that stays put as it turns over", () => {

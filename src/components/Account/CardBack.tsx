@@ -98,7 +98,7 @@ export const CardBack: React.FC<CardBackProps> = ({
           </ul>
         </div>
       ) : null}
-      <div className="mt-auto flex h-5 shrink-0 items-center">
+      <div className="mt-auto flex h-5 shrink-0 items-center max-sm:mb-2">
         <LogomarkIcon className={cn("h-4 w-auto", PRINTED_LOGO)} />
       </div>
     </div>

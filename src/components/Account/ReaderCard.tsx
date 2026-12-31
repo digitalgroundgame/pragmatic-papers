@@ -109,12 +109,12 @@ const TurnButton: React.FC<{
     ref={ref}
     variant="ghost"
     aria-label={`Flip to the ${to}`}
-    className="h-11 w-19 justify-start gap-2 px-2.5 font-normal hover:bg-current/10 hover:text-current"
+    className="h-11 w-10 justify-start gap-2 px-2.5 font-normal hover:bg-current/10 hover:text-current sm:w-19"
     onClick={onClick}
   >
     <RotateCwIcon aria-hidden="true" className={cn("size-5", OVER_WEAR)} />
     {/* Under the wear, so a tear or a leather corner takes the word and leaves the icon. */}
-    <span className={PRINTED_SMALL}>Flip</span>
+    <span className={cn(PRINTED_SMALL, "max-sm:hidden")}>Flip</span>
   </Button>
 )
 
@@ -207,7 +207,8 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
               className={cn(
                 "relative space-y-8 p-6 md:px-(--card-padding,2rem) md:py-8",
                 // With no totals to sit over, a phone's mark goes lower, clear of the name.
-                reading === null && "[--phone-mark:2.5rem]",
+                // On a narrow one, a wide mark would reach the date they joined.
+                reading === null ? "[--phone-mark:2.5rem]" : "max-[25rem]:[--phone-mark:7rem]",
               )}
             >
               <div
@@ -265,7 +266,12 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   </p>
                 ) : null}
                 {email ? null : (
-                  <p className={cn("text-muted-foreground -m-1 p-1 pr-16 text-sm", PRINTED_SMALL)}>
+                  <p
+                    className={cn(
+                      "text-muted-foreground -m-1 p-1 pr-8 text-sm sm:pr-16",
+                      PRINTED_SMALL,
+                    )}
+                  >
                     Verify your email
                     {held ? ` to earn ${held.length ? "another" : "your first"}` : null}: connect
                     Google or Discord in{" "}

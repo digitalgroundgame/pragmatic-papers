@@ -581,8 +581,8 @@ export const SealsOffTheLine: Story = {
   },
 }
 
-/** A phone's one mark is over the last total's corner: off the line, the number and its label. */
-export const MarkOnAPhone: Story = {
+/** A phone's one mark is over the last total's corner, off the line, and its pins fit on a row. */
+export const OnAPhone: Story = {
   args: {
     paper: "looseLeaf",
     trim: "none",
@@ -590,7 +590,7 @@ export const MarkOnAPhone: Story = {
     firstMark: "barcode",
     secondMark: "none",
     thirdMark: "none",
-    earnedCount: achievements.length,
+    earnedCount: 5,
   },
   globals: { viewport: { value: "mobile1", isRotated: false } },
   play: async ({ canvas, canvasElement }) => {
@@ -598,6 +598,11 @@ export const MarkOnAPhone: Story = {
     const [label] = canvas.getAllByText("days visited")
     const total = label!.closest("div")!.getBoundingClientRect()
     await expect(mark.bottom).toBeLessThan(total.top + 8)
+    const pins = canvas.getAllByRole("listitem").map((pin) => pin.getBoundingClientRect())
+    const flip = canvas.getByRole("button", { name: "Flip to the back" }).getBoundingClientRect()
+    await expect(
+      Math.abs((pins[0]!.top + pins[0]!.bottom - flip.top - flip.bottom) / 2),
+    ).toBeLessThan(4)
   },
 }
 

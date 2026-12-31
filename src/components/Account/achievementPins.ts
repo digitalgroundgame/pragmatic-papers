@@ -1,3 +1,5 @@
+import { type CardPieces, pieceFor } from "./cardPieces"
+
 /** The enamel pins, each `pin-<name>.webp`. */
 export const PINS = [
   "medal",
@@ -28,3 +30,9 @@ const PIN_OF: Record<string, PinName> = {
 /** One that editors add has no key, and gets the rosette until it has a pin of its own. */
 export const pinOf = (key: string | null): PinName =>
   key && Object.hasOwn(PIN_OF, key) ? PIN_OF[key]! : "award"
+
+/** The picture of an achievement's pin: the published one, or the site's own copy. */
+export function pinPicture(key: string | null, pieces?: CardPieces): string {
+  const pin = `pin-${pinOf(key)}`
+  return pieceFor(pieces, "pin", pin)?.image.src ?? `/cards/${pin}.webp`
+}

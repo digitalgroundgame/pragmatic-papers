@@ -11,6 +11,7 @@ function sync(role: string) {
   const jobs = {
     queue: vi.fn(async () => ({ id: 7 })),
     run: vi.fn(async () => ({})),
+    runByID: vi.fn(async () => ({})),
   }
   const req = { user: { id: 1, roles: [role] }, payload: { jobs } } as unknown as PayloadRequest
   return { jobs, response: Promise.resolve(endpoint.handler(req)) }
@@ -28,7 +29,9 @@ describe("POST /api/merch/sync", () => {
   it("reports a sync on a deployed site with credentials", async () => {
     const { jobs, response } = sync("admin")
     expect(await (await response).json()).toMatchObject({ jobId: 7, configured: true })
-    expect(jobs.run).toHaveBeenCalledOnce()
+    // Running the queue would run whichever job has waited longest, not this one.
+    expect(jobs.runByID).toHaveBeenCalledExactlyOnceWith({ id: 7 })
+    expect(jobs.run).not.toHaveBeenCalled()
   })
 
   it("says nothing was synced off a deployed site", async () => {

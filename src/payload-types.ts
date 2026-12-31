@@ -1404,7 +1404,7 @@ export interface CardPiece {
    */
   punched?: boolean | null;
   /**
-   * Wear runs over everything but stickers, labels and wax.
+   * Wear runs over everything but wax, which is too thick.
    */
   finish?: ('ink' | 'foil' | 'embossed' | 'postage' | 'stuck' | 'wax') | null;
   /**

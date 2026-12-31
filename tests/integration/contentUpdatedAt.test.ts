@@ -71,6 +71,27 @@ describe("contentUpdatedAt", () => {
     )
   })
 
+  it("comes back as it was when an article is restored from the trash", async () => {
+    const article = await createArticle({ authors: [author] })
+    const renamed = await publishWith(article.id, { title: "Changed before the trash" })
+    expect(renamed.contentUpdatedAt).not.toBe(article.publishedAt)
+
+    const save = (data: Partial<Article>) =>
+      payload.update({
+        collection: "articles",
+        where: { id: { equals: article.id } },
+        trash: true,
+        overrideAccess: true,
+        data,
+      })
+    const trashed = await save({ deletedAt: new Date().toISOString() })
+    expect(trashed.docs[0]?.deletedAt).toBeTruthy()
+    const restored = await save({ deletedAt: null, _status: "published" })
+
+    expect(restored.errors).toEqual([])
+    expect((await readersCopy(article.id)).contentUpdatedAt).toBe(renamed.contentUpdatedAt)
+  })
+
   it("moves when the authors change", async () => {
     const article = await createArticle({ authors: [author] })
     const coauthor = (await createUser("writer")).id

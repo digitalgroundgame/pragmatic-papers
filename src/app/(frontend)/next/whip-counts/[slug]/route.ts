@@ -6,7 +6,7 @@ import { WHIP_COUNT_PROFILE_ID } from "@/interactives/whip-count/profile"
 import { mergePushedCount, parseWhipCount } from "@/charts/whip-count/model"
 import { whipCountSnapshotFields, whipCountSnapshotStamp } from "@/interactives/whip-count/snapshot"
 
-import { hasBearer } from "../../bearer"
+import { hasBearer } from "@/utilities/hasBearer"
 
 interface Args {
   params: Promise<{ slug: string }>

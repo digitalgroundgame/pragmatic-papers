@@ -4,23 +4,25 @@ import React from "react"
 import { cn } from "@/utilities/utils"
 
 import {
-  CARD_CORNERS,
   CARD_INKS,
   type CardDesign,
   type CardInkName,
-  type CardMarkName,
   type CardPieceAge,
+  cornersPicture,
   markOf,
   markWidth,
   type MarkSpot,
   type PlacedMark,
   paperOf,
+  perforationOf,
   perforationWear,
+  type MarkRef,
   placeMarks,
   stripWear,
   trimOf,
   wearOf,
 } from "./cardDesign"
+import type { CardPieces } from "./cardPieces"
 import { AgedPiece } from "./PieceWear"
 import { CUT, linePictures, outlinePictures, wearPictures, wearStyle, WORN } from "./wearPictures"
 
@@ -111,9 +113,11 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
           className={cn(
             "absolute border-40 border-transparent",
             corners ? "inset-x-2 top-4 bottom-2" : "inset-x-0 top-2 bottom-0",
-            paper.theme === "theme-light" && trim.onLight,
           )}
-          style={{ borderImage: `url(${trim.image}) 80 / 40px repeat` }}
+          style={{
+            borderImage: `url(${trim.image}) 80 / 40px repeat`,
+            filter: paper.theme === "theme-light" ? trim.onLight : undefined,
+          }}
         />
       ) : null}
       {corners ? (
@@ -121,7 +125,7 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
         <span
           data-corners={corners}
           className="absolute inset-0 z-7 border-64 border-transparent"
-          style={{ borderImage: `url(${CARD_CORNERS[corners].image}) 128 / 64px round` }}
+          style={{ borderImage: `url(${cornersPicture(design)}) 128 / 64px round` }}
         />
       ) : null}
     </span>
@@ -158,14 +162,15 @@ const SPOTS: Record<MarkSpot, string> = {
 }
 
 export const DesignMark: React.FC<{
-  name: CardMarkName
+  name: MarkRef
   onDark?: boolean
   className?: string
   right?: number
   ink?: CardInkName
   age?: CardPieceAge
-}> = ({ name, onDark, className, right, ink, age = "used" }) => {
-  const { kind, image, size, tilt, onLight, ink: own } = markOf(name)
+  pieces?: CardPieces
+}> = ({ name, onDark, className, right, ink, age = "used", pieces }) => {
+  const { kind, image, size, tilt, onLight, embossed, ink: own } = markOf(name, pieces)
   const color = ink ?? own
   const place = cn(
     "pointer-events-none mb-0! h-[calc(var(--mark)/2)] w-auto max-w-none sm:h-(--mark)",
@@ -200,7 +205,7 @@ export const DesignMark: React.FC<{
         className={cn("relative block [--tall:calc(var(--mark)/2)] sm:[--tall:var(--mark)]", place)}
         style={{ ...style, aspectRatio: `${image.width} / ${image.height}` }}
       >
-        <AgedPiece name={name} age={age} />
+        <AgedPiece name={name} age={age} pieces={pieces} />
       </span>
     )
   return (
@@ -209,28 +214,25 @@ export const DesignMark: React.FC<{
       alt=""
       unoptimized
       data-mark={name}
-      className={cn(
-        !onDark && onLight,
-        name === "embossedSeal" && onDark && "opacity-70 mix-blend-hard-light",
-        place,
-      )}
-      style={style}
+      className={cn(embossed && onDark && "opacity-70 mix-blend-hard-light", place)}
+      style={{ ...style, filter: onDark ? undefined : onLight }}
     />
   )
 }
 
 /** Every mark of a design, over the card's top part. */
 export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
-  return placeMarks(design.marks).map((mark) => {
+  return placeMarks(design.marks, design.pieces).map((mark) => {
     const { name, spot, right, raised } = mark
     return (
       <DesignMark
         key={name}
         name={name}
         onDark={paperOf(design).theme === "dark"}
-        ink={markOf(name).ink && design.inks?.[name]}
+        ink={markOf(name, design.pieces).ink && design.inks?.[name]}
         age={design.ages?.[name]}
         right={right}
+        pieces={design.pieces}
         className={cn("absolute", raised ? "z-10" : "z-1", SPOTS[spot])}
       />
     )
@@ -246,10 +248,13 @@ const TILT = 8
  */
 function pieceOverLine(design: CardDesign): Record<`--${string}`, string> {
   const span = (spot: PlacedMark["spot"], scale: number, edge?: number) => {
-    const mark = placeMarks(design.marks).find((placed) => placed.spot === spot)
-    if (!mark || markOf(mark.name).kind !== "stuck") return ["0px", "0px"] as const
+    const mark = placeMarks(design.marks, design.pieces).find((placed) => placed.spot === spot)
+    if (!mark || markOf(mark.name, design.pieces).kind !== "stuck") return ["0px", "0px"] as const
     const from = edge ?? mark.right
-    return [`${from - TILT}px`, `${from + markWidth(mark.name) * scale + TILT}px`] as const
+    return [
+      `${from - TILT}px`,
+      `${from + markWidth(mark.name, design.pieces) * scale + TILT}px`,
+    ] as const
   }
   const [from, to] = span("top", 0.5, 24)
   const [wideFrom, wideTo] = span("below", 1)
@@ -284,7 +289,7 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
       <span
         data-perforation={perforation}
         className="absolute inset-0 bg-[length:144px_14px] bg-left bg-repeat-x"
-        style={{ backgroundImage: `url(/cards/perforation-${perforation}.webp)` }}
+        style={{ backgroundImage: `url(${perforationOf(design)})` }}
       />
     </>
   )

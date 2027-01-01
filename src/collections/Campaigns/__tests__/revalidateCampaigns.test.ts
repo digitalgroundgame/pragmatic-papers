@@ -54,14 +54,22 @@ describe("revalidateCampaigns", () => {
     expect(purgeEdgeCache).not.toHaveBeenCalled()
   })
 
-  it("clears every page when one is dragged, even with unpublished changes", async () => {
-    await revalidateCampaigns({
+  const drag = (row: Status) =>
+    revalidateCampaigns({
       collection: draftsCollection("campaigns"),
       doc: { id: 1, _status: "draft", _order: "a0" },
       previousDoc: { id: 1, _status: "draft", _order: "a2" },
-      req: { payload: { logger, findByID: readersRow({ _status: "published" }) }, context: {} },
+      req: { payload: { logger, findByID: readersRow({ _status: row }) }, context: {} },
     } as never)
+
+  it("clears every page when one is dragged, even with unpublished changes", async () => {
+    await drag("published")
     expect(purgeEdgeCache).toHaveBeenCalledWith(logger, "campaign 1 moved")
+  })
+
+  it("leaves pages alone when one readers never had is dragged", async () => {
+    await drag("draft")
+    expect(purgeEdgeCache).not.toHaveBeenCalled()
   })
 
   it("still saves and purges the edge where Next can't revalidate", async () => {

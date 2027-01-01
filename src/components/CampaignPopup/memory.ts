@@ -1,7 +1,7 @@
 import { isRecord } from "@/utilities/isRecord"
 
 /** What this reader did with each campaign's popup, and when they last closed any. */
-export const CAMPAIGNS_KEY = "pp-campaigns"
+export const CAMPAIGNS_KEY = "pp-campaigns-answers"
 
 export const DAY_MS = 24 * 60 * 60 * 1000
 

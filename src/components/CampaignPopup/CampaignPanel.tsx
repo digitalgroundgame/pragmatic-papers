@@ -20,7 +20,6 @@ export interface CampaignPanelProps {
   onDone: () => void
 }
 
-/** The panel for what a campaign shows. */
 export function CampaignPanel({
   campaign: { shows, audience, message },
   newsletter,

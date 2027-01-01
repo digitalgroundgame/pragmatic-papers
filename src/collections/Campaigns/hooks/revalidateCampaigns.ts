@@ -4,7 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache"
 
 import { purgeEdgeCache } from "@/hooks/purgeEdgeCache"
 import type { Campaign } from "@/payload-types"
-import { isVisible, readersChange } from "@/utilities/readersCopy"
+import { isVisible, readersChange, readersCopyOf } from "@/utilities/readersCopy"
 
 import { CAMPAIGNS_TAG } from "../options"
 
@@ -30,7 +30,11 @@ export const revalidateCampaigns: CollectionAfterChangeHook<Campaign> = async (a
       req.payload,
       `campaign ${doc.id} ${change.after ? "published" : "unpublished"}`,
     )
-  } else if (previousDoc?._order && previousDoc._order !== doc._order) {
+  } else if (
+    previousDoc?._order &&
+    previousDoc._order !== doc._order &&
+    isVisible(await readersCopyOf(req, "campaigns", doc.id))
+  ) {
     // Dragging one with unpublished changes saves a draft, but the order is for readers now.
     revalidateEveryPage(req.payload, `campaign ${doc.id} moved`)
   }

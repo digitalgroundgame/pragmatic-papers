@@ -23,7 +23,6 @@ export interface NewsletterPanelProps {
   siteName: string
 }
 
-/** The popup that asks a reader to subscribe. */
 export function NewsletterPanel({
   open,
   onClose,

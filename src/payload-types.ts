@@ -176,6 +176,7 @@ export interface Config {
     suggestions: Suggestion;
     'card-pieces': CardPiece;
     pages: Page;
+    campaigns: Campaign;
     interactives: Interactive;
     'interactive-snapshots': InteractiveSnapshot;
     'map-assets': MapAsset;
@@ -216,6 +217,7 @@ export interface Config {
     suggestions: SuggestionsSelect<false> | SuggestionsSelect<true>;
     'card-pieces': CardPiecesSelect<false> | CardPiecesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    campaigns: CampaignsSelect<false> | CampaignsSelect<true>;
     interactives: InteractivesSelect<false> | InteractivesSelect<true>;
     'interactive-snapshots': InteractiveSnapshotsSelect<false> | InteractiveSnapshotsSelect<true>;
     'map-assets': MapAssetsSelect<false> | MapAssetsSelect<true>;
@@ -1450,6 +1452,47 @@ export interface CardPiece {
   height?: number | null;
 }
 /**
+ * Popups that ask readers for one thing. Published ones are running; to start or stop one later, schedule it from the Publish menu. A reader who could see two gets the higher in this list, and no other for a day. They show while Campaigns is on in Settings.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "campaigns".
+ */
+export interface Campaign {
+  id: number;
+  _order?: string | null;
+  /**
+   * Only editors see this.
+   */
+  name: string;
+  shows: 'newsletter' | 'message';
+  message?: {
+    heading: string;
+    text?: string | null;
+    button?: LinkField;
+  };
+  /**
+   * Staff who are logged in count as signed in.
+   */
+  audience: 'signedOut' | 'signedIn' | 'everyone';
+  popup: {
+    /**
+     * Visitors from a search engine never see a popup on their first page, because Google ranks pages lower for it.
+     */
+    sections: ('home' | 'articles' | 'volumes' | 'topics' | 'contributors')[];
+    /**
+     * Or a full screen of scrolling, if that comes first.
+     */
+    delay: number;
+    /**
+     * After a reader closes it. Once they do what it asks, it never comes back.
+     */
+    cooldown: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Interactive pages drawn by a code-owned profile from a researcher's data feed. Editors own the words, the sources and when a data snapshot goes live; the feed owns the numbers.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2106,6 +2149,10 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
+        relationTo: 'campaigns';
+        value: number | Campaign;
+      } | null)
+    | ({
         relationTo: 'interactives';
         value: number | Interactive;
       } | null)
@@ -2708,6 +2755,33 @@ export interface TopicsListBlockSelect<T extends boolean = true> {
   emptyMessage?: T;
   id?: T;
   blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "campaigns_select".
+ */
+export interface CampaignsSelect<T extends boolean = true> {
+  _order?: T;
+  name?: T;
+  shows?: T;
+  message?:
+    | T
+    | {
+        heading?: T;
+        text?: T;
+        button?: T | LinkFieldSelect<T>;
+      };
+  audience?: T;
+  popup?:
+    | T
+    | {
+        sections?: T;
+        delay?: T;
+        cooldown?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3384,9 +3458,13 @@ export interface SiteSetting {
      */
     staffDashboard?: boolean | null;
     /**
-     * Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It shows after five seconds or a full screen of scrolling, whichever comes first, but not on the first page of a visit from a search engine. Closing it hides it for 30 days.
+     * Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It shows after five seconds or a full screen of scrolling, whichever comes first, but not on the first page of a visit from a search engine. Closing it hides it for 30 days. While Campaigns is on, add a newsletter campaign there instead.
      */
     newsletterPopup?: boolean | null;
+    /**
+     * Editors run popups from Site > Campaigns: what each shows, who sees it, where and when. While it's on, every popup comes from there, so the Newsletter popup switch does nothing.
+     */
+    campaigns?: boolean | null;
     /**
      * Editors can suggest changes to an article, with reasons. Its writers can ask for help with their own, and the two go back and forth until it's fixed. Both hear in the bell, when the Notifications plugin is on.
      */
@@ -3705,6 +3783,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         pageTransitions?: T;
         staffDashboard?: T;
         newsletterPopup?: T;
+        campaigns?: T;
         suggestions?: T;
         cardDesigner?: T;
         interactives?: T;
@@ -3944,6 +4023,10 @@ export interface TaskSchedulePublish {
       | ({
           relationTo: 'pages';
           value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'campaigns';
+          value: number | Campaign;
         } | null)
       | ({
           relationTo: 'interactives';

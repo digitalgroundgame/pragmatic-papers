@@ -1,0 +1,77 @@
+import { unstable_cache } from "next/cache"
+
+import {
+  CAMPAIGNS_TAG,
+  type CampaignAudience,
+  type CampaignSection,
+  type CampaignShows,
+} from "@/collections/Campaigns/options"
+import { getPayloadClient } from "@/data/payload"
+import type { Campaign } from "@/payload-types"
+import { linkHref, linksToUnpublished } from "@/utilities/linkField"
+
+export interface CampaignMessage {
+  heading: string
+  text?: string
+  button: { label: string; href: string; newTab: boolean }
+}
+
+/** A running campaign as the browser gets it, on every page: nothing in it is private. */
+export interface RunningCampaign {
+  id: number
+  shows: CampaignShows
+  audience: CampaignAudience
+  sections: CampaignSection[]
+  delaySeconds: number
+  cooldownDays: number
+  message?: CampaignMessage
+}
+
+function toMessage(message: Campaign["message"]): CampaignMessage | undefined {
+  if (!message?.heading) return undefined
+  const { button } = message
+  const href = linksToUnpublished(button) ? null : linkHref(button)
+  if (!button?.label || !href) return undefined
+  return {
+    heading: message.heading,
+    ...(message.text && { text: message.text }),
+    button: { label: button.label, href, newTab: Boolean(button.newTab) },
+  }
+}
+
+/** Null for a message whose button has nowhere to go, such as a page that's been unpublished. */
+export function toRunningCampaign(campaign: Campaign): RunningCampaign | null {
+  const message = campaign.shows === "message" ? toMessage(campaign.message) : undefined
+  if (campaign.shows === "message" && !message) return null
+  return {
+    id: campaign.id,
+    shows: campaign.shows,
+    audience: campaign.audience,
+    sections: campaign.popup.sections,
+    delaySeconds: campaign.popup.delay,
+    cooldownDays: campaign.popup.cooldown,
+    ...(message && { message }),
+  }
+}
+
+async function readCampaigns(): Promise<RunningCampaign[]> {
+  const payload = await getPayloadClient()
+  const { docs } = await payload.find({
+    collection: "campaigns",
+    where: { _status: { equals: "published" } },
+    sort: "_order",
+    depth: 1,
+    pagination: false,
+    overrideAccess: true,
+  })
+  return docs.flatMap((campaign) => toRunningCampaign(campaign) ?? [])
+}
+
+/**
+ * The published campaigns, in the order editors put them, cached until one changes
+ * (`revalidateCampaigns`). Development reads them each time, as `getGlobal` does.
+ */
+export const getCampaigns = (): Promise<RunningCampaign[]> =>
+  process.env.NODE_ENV === "development"
+    ? readCampaigns()
+    : unstable_cache(readCampaigns, [CAMPAIGNS_TAG], { tags: [CAMPAIGNS_TAG] })()

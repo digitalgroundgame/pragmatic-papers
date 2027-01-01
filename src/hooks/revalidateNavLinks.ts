@@ -2,13 +2,14 @@ import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, Payload } fr
 
 import { revalidateTag } from "next/cache"
 
+import { CAMPAIGNS_TAG } from "@/collections/Campaigns/options"
 import { readersChange } from "@/utilities/readersCopy"
 
 import { purgeEdgeCache } from "./purgeEdgeCache"
 
 /**
  * The Header and Footer globals' nav links can point at a page, article, volume or topic
- * (`relationTo` in `src/fields/link.ts`). `getGlobal` caches each global with the
+ * (`relationTo` in `src/fields/link.ts`), and so can a campaign's button (`getCampaigns`). `getGlobal` caches each global with the
  * linked documents populated, and builds every href from the cached `slug`, so renaming,
  * unpublishing or deleting a linked document would leave the nav pointing at a 404 until
  * someone re-saved the global.
@@ -21,7 +22,7 @@ import { purgeEdgeCache } from "./purgeEdgeCache"
  * it refreshes, and Cloudflare would cache that copy for another 10 minutes right after
  * `purgeEdgeCache` emptied it.
  */
-const NAV_TAGS = ["global_header", "global_footer"] as const
+const NAV_TAGS = ["global_header", "global_footer", CAMPAIGNS_TAG] as const
 
 interface NavTarget {
   slug?: string | null

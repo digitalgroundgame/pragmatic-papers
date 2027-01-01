@@ -7,6 +7,7 @@ import { syncRepoDocs } from "@/plugins/docs/syncRepoDocs"
 import { readerAchievements } from "@/plugins/readerAchievements"
 import { revalidatePath } from "next/cache"
 import type { Payload } from "payload"
+import { createCampaigns } from "./campaigns"
 import { createArticle, getWriterOrThrow, validateWriters } from "./articles"
 import { createDemoAvatars, type DemoAvatar } from "./demoAvatars"
 import { createImportedLegacyExample } from "./examples/importedLegacy"
@@ -106,6 +107,7 @@ export const seed = async (
         await payload.delete({ collection: "interactive-snapshots", context, where: {} })
         await payload.delete({ collection: "interactives", context, where: {} })
         await payload.delete({ collection: "docs", context, where: {} })
+        await payload.delete({ collection: "campaigns", context, where: {} })
         // Last, once the content that uses it is gone. The flag also clears media
         // that content the seed doesn't own (a real user's profile image) still uses,
         // which the delete would otherwise skip without saying so.
@@ -521,6 +523,10 @@ export const seed = async (
         await payload.updateGlobal({ slug: "site-settings", context, data: { experiments } })
         await payload.updateGlobal({ slug: "plugins", context, data: { switches: plugins } })
       },
+    },
+    {
+      name: "Creating campaigns...",
+      fn: () => createCampaigns(payload, context),
     },
     {
       name: "Creating achievements...",

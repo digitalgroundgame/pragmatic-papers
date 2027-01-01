@@ -1,6 +1,7 @@
 import { isAdmin } from "@/access/roles"
 import { Suggestions } from "@/collections/Suggestions"
 import { Articles } from "@/collections/Articles"
+import { Campaigns } from "@/collections/Campaigns"
 import { CardPieces } from "@/collections/CardPieces"
 import { ReaderCards } from "@/collections/ReaderCards"
 import { Categories } from "@/collections/Categories"
@@ -187,6 +188,7 @@ export default buildConfig({
     Suggestions,
     CardPieces,
     Pages,
+    Campaigns,
     Interactives,
     InteractiveSnapshots,
     MapAssets,

@@ -15,6 +15,8 @@ import {
 import type { CollectionConfig } from "payload"
 import { slugField } from "payload"
 import { resetPasswordHTML, resetPasswordSubject } from "./emails/resetPassword"
+import { ownedPiecesField } from "@/collections/OwnedPieces"
+import { deleteOwnedPieces } from "@/collections/OwnedPieces/hooks"
 import { deleteReadersCard } from "@/collections/ReaderCards/deleteReadersCard"
 import { userExists } from "./hooks/userExists"
 import { gravatarOnCreate, storeProfileImageURL } from "./avatar"
@@ -179,6 +181,7 @@ export const Users: CollectionConfig = {
     cardBackgroundField,
     specialCardsField,
     cardRoleField,
+    ownedPiecesField,
     {
       // Byline credits outlive a role change, so whether a user's author page is public
       // can't follow from `roles`. Set when an article or narration credits the user
@@ -200,7 +203,7 @@ export const Users: CollectionConfig = {
   hooks: {
     beforeChange: [gravatarOnCreate, storeProfileImageURL],
     afterChange: [revalidateUser],
-    beforeDelete: [deleteReadersCard],
+    beforeDelete: [deleteReadersCard, deleteOwnedPieces],
   },
   timestamps: true,
 }

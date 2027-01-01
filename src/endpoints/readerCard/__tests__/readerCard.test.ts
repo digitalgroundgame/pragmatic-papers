@@ -21,6 +21,8 @@ const pieces = {
   "cream-paper": { name: "Cream", kind: "paper" as const, image },
   "gold-seal": { name: "Gold seal", kind: "mark" as const, image },
 }
+let saved: object[]
+let owned: object[]
 const db = { find: vi.fn(), update: vi.fn(), create: vi.fn(), delete: vi.fn() }
 
 const call = async (
@@ -46,7 +48,11 @@ beforeEach(() => {
   vi.mocked(experimentOn).mockResolvedValue(true)
   vi.mocked(findCardPieces).mockResolvedValue(pieces)
   getSignedInUser.mockResolvedValue({ id: 7 })
-  db.find.mockResolvedValue({ docs: [{ design }] })
+  owned = []
+  db.find.mockImplementation(async ({ collection }) => ({
+    docs: collection === "owned-pieces" ? owned : saved,
+  }))
+  saved = [{ design }]
   db.update.mockResolvedValue({ docs: [{}] })
 })
 
@@ -65,7 +71,7 @@ describe("/api/card", () => {
     const none = { status: 200, body: { design: null, pieces: {} } }
     vi.mocked(findCardPieces).mockResolvedValue({ "gold-seal": pieces["gold-seal"] })
     expect(await call("get")).toEqual(none)
-    db.find.mockResolvedValue({ docs: [] })
+    saved = []
     expect(await call("get")).toEqual(none)
   })
 
@@ -99,6 +105,62 @@ describe("/api/card", () => {
     expect(vi.mocked(findCardPieces).mock.calls[0]![1]).toEqual({
       and: [{ availability: { equals: "open" } }, { kind: { not_equals: "pin" } }],
     })
+  })
+
+  it("adds a reader's own pieces to what they can use, unless they aren't out", async () => {
+    owned = [{ piece: 5 }, { piece: 6 }]
+    await call("get", { path: "/card/pieces" })
+    await call("put", { body: design })
+    const usable = {
+      or: [
+        { availability: { equals: "open" } },
+        { and: [{ availability: { not_equals: "unreleased" } }, { id: { in: [5, 6] } }] },
+      ],
+    }
+    const asked = vi.mocked(findCardPieces).mock.calls.map(([, where]) => where)
+    expect(asked).toEqual([
+      { and: [usable, { kind: { not_equals: "pin" } }] },
+      { and: [usable, { key: { in: ["cream-paper", "gold-seal"] } }] },
+    ])
+    expect(db.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: "owned-pieces",
+        where: { and: [mine, { revoked: { not_equals: true } }] },
+      }),
+    )
+  })
+
+  it("lists each piece a reader has once, the newest first, without what admins wrote", async () => {
+    const seal = { id: 5, key: "gold-seal", availability: "reward" }
+    const note = "For a donation"
+    owned = [
+      { piece: seal, source: "earned", givenAt: "2026-12-02", achievement: { id: 1, name: "A" } },
+      {
+        piece: { id: 6, key: "cream-paper", availability: "open" },
+        source: "earned",
+        givenAt: "2026-12-03",
+        achievement: { id: 2, name: "First article", rule: "manual" },
+      },
+      { piece: seal, source: "given", givenAt: null, note },
+      { piece: { id: 8, key: "secret", availability: "unreleased" }, source: "given" },
+    ]
+    expect(await call("get", { path: "/card/owned" })).toEqual({
+      status: 200,
+      body: {
+        owned: [
+          {
+            key: "cream-paper",
+            source: "earned",
+            givenAt: "2026-12-03",
+            achievement: { id: 2, name: "First article" },
+          },
+          { key: "gold-seal", source: "given", givenAt: null, achievement: null },
+        ],
+        pieces,
+      },
+    })
+    owned = []
+    expect((await call("get", { path: "/card/owned" })).body).toEqual({ owned: [], pieces: {} })
   })
 
   it("turns away other sites, readers who aren't signed in, and everyone while it's off", async () => {

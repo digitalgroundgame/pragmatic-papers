@@ -74,6 +74,14 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
           kept: "Until you go back to a background or delete your account.",
           control: "Change it or remove it on your account page.",
         },
+        {
+          data: "The card pieces you've been given or have earned",
+          purpose: "So you can use them on your card.",
+          stored:
+            "Kept in our database, with when you got each one and why. Our admins can see it.",
+          kept: "Until you delete your account.",
+          control: "Deleting your account deletes the list.",
+        },
       ],
     },
   },

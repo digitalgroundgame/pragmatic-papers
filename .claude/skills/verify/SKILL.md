@@ -25,8 +25,29 @@ curl -s -o /dev/null -w '%{http_code}\n' --retry 30 --retry-connrefused --retry-
 ```
 
 `pp_dev` is not the database tests use (`pp_test`, `TEST_DATABASE_URI`): keep
-them apart, since the seed deletes all content. On a **machine with Docker**,
-`pnpm dev:db-seed` and then `pnpm dev` do the same with the `.env` database.
+them apart, since the seed deletes all content.
+
+On **someone's own machine** (Docker), use a throwaway database and a port of your own.
+`pnpm dev:db-seed` would delete everything in their dev database (port 9000), and port 8000
+is their server. Work in a git worktree, since uploads and `.next` belong to the checkout:
+
+```bash
+pnpm install --frozen-lockfile        # only when node_modules is missing
+pnpm exec playwright install chromium # for shoot.ts; does nothing when it's there
+mkdir -p /tmp/verify
+printf '%s\n' DATABASE_URI=postgres://postgres:postgres@127.0.0.1:9001/pp_verify \
+  PAYLOAD_SECRET=dev-secret USE_LOCAL_STORAGE=true SERVER_URL=http://localhost:8001 \
+  VERIFY_URL=http://localhost:8001 > /tmp/verify/env
+docker run -d --rm --name pp-verify -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=pp_verify \
+  -p 127.0.0.1:9001:5432 public.ecr.aws/docker/library/postgres:17-alpine
+until docker exec pp-verify pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done
+set -a; . /tmp/verify/env; set +a     # again in every new shell, shoot.ts's included: it wins over .env
+NODE_ENV=development pnpm exec tsx scripts/seed-dev.ts
+(pnpm exec next dev -p 8001 --turbopack > /tmp/verify/dev.log 2>&1 &)
+curl -s -o /dev/null -w '%{http_code}\n' --retry 30 --retry-connrefused --retry-delay 2 --max-time 180 http://localhost:8001/
+```
+
+If 9001 or 8001 is taken, pick another port everywhere it appears.
 
 - The seed downloads a few pictures and one audio clip. Where the network
   blocks them it seeds a grey placeholder or silence instead and says so; that
@@ -93,6 +114,15 @@ Playwright script beside your scratch files that imports `chromium` from
 
 ## 4. Stop
 
+In a cloud session:
+
 ```bash
 pkill -f 'next dev -p 8000'
+```
+
+On someone's own machine, stop only what you started. The database goes with its container:
+
+```bash
+pkill -f 'next dev -p 8001'
+docker stop pp-verify
 ```

@@ -91,4 +91,11 @@ describe("the verify skill", () => {
     expect(skill).toContain("5432/pp_dev")
     expect(skill).not.toMatch(/DATABASE_URI=\S+pp_test/)
   })
+
+  it("never runs the seed that empties a developer's own database", () => {
+    const commands = [...skill.matchAll(/^```bash\n([\s\S]+?)^```/gm)].map(([, block]) => block)
+    expect(commands.length).toBeGreaterThan(0)
+    expect(commands.join("\n")).not.toMatch(/dev:db-seed|:9000\b/)
+    expect(commands.join("\n")).toContain("127.0.0.1:9001/pp_verify")
+  })
 })

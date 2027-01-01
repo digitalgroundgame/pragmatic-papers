@@ -193,7 +193,7 @@ const likes: MyLikes = {
 /** Answers the page's requests: signed in as `account`, or a 401 when it's null. */
 function serve(account: AccountSummary | null, { isNew = false, cards = true } = {}) {
   return () => {
-    const later = cards ? laterGoals : laterGoals.map((goal) => ({ ...goal, gives: null }))
+    const goals = cards ? laterGoals : laterGoals.map((one) => ({ ...one, gives: null }))
     let current = account
     const fetchSpy = spyOn(window, "fetch").mockImplementation(async (input, init) => {
       const url = String(input)
@@ -205,7 +205,7 @@ function serve(account: AccountSummary | null, { isNew = false, cards = true } =
         return Response.json({ achievements: isNew ? [] : achievements })
       }
       if (url.endsWith("/achievements/next")) {
-        return Response.json({ goals: isNew ? firstGoals : later })
+        return Response.json({ goals: isNew ? firstGoals : goals })
       }
       if (url.endsWith("/reading/mine")) return Response.json(isNew ? nothingRead : reading)
       if (url.endsWith("/likes/mine")) return Response.json(isNew ? { articles: [] } : likes)

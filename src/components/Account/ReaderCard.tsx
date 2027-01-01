@@ -16,7 +16,6 @@ import { cn } from "@/utilities/utils"
 import { pinsShown } from "./achievementPins"
 import { AchievementRow } from "./AchievementItem"
 import { CardBack } from "./CardBack"
-import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
 import {
   CardHolder,
   DesignDivider,
@@ -178,8 +177,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   }
   const { name, image, joinedAt, role, email, settings } = account
   const background = isCardBackground(settings.cardBackground) ? settings.cardBackground : "plain"
-  const picked = shown ?? CARD_BACKGROUND_LOOKS[background].special?.design
-  const design = picked && drawable({ ...picked, pieces })
+  const design = shown && drawable({ ...shown, pieces })
   const totals = design && paperOf(design).theme === "dark" ? trimOf(design)?.totals : undefined
   const { size, room } = fitName(name, design)
   const held = achievements?.achievements

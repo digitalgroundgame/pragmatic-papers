@@ -11824,85 +11824,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.users_special_cards": {
-      "name": "users_special_cards",
-      "schema": "",
-      "columns": {
-        "order": {
-          "name": "order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "value": {
-          "name": "value",
-          "type": "enum_users_special_cards",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "users_special_cards_order_idx": {
-          "name": "users_special_cards_order_idx",
-          "columns": [
-            {
-              "expression": "order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "users_special_cards_parent_idx": {
-          "name": "users_special_cards_parent_idx",
-          "columns": [
-            {
-              "expression": "parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "users_special_cards_parent_fk": {
-          "name": "users_special_cards_parent_fk",
-          "tableFrom": "users_special_cards",
-          "tableTo": "users",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.users_sessions": {
       "name": "users_sessions",
       "schema": "",
@@ -22900,11 +22821,6 @@
       "schema": "public",
       "values": ["admin", "chief-editor", "editor", "writer", "narrator", "member"]
     },
-    "public.enum_users_special_cards": {
-      "name": "enum_users_special_cards",
-      "schema": "public",
-      "values": ["postmarked", "gilt", "embossed"]
-    },
     "public.enum_users_default_commenting": {
       "name": "enum_users_default_commenting",
       "schema": "public",
@@ -23068,6 +22984,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "45b1d9a5-1ecf-4489-9660-9c55864de291",
+  "id": "2e758fb5-2a63-4465-adfd-c2c47e56da49",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

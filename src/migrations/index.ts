@@ -107,6 +107,7 @@ import * as migration_20261229_083500_card_pieces from "./20261229_083500_card_p
 import * as migration_20261229_224237_settings_tabs from "./20261229_224237_settings_tabs"
 import * as migration_20261230_010601_card_designer from "./20261230_010601_card_designer"
 import * as migration_20270101_002146_owned_pieces from "./20270101_002146_owned_pieces"
+import * as migration_20270101_003000_remove_special_cards from "./20270101_003000_remove_special_cards"
 import * as migration_20270101_003603_achievements_give_pieces from "./20270101_003603_achievements_give_pieces"
 
 export const migrations = [
@@ -654,6 +655,11 @@ export const migrations = [
     up: migration_20270101_002146_owned_pieces.up,
     down: migration_20270101_002146_owned_pieces.down,
     name: "20270101_002146_owned_pieces",
+  },
+  {
+    up: migration_20270101_003000_remove_special_cards.up,
+    down: migration_20270101_003000_remove_special_cards.down,
+    name: "20270101_003000_remove_special_cards",
   },
   {
     up: migration_20270101_003603_achievements_give_pieces.up,

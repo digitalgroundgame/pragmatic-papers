@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, spyOn, userEvent, waitFor, within } from "storybook/test"
 
 import { cardRoleLabel } from "@/collections/Users/cardRole"
-import { OPEN_CARD_BACKGROUNDS, type SpecialCard } from "@/collections/Users/cardBackground"
+import { CARD_BACKGROUNDS } from "@/collections/Users/cardBackground"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { MyLikes } from "@/plugins/likes"
 import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
@@ -64,7 +64,7 @@ const member: AccountSummary = {
   joinedAt: "2026-10-18T12:00:00.000Z",
   role: null,
   settings: { cardBackground: null },
-  choices: { cardBackground: OPEN_CARD_BACKGROUNDS },
+  choices: { cardBackground: CARD_BACKGROUNDS },
   managedInAdmin: false,
 }
 
@@ -326,25 +326,6 @@ export const DesignerOnTheCard: Story = {
     await userEvent.click(photos.getByRole("radio", { name: "Green" }))
     await expect(card.querySelector("[data-trim]")).toHaveAttribute("data-trim", "gold")
     await expect(card.querySelector("[data-mark]")).toHaveAttribute("data-mark", "nightOwl")
-  },
-}
-
-const withCard = (cardBackground: SpecialCard) => ({
-  ...member,
-  settings: { cardBackground },
-  choices: { cardBackground: [...OPEN_CARD_BACKGROUNDS, cardBackground] },
-})
-
-/** Special cards look the same in both of the site's themes: try them with the toolbar's. */
-export const Postmarked: Story = { beforeEach: serve(withCard("postmarked")) }
-export const Gilt: Story = { beforeEach: serve(withCard("gilt")) }
-export const Embossed: Story = {
-  beforeEach: serve(withCard("embossed")),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByRole("tab", { name: "Settings" }))
-    await expect(canvas.getByRole("radio", { name: "Embossed" })).toBeChecked()
-    await expect(canvas.queryByRole("radio", { name: "Gilt" })).not.toBeInTheDocument()
   },
 }
 

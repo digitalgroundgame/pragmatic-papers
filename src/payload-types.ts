@@ -646,10 +646,6 @@ export interface User {
   socials?: MenuField;
   roles?: ('admin' | 'chief-editor' | 'editor' | 'writer' | 'narrator' | 'member')[] | null;
   cardBackground?: string | null;
-  /**
-   * Extra backgrounds they can pick for their card on /account.
-   */
-  specialCards?: ('postmarked' | 'gilt' | 'embossed')[] | null;
   cardRole?: string | null;
   /**
    * What they can use on their card besides the pieces everyone can. Give one with Add new, or open one to take it back.
@@ -2880,7 +2876,6 @@ export interface UsersSelect<T extends boolean = true> {
   socials?: T | MenuFieldSelect<T>;
   roles?: T;
   cardBackground?: T;
-  specialCards?: T;
   cardRole?: T;
   ownedPieces?: T;
   publicProfile?: T;

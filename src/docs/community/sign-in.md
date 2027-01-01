@@ -14,23 +14,23 @@ Nobody needs a password for the site: they sign in with an account they already 
 
 Readers sign in from the comment box under an article, from the [Join page](/join) or from [/account](/account), with **Google**, **Discord** or **Destiny.gg**. The first sign-in makes them an account with the **Member** role, which can comment and manage its own account, and nothing else. Members never see the admin.
 
-At /account, a reader has a **card** with their name, their picture, what they've read and their achievements. Under it are two tabs. **Reading** has the next article in the volume they're partway through, their progress in each volume, and what they read and liked lately. **Settings** is where they change the name they comment under, choose their card's background, turn the newsletter on or off, connect another way to sign in, and delete their account. Destiny.gg doesn't share an email address, so an account made with it has none until its member connects Google or Discord, which adds the address that provider verified.
+At /account, a reader sees what they've read and their achievements. Under that are two tabs. **Reading** has the next article in the volume they're partway through, their progress in each volume, and what they read and liked lately. **Settings** is where they change the name they comment under, turn the newsletter on or off, connect another way to sign in, and delete their account. Destiny.gg doesn't share an email address, so an account made with it has none until its member connects Google or Discord, which adds the address that provider verified.
 
-### Design your card
+### Your card
 
-Where the card designer is switched on, a third tab, **Design**, lets you put your card together from its pieces: the paper, edge, corners, perforation and up to three marks. Click a part of the card to change it there, or pick its pieces under the tab. Clicking the card also changes what it says about you: the photo can be your picture or your initials in a color, each total can be swapped for another, such as your longest streak, and you choose which achievement pins are on the front. A stamped mark also comes in several inks. Pieces you've been given, or got with an achievement, are among the ones you can pick. The card shows each change as you make it, but nothing is kept until you click **Save card**. **Undo changes** goes back to the card you saved, and **Use a background instead** takes your design off.
+Cards are still being tried out, and the site may not have them yet. Where they're switched on, a **card** with your name, your picture, what you've read and your achievements opens the page. You can choose its background in **Settings**, and a third tab, **Design**, lets you put your card together from its pieces: the paper, edge, corners, perforation and up to three marks. Click a part of the card to change it there, or pick its pieces under the tab. Clicking the card also changes what it says about you: the photo can be your picture or your initials in a color, each total can be swapped for another, such as your longest streak, and you choose which achievement pins are on the front. A stamped mark also comes in several inks. Pieces you've been given, or got with an achievement, are among the ones you can pick. The card shows each change as you make it, but nothing is kept until you click **Save card**. **Undo changes** goes back to the card you saved, and **Use a background instead** takes your design off.
 
 ## Writing
 
 Staff sign in to the admin with their email and password (the [Join page](/join) links to that form too), and can add Google or Discord too: open your account (your avatar in the top right), go to the **Connections** tab and link them. After that, **Sign in with Google** or **Sign in with Discord** on the admin's login page signs you straight in. Email and password keep working, in case a provider is down.
 
-Staff have a card at /account too, with their role on it, and the same tabs. If you have more than one role, **Settings** lets you pick which one the card shows, and so does clicking the role while you design your card. Until you do, it shows your most senior. The name there is also your byline. Your picture, biography and password are in the admin, and an admin deletes staff accounts.
+Staff have the same page at /account. Where cards are switched on, yours has your role on it. If you have more than one role, **Settings** lets you pick which one the card shows, and so does clicking the role while you design your card. Until you do, it shows your most senior. The name there is also your byline. Your picture, biography and password are in the admin, and an admin deletes staff accounts.
 
 ## Editing
 
 **Content → Cards** holds the pieces cards are made of: papers, trims, corners, perforations, marks (seals, stamps and stickers) and the pins for achievements. The achievement pins at /account use a pin as soon as it's saved.
 
-**Who can use it** decides whether readers can put a piece on their own card with the card designer. Pins don't have it, since achievements give them out.
+**Who can use it** decides whether readers can put a piece on their own card. Pins don't have it, since achievements give them out.
 
 - **Not out yet**: only editors see it. Every new piece starts here, the published ones too, so set it to **Everyone** when it's ready. To put out several at once, tick them in the list, click **Edit** and pick **Who can use it**.
 - **Everyone**: any reader can pick it.
@@ -42,7 +42,7 @@ Most pieces are published from the place the card art is made, which puts its ow
 
 ## Admin
 
-The card designer is a beta feature. Admins switch it on in **System → Settings**, under **Experiments** ([Settings](/docs/system/settings)). While it's off, each card goes back to its background and the saved designs are kept.
+Cards are a beta feature. Admins switch them on with **Reader cards** in **System → Settings**, under **Experiments** ([Settings](/docs/system/settings)). While it's off, the account page has no card, and the saved designs are kept.
 
 Signing in is the **Single sign-on** plugin. Admins switch it on in **System → Plugins**; staging and the live site each have their own switch. Each provider also needs its keys, which are set where the site is hosted. Comments need it on, since readers sign in to comment ([Comments](/docs/community/comments)).
 

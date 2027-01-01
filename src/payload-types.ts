@@ -3470,7 +3470,7 @@ export interface SiteSetting {
      */
     suggestions?: boolean | null;
     /**
-     * Readers design their own card on their account page, from the pieces in Cards that everyone can use. Off, each card goes back to its background, and the designs are kept.
+     * A card at the top of a reader's account page, which they design from the pieces in Cards that everyone can use. Off, the page has no card, and the designs are kept.
      */
     cardDesigner?: boolean | null;
     /**

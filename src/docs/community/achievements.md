@@ -14,7 +14,7 @@ Readers earn **achievements** for things like being an early member.
 
 ## Reading
 
-An achievement with a badge shows beside the reader's name on their comments, one badge per comment. The card on a reader's account page, at /account, lists every achievement they hold. On a phone, the card's front shows each one as its pin, without the names. **Flip**, in the corner (just its arrow on a phone), turns the card over, to its back, which names them all, with what each one is for and when they earned it.
+An achievement with a badge shows beside the reader's name on their comments, one badge per comment. A reader's account page, at /account, lists every achievement they hold, with what each one is for. Where cards are switched on ([Signing in](/docs/community/sign-in)), they're pins on the reader's card instead. On a phone, the card's front shows each one as its pin, without the names. **Flip**, in the corner (just its arrow on a phone), turns the card over, to its back, which names them all, with what each one is for and when they earned it.
 
 ## Editing
 

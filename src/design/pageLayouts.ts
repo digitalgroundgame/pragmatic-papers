@@ -194,7 +194,7 @@ export const PAGE_LAYOUTS: PageLayout[] = [
     h1: "none",
     bottomGap: 128,
     deviations: [
-      "The reader's card opens the page, so the h1 is for screen readers only, and there are no breadcrumbs.",
+      "Where cards are switched on, the reader's card opens the page, so the h1 is for screen readers only. There are no breadcrumbs.",
       "One centered reading column holds everything, the card included.",
     ],
   },

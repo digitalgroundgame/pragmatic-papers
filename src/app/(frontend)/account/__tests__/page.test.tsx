@@ -11,10 +11,10 @@ vi.mock("@/globals/SiteSettings/isExperimentEnabled", () => ({
   isExperimentEnabled: async (name: keyof typeof switches) => switches[name],
 }))
 vi.mock("@/components/Account", () => ({
-  Account: ({ pieces, designer }: { pieces: object; designer: boolean }) => (
+  Account: ({ pieces, cards }: { pieces?: object; cards: boolean }) => (
     <p>
-      The account, with {Object.keys(pieces)}
-      {designer ? " and the designer" : null}
+      The account{cards ? " and a card" : null}
+      {pieces ? ` with ${Object.keys(pieces).join()}` : null}
     </p>
   ),
 }))
@@ -35,18 +35,13 @@ describe("AccountPage", () => {
     switches.cardDesigner = false
   })
 
-  it("holds the account, and gives it the published pieces", async () => {
-    render((await AccountPage()) as React.ReactElement)
-    expect(screen.getByRole("article")).toHaveTextContent("The account, with gold-seal")
-  })
-
-  it("lets readers design their card once that's switched on", async () => {
+  it("has no card, and none of its pieces, until cards are switched on", async () => {
     const { unmount } = render((await AccountPage()) as React.ReactElement)
-    expect(screen.getByRole("article")).not.toHaveTextContent("the designer")
+    expect(screen.getByRole("article")).toHaveTextContent(/^The account$/)
     unmount()
     switches.cardDesigner = true
     render((await AccountPage()) as React.ReactElement)
-    expect(screen.getByRole("article")).toHaveTextContent("the designer")
+    expect(screen.getByRole("article")).toHaveTextContent("The account and a card with gold-seal")
   })
 
   it("is not found while single sign-on is off", async () => {

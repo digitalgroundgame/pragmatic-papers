@@ -182,8 +182,8 @@ intact, and a `beforeValidate` hook copies the file's text into a hidden
 edited outside the CMS must be re-uploaded**, not swapped on disk.
 
 - SVG only (`image/svg+xml` is the sole accepted mime type).
-- `svgContent` caps at 2,000,000 characters (raised for drilldown overviews,
-  which run ~800 KB with facts baked in). A dense export can still blow past
+- `svgContent` caps at 500,000 characters (`maxLength` in
+  `src/collections/MapAssets/index.ts`). A dense export can blow past
   that — simplify geometry (QGIS _Simplify_, or `mapshaper -simplify`) rather
   than trimming coordinate precision by hand.
 - Set **Label** (shown in the admin picker) and **Source** (attribution link
@@ -544,10 +544,8 @@ The summary reaches the map through `useDrilldownSelection()`, so a reader can g
 overview straight to the region it names. Outside a drilldown that hook returns null and the
 component still renders, which is what makes it testable on its own.
 
-Federal Courts shows the Supreme Court's bench, on the same dome the seat chart uses. It once
-also drew every district judgeship as a square in a cartogram of the country; that was deleted
-as a second drawing of what the map already says, and with it the feed's `arrangement`
-dataset — which is why nothing reads `district_arrangement.json` any more.
+Federal Courts shows the Supreme Court's bench, on the same dome the seat chart uses. It doesn't
+read the feed's `district_arrangement.json`: a cartogram would repeat what the map already says.
 
 Federal Courts adds two charts to that landing view, both read from the feed's
 `appointments` dataset. That dataset is the **already-folded** history —
@@ -587,7 +585,7 @@ rather than relying on colour alone, and label only the endpoints.
   the sticky docked **detail** panel (hover fills it, click pins it). Escape
   closes and returns focus to the region it came from.
 - **Drill in** ("View districts →"): a vertex morph from the overview
-  projection into the child projection (620 ms, commit-rate capped), or zoom +
+  projection into the child projection (`MORPH_MS`, commit-rate capped), or zoom +
   crossfade where the invariant fails; the strip repopulates with the children
   and a back control.
 
@@ -640,7 +638,6 @@ shows the full overview, strip, facts and any records carried in the overview.
 | Colours or labels look wrong after a data update                                             | They cannot come from the feed; look at `presentation.ts` and the theme tokens.                                                                                                                                                    |
 | Region route returns 404                                                                     | The region is not drillable (not a key of the profile's `geometry.children`), or there is no published snapshot.                                                                                                                   |
 | A judge is missing from search                                                               | Their record has no `_id`, or no value in the profile's `display.title` field — `composeSearchIndex` skips both. Check the adapter.                                                                                                |
-| Cartogram blocks overlap or scatter                                                          | The grid pitch could not be recovered because upstream's offsets are no longer whole multiples of one cell. Check `cellPitch`.                                                                                                     |
 | Searching finds nobody at all                                                                | `/interactives/<slug>/search` 404s (no published snapshot) or the box was never given a URL; the list says "Search is unavailable".                                                                                                |
 | Region missing from the strip                                                                | Its path has no `id`, or its `data-parent-id` names a parent that does not exist (it is then listed at the top level).                                                                                                             |
 | "View … →" never appears                                                                     | The region is not a key of the profile's `geometry.children`, and it has no children in the overview.                                                                                                                              |

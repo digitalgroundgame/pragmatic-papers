@@ -14,7 +14,7 @@ import {
   DEFAULT_DELAY_SECONDS,
 } from "./options"
 
-const isMessage: Condition = (data) => data?.shows === "message"
+const hasMessage: Condition = (data) => data?.shows === "message" || data?.shows === "card"
 
 /** A message's button is the one thing it asks of a reader, so it can't be blank. */
 export const validateButtonLabel = (value: string | null | undefined): true | string =>
@@ -51,11 +51,15 @@ export const Campaigns: CollectionConfig = {
       required: true,
       defaultValue: "newsletter",
       options: [...CAMPAIGN_SHOWS],
+      admin: {
+        description:
+          "The card comes together as the popup opens, with the reader's name on a sample design. Only signed-in readers who haven't designed theirs see it, while Card designer is on in Settings.",
+      },
     },
     {
       name: "message",
       type: "group",
-      admin: { condition: isMessage },
+      admin: { condition: hasMessage },
       fields: [
         { name: "heading", type: "text", required: true, maxLength: 80 },
         { name: "text", type: "textarea", maxLength: 280 },
@@ -76,7 +80,11 @@ export const Campaigns: CollectionConfig = {
       required: true,
       defaultValue: "signedOut",
       options: [...CAMPAIGN_AUDIENCES],
-      admin: { description: "Staff who are logged in count as signed in." },
+      admin: {
+        // Only signed-in readers have a card.
+        condition: (data) => data?.shows !== "card",
+        description: "Staff who are logged in count as signed in.",
+      },
     },
     {
       name: "popup",

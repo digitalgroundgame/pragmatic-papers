@@ -6,11 +6,14 @@ import { NewsletterPanel, type NewsletterPanelProps } from "@/components/Newslet
 import type { RunningCampaign } from "@/data/campaigns"
 
 import { MessagePanel } from "./MessagePanel"
+import type { OwnCard } from "./ownCard"
 
 export interface CampaignPanelProps {
   campaign: RunningCampaign
   /** What the newsletter's panel needs to know about the site. */
   newsletter: Omit<NewsletterPanelProps, "open" | "onClose">
+  /** For a campaign that shows the reader's card. */
+  card?: OwnCard
   open: boolean
   onClose: () => void
   /** The reader did what the campaign asked. */
@@ -21,13 +24,14 @@ export interface CampaignPanelProps {
 export function CampaignPanel({
   campaign: { shows, audience, message },
   newsletter,
+  card,
   open,
   onClose,
   onDone,
 }: CampaignPanelProps): React.ReactNode {
-  if (shows === "message") {
+  if (shows !== "newsletter") {
     return message ? (
-      <MessagePanel message={message} open={open} onClose={onClose} onDone={onDone} />
+      <MessagePanel message={message} card={card} open={open} onClose={onClose} onDone={onDone} />
     ) : null
   }
   return (

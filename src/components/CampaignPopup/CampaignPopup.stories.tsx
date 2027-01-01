@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test"
 
+import { ownCard } from "@/stories/fixtures/ownCard"
 import { isolatedDocs } from "@/stories/isolatedDocs"
 
 import { MessagePanel } from "./MessagePanel"
@@ -43,6 +44,21 @@ export const Message: Story = {
     await expect(args.onDone).toHaveBeenCalledOnce()
     await userEvent.keyboard("{Escape}")
     await expect(args.onClose).toHaveBeenCalledOnce()
+  },
+}
+
+/** With the reader's card, which comes together as the popup opens. */
+export const WithCard: Story = {
+  args: { card: ownCard },
+  play: async () => {
+    await screen.findByRole("link", { name: "Design your card" })
+    const card = screen.getByLabelText("Your card")
+    await waitFor(() => expect(card).toBeVisible(), { timeout: 4000 })
+    // Its pieces land in under four seconds, each where the card draws it.
+    await waitFor(
+      () => expect(card.getAnimations({ subtree: true }).map((each) => each.playState)).toEqual([]),
+      { timeout: 6000 },
+    )
   },
 }
 

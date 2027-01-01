@@ -64,6 +64,18 @@ describe("getCampaigns", () => {
     ])
   })
 
+  it("shows a card only to signed-in readers, whatever audience was picked before", async () => {
+    const card = { ...message(page("published")), shows: "card", audience: "everyone" }
+    find.mockResolvedValue({ docs: [card] })
+    expect(await getCampaigns()).toEqual([
+      expect.objectContaining({
+        shows: "card",
+        audience: "signedIn",
+        message: expect.objectContaining({ heading: "Read this" }),
+      }),
+    ])
+  })
+
   it("links a message's button, and drops a message whose button leads nowhere", async () => {
     find.mockResolvedValue({
       docs: [

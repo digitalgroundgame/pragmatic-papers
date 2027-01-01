@@ -41,12 +41,12 @@ function toMessage(message: Campaign["message"]): CampaignMessage | undefined {
 
 /** Null for a message whose button has nowhere to go, such as a page that's been unpublished. */
 export function toRunningCampaign(campaign: Campaign): RunningCampaign | null {
-  const message = campaign.shows === "message" ? toMessage(campaign.message) : undefined
-  if (campaign.shows === "message" && !message) return null
+  const message = campaign.shows === "newsletter" ? undefined : toMessage(campaign.message)
+  if (campaign.shows !== "newsletter" && !message) return null
   return {
     id: campaign.id,
     shows: campaign.shows,
-    audience: campaign.audience,
+    audience: campaign.shows === "card" ? "signedIn" : (campaign.audience ?? "everyone"),
     sections: campaign.popup.sections,
     delaySeconds: campaign.popup.delay,
     cooldownDays: campaign.popup.cooldown,

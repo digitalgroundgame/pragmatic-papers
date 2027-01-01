@@ -27,10 +27,10 @@ function read(): Memory {
   }
 }
 
-function remember(id: number, answer: number | "done", now: number): void {
+function remember(id: number, answer: number | "done", now?: number): void {
   try {
-    const { closed } = read()
-    const next: Memory = { last: now, closed: { ...closed, [id]: answer } }
+    const { last, closed } = read()
+    const next: Memory = { last: now ?? last, closed: { ...closed, [id]: answer } }
     localStorage.setItem(CAMPAIGNS_KEY, JSON.stringify(next))
   } catch {
     // Storage is blocked, which `isPutAway` reads as never ask.
@@ -41,6 +41,9 @@ export const rememberClosed = (id: number, now: number = Date.now()): void => re
 
 export const rememberDone = (id: number, now: number = Date.now()): void =>
   remember(id, "done", now)
+
+/** The reader had already done what it asks, so it never opened. Another may open right away. */
+export const rememberMet = (id: number): void => remember(id, "done")
 
 /**
  * Whether to keep a campaign's popup away: its reader did what it asked, closed it within its

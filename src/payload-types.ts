@@ -1464,7 +1464,10 @@ export interface Campaign {
    * Only editors see this.
    */
   name: string;
-  shows: 'newsletter' | 'message';
+  /**
+   * The card comes together as the popup opens, with the reader's name on a sample design. Only signed-in readers who haven't designed theirs see it, while Card designer is on in Settings.
+   */
+  shows: 'newsletter' | 'message' | 'card';
   message?: {
     heading: string;
     text?: string | null;
@@ -1473,7 +1476,7 @@ export interface Campaign {
   /**
    * Staff who are logged in count as signed in.
    */
-  audience: 'signedOut' | 'signedIn' | 'everyone';
+  audience?: ('signedOut' | 'signedIn' | 'everyone') | null;
   popup: {
     /**
      * Visitors from a search engine never see a popup on their first page, because Google ranks pages lower for it.

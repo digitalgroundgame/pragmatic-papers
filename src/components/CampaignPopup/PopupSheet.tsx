@@ -9,6 +9,8 @@ interface PopupSheetProps {
   onDismiss: () => void
   title: string
   description?: string
+  /** Under the description, where a phone shows them before what's beside it. */
+  actions?: React.ReactNode
   children: React.ReactNode
 }
 
@@ -22,6 +24,7 @@ export function PopupSheet({
   onDismiss,
   title,
   description,
+  actions,
   children,
 }: PopupSheetProps): React.ReactNode {
   const popup = useRef<HTMLDivElement>(null)
@@ -32,7 +35,7 @@ export function PopupSheet({
         side="bottom"
         // Not a field: the reader didn't ask for this, and a phone would open its keyboard.
         initialFocus={popup}
-        className="data-[side=bottom]:border-t-brand max-h-[90dvh] min-h-1/3 justify-center overflow-y-auto outline-none data-[side=bottom]:border-t-4"
+        className="data-[side=bottom]:border-t-brand max-h-[90dvh] min-h-1/3 justify-center overflow-x-hidden overflow-y-auto outline-none data-[side=bottom]:border-t-4"
       >
         <div className="container grid max-w-5xl items-center gap-6 py-8 md:grid-cols-2 md:gap-12">
           <div className="space-y-2 pr-8 md:pr-0">
@@ -42,6 +45,7 @@ export function PopupSheet({
             {description ? (
               <SheetDescription className="text-base text-balance">{description}</SheetDescription>
             ) : null}
+            {actions ? <div className="pt-4">{actions}</div> : null}
           </div>
           {children}
         </div>

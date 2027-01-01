@@ -108,6 +108,7 @@ import * as migration_20261229_224237_settings_tabs from "./20261229_224237_sett
 import * as migration_20261230_010601_card_designer from "./20261230_010601_card_designer"
 import * as migration_20261231_223649_site_name from "./20261231_223649_site_name"
 import * as migration_20270101_041729_campaigns from "./20270101_041729_campaigns"
+import * as migration_20270101_044247_campaigns_card from "./20270101_044247_campaigns_card"
 
 export const migrations = [
   {
@@ -659,5 +660,10 @@ export const migrations = [
     up: migration_20270101_041729_campaigns.up,
     down: migration_20270101_041729_campaigns.down,
     name: "20270101_041729_campaigns",
+  },
+  {
+    up: migration_20270101_044247_campaigns_card.up,
+    down: migration_20270101_044247_campaigns_card.down,
+    name: "20270101_044247_campaigns_card",
   },
 ]

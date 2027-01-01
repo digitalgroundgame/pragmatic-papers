@@ -6,11 +6,17 @@ const nav = vi.hoisted(() => ({ pathname: "/articles/a-story" }))
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }))
 const sendGAEvent = vi.hoisted(() => vi.fn())
 vi.mock("@next/third-parties/google", () => ({ sendGAEvent }))
-const switches = vi.hoisted(() => ({ popup: true, campaigns: false, sso: true, comments: true }))
+const switches = vi.hoisted(() => ({
+  popup: true,
+  campaigns: false,
+  cardDesigner: true,
+  sso: true,
+  comments: true,
+}))
 vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("@/globals/SiteSettings/isExperimentEnabled", () => ({
   isExperimentEnabled: async (name: string) =>
-    name === "campaigns" ? switches.campaigns : name === "newsletterPopup" && switches.popup,
+    name === "newsletterPopup" ? switches.popup : switches[name as "campaigns" | "cardDesigner"],
 }))
 const getCampaigns = vi.hoisted(() => vi.fn())
 vi.mock("@/data/campaigns", () => ({ getCampaigns }))
@@ -20,6 +26,7 @@ vi.mock("@/globals/Plugins/isPluginEnabled", () => ({
 
 import { isAnswered, POPUP_KEY } from "@/components/NewsletterPopup/memory"
 import type { RunningCampaign } from "@/data/campaigns"
+import { ownCard } from "@/stories/fixtures/ownCard"
 
 import { CampaignPopup } from ".."
 import { isPutAway } from "../memory"
@@ -45,6 +52,8 @@ const messageCampaign: RunningCampaign = {
     button: { label: "Design your card", href: "#card", newTab: false },
   },
 }
+
+const cardCampaign: RunningCampaign = { ...messageCampaign, id: 3, shows: "card" }
 
 const site = { accounts: true, siteName: "The Daily Pragmatist" }
 
@@ -84,7 +93,13 @@ beforeEach(() => {
   setReferrer("")
   sendGAEvent.mockReset()
   getCampaigns.mockReset()
-  Object.assign(switches, { popup: true, campaigns: false, sso: true, comments: true })
+  Object.assign(switches, {
+    popup: true,
+    campaigns: false,
+    cardDesigner: true,
+    sso: true,
+    comments: true,
+  })
 })
 
 afterEach(() => {
@@ -119,6 +134,14 @@ describe("CampaignPopup", () => {
     expect((await props())?.campaigns).toEqual([messageCampaign])
     getCampaigns.mockResolvedValue([])
     expect(await CampaignPopup()).toBeNull()
+  })
+
+  it("drops a campaign about the card while readers can't design one", async () => {
+    switches.campaigns = true
+    getCampaigns.mockResolvedValue([cardCampaign, messageCampaign])
+    expect((await props())?.campaigns).toEqual([cardCampaign, messageCampaign])
+    switches.cardDesigner = false
+    expect((await props())?.campaigns).toEqual([messageCampaign])
   })
 
   it("names the site as Settings does", async () => {
@@ -263,6 +286,45 @@ describe("a message campaign", () => {
     rerender(<Popup campaigns={both} />)
     await read()
     expect(message()).not.toBeInTheDocument()
+  })
+})
+
+describe("a card campaign", () => {
+  const answers = (card: Response) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/account") return Response.json({ ...ownCard.account, image: null })
+        return url === "/api/card/mine" ? card : new Response(null, { status: 404 })
+      }),
+    )
+  const message = () => screen.queryByRole("dialog", { name: "Make your card yours" })
+
+  it("shows the reader's own name on a card, as a picture that can't be used", async () => {
+    answers(Response.json({ design: null, pieces: {} }))
+    render(<Popup campaigns={[cardCampaign]} />)
+    await read()
+    await waitFor(() => expect(message()).toBeInTheDocument())
+    expect(screen.getByRole("link", { name: "Design your card" })).toBeInTheDocument()
+    const name = screen.getAllByText("Morgan Reader")[0]!
+    expect(name.closest("[inert]")).toHaveAttribute("aria-hidden", "true")
+  })
+
+  it("never asks a reader who has designed theirs, and lets another campaign open", async () => {
+    answers(Response.json({ design: { paper: "cream" }, pieces: {} }))
+    render(<Popup campaigns={[cardCampaign]} />)
+    await read()
+    await waitFor(() => expect(isPutAway(3, 30, Date.now() + 3000 * 864e5)).toBe(true))
+    expect(message()).not.toBeInTheDocument()
+    expect(isPutAway(2, 30)).toBe(false)
+  })
+
+  it("stays shut, to try again later, when the card can't be read", async () => {
+    answers(new Response(null, { status: 401 }))
+    render(<Popup campaigns={[cardCampaign]} />)
+    await read()
+    expect(message()).not.toBeInTheDocument()
+    expect(isPutAway(3, 30)).toBe(false)
   })
 })
 

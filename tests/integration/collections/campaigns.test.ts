@@ -101,20 +101,20 @@ describe("campaigns", () => {
     expect(purgeEdgeCache).toHaveBeenCalled()
   })
 
-  it("can't publish a message without a heading or somewhere for its button to go", async () => {
-    await expect(create({ shows: "message" })).rejects.toThrow(/Heading/)
+  it.each(["message", "card"] as const)("can't publish a %s without its words", async (shows) => {
+    await expect(create({ shows })).rejects.toThrow(/Heading/)
     await expect(
       create({
-        shows: "message",
+        shows,
         message: { heading: "Hi", button: { type: "custom", url: "/x" } },
       }),
     ).rejects.toThrow(/Label/)
     await expect(
       create({
-        shows: "message",
+        shows,
         message: { heading: "Hi", button: { type: "custom", url: "/x", label: "Go" } },
       }),
-    ).resolves.toMatchObject({ shows: "message" })
+    ).resolves.toMatchObject({ shows })
   })
 
   it("are for editors only, drafts and names included", async () => {

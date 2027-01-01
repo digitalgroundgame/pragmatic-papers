@@ -25,7 +25,13 @@ const NEWSLETTER_POPUP: RunningCampaign = {
 }
 
 async function runningCampaigns(): Promise<RunningCampaign[]> {
-  if (await isExperimentEnabled("campaigns")) return getCampaigns()
+  if (await isExperimentEnabled("campaigns")) {
+    const [campaigns, designer] = await Promise.all([
+      getCampaigns(),
+      isExperimentEnabled("cardDesigner"),
+    ])
+    return designer ? campaigns : campaigns.filter(({ shows }) => shows !== "card")
+  }
   return (await isExperimentEnabled("newsletterPopup")) ? [NEWSLETTER_POPUP] : []
 }
 

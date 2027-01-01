@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 
-async function read<T>(url: string): Promise<T | null> {
+/** Something of the signed-in reader's from the API, or null when there's none to show. */
+export async function readOwn<T>(url: string): Promise<T | null> {
   const response = await fetch(url, { credentials: "same-origin" }).catch(() => null)
   if (!response?.ok) return null
   return (await response.json().catch(() => null)) as T | null
@@ -19,7 +20,7 @@ export function useOwn<T>(url: string | null): T | null | undefined {
   useEffect(() => {
     if (url === null) return
     let cancelled = false
-    void read<T>(url).then((answer) => {
+    void readOwn<T>(url).then((answer) => {
       if (!cancelled) setValue(answer)
     })
     return () => {

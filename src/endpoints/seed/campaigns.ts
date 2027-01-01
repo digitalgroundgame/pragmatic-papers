@@ -30,7 +30,7 @@ export async function createCampaigns(payload: Payload, context: RequestContext)
     context,
     data: {
       name: "Your card",
-      shows: "message",
+      shows: "card",
       audience: "signedIn",
       message: {
         heading: "Make your card yours",

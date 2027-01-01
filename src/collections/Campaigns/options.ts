@@ -5,6 +5,7 @@ export const CAMPAIGNS_TAG = "campaigns"
 export const CAMPAIGN_SHOWS = [
   { label: "Newsletter sign-up", value: "newsletter" },
   { label: "Message with a button", value: "message" },
+  { label: "Message beside the reader's card", value: "card" },
 ] as const
 export type CampaignShows = (typeof CAMPAIGN_SHOWS)[number]["value"]
 

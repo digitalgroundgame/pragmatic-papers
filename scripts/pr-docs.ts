@@ -15,12 +15,16 @@ import { commitType } from "./release-train.ts"
 
 const DOC_RE = /^src\/docs\/.+\.md$/
 
-/** The reason has to hold a letter, so `Docs: none, <reason>` left as it is doesn't count. */
-const NO_DOCS_RE = /^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?Docs:(?:\*\*)?[ \t]*none\b[^\p{L}\n<]*\p{L}/imu
+/**
+ * A comment, which hides what's in it (to the end, when it's never closed), or the line that says
+ * why no doc changes. The reason has to start with a letter, so `<reason>` left as it is doesn't count.
+ */
+const COMMENT_OR_NO_DOCS_RE =
+  /<!--[\s\S]*?(?:-->|(?![\s\S]))|^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?Docs:(?:\*\*)?[ \t]*none\b[^\p{L}\n<]*\p{L}/gimu
 
-/** Whether the description says why no doc changes. The template's own comments don't count. */
+/** Whether the description says why no doc changes, outside the template's comments. */
 export function saysWhyNoDocs(body: string): boolean {
-  return NO_DOCS_RE.test(body.replace(/<!--[\s\S]*?-->/g, ""))
+  return [...body.matchAll(COMMENT_OR_NO_DOCS_RE)].some(([match]) => !match.startsWith("<!--"))
 }
 
 export interface PullRequest {

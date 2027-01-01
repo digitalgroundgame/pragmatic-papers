@@ -53,6 +53,7 @@ describe("saysWhyNoDocs", () => {
     "## Context\r\n\r\ndocs: None. Nobody sees it yet.\r\n",
     "Docs: none (internal)",
     "- Docs: none, internal",
+    "<!-- A note -->\nDocs: none, internal",
     "**Docs:** none, internal",
   ])("accepts %j", (body) => {
     expect(saysWhyNoDocs(body)).toBe(true)
@@ -66,6 +67,7 @@ describe("saysWhyNoDocs", () => {
     "Docs: nonetheless updated",
     "We could write Docs: none, because",
     "<!-- A note\nDocs: none, because\n-->",
+    "<!-- Never closed\nDocs: none, because",
   ])("refuses %j", (body) => {
     expect(saysWhyNoDocs(body)).toBe(false)
   })

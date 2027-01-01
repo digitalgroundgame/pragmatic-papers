@@ -28,7 +28,7 @@ A popup never opens on the sign-in, account, search or help pages, and a visitor
 
 ### Starting and stopping
 
-A campaign runs while it's published. Unpublish it to stop it. To start or stop it later, open the menu beside the **Publish** button, choose **Schedule Publish**, and pick **Publish** or **Unpublish** and a time. Schedule both to run it between two dates. It changes within about five minutes of the time you pick.
+A campaign runs while it's published. Unpublish it to stop it. To start or stop it later, open the menu beside the **Publish** button, choose **Schedule Publish**, and pick **Publish** or **Unpublish** and a time. Schedule both to run it between two dates. It changes within about five minutes of the time you pick. Publish or discard any unfinished changes first: a campaign with a required field left blank can't stop on schedule.
 
 ### When there are several
 

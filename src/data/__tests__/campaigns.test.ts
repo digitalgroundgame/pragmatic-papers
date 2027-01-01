@@ -36,11 +36,14 @@ beforeEach(() => {
 })
 
 describe("getCampaigns", () => {
-  it("reads only published campaigns, in the editors' order, under the tag saves clear", async () => {
-    find.mockResolvedValue({ docs: [] })
-    await getCampaigns()
+  it("reads only published campaigns, in the admin list's order, under the tag saves clear", async () => {
+    const second = { ...newsletter, id: 9 }
+    find.mockImplementation(async ({ draft }: { draft?: boolean }) => ({
+      docs: draft ? [second, { id: 5 }, newsletter] : [newsletter, second],
+    }))
+    expect((await getCampaigns()).map(({ id }) => id)).toEqual([9, 1])
     expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { _status: { equals: "published" } }, sort: "_order" }),
+      expect.objectContaining({ where: { _status: { equals: "published" } } }),
     )
     expect(unstableCache).toHaveBeenCalledWith(expect.any(Function), ["campaigns"], {
       tags: ["campaigns"],

@@ -13,7 +13,7 @@ vi.mock("@/hooks/purgeEdgeCache", () => ({ purgeEdgeCache }))
 const { revalidateCampaigns, revalidateCampaignsDelete } =
   await import("../hooks/revalidateCampaigns")
 
-const logger = { info: vi.fn() }
+const logger = { info: vi.fn(), warn: vi.fn() }
 type Status = "draft" | "published"
 
 const save = (
@@ -52,6 +52,24 @@ describe("revalidateCampaigns", () => {
     await save("draft", "published", { row: "published" })
     await save("published", "draft", { disableRevalidate: true })
     expect(purgeEdgeCache).not.toHaveBeenCalled()
+  })
+
+  it("clears every page when one is dragged, even with unpublished changes", async () => {
+    await revalidateCampaigns({
+      collection: draftsCollection("campaigns"),
+      doc: { id: 1, _status: "draft", _order: "a0" },
+      previousDoc: { id: 1, _status: "draft", _order: "a2" },
+      req: { payload: { logger, findByID: readersRow({ _status: "published" }) }, context: {} },
+    } as never)
+    expect(purgeEdgeCache).toHaveBeenCalledWith(logger, "campaign 1 moved")
+  })
+
+  it("still saves and purges the edge where Next can't revalidate", async () => {
+    revalidateTag.mockImplementationOnce(() => {
+      throw new Error("Invariant: static generation store missing")
+    })
+    await expect(save("draft", "published")).resolves.toMatchObject({ id: 1 })
+    expect(purgeEdgeCache).toHaveBeenCalledWith(logger, "campaign 1 unpublished")
   })
 
   it("clears every page when a running one is deleted, and not for a draft", () => {

@@ -1,4 +1,4 @@
-import type { Payload } from "payload"
+import { createLocalReq, type Payload } from "payload"
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Campaign, User } from "@/payload-types"
@@ -73,6 +73,32 @@ describe("campaigns", () => {
     })
     expect(await getCampaigns()).toEqual([expect.objectContaining({ id, audience: "signedOut" })])
     expect(purgeEdgeCache).not.toHaveBeenCalled()
+  })
+
+  it("go in the order an editor drags them to, even one with unpublished changes", async () => {
+    const first = await create()
+    const second = await create()
+    await payload.update({
+      collection: "campaigns",
+      id: second.id,
+      data: { name: "Renamed" },
+      draft: true,
+      autosave: true,
+    })
+    const reorder = payload.config.endpoints.find(({ path }) => path === "/reorder")!
+    const req = await createLocalReq({ user: { ...editor, collection: "users" } }, payload)
+    req.json = async () => ({
+      collectionSlug: "campaigns",
+      docsToMove: [second.id],
+      newKeyWillBe: "less",
+      orderableFieldName: "_order",
+      target: { id: first.id, key: first._order },
+    })
+    purgeEdgeCache.mockClear()
+    expect((await reorder.handler(req)).status).toBe(200)
+
+    expect((await getCampaigns()).map(({ id }) => id)).toEqual([second.id, first.id])
+    expect(purgeEdgeCache).toHaveBeenCalled()
   })
 
   it("can't publish a message without a heading or somewhere for its button to go", async () => {

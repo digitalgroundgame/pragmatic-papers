@@ -56,14 +56,14 @@ export function toRunningCampaign(campaign: Campaign): RunningCampaign | null {
 
 async function readCampaigns(): Promise<RunningCampaign[]> {
   const payload = await getPayloadClient()
-  const { docs } = await payload.find({
-    collection: "campaigns",
-    where: { _status: { equals: "published" } },
-    sort: "_order",
-    depth: 1,
-    pagination: false,
-    overrideAccess: true,
-  })
+  const every = { collection: "campaigns", pagination: false, overrideAccess: true } as const
+  const [published, list] = await Promise.all([
+    payload.find({ ...every, where: { _status: { equals: "published" } }, depth: 1 }),
+    // As the admin lists them: dragging one with unpublished changes moves only its draft.
+    payload.find({ ...every, draft: true, sort: "_order", depth: 0, select: { name: true } }),
+  ])
+  const place = new Map(list.docs.map(({ id }, index) => [id, index]))
+  const docs = published.docs.toSorted((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))
   return docs.flatMap((campaign) => toRunningCampaign(campaign) ?? [])
 }
 

@@ -287,10 +287,9 @@ applications are set up and what's been verified about them; read it first.
 A release train cuts a candidate from `dev` each week and merges it into `main` with a
 **merge commit** (never a squash: the next release would conflict). The merge queue squashes
 a PR into `dev` under its title, and the train versions the release from those titles
-(`!` major, `feat` minor, anything else patch). The **PR title** check fails a PR into `dev`
-whose title isn't a conventional commit, and a `feat` that changes nothing in `src/docs/`
-unless its description says `Docs: none, <reason>`. The schedule, hotfixes and `pnpm release`
-are in `.github/AGENTS.md`.
+(`!` major, `feat` minor, anything else patch), so a PR into `dev` needs a conventional-commit
+title. The **PR title** check fails one without, and a `feat` that changes no `src/docs/` doc
+unless its description says `Docs: none, <reason>`. Schedule and hotfixes: `.github/AGENTS.md`.
 
 ## Sentry errors and bugs to draft PRs
 

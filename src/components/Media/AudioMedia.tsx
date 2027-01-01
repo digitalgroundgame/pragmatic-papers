@@ -76,6 +76,16 @@ function formatTime(seconds: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`
 }
 
+/** How much of the audio has to have been played for it to count as heard. */
+const HEARD_SHARE = 0.9
+
+/** The seconds that have been played, each once: skipping ahead to the end adds nothing. */
+function secondsPlayed({ played }: HTMLAudioElement): number {
+  let seconds = 0
+  for (let i = 0; i < played.length; i++) seconds += played.end(i) - played.start(i)
+  return seconds
+}
+
 function singleValue(value: number | readonly number[]): number | undefined {
   return Array.isArray(value) ? value[0] : (value as number)
 }
@@ -285,6 +295,8 @@ export interface AudioMediaProps extends Pick<
    * narration play. Data rather than a callback, so a Server Component can pass it.
    */
   playEvent?: { name: string; params?: Record<string, string> }
+  /** A DOM event sent once on `document` when nearly all of the audio has been played. */
+  heardEvent?: string
   className?: string
 }
 
@@ -293,6 +305,7 @@ export const AudioMedia: React.FC<AudioMediaProps> = ({
   onDurationChange,
   extraSettings,
   playEvent,
+  heardEvent,
   variant = "default",
   className,
 }) => {
@@ -365,6 +378,20 @@ export const AudioMedia: React.FC<AudioMediaProps> = ({
       audio.removeEventListener("ended", onEnded)
     }
   }, [])
+
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio || !heardEvent) return
+    const untilHeard = new AbortController()
+    const onPlayed = (): void => {
+      if (durationRef.current <= 0) return
+      if (secondsPlayed(audio) < durationRef.current * HEARD_SHARE) return
+      untilHeard.abort()
+      document.dispatchEvent(new Event(heardEvent))
+    }
+    audio.addEventListener("timeupdate", onPlayed, { signal: untilHeard.signal })
+    return () => untilHeard.abort()
+  }, [heardEvent])
 
   useEffect(() => {
     if (duration > 0) onDurationChange?.(duration)

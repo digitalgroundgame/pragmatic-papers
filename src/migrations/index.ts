@@ -107,6 +107,7 @@ import * as migration_20261229_083500_card_pieces from "./20261229_083500_card_p
 import * as migration_20261229_224237_settings_tabs from "./20261229_224237_settings_tabs"
 import * as migration_20261230_010601_card_designer from "./20261230_010601_card_designer"
 import * as migration_20261231_223649_site_name from "./20261231_223649_site_name"
+import * as migration_20270101_033101_read_details from "./20270101_033101_read_details"
 import * as migration_20270101_041729_campaigns from "./20270101_041729_campaigns"
 import * as migration_20270101_044247_campaigns_card from "./20270101_044247_campaigns_card"
 
@@ -655,6 +656,11 @@ export const migrations = [
     up: migration_20261231_223649_site_name.up,
     down: migration_20261231_223649_site_name.down,
     name: "20261231_223649_site_name",
+  },
+  {
+    up: migration_20270101_033101_read_details.up,
+    down: migration_20270101_033101_read_details.down,
+    name: "20270101_033101_read_details",
   },
   {
     up: migration_20270101_041729_campaigns.up,

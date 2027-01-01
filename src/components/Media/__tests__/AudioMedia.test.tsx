@@ -398,3 +398,47 @@ describe("AudioMedia", () => {
     })
   })
 })
+
+describe("heardEvent", () => {
+  const heard = vi.fn()
+  beforeEach(() => {
+    heard.mockClear()
+    document.addEventListener("heard", heard)
+  })
+  afterEach(() => document.removeEventListener("heard", heard))
+
+  /** jsdom plays nothing, so says what was played, as [start, end] seconds. */
+  const play = (audio: HTMLAudioElement, ranges: [number, number][]): void => {
+    Object.defineProperty(audio, "played", {
+      configurable: true,
+      value: {
+        length: ranges.length,
+        start: (i: number) => ranges[i]![0],
+        end: (i: number) => ranges[i]![1],
+      },
+    })
+    fireEvent(audio, new Event("timeupdate"))
+  }
+
+  it("is sent once, when nine tenths of the audio has been played", () => {
+    const { container } = render(<AudioMedia media={media} heardEvent="heard" />)
+    const audio = query<HTMLAudioElement>(container, "audio")
+    play(audio, [[0, 100]])
+    expect(heard).not.toHaveBeenCalled()
+    play(audio, [
+      [0, 100],
+      [110, 118],
+    ])
+    play(audio, [[0, 120]])
+    expect(heard).toHaveBeenCalledOnce()
+  })
+
+  it("isn't sent for skipping to the end", () => {
+    const { container } = render(<AudioMedia media={media} heardEvent="heard" />)
+    play(query<HTMLAudioElement>(container, "audio"), [
+      [0, 2],
+      [115, 120],
+    ])
+    expect(heard).not.toHaveBeenCalled()
+  })
+})

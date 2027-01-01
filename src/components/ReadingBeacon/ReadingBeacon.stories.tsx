@@ -74,7 +74,11 @@ export const ArticleRead: Story = {
   args: { articleId: 10 },
   beforeEach: setUp(true),
   play: async () => {
-    await waitFor(() => expect(reports()).toEqual([{ day: expect.any(String), article: 10 }]))
+    await waitFor(() =>
+      expect(reports()).toEqual([
+        { day: expect.any(String), article: 10, hour: expect.any(Number), finished: true },
+      ]),
+    )
     await expect(views()).toEqual(["/api/articles/10/view"])
   },
 }

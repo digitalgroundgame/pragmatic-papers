@@ -2,6 +2,7 @@ import { act, render } from "@testing-library/react"
 import React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { NARRATION_HEARD_EVENT } from "@/components/NarrationPlayer/events"
 import { localDay } from "@/plugins/achievements/reading/days"
 
 import { READ_AFTER_MS, ReadingBeacon } from ".."
@@ -23,6 +24,7 @@ class FakeObserver {
 const signIn = () => {
   document.cookie = "pp-signed-in=1; path=/"
 }
+const hour = () => new Date().getHours()
 const cookieSet = () => document.cookie.includes("pp-signed-in=1")
 const VIEW = /\/articles\/\d+\/view$/
 /** The view counts sent, and everything else (the signed-in reader's reports). */
@@ -119,7 +121,7 @@ describe("ReadingBeacon", () => {
     expect(reports()).toEqual([])
 
     act(() => intersect!())
-    expect(bodies()).toEqual([{ day: localDay(), article: 10 }])
+    expect(bodies()).toEqual([{ day: localDay(), article: 10, hour: hour(), finished: true }])
     // Once: it stops watching.
     expect(intersect).toBeNull()
   })
@@ -138,7 +140,27 @@ describe("ReadingBeacon", () => {
     hidden.mockReturnValue("visible")
     act(() => void document.dispatchEvent(new Event("visibilitychange")))
     act(() => vi.advanceTimersByTime(READ_AFTER_MS / 2 + 5000))
-    expect(bodies()).toEqual([{ day: localDay(), article: 10 }])
+    const read = { day: localDay(), article: 10, hour: hour() }
+    expect(bodies()).toEqual([read])
+
+    // Reaching the end afterwards still says so, and the time spent isn't reported twice.
+    act(() => vi.advanceTimersByTime(READ_AFTER_MS))
+    act(() => intersect!())
+    expect(bodies()).toEqual([read, { ...read, hour: hour(), finished: true }])
+  })
+
+  it("reports the narration heard, once, and stops listening when it goes", () => {
+    signIn()
+    const heard = () => act(() => void document.dispatchEvent(new Event(NARRATION_HEARD_EVENT)))
+    const { unmount } = render(<ReadingBeacon articleId={10} />)
+    heard()
+    heard()
+    expect(bodies()).toEqual([{ day: localDay(), article: 10, hour: hour(), listened: true }])
+
+    unmount()
+    render(<ReadingBeacon articleId={11} />).unmount()
+    heard()
+    expect(bodies()).toHaveLength(1)
   })
 
   it("forgets the sign-in when the server says the session is over", async () => {

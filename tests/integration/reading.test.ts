@@ -176,6 +176,59 @@ describe("reading, for achievements", () => {
     })
   })
 
+  it("keeps the reader's own day and hour, and when they finished and heard it", async () => {
+    const { cookie, user } = await signUp()
+    const row = async () =>
+      (
+        await payload.find({
+          collection: "articles-read",
+          where: { user: { equals: user.id } },
+          depth: 0,
+          overrideAccess: true,
+        })
+      ).docs[0]!
+
+    await report(cookie, { article: first.id, hour: 23 })
+    expect(await row()).toMatchObject({
+      readOn: today(),
+      readHour: 23,
+      finishedAt: null,
+      listenedAt: null,
+    })
+    await Promise.all([
+      report(cookie, { article: first.id, hour: 9, finished: true }),
+      report(cookie, { article: first.id, hour: 9, listened: true }),
+    ])
+    expect(await row()).toMatchObject({
+      readHour: 23,
+      finishedAt: expect.any(String),
+      listenedAt: expect.any(String),
+    })
+  })
+
+  it("keeps them all when the first reports of an article arrive at once", async () => {
+    const { cookie, user } = await signUp()
+    await report(cookie, {})
+    const statuses = await Promise.all(
+      [{}, { finished: true }, { listened: true }].map(
+        async (how) => (await report(cookie, { article: second.id, hour: 9, ...how })).status,
+      ),
+    )
+    expect(statuses).toEqual([204, 204, 204])
+    const { docs } = await payload.find({
+      collection: "articles-read",
+      where: { user: { equals: user.id } },
+      depth: 0,
+      overrideAccess: true,
+    })
+    expect(docs).toEqual([
+      expect.objectContaining({
+        finishedAt: expect.any(String),
+        listenedAt: expect.any(String),
+      }),
+    ])
+  })
+
   it("leaves drafts out, and turns away readers who aren't signed in", async () => {
     const { cookie, user } = await signUp()
     expect((await report(cookie, { article: draft.id })).status).toBe(204)

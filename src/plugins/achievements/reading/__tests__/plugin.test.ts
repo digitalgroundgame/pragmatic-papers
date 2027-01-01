@@ -148,6 +148,22 @@ describe("the endpoints", () => {
     expect(signedIn!.reading).toMatchObject({ daysVisited: 1, lastVisitOn: "2026-11-08" })
   })
 
+  it("records how the article was read, and no hour a clock doesn't have", async () => {
+    await call("post", "/reading", { day: "2026-11-08", article: 10, hour: 0, finished: true })
+    expect(fake.store[READS_SLUG]![0]).toMatchObject({
+      readOn: "2026-11-08",
+      readHour: 0,
+      finishedAt: new Date(now).toISOString(),
+      listenedAt: null,
+    })
+
+    for (const hour of [24, -1, 1.5, "9", undefined]) {
+      fake.store[READS_SLUG] = []
+      await call("post", "/reading", { day: "2026-11-08", article: 10, hour, finished: "yes" })
+      expect(fake.store[READS_SLUG]![0]).toMatchObject({ readHour: null, finishedAt: null })
+    }
+  })
+
   it("turns away a day that isn't today anywhere, a bad article and a bad body", async () => {
     expect((await call("post", "/reading", { day: "2026-11-01" })).status).toBe(400)
     expect((await call("post", "/reading", { day: "2026-11-08", article: "x" })).status).toBe(400)

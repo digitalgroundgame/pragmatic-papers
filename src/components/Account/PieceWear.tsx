@@ -3,7 +3,7 @@ import React from "react"
 
 import { cn } from "@/utilities/utils"
 
-import { CARD_MARKS, type CardPieceAge, markOf, type MarkRef } from "./cardDesign"
+import { type CardPieceAge, markOf } from "./cardDesign"
 import type { CardPieces } from "./cardPieces"
 
 const CORNERS = {
@@ -49,18 +49,16 @@ const Layer: React.FC<{ name: string; style: React.CSSProperties }> = ({ name, s
   <span data-piece-wear={name} className="absolute inset-0" style={style} />
 )
 
-const OWN_MARKS = Object.keys(CARD_MARKS)
-
-/** Which part of the wear a piece shows, so that they don't all match. One the site doesn't know gets it from its key. */
-export function wearPlace(name: string): number {
-  const own = OWN_MARKS.indexOf(name)
-  if (own >= 0) return own
-  return [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 7)
-}
+/**
+ * Which part of the wear a piece shows, so that they don't all match. It starts from 11 because no two
+ * of the pieces published so far bend or tear alike from there.
+ */
+export const wearPlace = (name: string): number =>
+  [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 11)
 
 /** A sticker, postage stamp or label, and what has happened to it since it was stuck on. */
 export const AgedPiece: React.FC<{
-  name: MarkRef
+  name: string
   age: CardPieceAge
   pieces?: CardPieces
 }> = ({ name, age, pieces }) => {

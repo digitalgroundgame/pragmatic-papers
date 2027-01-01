@@ -242,6 +242,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Storybook, on its own domain, draws cards from staging's pieces, and a CSS mask needs this
+        // too. `*` never goes with cookies, so other sites can read only what anyone can.
+        source: "/api/card-pieces/:path*",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
+      },
+      {
         // Public pages: cache aggressively at the CDN edge for anonymous visitors.
         // s-maxage=600 — CDN serves cached response for 10 minutes.
         // stale-while-revalidate=86400 — CDN may serve stale for up to 24h while revalidating in the background.

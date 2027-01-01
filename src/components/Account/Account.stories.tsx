@@ -8,54 +8,15 @@ import type { MyLikes } from "@/plugins/likes"
 import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
 import type { LinkedProvider } from "@/plugins/sso/types"
 import { withBetaFeatures } from "@/stories/fixtures/betaFeatures"
+import { STAND_INS } from "@/stories/fixtures/cardPieces"
 import { landscapeImage, squareImage } from "@/stories/fixtures/media"
 import { isolatedDocs } from "@/stories/isolatedDocs"
 
 import { Account } from "."
-import type { CardPieces, PublishedPiece } from "./cardPieces"
+import { BASIC_PIECES } from "./basicPieces"
+import type { CardPieces } from "./cardPieces"
 
-const pieceOf = (
-  kind: PublishedPiece["kind"],
-  name: string,
-  picture: string,
-  [width, height]: [number, number],
-  settings: Partial<PublishedPiece> = {},
-): PublishedPiece => ({
-  kind,
-  name,
-  image: { src: `/cards/${picture}.webp`, width, height },
-  ...settings,
-})
-
-/** As if published, with the site's own pictures. */
-const openPieces: CardPieces = {
-  "cream-paper": pieceOf("paper", "Cream paper", "cream-paper", [1120, 1120], {
-    tone: "light",
-    tileSize: 560,
-    textColor: "#1f1c18",
-    mutedColor: "#57524a",
-  }),
-  "cloth-paper": pieceOf("paper", "Green cloth", "cloth-paper", [760, 760], {
-    tone: "dark",
-    tileSize: 380,
-    textColor: "#f2ead6",
-    mutedColor: "#dfd8c0",
-  }),
-  "gold-trim": pieceOf("trim", "Gold foil", "gold-trim", [240, 240], { paleBrightness: 0.68 }),
-  "leather-corners": pieceOf("corners", "Leather corners", "leather-corners", [384, 384]),
-  "perforation-pinholes": pieceOf("perforation", "Pinholes", "perforation-pinholes", [288, 28]),
-  "gold-seal": pieceOf("mark", "Gold seal", "gold-seal", [280, 280], { finish: "foil", size: 124 }),
-  "ink-well-read": pieceOf("mark", "Ink: Well read", "ink-well-read", [380, 211], {
-    finish: "ink",
-    ink: "green",
-    size: 96,
-  }),
-  "stamp-night-owl": pieceOf("mark", "Stamp: Night owl", "stamp-night-owl", [232, 289], {
-    finish: "postage",
-    size: 132,
-    tilt: 5,
-  }),
-}
+const openPieces: CardPieces = { ...BASIC_PIECES, ...STAND_INS }
 
 const member: AccountSummary = {
   name: "Ada Reader",
@@ -256,7 +217,7 @@ export const Designer: Story = {
     await userEvent.click(canvas.getByRole("checkbox", { name: "Ink: Well read" }))
     await userEvent.click(canvas.getByRole("radio", { name: "White" }))
     const card = canvas.getByRole("region", { name: "Your card" })
-    await expect(card.querySelector("[data-paper]")).toHaveAttribute("data-paper", "cloth")
+    await expect(card.querySelector("[data-paper]")).toHaveAttribute("data-paper", "cloth-paper")
     await expect(card.querySelector("[data-ink]")).toHaveAttribute("data-ink", "white")
     await userEvent.click(canvas.getByRole("button", { name: "Save card" }))
     await expect(await canvas.findByText("Saved.")).toBeInTheDocument()
@@ -323,8 +284,8 @@ export const DesignerOnTheCard: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Change the photo" }))
     const photos = within(await page.findByRole("dialog"))
     await userEvent.click(photos.getByRole("radio", { name: "Green" }))
-    await expect(card.querySelector("[data-trim]")).toHaveAttribute("data-trim", "gold")
-    await expect(card.querySelector("[data-mark]")).toHaveAttribute("data-mark", "nightOwl")
+    await expect(card.querySelector("[data-trim]")).toHaveAttribute("data-trim", "gold-trim")
+    await expect(card.querySelector("[data-mark]")).toHaveAttribute("data-mark", "stamp-night-owl")
   },
 }
 

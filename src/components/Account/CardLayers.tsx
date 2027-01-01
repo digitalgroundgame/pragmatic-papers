@@ -4,14 +4,13 @@ import React from "react"
 import { cn } from "@/utilities/utils"
 
 import {
-  CARD_CORNERS,
-  ownPiece,
   CARD_INKS,
   CARD_WEAR,
   type CardDesign,
   type CardInkName,
   type CardPieceAge,
   type CardWearName,
+  CORNERS_BACKING,
   cornersPicture,
   markOf,
   markWidth,
@@ -20,7 +19,6 @@ import {
   paperOf,
   perforationOf,
   perforationWear,
-  type MarkRef,
   placeMarks,
   stripWear,
   trimOf,
@@ -130,8 +128,6 @@ export const CardHolder: React.FC<{ design?: CardDesign; children: React.ReactNo
   const corners = design?.corners
   const picture = design && cornersPicture(design)
   const borderImage = `url(${picture}) 128 / 64px round`
-  // Published corners have no backing of their own.
-  const { backing } = (corners && ownPiece(CARD_CORNERS, corners)) || CARD_CORNERS.leather
   return (
     <div className="relative isolate perspective-[2400px]">
       {picture ? (
@@ -141,7 +137,7 @@ export const CardHolder: React.FC<{ design?: CardDesign; children: React.ReactNo
           className={cn(box, "rounded-sm shadow-lg")}
           style={{
             borderImage,
-            background: `url(${backing}) 0 0 / 128px border-box`,
+            background: `url(${CORNERS_BACKING}) 0 0 / 128px border-box`,
           }}
         />
       ) : null}
@@ -210,7 +206,7 @@ export const MarksRow: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
 /** Where a mark goes, for the mark and for the box that's clicked to change it. */
 export const markPlace = (
-  { name, spot, column }: Pick<PlacedMark, "spot" | "column"> & { name?: MarkRef },
+  { name, spot, column }: Pick<PlacedMark, "spot" | "column"> & { name?: string },
   { perforation, pieces }: Pick<CardDesign, "perforation" | "pieces">,
 ): string => {
   const seal = name && ["pressed", "wax"].includes(markOf(name, pieces).kind)
@@ -224,7 +220,7 @@ export const markPlace = (
 }
 
 export const DesignMark: React.FC<{
-  name: MarkRef
+  name: string
   onDark?: boolean
   className?: string
   right?: number

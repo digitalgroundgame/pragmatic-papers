@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react"
 
-import { type CardPieces, keyOfPicture, pieceFor, type PublishedPiece } from "./cardPieces"
+import { BASIC_PIECES } from "./basicPieces"
+import { type CardPieces, pieceFor, type PublishedPiece } from "./cardPieces"
 import type { CardStatName } from "./cardStats"
 
 export interface CardPaperLayer {
@@ -18,101 +19,30 @@ export interface CardPaperLayer {
   porous: boolean
 }
 
-/** Rendered textures are twice their CSS size and repeat, since a card's height varies. */
-const texture = (name: string, size: number): CSSProperties => ({
-  backgroundImage: `url(/cards/${name}-paper.webp)`,
-  backgroundSize: `${size}px`,
-})
+/** The one paper that's drawn in code, so it's always there and is never published. */
+export const PLASTIC = "plastic"
 
-const brownInk = { "--card-foreground": "#231b13", "--muted-foreground": "#231b13" }
+const plastic: CardPaperLayer = {
+  label: "Plastic library card",
+  theme: "dark",
+  colors: { "--card-foreground": "#f6faf9", "--muted-foreground": "#d6e8e6" },
+  surface: {
+    backgroundImage: [
+      "linear-gradient(115deg, #fff0 32%, #ffffff24 41%, #ffffff0a 49%, #fff0 49.5%)",
+      "radial-gradient(130% 120% at 100% 118%, #0a3f47 42%, #0a3f4700 42.3%)",
+      "radial-gradient(130% 120% at 100% 118%, #0c4c54 56%, #0c4c5400 56.3%)",
+      "linear-gradient(#0f5c65, #0d545c)",
+    ].join(", "),
+    boxShadow: "inset 0 0 0 1px #ffffff2e, inset 0 -2px 3px #00000059",
+  },
+  rounded: "rounded-2xl",
+  porous: false,
+}
 
-/** What a card is made of. A design has one. */
-export const CARD_PAPERS = {
-  cream: {
-    label: "Cream paper",
-    theme: "theme-light",
-    colors: { "--card-foreground": "#1f1c18", "--muted-foreground": "#57524a" },
-    surface: texture("cream", 560),
-    porous: true,
-  },
-  kraft: {
-    label: "Kraft paper",
-    theme: "theme-light",
-    colors: brownInk,
-    surface: texture("kraft", 560),
-    porous: true,
-  },
-  library: {
-    label: "Library card",
-    theme: "theme-light",
-    colors: brownInk,
-    surface: texture("library", 560),
-    porous: true,
-  },
-  cloth: {
-    label: "Green cloth",
-    theme: "dark",
-    colors: { "--card-foreground": "#f2ead6", "--muted-foreground": "#dfd8c0" },
-    surface: texture("cloth", 380),
-    porous: true,
-  },
-  blueprint: {
-    label: "Blueprint",
-    theme: "dark",
-    colors: { "--card-foreground": "#f3f6f8", "--muted-foreground": "#f3f6f8" },
-    surface: texture("blueprint", 400),
-    porous: true,
-  },
-  telegram: {
-    label: "Telegram",
-    theme: "theme-light",
-    colors: brownInk,
-    surface: texture("telegram", 560),
-    porous: true,
-  },
-  looseLeaf: {
-    label: "Loose leaf",
-    theme: "theme-light",
-    colors: { "--card-foreground": "#1c1f26", "--muted-foreground": "#4b505a" },
-    surface: texture("loose-leaf", 560),
-    punched: true,
-    porous: true,
-  },
-  marbled: {
-    label: "Marbled paper",
-    theme: "dark",
-    colors: { "--card-foreground": "#fbf1df", "--muted-foreground": "#f8ecd8" },
-    surface: texture("marbled", 560),
-    porous: true,
-  },
-  tobacco: {
-    label: "Tobacco leaf",
-    theme: "dark",
-    colors: { "--card-foreground": "#fbf0dc", "--muted-foreground": "#fbf0dc" },
-    // One leaf, so it covers the card rather than repeating.
-    surface: { ...texture("tobacco", 0), backgroundSize: "cover", backgroundPosition: "center" },
-    porous: true,
-  },
-  plastic: {
-    label: "Plastic library card",
-    theme: "dark",
-    colors: { "--card-foreground": "#f6faf9", "--muted-foreground": "#d6e8e6" },
-    surface: {
-      backgroundImage: [
-        "linear-gradient(115deg, #fff0 32%, #ffffff24 41%, #ffffff0a 49%, #fff0 49.5%)",
-        "radial-gradient(130% 120% at 100% 118%, #0a3f47 42%, #0a3f4700 42.3%)",
-        "radial-gradient(130% 120% at 100% 118%, #0c4c54 56%, #0c4c5400 56.3%)",
-        "linear-gradient(#0f5c65, #0d545c)",
-      ].join(", "),
-      boxShadow: "inset 0 0 0 1px #ffffff2e, inset 0 -2px 3px #00000059",
-    },
-    rounded: "rounded-2xl",
-    porous: false,
-  },
-} satisfies Record<string, CardPaperLayer>
-
-export type CardPaperName = keyof typeof CARD_PAPERS
-
+/**
+ * What runs along a card's edge: a square picture cut as a border image, 80px (40 in CSS) from
+ * each side, whose middle repeats.
+ */
 export interface CardTrimLayer {
   label: string
   image: string
@@ -123,60 +53,10 @@ export interface CardTrimLayer {
 }
 
 /**
- * What runs along a card's edge: a square picture cut as a border image, 80px (40 in CSS) from
- * each side, whose middle repeats.
+ * What's behind a card that corners hold, which shows as it turns over. Corners are a border image
+ * too, cut 128px (64 in CSS) from each side.
  */
-export const CARD_TRIMS = {
-  gold: {
-    label: "Gold foil",
-    image: "/cards/gold-trim.webp",
-    onLight: "brightness(0.68) saturate(1.7)",
-    totals: "#e6c67c",
-  },
-  silver: {
-    label: "Silver foil",
-    image: "/cards/silver-trim.webp",
-    onLight: "brightness(0.62)",
-    totals: "#dfe5ea",
-  },
-  copper: {
-    label: "Copper foil",
-    image: "/cards/copper-trim.webp",
-    onLight: "brightness(0.8)",
-    totals: "#e9b795",
-  },
-} satisfies Record<string, CardTrimLayer>
-
-export type CardTrimName = keyof typeof CARD_TRIMS
-
-/**
- * What a card is held by, over any trim. The card lies on a wider piece, which shows for 8px all
- * around it and wraps over its corners: a border image too, cut 128px (64 in CSS) from each side.
- * `backing` is what's behind the card, which shows as it turns over.
- */
-export const CARD_CORNERS = {
-  leather: {
-    label: "Leather",
-    image: "/cards/leather-corners.webp",
-    backing: "/cards/leather-backing.webp",
-  },
-} satisfies Record<string, { label: string; image: string; backing: string }>
-
-export type CardCornersName = keyof typeof CARD_CORNERS
-
-/**
- * How the line between the card's two parts is punched. Each is `perforation-<name>.webp`, which
- * repeats every 144px.
- */
-export const CARD_PERFORATIONS = {
-  pinholes: { label: "Pinholes" },
-  fine: { label: "Fine holes" },
-  wide: { label: "Wide holes, as on postage" },
-  slits: { label: "Slits, as on a ticket" },
-  zigzag: { label: "Zigzag cuts" },
-} satisfies Record<string, { label: string }>
-
-export type CardPerforationName = keyof typeof CARD_PERFORATIONS
+export const CORNERS_BACKING = "/cards/leather-backing.webp"
 
 interface CardWearLayer {
   label: string
@@ -368,143 +248,22 @@ export interface CardMarkLayer {
   onLight?: string
 }
 
-const foilSeal = (label: string, foil: "gold" | "silver" | "copper"): CardMarkLayer => ({
-  label,
-  kind: "pressed",
-  image: { src: `/cards/${foil}-seal.webp`, width: 280, height: 280 },
-  size: 124,
-  onLight: CARD_TRIMS[foil].onLight,
-})
-
-const wax = (label: string, name: string, tilt: number): CardMarkLayer => ({
-  label,
-  kind: "wax",
-  image: { src: `/cards/${name}.webp`, width: 240, height: 240 },
-  size: 112,
-  tilt,
-})
-
-const postage = (label: string, name: string, tilt: number): CardMarkLayer => ({
-  label: `Stamp: ${label}`,
-  kind: "stuck",
-  image: { src: `/cards/stamp-${name}.webp`, width: 232, height: 289 },
-  bend: tilt > 0 ? "bottomRight" : "topRight",
-  size: 132,
-  tilt,
-})
-
-const sticker = (label: string, name: string, tilt: number): CardMarkLayer => ({
-  label: `Sticker: ${label}`,
-  kind: "stuck",
-  image: { src: `/cards/sticker-${name}.webp`, width: 256, height: 256 },
-  bend: tilt > 0 ? "topRight" : "topLeft",
-  round: true,
-  size: 120,
-  tilt,
-})
-
-const ink = (
-  label: string,
-  name: string,
-  [width, height]: [number, number],
-  size: number,
-  tilt: number,
-  color: CardInkName,
-): CardMarkLayer => ({
-  label: `Ink: ${label}`,
-  kind: "ink",
-  ink: color,
-  image: { src: `/cards/ink-${name}.webp`, width, height },
-  size,
-  tilt,
-})
-
-/**
- * What goes on a card's paper. To add one, put its picture in `public/cards` and a line here:
- * Storybook's controls and the tests read this list. The scripts that render the pictures are in
- * the private `card-art` repo.
- */
-export const CARD_MARKS = {
-  goldSeal: foilSeal("Gold seal", "gold"),
-  silverSeal: foilSeal("Silver seal", "silver"),
-  copperSeal: foilSeal("Copper seal", "copper"),
-  embossedSeal: {
-    label: "Embossed seal",
-    kind: "pressed",
-    embossed: true,
-    image: { src: "/cards/embossed-seal.webp", width: 280, height: 280 },
-    size: 124,
-  },
-  waxSeal: wax("Green wax seal", "wax-seal", 8),
-  waxOrange: wax("Orange wax seal", "wax-seal-orange", 6),
-  waxNavy: wax("Navy wax seal", "wax-seal-navy", -10),
-  waxPlum: wax("Plum wax seal", "wax-seal-plum", 4),
-  waxHoney: wax("Honey wax seal", "wax-seal-honey", -5),
-  elections: postage("Elections", "elections", 4),
-  courts: postage("The courts", "courts", -3),
-  floorTime: postage("Floor time", "floor-time", 3),
-  economy: postage("Economy", "economy", -4),
-  world: postage("World", "world", 3),
-  science: postage("Science", "science", -2),
-  firstEdition: postage("First edition", "first-edition", -4),
-  newsletter: postage("Newsletter", "newsletter", 4),
-  sundayReader: postage("Sunday reader", "sunday-reader", -3),
-  nightOwl: postage("Night owl", "night-owl", 5),
-  wholeThing: sticker("Read the whole thing", "whole-thing", -7),
-  coffee: sticker("Powered by coffee", "coffee", 6),
-  barcode: {
-    label: "Label: Barcode",
-    kind: "stuck",
-    image: { src: "/cards/label-barcode.webp", width: 376, height: 156 },
-    bend: "topLeft",
-    size: 80,
-    tilt: 1.5,
-  },
-  bookplate: {
-    label: "Label: Bookplate",
-    kind: "stuck",
-    image: { src: "/cards/label-bookplate.webp", width: 232, height: 277 },
-    bend: "topLeft",
-    size: 132,
-    tilt: -2,
-  },
-  postmark: {
-    label: "Ink: Postmark",
-    kind: "ink",
-    ink: "blue",
-    image: { src: "/cards/postmark.webp", width: 606, height: 279 },
-    size: 112,
-  },
-  lateEdition: ink("Late edition", "late-edition", [280, 280], 128, -4, "black"),
-  hotOffPress: ink("Hot off press", "hot-off-press", [400, 163], 76, -6, "purple"),
-  coverToCover: ink("Cover to cover", "cover-to-cover", [280, 280], 124, -9, "blue"),
-  wellRead: ink("Well read", "well-read", [380, 211], 96, 5, "green"),
-  firstComment: ink("First comment", "first-comment", [320, 245], 108, -5, "red"),
-  telegram: ink("Telegram", "telegram", [400, 242], 104, -3, "red"),
-} satisfies Record<string, CardMarkLayer>
-
-export type CardMarkName = keyof typeof CARD_MARKS
-
-/** One of the site's own pieces by its name in the lists above, or any published one by its key. */
-export type PieceRef<Name extends string> = Name | (string & {})
-
-export type MarkRef = PieceRef<CardMarkName>
-
 /** How many marks a card holds. `placeMarks` has a spot for each. */
 export const MOST_MARKS = 3
 
+/** Each piece goes by its key in the Cards collection, or in `BASIC_PIECES`. */
 export interface CardDesign {
-  paper: PieceRef<CardPaperName>
-  trim?: PieceRef<CardTrimName>
-  corners?: PieceRef<CardCornersName>
+  paper: string
+  trim?: string
+  corners?: string
   /** None unless it's set. Plastic can't be punched, so any of them presses a line into it. */
-  perforation?: PieceRef<CardPerforationName>
+  perforation?: string
   /** Up to `MOST_MARKS`. */
-  marks?: MarkRef[]
+  marks?: string[]
   /** The ink a stamp is struck in, if it isn't its own. */
-  inks?: Partial<Record<MarkRef, CardInkName>>
+  inks?: Partial<Record<string, CardInkName>>
   /** How each sticker, stamp and label has aged. Used unless it's set. */
-  ages?: Partial<Record<MarkRef, CardPieceAge>>
+  ages?: Partial<Record<string, CardPieceAge>>
   /** Any of them, in any order. Only paper and cloth wear, so plastic ignores it. */
   wear?: CardWearName[]
   /** How it was folded, if it has folds. In sixths unless it's set. */
@@ -517,41 +276,16 @@ export interface CardDesign {
   stats?: CardStatName[]
   /** Achievements left off the front, by key, so that a new one shows. */
   hiddenPins?: string[]
-  /** Published pieces to draw it with, instead of the site's own copies. */
+  /** Published pieces to draw it with. Without one, only the site's basic pieces can be drawn. */
   pieces?: CardPieces
 }
 
-const perforationPicture = (name: string) => `/cards/perforation-${name}.webp`
-
-/** The site's own piece of this name, if it has one. */
-export const ownPiece = <Layer>(
-  list: Record<string, Layer>,
-  name: string | undefined,
-): Layer | undefined => (name !== undefined && Object.hasOwn(list, name) ? list[name] : undefined)
-
-const pictureKey = (list: Record<string, { image: string }>) => (ref: string) =>
-  keyOfPicture(ownPiece(list, ref)?.image ?? ref)
-
-/** What each kind of piece is known by in the Cards collection, from either way of naming it. */
-const KEYS = {
-  paper: (ref: string) =>
-    ownPiece<CardPaperLayer>(CARD_PAPERS, ref)
-      ? `${ref.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}-paper`
-      : ref,
-  trim: pictureKey(CARD_TRIMS),
-  corners: pictureKey(CARD_CORNERS),
-  perforation: (ref: string) =>
-    ownPiece<unknown>(CARD_PERFORATIONS, ref) ? keyOfPicture(perforationPicture(ref)) : ref,
-  mark: (ref: string) => keyOfPicture(ownPiece<CardMarkLayer>(CARD_MARKS, ref)?.image.src ?? ref),
-}
-
-const OWN: Record<keyof typeof KEYS, Record<string, unknown>> = {
-  paper: CARD_PAPERS,
-  trim: CARD_TRIMS,
-  corners: CARD_CORNERS,
-  perforation: CARD_PERFORATIONS,
-  mark: CARD_MARKS,
-}
+const findPiece = (
+  kind: PublishedPiece["kind"],
+  key: string | undefined,
+  pieces: CardPieces | undefined,
+): PublishedPiece | undefined =>
+  key === undefined ? undefined : (pieceFor(pieces, kind, key) ?? pieceFor(BASIC_PIECES, kind, key))
 
 const paleFilter = ({ paleBrightness, paleSaturation }: PublishedPiece): string | undefined =>
   [
@@ -561,14 +295,14 @@ const paleFilter = ({ paleBrightness, paleSaturation }: PublishedPiece): string 
     .filter(Boolean)
     .join(" ") || undefined
 
+const CREAM: PublishedPiece = BASIC_PIECES["cream-paper"]
+
 export function paperOf({ paper, pieces }: CardDesign): CardPaperLayer {
-  const own = ownPiece<CardPaperLayer>(CARD_PAPERS, paper)
-  const piece = pieceFor(pieces, "paper", KEYS.paper(paper))
-  if (!piece) return own ?? CARD_PAPERS.cream
-  const { image, tone, tileSize, textColor, mutedColor, punched, porous } = piece
+  if (paper === PLASTIC) return plastic
+  const { name, image, tone, tileSize, textColor, mutedColor, punched, porous } =
+    findPiece("paper", paper, pieces) ?? CREAM
   return {
-    label: piece.name,
-    ...own,
+    label: name,
     theme: tone === "dark" ? "dark" : "theme-light",
     colors: {
       ...(textColor && { "--card-foreground": textColor }),
@@ -586,86 +320,41 @@ export function paperOf({ paper, pieces }: CardDesign): CardPaperLayer {
 }
 
 export function trimOf({ trim, pieces }: CardDesign): CardTrimLayer | undefined {
-  if (!trim) return undefined
-  const own = ownPiece<CardTrimLayer>(CARD_TRIMS, trim)
-  const piece = pieceFor(pieces, "trim", KEYS.trim(trim))
-  if (!piece) return own
-  return {
-    label: piece.name,
-    ...own,
-    image: piece.image.src,
-    onLight: paleFilter(piece),
-    totals: piece.totalsColor ?? undefined,
-  }
-}
-
-export function cornersPicture({ corners, pieces }: CardDesign): string | undefined {
-  if (!corners) return undefined
+  const piece = findPiece("trim", trim, pieces)
   return (
-    pieceFor(pieces, "corners", KEYS.corners(corners))?.image.src ??
-    ownPiece(CARD_CORNERS, corners)?.image
+    piece && {
+      label: piece.name,
+      image: piece.image.src,
+      onLight: paleFilter(piece),
+      totals: piece.totalsColor ?? undefined,
+    }
   )
 }
 
-export function perforationOf({ perforation, pieces }: CardDesign): string | undefined {
-  if (!perforation) return undefined
-  const own = ownPiece<unknown>(CARD_PERFORATIONS, perforation)
-  return (
-    pieceFor(pieces, "perforation", KEYS.perforation(perforation))?.image.src ??
-    (own ? perforationPicture(perforation) : undefined)
-  )
-}
+export const cornersPicture = ({ corners, pieces }: CardDesign): string | undefined =>
+  findPiece("corners", corners, pieces)?.image.src
 
-/** The keys in the Cards collection of all that a design is made of. */
-export const pieceKeys = ({
-  paper,
-  trim,
-  corners,
-  perforation,
-  marks = [],
-}: CardDesign): string[] => [
-  KEYS.paper(paper),
-  ...(trim ? [KEYS.trim(trim)] : []),
-  ...(corners ? [KEYS.corners(corners)] : []),
-  ...(perforation ? [KEYS.perforation(perforation)] : []),
-  ...marks.map(KEYS.mark),
-]
+export const perforationOf = ({ perforation, pieces }: CardDesign): string | undefined =>
+  findPiece("perforation", perforation, pieces)?.image.src
 
 /**
  * The design with only what there's a picture of, since a piece can be taken down after it's put
- * on a card. The site's own pieces go by their names here, so what the code knows of them (how a
- * stamp bends, where a postmark is struck) holds for a design that has their keys.
+ * on a card.
  */
 export function drawable(design: CardDesign): CardDesign {
-  const { pieces, marks = [], inks = {}, ages = {} } = design
-  const find = (kind: keyof typeof KEYS, ref: string | undefined): string | undefined => {
-    if (!ref) return undefined
-    const own = OWN[kind]
-    const name = ownPiece(own, ref) ? ref : Object.keys(own).find((n) => KEYS[kind](n) === ref)
-    if (name) return name
-    const piece = pieceFor(pieces, kind, ref)
-    return piece && (kind !== "mark" || (piece.finish && piece.size)) ? ref : undefined
-  }
-  const found = marks.flatMap((ref) => {
-    const name = find("mark", ref)
-    return name ? [{ ref, name }] : []
-  })
-  const renamed = <Value>(of: Partial<Record<string, Value>>) =>
-    Object.fromEntries(
-      found.flatMap(({ ref, name }) => {
-        const value = of[ref]
-        return value === undefined ? [] : [[name, value]]
-      }),
-    )
+  const { paper, trim, corners, perforation, marks = [], pieces } = design
+  const found = (kind: PublishedPiece["kind"], key: string | undefined) =>
+    findPiece(kind, key, pieces) && key
   return {
     ...design,
-    paper: find("paper", design.paper) ?? "cream",
-    trim: find("trim", design.trim),
-    corners: find("corners", design.corners),
-    perforation: find("perforation", design.perforation),
-    marks: found.map(({ name }) => name),
-    inks: renamed(inks),
-    ages: renamed(ages),
+    paper: paper === PLASTIC ? paper : (found("paper", paper) ?? "cream-paper"),
+    trim: found("trim", trim),
+    corners: found("corners", corners),
+    perforation: found("perforation", perforation),
+    marks: marks.filter((key) => {
+      const mark = findPiece("mark", key, pieces)
+      return mark?.finish && mark.size
+    }),
   }
 }
 
@@ -700,30 +389,37 @@ const FINISH_KINDS = {
   wax: "wax",
 } as const satisfies Record<NonNullable<PublishedPiece["finish"]>, CardMarkLayer["kind"]>
 
-export function markOf(name: MarkRef, pieces?: CardPieces): CardMarkLayer {
-  const own = ownPiece<CardMarkLayer>(CARD_MARKS, name)
-  const piece = pieceFor(pieces, "mark", KEYS.mark(name))
-  if (!piece?.finish || !piece.size) {
-    if (!own) throw new Error(`No mark is called ${name}: use drawable() first`)
-    return own
-  }
+/** The corner that bends, clear of our name: the top left of a label, and by its tilt on the rest. */
+function bendOf({ finish, tilt, image }: PublishedPiece): Pick<CardMarkLayer, "bend" | "round"> {
+  const leansRight = (tilt ?? 0) > 0
+  if (finish === "postage") return { bend: leansRight ? "bottomRight" : "topRight" }
+  if (finish !== "stuck") return {}
+  // A sticker is round, and a label isn't.
+  const round = image.width === image.height
+  return { round, bend: round && leansRight ? "topRight" : "topLeft" }
+}
+
+export function markOf(name: string, pieces?: CardPieces): CardMarkLayer {
+  const piece = findPiece("mark", name, pieces)
+  if (!piece?.finish || !piece.size)
+    throw new Error(`No mark is called ${name}: use drawable() first`)
   return {
     label: piece.name,
-    ...own,
     embossed: piece.finish === "embossed",
     kind: FINISH_KINDS[piece.finish],
-    ink: piece.finish === "ink" ? (piece.ink ?? own?.ink ?? "black") : undefined,
+    ink: piece.finish === "ink" ? (piece.ink ?? "black") : undefined,
     image: piece.image,
     size: piece.size,
     tilt: piece.tilt ?? undefined,
     onLight: paleFilter(piece),
+    ...bendOf(piece),
   }
 }
 
 export type MarkSpot = "top" | "beside" | "below"
 
 export interface PlacedMark {
-  name: MarkRef
+  name: string
   spot: MarkSpot
   /** How far it is from the card's right edge, in pixels, where the card is wide enough. */
   right: number
@@ -738,13 +434,13 @@ const BELOW_ROOM = 140
 /** How high each kind stands off the paper. */
 const HEIGHTS = { ink: 0, pressed: 0, stuck: 1, wax: 2 }
 
-export const markWidth = (name: MarkRef, pieces?: CardPieces): number => {
+export const markWidth = (name: string, pieces?: CardPieces): number => {
   const { image, size } = markOf(name, pieces)
   return Math.round((size * image.width) / image.height)
 }
 
 /** A mark beside another laps over it a little, unless either is part of the paper. */
-function besideRight(name: MarkRef, top: MarkRef, pieces?: CardPieces): number {
+function besideRight(name: string, top: string, pieces?: CardPieces): number {
   const flat = [name, top].some((mark) => HEIGHTS[markOf(mark, pieces).kind] === 0)
   // The post office's mark runs well over the stamp it cancels.
   const lap = name === "postmark" ? 62 : flat ? -8 : 12
@@ -755,15 +451,15 @@ function besideRight(name: MarkRef, top: MarkRef, pieces?: CardPieces): number {
  * Where each mark goes, the flattest first, so that wax lies on a sticker and never under it. A
  * postmark is ink, but it's struck over the stamp beside it.
  */
-export function placeMarks(marks: MarkRef[] = [], pieces?: CardPieces): PlacedMark[] {
+export function placeMarks(marks: string[] = [], pieces?: CardPieces): PlacedMark[] {
   const picked = [...new Set(marks)].slice(0, MOST_MARKS)
-  const others: MarkRef[] = picked.filter((name) => name !== "postmark")
+  const others: string[] = picked.filter((name) => name !== "postmark")
   let [top = picked[0], below, beside] = others
   if (!top) return []
   const stamped = picked.length > others.length && others.length > 0
   // The space below ends at the totals, so a wide mark there would cover the last one.
   // With no narrow one to trade places with, it stays there.
-  const narrow = (name?: MarkRef) => !name || markWidth(name, pieces) <= BELOW_ROOM
+  const narrow = (name?: string) => !name || markWidth(name, pieces) <= BELOW_ROOM
   if (!narrow(below)) {
     if (!stamped && narrow(beside)) [below, beside] = [beside, below]
     else if (narrow(top)) [top, below] = [below!, top]
@@ -772,8 +468,8 @@ export function placeMarks(marks: MarkRef[] = [], pieces?: CardPieces): PlacedMa
   const height = ({ name }: PlacedMark) =>
     name === "postmark" ? HEIGHTS.stuck + 0.5 : HEIGHTS[markOf(name, pieces).kind]
   // A postmark goes where the mark it's struck over goes.
-  const raised = (name: MarkRef) => markOf(name === "postmark" ? top : name, pieces).kind === "wax"
-  const place = (name: MarkRef, spot: MarkSpot, column: number, right = EDGE): PlacedMark => ({
+  const raised = (name: string) => markOf(name === "postmark" ? top : name, pieces).kind === "wax"
+  const place = (name: string, spot: MarkSpot, column: number, right = EDGE): PlacedMark => ({
     name,
     spot,
     column,

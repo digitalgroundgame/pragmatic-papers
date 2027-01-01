@@ -17,12 +17,11 @@ import {
   markWidth,
   paperOf,
   perforationOf,
-  pieceKeys,
   placeMarks,
   trimOf,
 } from "../cardDesign"
 import { DesignDivider } from "../CardLayers"
-import { type CardPieces, toCardPieces } from "../cardPieces"
+import { toCardPieces } from "../cardPieces"
 import { getCardPieces } from "../getCardPieces"
 import { wearPlace } from "../PieceWear"
 import { ReaderCard } from "../ReaderCard"
@@ -51,13 +50,17 @@ const pieces = toCardPieces([
 
 describe("placeMarks", () => {
   it("leaves a narrow postmark over the stamp it cancels", () => {
-    const narrow = toCardPieces([doc("postmark", "mark", { finish: "ink", size: 64 })])
-    const placed = placeMarks(["courts", "wellRead", "postmark"], narrow)
+    const narrow = toCardPieces([
+      doc("postmark", "mark", { finish: "ink", size: 64 }),
+      doc("stamp-courts", "mark", { finish: "postage", size: 132, width: 232, height: 289 }),
+      doc("ink-well-read", "mark", { finish: "ink", size: 96 }),
+    ])
+    const placed = placeMarks(["stamp-courts", "ink-well-read", "postmark"], narrow)
     expect(markWidth("postmark", narrow)).toBeLessThan(140)
     expect(Object.fromEntries(placed.map(({ spot, name }) => [spot, name]))).toEqual({
-      top: "wellRead",
+      top: "ink-well-read",
       beside: "postmark",
-      below: "courts",
+      below: "stamp-courts",
     })
   })
 })
@@ -87,8 +90,8 @@ describe("toCardPieces", () => {
 })
 
 describe("published pieces", () => {
-  it("take the place of the site's own copies, with their own settings", () => {
-    expect(paperOf({ paper: "looseLeaf", pieces })).toMatchObject({
+  it("are drawn with their own settings, in place of a basic one with the same key", () => {
+    expect(paperOf({ paper: "loose-leaf-paper", pieces })).toMatchObject({
       theme: "dark",
       colors: { "--card-foreground": "#ffffff" },
       surface: {
@@ -98,19 +101,19 @@ describe("published pieces", () => {
       punched: false,
       porous: true,
     })
-    expect(paperOf({ paper: "kraft", pieces }).surface.backgroundSize).toBe("300px")
-    expect(trimOf({ paper: "kraft", trim: "gold", pieces })).toMatchObject({
+    expect(paperOf({ paper: "kraft-paper", pieces }).surface.backgroundSize).toBe("300px")
+    expect(trimOf({ paper: "kraft-paper", trim: "gold-trim", pieces })).toMatchObject({
       image: "/media/gold-trim-1a2b.webp",
       onLight: "brightness(0.5)",
       totals: "#abcdef",
     })
-    expect(cornersPicture({ paper: "kraft", corners: "leather", pieces })).toBe(
+    expect(cornersPicture({ paper: "kraft-paper", corners: "leather-corners", pieces })).toBe(
       "/media/leather-corners-1a2b.webp",
     )
-    expect(perforationOf({ paper: "kraft", perforation: "pinholes", pieces })).toBe(
-      "/media/perforation-pinholes-1a2b.webp",
-    )
-    expect(markOf("goldSeal", pieces)).toMatchObject({
+    expect(
+      perforationOf({ paper: "kraft-paper", perforation: "perforation-pinholes", pieces }),
+    ).toBe("/media/perforation-pinholes-1a2b.webp")
+    expect(markOf("gold-seal", pieces)).toMatchObject({
       kind: "pressed",
       size: 60,
       tilt: 9,
@@ -121,36 +124,58 @@ describe("published pieces", () => {
     expect(pinPicture("night-owl", pieces)).toBe("/media/pin-moon-1a2b.webp")
   })
 
-  it("leave the site's own copy of a piece that hasn't been published", () => {
+  it("leave a basic piece that hasn't been published as it comes with the site", () => {
     for (const missing of [undefined, {}, pieces]) {
-      expect(paperOf({ paper: "cream", pieces: missing })).toBe(paperOf({ paper: "cream" }))
-      expect(markOf("waxSeal", missing)).toBe(markOf("waxSeal"))
+      expect(paperOf({ paper: "cream-paper", pieces: missing })).toMatchObject({
+        label: "Cream paper",
+        surface: { backgroundImage: "url(/cards/cream-paper.webp)" },
+      })
+      expect(markOf("label-barcode", missing).image.src).toBe("/cards/label-barcode.webp")
       expect(pinPicture("verified", missing)).toBe("/cards/pin-mail.webp")
     }
   })
 
   it("ignore a key that belongs to another kind of piece", () => {
-    const wrong = toCardPieces([doc("gold-trim", "pin")])
-    const design: CardDesign = { paper: "cloth", trim: "gold" }
-    expect(trimOf({ ...design, pieces: wrong })).toBe(trimOf(design))
+    const wrong = toCardPieces([doc("kraft-paper", "pin"), doc("gold-trim", "pin")])
+    const design: CardDesign = { paper: "kraft-paper", trim: "gold-trim", pieces: wrong }
+    expect(paperOf(design).label).toBe("Kraft paper")
+    expect(trimOf(design)).toBeUndefined()
   })
 
   it("are placed by their own size and finish", () => {
-    expect(markWidth("goldSeal", pieces)).toBe(120)
-    const wax = toCardPieces([doc("gold-seal", "mark", { finish: "wax", size: 60 })])
-    const order = (published?: CardPieces) =>
-      placeMarks(["goldSeal", "courts"], published).map(({ name }) => name)
-    expect(order()).toEqual(["goldSeal", "courts"])
-    expect(order(wax)).toEqual(["courts", "goldSeal"])
+    expect(markWidth("gold-seal", pieces)).toBe(120)
+    const order = (finish: Doc["finish"]) =>
+      placeMarks(
+        ["gold-seal", "label-barcode"],
+        toCardPieces([doc("gold-seal", "mark", { finish, size: 60 })]),
+      ).map(({ name }) => name)
+    expect(order("foil")).toEqual(["gold-seal", "label-barcode"])
+    expect(order("wax")).toEqual(["label-barcode", "gold-seal"])
+  })
+
+  it.each([
+    ["a stamp that leans right", "postage", 4, 232, "bottomRight", undefined],
+    ["a stamp that leans left", "postage", -3, 232, "topRight", undefined],
+    ["a round sticker that leans right", "stuck", 6, 289, "topRight", true],
+    ["a round sticker that leans left", "stuck", -7, 289, "topLeft", true],
+    ["a label", "stuck", 2, 376, "topLeft", false],
+    ["wax", "wax", 6, 289, undefined, undefined],
+  ] as const)("bend at a corner that suits %s", (_, finish, tilt, width, bend, round) => {
+    const [key, piece] = ["any", doc("any", "mark", { finish, tilt, width, height: 289, size: 90 })]
+    const mark = markOf(key, toCardPieces([piece]))
+    expect([mark.bend, mark.round]).toEqual([bend, round])
   })
 
   it("keep the perforated line under a stamp by its published width and finish", () => {
     const gap = (settings: Partial<Doc>) => {
       const design: CardDesign = {
-        paper: "kraft",
-        perforation: "fine",
-        marks: ["goldSeal", "courts"],
-        pieces: toCardPieces([doc("stamp-courts", "mark", settings)]),
+        paper: "kraft-paper",
+        perforation: "perforation-pinholes",
+        marks: ["gold-seal", "stamp-courts"],
+        pieces: toCardPieces([
+          doc("gold-seal", "mark", { finish: "foil", size: 60 }),
+          doc("stamp-courts", "mark", settings),
+        ]),
       }
       const { container } = render(<DesignDivider design={design} />)
       const under = container.querySelector<HTMLElement>("[data-divider=under]")
@@ -165,11 +190,11 @@ describe("published pieces", () => {
 
   it("are on both sides of a reader's card", () => {
     const design: CardDesign = {
-      paper: "kraft",
-      trim: "gold",
-      corners: "leather",
-      perforation: "pinholes",
-      marks: ["goldSeal", "postmark"],
+      paper: "kraft-paper",
+      trim: "gold-trim",
+      corners: "leather-corners",
+      perforation: "perforation-pinholes",
+      marks: ["gold-seal", "postmark"],
     }
     const { container } = render(
       <ReaderCard
@@ -194,7 +219,8 @@ describe("published pieces", () => {
       />,
     )
     const html = container.innerHTML
-    for (const key of pieceKeys(design)) expect(html).toContain(`/media/${key}-1a2b.webp`)
+    for (const key of ["kraft-paper", "gold-trim", "leather-corners", "gold-seal", "postmark"])
+      expect(html).toContain(`/media/${key}-1a2b.webp`)
     expect(html.match(/pin-moon-1a2b/g)).toHaveLength(2)
     expect(html.match(/kraft-paper-1a2b/g)).toHaveLength(2)
     expect(html).not.toContain("/cards/pin-")
@@ -213,7 +239,7 @@ describe("a design that names pieces by their keys", () => {
     doc("half-made", "mark", { finish: "wax" }),
   ])
 
-  it("draws pieces the site has no copy of", () => {
+  it("draws pieces that were published", () => {
     const design = drawable({
       paper: "ledger-paper",
       trim: "rose-trim",
@@ -237,35 +263,6 @@ describe("a design that names pieces by their keys", () => {
     expect(markOf("stamp-parks", added)).toMatchObject({ kind: "stuck", embossed: false })
     expect(markOf("ink-draft", added).ink).toBe("black")
     expect(markOf("raised-seal", added)).toMatchObject({ kind: "pressed", embossed: true })
-    expect(pieceKeys(design)).toEqual([
-      "ledger-paper",
-      "rose-trim",
-      "brass-corners",
-      "perforation-stars",
-      "stamp-parks",
-      "ink-draft",
-      "raised-seal",
-    ])
-  })
-
-  it("knows the site's own pieces by either name", () => {
-    expect(
-      drawable({
-        paper: "loose-leaf-paper",
-        trim: "gold-trim",
-        corners: "leather-corners",
-        perforation: "perforation-fine",
-        marks: ["stamp-courts", "goldSeal", "postmark"],
-        ages: { "stamp-courts": "old", goldSeal: "new" },
-      }),
-    ).toMatchObject({
-      paper: "looseLeaf",
-      trim: "gold",
-      corners: "leather",
-      perforation: "fine",
-      marks: ["courts", "goldSeal", "postmark"],
-      ages: { courts: "old", goldSeal: "new" },
-    })
   })
 
   it("leaves out what was taken down, and falls back to cream paper", () => {
@@ -274,11 +271,11 @@ describe("a design that names pieces by their keys", () => {
       trim: "rose-trim",
       corners: "brass-corners",
       perforation: "perforation-stars",
-      marks: ["stamp-parks", "half-made", "constructor", "gold-seal"],
+      marks: ["stamp-parks", "half-made", "constructor", "label-barcode"],
       ages: { "stamp-parks": "old" },
       pieces: toCardPieces([doc("half-made", "mark", { finish: "wax" })]),
     })
-    expect(design).toMatchObject({ paper: "cream", marks: ["goldSeal"], ages: {} })
+    expect(design).toMatchObject({ paper: "cream-paper", marks: ["label-barcode"] })
     expect([design.trim, design.corners, design.perforation]).toEqual([
       undefined,
       undefined,
@@ -290,10 +287,9 @@ describe("a design that names pieces by their keys", () => {
     expect(() => markOf("stamp-parks")).toThrow(/stamp-parks/)
   })
 
-  it("wears a piece the site doesn't know the same way every time, unlike another", () => {
+  it("wears a piece the same way every time, unlike another", () => {
     expect(wearPlace("stamp-parks")).toBe(wearPlace("stamp-parks"))
     expect(wearPlace("stamp-parks")).not.toBe(wearPlace("stamp-lakes"))
-    expect(wearPlace("goldSeal")).toBe(0)
   })
 })
 

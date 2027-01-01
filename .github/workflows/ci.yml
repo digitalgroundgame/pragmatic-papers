@@ -505,6 +505,10 @@ jobs:
       # The tests never execute a story's lazy imports; the build bundles them,
       # which is where a server-only module reaching the browser shows up.
       - name: Build Storybook
+        env:
+          # Named in the bug reports its toolbar button starts. A PR's own commit,
+          # not the merge commit GitHub makes for the run.
+          STORYBOOK_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: pnpm storybook:build
 
       # Coverage too, so the report counts what the stories render. The

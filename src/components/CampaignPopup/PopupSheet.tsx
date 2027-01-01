@@ -3,14 +3,15 @@
 import React, { useRef } from "react"
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { cn } from "@/utilities/utils"
 
 interface PopupSheetProps {
   open: boolean
   onDismiss: () => void
   title: string
   description?: string
-  /** Under the description, where a phone shows them before what's beside it. */
-  actions?: React.ReactNode
+  /** Hangs out of the panel, over the page: above the words on a phone, beside them elsewhere. */
+  floating?: React.ReactNode
   children: React.ReactNode
 }
 
@@ -24,7 +25,7 @@ export function PopupSheet({
   onDismiss,
   title,
   description,
-  actions,
+  floating,
   children,
 }: PopupSheetProps): React.ReactNode {
   const popup = useRef<HTMLDivElement>(null)
@@ -35,19 +36,35 @@ export function PopupSheet({
         side="bottom"
         // Not a field: the reader didn't ask for this, and a phone would open its keyboard.
         initialFocus={popup}
-        className="data-[side=bottom]:border-t-brand max-h-[90dvh] min-h-1/3 justify-center overflow-x-hidden overflow-y-auto outline-none data-[side=bottom]:border-t-4"
+        className={cn(
+          "data-[side=bottom]:border-t-brand min-h-1/3 justify-center outline-none data-[side=bottom]:border-t-4",
+          !floating && "max-h-[90dvh] overflow-y-auto",
+        )}
       >
-        <div className="container grid max-w-5xl items-center gap-6 py-8 md:grid-cols-2 md:gap-12">
-          <div className="space-y-2 pr-8 md:pr-0">
+        <div
+          className={cn(
+            "container grid max-w-5xl items-center gap-6 py-8 md:grid-cols-2 md:gap-12",
+            // Beside the words from a narrower width, so a phone on its side has room for both, and
+            // clear of the close button.
+            floating && "sm:grid-cols-2 sm:pr-14",
+          )}
+        >
+          <div
+            className={cn(
+              "space-y-2 pr-8 md:pr-0",
+              // What floats can't be clipped, so only the words scroll. The padding is for focus rings.
+              floating && "-m-1 max-h-[60dvh] overflow-y-auto p-1",
+            )}
+          >
             <SheetTitle className="font-display text-4xl leading-none font-bold text-balance md:text-5xl">
               {title}
             </SheetTitle>
             {description ? (
               <SheetDescription className="text-base text-balance">{description}</SheetDescription>
             ) : null}
-            {actions ? <div className="pt-4">{actions}</div> : null}
+            {floating ? <div className="pt-4">{children}</div> : null}
           </div>
-          {children}
+          {floating ?? children}
         </div>
       </SheetContent>
     </Sheet>

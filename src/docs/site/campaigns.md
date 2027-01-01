@@ -11,7 +11,7 @@ audience: [editor]
 
 A **campaign** opens a panel over the bottom of the page that asks the reader for one thing. Scrolling stops until they answer or close it.
 
-![A campaign's popup over the Articles page, with a heading, a line of text, a Design your card button and a No thanks button beside the reader's card](campaigns-message.webp)
+![A campaign's popup over the Articles page, with a heading, a line of text, a Design your card button and a No thanks button, and the reader's card hanging over the top of the panel](campaigns-message.webp)
 
 ## Editing
 
@@ -28,7 +28,7 @@ A popup never opens on the sign-in, account, search or help pages, and a visitor
 
 ### The reader's card
 
-**Message beside the reader's card** shows a card with the reader's own name, picture, reading and achievements on a sample design. It comes together piece by piece as the popup opens, or is there at once for someone whose device asks for less motion.
+**Message beside the reader's card** opens with a card hanging over the page, with the reader's own name, picture, reading and achievements on a sample design. It comes together piece by piece as the popup opens, or is there at once for someone whose device asks for less motion.
 
 Only signed-in readers who haven't designed their card see it, so there's no **Who sees it** to pick. It needs **Card designer** on in **System → Settings → Experiments**.
 

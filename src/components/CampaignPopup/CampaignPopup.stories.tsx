@@ -59,6 +59,9 @@ export const WithCard: Story = {
       () => expect(card.getAnimations({ subtree: true }).map((each) => each.playState)).toEqual([]),
       { timeout: 6000 },
     )
+    // Out of the panel, over the page behind it.
+    const top = (element: HTMLElement) => element.getBoundingClientRect().top
+    await expect(top(card)).toBeLessThan(top(screen.getByRole("dialog")))
   },
 }
 

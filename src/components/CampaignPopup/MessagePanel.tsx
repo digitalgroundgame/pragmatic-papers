@@ -67,9 +67,9 @@ export function MessagePanel({
       onDismiss={dismiss}
       title={heading}
       description={text}
-      actions={card && buttons}
+      floating={card && <CardPreview card={card} />}
     >
-      {card ? <CardPreview card={card} /> : buttons}
+      {buttons}
     </PopupSheet>
   )
 }

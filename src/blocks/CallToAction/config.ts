@@ -15,7 +15,12 @@ import { menu } from "@/fields/menu"
 
 export const CallToAction: Block = {
   slug: "cta",
-  admin: { images: blockImages("cta") },
+  admin: {
+    images: blockImages("cta"),
+    components: {
+      Label: { path: "@/blocks/rowLabels#BlockRowLabel", clientProps: { name: "Call to Action" } },
+    },
+  },
   interfaceName: "CallToActionBlock",
   fields: [
     {

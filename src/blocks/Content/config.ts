@@ -67,7 +67,12 @@ const columnFields: Field[] = [
 
 export const Content: Block = {
   slug: "content",
-  admin: { images: blockImages("content") },
+  admin: {
+    images: blockImages("content"),
+    components: {
+      Label: { path: "@/blocks/rowLabels#BlockRowLabel", clientProps: { name: "Content" } },
+    },
+  },
   interfaceName: "ContentBlock",
   fields: [
     {
@@ -85,6 +90,7 @@ export const Content: Block = {
       type: "array",
       admin: {
         initCollapsed: true,
+        components: { RowLabel: "@/blocks/rowLabels#ColumnRowLabel" },
       },
       fields: columnFields,
     },

@@ -9,7 +9,12 @@ export type { LayoutDefinition }
 
 export const CollectionGrid: Block = {
   slug: "collectionGrid",
-  admin: { images: blockImages("collectionGrid") },
+  admin: {
+    images: blockImages("collectionGrid"),
+    components: {
+      Label: { path: "@/blocks/rowLabels#BlockRowLabel", clientProps: { name: "Collection Grid" } },
+    },
+  },
   interfaceName: "CollectionGridBlock",
   labels: { singular: "Collection Grid", plural: "Collection Grids" },
   fields: [

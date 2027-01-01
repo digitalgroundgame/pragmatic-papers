@@ -6,7 +6,15 @@ import { blockImages } from "@/blocks/blockImages"
 
 export const NewsletterSignup: Block = {
   slug: "newsletterSignup",
-  admin: { images: blockImages("newsletterSignup") },
+  admin: {
+    images: blockImages("newsletterSignup"),
+    components: {
+      Label: {
+        path: "@/blocks/rowLabels#BlockRowLabel",
+        clientProps: { name: "Newsletter Signup" },
+      },
+    },
+  },
   interfaceName: "NewsletterSignupBlock",
   labels: {
     singular: "Newsletter Signup",

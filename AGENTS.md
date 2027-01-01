@@ -151,7 +151,7 @@ loads when you work under `src/hooks/`.
 - **Colocation**: A helper only one feature uses lives with that feature; `src/utilities/` is for what several features share (see [Utilities](#utilities)).
 - **Commit trailers**: don't add a `Claude-Session:` trailer (or any other link to an agent session) to commit messages. A `Co-Authored-By:` trailer is fine.
 - **What a comment is for**: write one only for what the code can't say: why it is this way, a constraint it works around, a trap for the next reader. Don't restate what a name, a type, a value or the next line already says (`/** A reader's account: comments, achievements, no admin. */` above a `member` user, `// Create the article` above `payload.create`), and that holds for JSDoc on an export too. No comment beats one that repeats the code.
-- **Issue and PR numbers in comments**: comments and docs describe the code as it is now; why and when it changed is what `git log` and `git blame` are for. Don't write "added in #970", "before #672" or "see #883" — the sentence should stand on its own. Two exceptions, each a pointer with an exit: an upstream bug a workaround depends on (full URL; remove the workaround when it's fixed), and an **open** issue tracking a known gap or a skipped check (say what to remove when it closes, as `knownContrastIssue` does for #998). When that issue closes, delete the comment and what it guards; never append to it.
+- **Issue and PR numbers in comments**: comments and docs describe the code as it is now; why and when it changed is what `git log` and `git blame` are for. Don't write "added in #970", "before #672" or "see #883" — the sentence should stand on its own. Two exceptions, each a pointer with an exit: an upstream bug a workaround depends on (full URL; remove the workaround when it's fixed), and an **open** issue tracking a known gap or a skipped check (say what to remove when it closes). When that issue closes, delete the comment and what it guards; never append to it.
 
 ### Utilities
 
@@ -231,8 +231,8 @@ function, and fails on any axe violation.
   Server code must reach Payload through `getPayloadClient`: a direct `getPayload({ config })`
   pulls the Payload config into the browser bundle and breaks `pnpm storybook:build`.
 - **Known a11y failures**: skip only the failing rule with `skipA11yRules("rule-id")` from
-  `src/stories/a11y.ts` and cite the issue tracking the fix; `knownContrastIssue` covers the
-  brand colors (#998). Never turn a story's a11y test off wholesale.
+  `src/stories/a11y.ts` and cite the open issue tracking the
+  fix. Never turn a story's a11y test off wholesale.
 - **Third-party embeds** that load a platform's script get `tags: ["!test"]`.
 - **Design guide**: `src/design/` holds Storybook's "Design guide" pages (MDX): the site's
   tokens, type, spacing, layout and components as they are, and an audit of where each public

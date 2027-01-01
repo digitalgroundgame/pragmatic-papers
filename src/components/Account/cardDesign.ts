@@ -151,10 +151,15 @@ export type CardTrimName = keyof typeof CARD_TRIMS
 /**
  * What a card is held by, over any trim. The card lies on a wider piece, which shows for 8px all
  * around it and wraps over its corners: a border image too, cut 128px (64 in CSS) from each side.
+ * `backing` is what's behind the card, which shows as it turns over.
  */
 export const CARD_CORNERS = {
-  leather: { label: "Leather", image: "/cards/leather-corners.webp" },
-} satisfies Record<string, { label: string; image: string }>
+  leather: {
+    label: "Leather",
+    image: "/cards/leather-corners.webp",
+    backing: "/cards/leather-backing.webp",
+  },
+} satisfies Record<string, { label: string; image: string; backing: string }>
 
 export type CardCornersName = keyof typeof CARD_CORNERS
 
@@ -178,6 +183,8 @@ interface CardWearLayer {
   perforation?: boolean
   /** It dents or scratches the back's magnetic strip, as `strip-worn-<name>`. */
   strip?: boolean
+  /** It soaks into paper, so it leaves anything plastic on the card dry. */
+  soaks?: boolean
   /** A stain: how wide its picture is, and where its middle is before it slides, in percent. */
   spot?: { size: number; x: number; y: number }
   /** How far it can move across and down, in percent of the card. Without it, it stays put. */
@@ -233,12 +240,14 @@ export const CARD_WEAR = {
   },
   dirt: {
     label: "Dirt",
+    soaks: true,
     perforation: true,
     scales: [50, 150],
     trim: { x: 0.3, y: 0.3, from: "50% 50%" },
   },
   coffee: {
     label: "Coffee ring",
+    soaks: true,
     spot: { size: 360, x: 54, y: 86 },
     slides: { x: [-54, 46], y: [-86, 14] },
     // Any smaller and it isn't a cup's.
@@ -246,6 +255,7 @@ export const CARD_WEAR = {
   },
   water: {
     label: "Water stain",
+    soaks: true,
     spot: { size: 450, x: 2, y: 97 },
     slides: { x: [-2, 98], y: [-97, 3] },
     scales: [60, 150],
@@ -473,7 +483,7 @@ export interface CardDesign {
   corners?: PieceRef<CardCornersName>
   /** None unless it's set. Plastic can't be punched, so any of them presses a line into it. */
   perforation?: PieceRef<CardPerforationName>
-  /** Up to three. A phone has room for the first only. */
+  /** Up to `MOST_MARKS`. A phone has room for the first only. */
   marks?: MarkRef[]
   /** The ink a stamp is struck in, if it isn't its own. */
   inks?: Partial<Record<MarkRef, CardInkName>>
@@ -717,12 +727,15 @@ function besideRight(name: MarkRef, top: MarkRef, pieces?: CardPieces): number {
   return EDGE + markWidth(top, pieces) - lap
 }
 
+/** How many marks a card has room for. A phone shows the first only. */
+export const MOST_MARKS = 3
+
 /**
  * Where each mark goes, the flattest first, so that wax lies on a sticker and never under it. A
  * postmark is ink, but it's struck over the stamp beside it.
  */
 export function placeMarks(marks: MarkRef[] = [], pieces?: CardPieces): PlacedMark[] {
-  const picked = [...new Set(marks)].slice(0, 3)
+  const picked = [...new Set(marks)].slice(0, MOST_MARKS)
   const others: MarkRef[] = picked.filter((name) => name !== "postmark")
   let [top = picked[0], below, beside] = others
   if (!top) return []

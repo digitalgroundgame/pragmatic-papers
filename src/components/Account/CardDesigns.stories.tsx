@@ -8,7 +8,14 @@ import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 import { cn } from "@/utilities/utils"
 
-import { DesignDivider, DesignMark, DesignPaper, DesignWear, WornEdge } from "./CardLayers"
+import {
+  CardHolder,
+  DesignDivider,
+  DesignMark,
+  DesignPaper,
+  DesignWear,
+  WornEdge,
+} from "./CardLayers"
 import {
   CARD_CORNERS,
   CARD_FOLDS,
@@ -249,7 +256,7 @@ const unworn = Object.fromEntries([
 ])
 
 /**
- * A reader's card is made of layers: one paper, a trim if they have one, up to three marks
+ * A reader's card is made of layers: one paper, a trim if they have one, up to four marks
  * (seals, postage stamps, ink stamps), and what it's been through. Press Randomize, or change the
  * controls under the first card, to try a mix. The line under the button names what's on it. This page is the easiest place to do it on a phone, where a single story hides them.
  */
@@ -546,6 +553,55 @@ export const StampOverTheLine: Story = {
   },
 }
 
+/** Neither seal is on the line, or on the totals beside the lower one. */
+export const SealsOffTheLine: Story = {
+  args: {
+    paper: "kraft",
+    trim: "none",
+    perforation: "slits",
+    firstMark: "waxNavy",
+    secondMark: "silverSeal",
+    thirdMark: "none",
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const box = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect()
+    const line = box("[data-perforation]")
+    const middle = (line.top + line.bottom) / 2
+    const lower = box("[data-mark=silverSeal]")
+    await expect(lower.bottom).toBeLessThan(middle)
+    await expect(box("[data-mark=waxNavy]").bottom).toBeLessThan(middle)
+    const [total] = canvas.getAllByText("days visited")
+    await expect(total!.getBoundingClientRect().right).toBeLessThan(lower.left - 100)
+  },
+}
+
+/** A phone's one mark is at the end of the line: a seal under it, over the pins and Flip. */
+export const OnAPhone: Story = {
+  args: {
+    paper: "kraft",
+    trim: "none",
+    perforation: "slits",
+    firstMark: "goldSeal",
+    secondMark: "none",
+    thirdMark: "none",
+    earnedCount: achievements.length,
+  },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: async ({ canvas, canvasElement }) => {
+    const box = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect()
+    const line = box("[data-perforation]")
+    const mark = box("[data-mark=goldSeal]")
+    const middle = (line.top + line.bottom) / 2
+    await expect(mark.top).toBeGreaterThan(middle)
+    const flip = canvas.getByRole("button", { name: "Flip to the back" })
+    await expect(mark.bottom).toBeLessThan(
+      flip.querySelector("svg")!.getBoundingClientRect().top + 2,
+    )
+    const [first] = canvas.getAllByRole("listitem").map((pin) => pin.getBoundingClientRect())
+    await expect(mark.bottom).toBeLessThan(first!.top + 4)
+  },
+}
+
 export const TobaccoLeaf: Story = {
   args: { paper: "tobacco", trim: "copper", scuffs: true, firstMark: "waxHoney", ...none },
 }
@@ -652,8 +708,12 @@ export const GiltInLeather: Story = {
     thirdMark: "none",
   },
   play: async ({ canvasElement }) => {
-    for (const side of canvasElement.querySelectorAll("section"))
-      await expect(side.querySelector("[data-corners=leather]")).toBeInTheDocument()
+    // One leather for both sides, outside what turns over.
+    for (const part of ["backing", "corners"]) {
+      const leather = canvasElement.querySelectorAll(`[data-${part}=leather]`)
+      await expect(leather).toHaveLength(1)
+      await expect(leather[0]!.closest(".transform-3d")).toBeNull()
+    }
     await expect(canvasElement.querySelector("[data-trim=gold]")).toBeInTheDocument()
   },
 }
@@ -699,8 +759,12 @@ export const EveryCorner: Story = {
       {corners.flatMap((name) =>
         [undefined, ...trims].map((trim) => (
           <li key={`${name} ${trim}`} className="space-y-2 text-sm">
-            <div className="relative isolate aspect-2/1 overflow-hidden rounded-sm shadow-md">
-              <DesignPaper design={{ paper: "cloth", trim, corners: name }} />
+            <div className="p-2">
+              <CardHolder design={{ paper: "cloth", corners: name }}>
+                <div className="relative aspect-2/1 overflow-hidden rounded-sm">
+                  <DesignPaper design={{ paper: "cloth", trim }} />
+                </div>
+              </CardHolder>
             </div>
             {CARD_CORNERS[name].label}
             {trim ? ` over ${CARD_TRIMS[trim].label.toLowerCase()}` : null}
@@ -797,17 +861,19 @@ const DesignSwitcher: React.FC = () => {
 export const OneHeight: Story = {
   parameters: { controls: { disable: true } },
   render: () => <DesignSwitcher />,
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     const card = canvas.getByRole("region", { name: "Your card" })
     const plain = card.getBoundingClientRect()
     for (const choice of fullDesigns) {
       const { paper, corners: held } = choice
       await userEvent.click(canvas.getByRole("button", { name: paperOf(choice).label }))
       await expect(card.querySelector(`[data-paper=${paper}]`)).toBeInTheDocument()
-      const { top, bottom, left, right } = card.getBoundingClientRect()
-      const leather = held ? 8 : 0
-      await expect([plain.top - top, bottom - plain.bottom]).toEqual([leather, leather])
-      await expect([plain.left - left, right - plain.right]).toEqual([leather, leather])
+      await expect(card.getBoundingClientRect()).toEqual(plain)
+      const leather = canvasElement.querySelector("[data-backing]")?.getBoundingClientRect()
+      await expect(!!leather).toBe(!!held)
+      if (!leather) continue
+      await expect([plain.top - leather.top, leather.bottom - plain.bottom]).toEqual([8, 8])
+      await expect([plain.left - leather.left, leather.right - plain.right]).toEqual([8, 8])
     }
   },
 }

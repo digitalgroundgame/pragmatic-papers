@@ -49,6 +49,19 @@ const pieces = toCardPieces([
   doc("pin-moon", "pin"),
 ])
 
+describe("placeMarks", () => {
+  it("leaves a narrow postmark over the stamp it cancels", () => {
+    const narrow = toCardPieces([doc("postmark", "mark", { finish: "ink", size: 64 })])
+    const placed = placeMarks(["courts", "wellRead", "postmark"], narrow)
+    expect(markWidth("postmark", narrow)).toBeLessThan(140)
+    expect(Object.fromEntries(placed.map(({ spot, name }) => [spot, name]))).toEqual({
+      top: "wellRead",
+      beside: "postmark",
+      below: "courts",
+    })
+  })
+})
+
 describe("toCardPieces", () => {
   it("keeps only the settings a piece has", () => {
     expect(toCardPieces([doc("pin-moon", "pin", { tone: null, tilt: 0 })])).toEqual({

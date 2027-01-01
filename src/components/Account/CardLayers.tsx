@@ -4,10 +4,14 @@ import React from "react"
 import { cn } from "@/utilities/utils"
 
 import {
+  CARD_CORNERS,
+  ownPiece,
   CARD_INKS,
+  CARD_WEAR,
   type CardDesign,
   type CardInkName,
   type CardPieceAge,
+  type CardWearName,
   cornersPicture,
   markOf,
   markWidth,
@@ -56,11 +60,8 @@ const HOLE = "url(/cards/loose-leaf-hole.webp)"
  * Three holes and a margin line, on the other side when the sheet is turned over. The holes are
  * over the wear, since there's no paper in them to crease or stain.
  */
-const PunchedEdge: React.FC<{ right?: boolean; inset?: boolean }> = ({ right, inset }) => {
-  const place = cn(
-    "absolute inset-y-0 w-9",
-    right ? (inset ? "right-2" : "right-0") : inset ? "left-2" : "left-0",
-  )
+const PunchedEdge: React.FC<{ right?: boolean }> = ({ right }) => {
+  const place = cn("absolute inset-y-0 w-9", right ? "right-0" : "left-0")
   return (
     <>
       <span
@@ -81,11 +82,10 @@ const PunchedEdge: React.FC<{ right?: boolean; inset?: boolean }> = ({ right, in
   )
 }
 
-/** A design's paper, stripe, trim and corners, behind what's in the nearest positioned box. */
+/** A design's paper, stripe and trim, behind what's in the nearest positioned box. */
 export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ design, back }) => {
   const paper = paperOf(design)
   const trim = trimOf(design)
-  const { corners } = design
   return (
     <span
       aria-hidden="true"
@@ -102,33 +102,63 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
           paper.theme === "dark" ? "[--glow:#fff4]" : "[--glow:#fff9]",
         )}
       />
-      {paper.punched ? <PunchedEdge right={back} inset={!!corners} /> : null}
-      <span
-        data-stripe
-        className={cn("bg-brand absolute h-2", corners ? "inset-x-2 top-2" : "inset-x-0 top-0")}
-      />
+      {paper.punched ? <PunchedEdge right={back} /> : null}
+      <span data-stripe className="bg-brand absolute inset-x-0 top-0 h-2" />
       {trim ? (
         <span
           data-trim={design.trim}
-          className={cn(
-            "absolute border-40 border-transparent",
-            corners ? "inset-x-2 top-4 bottom-2" : "inset-x-0 top-2 bottom-0",
-          )}
+          className="absolute inset-x-0 top-2 bottom-0 border-40 border-transparent"
           style={{
             borderImage: `url(${trim.image}) 80 / 40px repeat`,
             filter: paper.theme === "theme-light" ? trim.onLight : undefined,
           }}
         />
       ) : null}
-      {corners ? (
-        // They wrap over the card, so they cover its trim and its wear, holes and all.
+    </span>
+  )
+}
+
+/**
+ * What a card with corners lies in, 8px past it on every side. It stays put as the card turns over,
+ * so it goes around both sides: a backing behind them, and the corners over them, wear and all.
+ */
+export const CardHolder: React.FC<{ design?: CardDesign; children: React.ReactNode }> = ({
+  design,
+  children,
+}) => {
+  const box = "pointer-events-none absolute -inset-2 border-64 border-transparent"
+  const corners = design?.corners
+  const picture = design && cornersPicture(design)
+  const borderImage = `url(${picture}) 128 / 64px round`
+  // Published corners have no backing of their own.
+  const { backing } = (corners && ownPiece(CARD_CORNERS, corners)) || CARD_CORNERS.leather
+  return (
+    <div className="relative isolate perspective-[2400px]">
+      {picture ? (
         <span
-          data-corners={corners}
-          className="absolute inset-0 z-7 border-64 border-transparent"
-          style={{ borderImage: `url(${cornersPicture(design)}) 128 / 64px round` }}
+          aria-hidden="true"
+          data-backing={corners}
+          className={cn(box, "rounded-sm shadow-lg")}
+          style={{
+            borderImage,
+            background: `url(${backing}) 0 0 / 128px border-box`,
+          }}
         />
       ) : null}
-    </span>
+      {children}
+      {picture ? (
+        <span
+          aria-hidden="true"
+          data-corners={corners}
+          className={cn(
+            box,
+            // Only the corners and their shadow, since the card's edge swings past the rest.
+            "z-1 [mask-image:linear-gradient(135deg,#000_46px,#0000_0),linear-gradient(225deg,#000_46px,#0000_0),linear-gradient(45deg,#000_46px,#0000_0),linear-gradient(315deg,#000_46px,#0000_0)] [mask-size:50%_50%] [mask-position:0_0,100%_0,0_100%,100%_100%] mask-no-repeat",
+          )}
+          style={{ borderImage }}
+        />
+      ) : null}
+    </div>
   )
 }
 
@@ -137,20 +167,23 @@ export const DesignPaper: React.FC<{ design: CardDesign; back?: boolean }> = ({ 
  * and whatever is stuck on, which folds with the paper. Wax is too thick to.
  */
 export const DesignWear: React.FC<{ design: CardDesign; back?: boolean }> = ({ design, back }) => {
-  const wear = wearOf(design).worn
-  if (!wear.length) return null
-  return (
-    <span
-      aria-hidden="true"
-      data-wear={wear.join(" ")}
-      className={cn(
-        "pointer-events-none absolute z-5",
-        WORN,
-        design.corners ? "inset-2" : "inset-0",
-        back && "-scale-x-100",
-      )}
-      style={wearStyle(wearPictures(design, wear))}
-    />
+  const { worn } = wearOf(design)
+  const soaks = (name: CardWearName) => back && "soaks" in CARD_WEAR[name]
+  // On the back, stains go under the plastic that's signed (4), and the rest goes over it.
+  const layers = [
+    { depth: "z-3", names: worn.filter(soaks) },
+    { depth: "z-5", names: worn.filter((name) => !soaks(name)) },
+  ]
+  return layers.map(({ depth, names }) =>
+    names.length ? (
+      <span
+        key={depth}
+        aria-hidden="true"
+        data-wear={names.join(" ")}
+        className={cn("pointer-events-none absolute inset-0", depth, WORN, back && "-scale-x-100")}
+        style={wearStyle(wearPictures(design, names))}
+      />
+    ) : null,
   )
 }
 
@@ -159,6 +192,13 @@ const SPOTS: Record<MarkSpot, string> = {
   top: "right-6 -bottom-12 sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
   below: "top-54 right-(--mark-right) max-sm:hidden",
   beside: "top-24 right-(--mark-right) max-md:hidden",
+}
+
+/** For a seal on a card with a perforated line, which wouldn't be stuck or pressed over holes. */
+const CLEAR_OF_LINE: Partial<Record<MarkSpot, string>> = {
+  // Small enough on a phone for the room between the line and the pins.
+  top: "right-6 -bottom-13.5 max-sm:h-12 sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
+  below: "bottom-2 right-(--mark-right) max-sm:hidden",
 }
 
 export const DesignMark: React.FC<{
@@ -224,6 +264,8 @@ export const DesignMark: React.FC<{
 export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
   return placeMarks(design.marks, design.pieces).map((mark) => {
     const { name, spot, right, raised } = mark
+    const seal = ["pressed", "wax"].includes(markOf(name, design.pieces).kind)
+    const place = (design.perforation && seal && CLEAR_OF_LINE[spot]) || SPOTS[spot]
     return (
       <DesignMark
         key={name}
@@ -233,7 +275,7 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
         age={design.ages?.[name]}
         right={right}
         pieces={design.pieces}
-        className={cn("absolute", raised ? "z-10" : "z-1", SPOTS[spot])}
+        className={cn("absolute", raised ? "z-10" : "z-1", place)}
       />
     )
   })

@@ -46,8 +46,14 @@ export const CardBack: React.FC<CardBackProps> = ({
     <div className="relative flex min-h-0 grow flex-col gap-4 p-6 md:gap-5 md:px-8">
       {signature === undefined ? null : (
         <div className="max-w-md shrink-0 space-y-1">
-          {/* It wears with the card. What's signed on it lies over the wear, so it stays readable. */}
-          <div className="relative h-12 bg-[#f7f4ea] bg-[repeating-linear-gradient(135deg,#8aa0a840_0_1px,transparent_1px_7px)] text-[#1b2a4a] shadow-inner">
+          {/* A strip of plastic: folds and scuffs cross it, but stains soak into the paper around it.
+              What's signed on it lies over the wear, so it stays readable. */}
+          <div className="relative h-12 text-[#1b2a4a]">
+            <span
+              aria-hidden="true"
+              data-panel
+              className="absolute inset-0 z-4 bg-[#f7f4ea] bg-[repeating-linear-gradient(135deg,#8aa0a840_0_1px,transparent_1px_7px)] shadow-inner"
+            />
             {signature ? (
               <svg
                 viewBox="0 0 320 64"
@@ -63,7 +69,7 @@ export const CardBack: React.FC<CardBackProps> = ({
                 <path d={signature} />
               </svg>
             ) : (
-              <span aria-hidden="true" className="absolute bottom-3 left-4 font-serif text-lg">
+              <span aria-hidden="true" className="absolute bottom-3 left-4 z-4 font-serif text-lg">
                 ×
               </span>
             )}
@@ -92,7 +98,7 @@ export const CardBack: React.FC<CardBackProps> = ({
           </ul>
         </div>
       ) : null}
-      <div className="mt-auto flex h-5 shrink-0 items-center">
+      <div className="mt-auto flex h-5 shrink-0 items-center max-sm:mb-2">
         <LogomarkIcon className={cn("h-4 w-auto", PRINTED_LOGO)} />
       </div>
     </div>

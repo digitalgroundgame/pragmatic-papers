@@ -20,7 +20,7 @@ const PLACES = {
   },
   page: {
     place: "",
-    size: "[zoom:0.8] sm:w-[42rem] sm:shrink-0 md:[zoom:0.44] lg:[zoom:0.6] xl:[zoom:0.72]",
+    size: "[zoom:0.8] sm:w-[42rem] sm:shrink-0 md:[zoom:0.48] lg:[zoom:0.66] xl:[zoom:0.8]",
   },
 } as const
 

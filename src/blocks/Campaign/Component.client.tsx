@@ -8,6 +8,7 @@ import { rememberDone } from "@/components/CampaignPopup/memory"
 import { type PickedCampaign, pickCampaign } from "@/components/CampaignPopup/pick"
 import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { buttonVariants } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
 import type { RunningCampaign } from "@/data/campaigns"
 import { useInView } from "@/hooks/useInView"
 import { cn } from "@/utilities/utils"
@@ -61,10 +62,12 @@ export function CampaignBanner({
   )
 
   return (
-    <section ref={ref} aria-labelledby={titleId} className="container mb-9 md:mb-12">
-      <div
+    <>
+      <section
+        ref={ref}
+        aria-labelledby={titleId}
         className={cn(
-          "border-t-brand grid items-center gap-6 rounded-sm border border-t-4 p-6 md:gap-10 md:p-8",
+          "container mb-9 grid items-center gap-6 md:mb-12 md:gap-10",
           message && !card ? "md:grid-cols-[1fr_auto]" : "md:grid-cols-2",
         )}
       >
@@ -79,8 +82,11 @@ export function CampaignBanner({
           {card ? <div className="pt-4">{ask}</div> : null}
         </div>
         {card ? <card.Preview card={card.own} in="page" seen={inView} /> : ask}
+      </section>
+      <div className="container mb-9 last:hidden md:mb-12">
+        <Separator />
       </div>
-    </section>
+    </>
   )
 }
 

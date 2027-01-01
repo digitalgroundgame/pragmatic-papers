@@ -121,24 +121,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("designing a card", () => {
-  it("isn't offered, or asked about, unless it's switched on", async () => {
-    serve({})
-    render(<Account />)
-    await card()
-    expect(screen.queryByRole("tab", { name: "Design" })).not.toBeInTheDocument()
-    expect(requests).toEqual([])
-  })
-
   it("isn't offered when the reader's card doesn't load", async () => {
     serve({ mine: () => Response.json({}, { status: 404 }) })
-    render(<Account designer />)
+    render(<Account cards />)
     await card()
     expect(screen.queryByRole("tab", { name: "Design" })).not.toBeInTheDocument()
   })
 
   it("shows a change on the card at once, and keeps it once it's saved", async () => {
     serve({})
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     fireEvent.click(await screen.findByRole("radio", { name: "Linen" }))
     expect(await paper()).toBe("linen-paper")
@@ -166,7 +158,7 @@ describe("designing a card", () => {
 
   it("starts on the first paper when a reader picks something else first", async () => {
     serve({})
-    render(<Account designer />)
+    render(<Account cards />)
     await open("Edge")
     fireEvent.click(screen.getByRole("radio", { name: "Brass" }))
     expect(await paper()).toBe("felt-paper")
@@ -176,7 +168,7 @@ describe("designing a card", () => {
 
   it("offers only the parts there are pieces for", async () => {
     serve({})
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     await screen.findByRole("tab", { name: "Edge" })
     expect(screen.queryByRole("tab", { name: "Corners" })).not.toBeInTheDocument()
@@ -184,7 +176,7 @@ describe("designing a card", () => {
 
   it("puts marks on, in order, until the card is full", async () => {
     serve({})
-    render(<Account designer />)
+    render(<Account cards />)
     await open("Marks")
     const names = ["Sun", "Moon", "Star", "Comet", "Owl"]
     const box = (name: string) => screen.getByRole<HTMLInputElement>("checkbox", { name })
@@ -214,7 +206,7 @@ describe("designing a card", () => {
 
   it("strikes a stamp in another ink, and undoes it", async () => {
     serve({ mine: () => Response.json(linen) })
-    render(<Account designer />)
+    render(<Account cards />)
     await open("Marks")
     const struck = async () =>
       (await card()).querySelector("[data-mark=read-stamp]")?.getAttribute("data-ink")
@@ -228,7 +220,7 @@ describe("designing a card", () => {
 
   it("goes back to a background, whose picker is away until then", async () => {
     serve({ mine: () => Response.json(linen) })
-    render(<Account designer />)
+    render(<Account cards />)
     fireEvent.click(await screen.findByRole("tab", { name: "Settings" }))
     expect(screen.queryByRole("group", { name: "Card background" })).not.toBeInTheDocument()
     await open()
@@ -249,7 +241,7 @@ describe("designing a card", () => {
     ["to try again", () => new Response("", { status: 500 }), "Your card didn't save. Try again."],
   ])("keeps the changes when they don't save, and tells the reader %s", async (_, save, said) => {
     serve({ save })
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     fireEvent.click(await screen.findByRole("radio", { name: "Felt" }))
     fireEvent.click(button("Save card"))
@@ -261,7 +253,7 @@ describe("designing a card", () => {
 
   it("changes a part of the card clicked on, in a popup", async () => {
     serve({})
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     fireEvent.click(await screen.findByRole("button", { name: "Change the paper" }))
     // The tag on the name's box, which stops where the next mark goes.
@@ -284,7 +276,7 @@ describe("designing a card", () => {
 
   it("puts a mark on by its spot, swaps it, inks it and takes it off", async () => {
     serve({})
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     fireEvent.click(await screen.findByRole("button", { name: "Add a mark" }))
     const popup = within(await screen.findByRole("dialog"))
@@ -300,7 +292,7 @@ describe("designing a card", () => {
 
   it("changes the mark that's clicked, and offers none that's already on the card", async () => {
     serve({ mine: () => Response.json(linen) })
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     fireEvent.click(await screen.findByRole("button", { name: "Change Read" }))
     const popup = within(await screen.findByRole("dialog", { name: "Change Read" }))
@@ -324,7 +316,7 @@ describe("designing a card", () => {
       mine: () => Response.json({ design, pieces: all }),
       pieces: () => Response.json(all),
     })
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     await screen.findByRole("button", { name: "Change Sun" })
     const place = (element: Element) =>
@@ -352,7 +344,7 @@ describe("designing a card", () => {
       choices: { ...member.choices, cardRole: ["editor", "writer"] },
     }
     serve({ account: editor })
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     const answer = globalThis.fetch
     let saves = true
@@ -388,7 +380,7 @@ describe("designing a card", () => {
 
   it("has no box for the role of someone with one", async () => {
     serve({})
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     await screen.findByRole("button", { name: "Change the paper" })
     expect(screen.queryByRole("button", { name: "Change the role" })).not.toBeInTheDocument()
@@ -396,7 +388,7 @@ describe("designing a card", () => {
 
   it("swaps a total for another, or for one that's on the card already", async () => {
     serve({ reading: {} })
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     const totals = async () =>
       [...(await card()).querySelectorAll("dl dt")].map((label) => label.textContent)
@@ -413,7 +405,7 @@ describe("designing a card", () => {
 
   it("offers only the totals the site counts", async () => {
     serve({ reading: { volumesRead: null } })
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     fireEvent.click(await screen.findByRole("button", { name: "Change Articles read" }))
     const popup = within(await screen.findByRole("dialog"))
@@ -423,7 +415,7 @@ describe("designing a card", () => {
 
   it("leaves pins off the front, but never the last one, and keeps them on the back", async () => {
     serve({})
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     fireEvent.click(await screen.findByRole("button", { name: "Change the pins" }))
     const popup = within(await screen.findByRole("dialog", { name: "Pins" }))
@@ -441,7 +433,7 @@ describe("designing a card", () => {
     ["none", null, "Slate"],
   ])("puts initials on a color for a reader with %s, and back", async (_, image, first) => {
     serve({ account: { image } })
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     fireEvent.click(await screen.findByRole("button", { name: "Change the photo" }))
     const popup = within(await screen.findByRole("dialog", { name: "Photo" }))
@@ -458,12 +450,12 @@ describe("designing a card", () => {
 
   it("says so when there's nothing to pick from, or it didn't load", async () => {
     serve({ pieces: () => Response.json({}) })
-    const { unmount } = render(<Account designer />)
+    const { unmount } = render(<Account cards />)
     await open()
     expect(await screen.findByText(/nothing to pick from yet/)).toBeInTheDocument()
     unmount()
     serve({ pieces: () => Response.json({}, { status: 500 }) })
-    render(<Account designer />)
+    render(<Account cards />)
     await open()
     expect(await screen.findByText(/couldn't load/)).toBeInTheDocument()
   })

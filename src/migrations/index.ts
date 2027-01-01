@@ -108,8 +108,9 @@ import * as migration_20261229_224237_settings_tabs from "./20261229_224237_sett
 import * as migration_20261230_010601_card_designer from "./20261230_010601_card_designer"
 import * as migration_20261231_223649_site_name from "./20261231_223649_site_name"
 import * as migration_20270101_033101_read_details from "./20270101_033101_read_details"
-import * as migration_20270101_041729_campaigns from "./20270101_041729_campaigns"
-import * as migration_20270101_044247_campaigns_card from "./20270101_044247_campaigns_card"
+import * as migration_20270101_061500_owned_pieces from "./20270101_061500_owned_pieces"
+import * as migration_20270101_061600_remove_special_cards from "./20270101_061600_remove_special_cards"
+import * as migration_20270101_064643_campaigns from "./20270101_064643_campaigns"
 
 export const migrations = [
   {
@@ -663,13 +664,18 @@ export const migrations = [
     name: "20270101_033101_read_details",
   },
   {
-    up: migration_20270101_041729_campaigns.up,
-    down: migration_20270101_041729_campaigns.down,
-    name: "20270101_041729_campaigns",
+    up: migration_20270101_061500_owned_pieces.up,
+    down: migration_20270101_061500_owned_pieces.down,
+    name: "20270101_061500_owned_pieces",
   },
   {
-    up: migration_20270101_044247_campaigns_card.up,
-    down: migration_20270101_044247_campaigns_card.down,
-    name: "20270101_044247_campaigns_card",
+    up: migration_20270101_061600_remove_special_cards.up,
+    down: migration_20270101_061600_remove_special_cards.down,
+    name: "20270101_061600_remove_special_cards",
+  },
+  {
+    up: migration_20270101_064643_campaigns.up,
+    down: migration_20270101_064643_campaigns.down,
+    name: "20270101_064643_campaigns",
   },
 ]

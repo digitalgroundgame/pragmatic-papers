@@ -4,7 +4,7 @@ import config from "@payload-config"
 import { handleEndpoints, type Payload } from "payload"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
-import type { MyCard } from "@/endpoints/readerCard"
+import type { MyCard, MyPieces } from "@/endpoints/readerCard"
 import type { CardPiece, User } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
 
@@ -44,7 +44,9 @@ async function signIn(user: User) {
     })
     return { status: response.status, body: (await response.json()) as MyCard }
   }
-  return { card }
+  const owned = async () =>
+    (await (await api("/card/owned", { headers: { Cookie } })).json()) as MyPieces
+  return { card, owned }
 }
 
 const publish = async (
@@ -122,6 +124,75 @@ describe("a reader's card", () => {
       data: { availability: "unreleased" },
     })
     expect((await card()).body.design).toMatchObject({ paper: paper.key, marks: [] })
+  })
+
+  it("takes a piece they've been given, until every one they were given is taken back", async () => {
+    const paper = await publish({ kind: "paper", tone: "light" })
+    const seal = await publish({ kind: "mark", finish: "foil", size: 100, availability: "reward" })
+    const [reader, other] = [await createUser("editor"), await createUser("editor")]
+    const { card, owned } = await signIn(reader)
+    const { card: othersCard } = await signIn(other)
+    const design = { paper: paper.key, marks: [seal.key] }
+    const give = (source: "given" | "earned") =>
+      payload.create({
+        collection: "owned-pieces",
+        data: { user: reader.id, piece: seal.id, source, note: "Private" },
+      })
+    const takeBack = (id: number) =>
+      payload.update({
+        collection: "owned-pieces",
+        id,
+        data: { revoked: true, revokedReason: "Test" },
+      })
+
+    expect((await card("PUT", design)).status).toBe(400)
+    const given = await give("given")
+    await expect(give("given")).rejects.toThrow()
+    const earned = await give("earned")
+    expect((await card("PUT", design)).status).toBe(200)
+    expect((await othersCard("PUT", design)).status).toBe(400)
+    const mine = await owned()
+    expect(mine.owned).toEqual([
+      { key: seal.key, source: "given", givenAt: given.givenAt, achievement: null },
+    ])
+    expect(Object.keys(mine.pieces)).toEqual([seal.key])
+
+    await takeBack(given.id)
+    expect((await card()).body.design?.marks).toEqual([seal.key])
+    await takeBack(earned.id)
+    expect((await card()).body.design?.marks).toEqual([])
+
+    await expect(payload.delete({ collection: "card-pieces", id: seal.id })).rejects.toThrow(
+      "Readers have this piece",
+    )
+    await payload.delete({
+      collection: "users",
+      id: reader.id,
+      context: { disableRevalidate: true },
+    })
+    const left = await payload.count({
+      collection: "owned-pieces",
+      where: { piece: { equals: seal.id } },
+    })
+    expect(left.totalDocs).toBe(0)
+  })
+
+  it("only lets admins see who has which piece, and never gives out a pin", async () => {
+    const pin = await publish({ kind: "pin" })
+    const user = await createUser("editor")
+    expect((await api("/owned-pieces")).status).toBe(403)
+    for (const role of ["editor", "admin"] as const) {
+      const as = { overrideAccess: false, user: await createUser(role) }
+      const list = payload.find({ collection: "owned-pieces", ...as })
+      if (role === "editor") await expect(list).rejects.toThrow()
+      else await expect(list).resolves.toBeTruthy()
+    }
+    await expect(
+      payload.create({
+        collection: "owned-pieces",
+        data: { user: user.id, piece: pin.id, source: "given" },
+      }),
+    ).rejects.toThrow()
   })
 
   it("can't be reached through the collection, or while it's switched off", async () => {

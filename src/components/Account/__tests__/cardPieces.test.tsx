@@ -304,7 +304,7 @@ describe("getCardPieces", () => {
     vi.mocked(getPayloadClient).mockResolvedValue({ find } as never)
   })
 
-  it("asks for the pins and what the special cards are made of, as any reader may", async () => {
+  it("asks for the pins, as any reader may", async () => {
     expect(Object.keys(await getCardPieces())).toEqual(["gold-seal"])
     const { collection, where, overrideAccess, pagination } = find.mock.calls[0]![0]
     expect({ collection, overrideAccess, pagination }).toEqual({
@@ -312,10 +312,7 @@ describe("getCardPieces", () => {
       overrideAccess: false,
       pagination: false,
     })
-    expect(where.or[0]).toEqual({ kind: { equals: "pin" } })
-    expect(where.or[1].key.in).toEqual(
-      expect.arrayContaining(["kraft-paper", "postmark", "gold-trim", "perforation-pinholes"]),
-    )
+    expect(where).toEqual({ kind: { equals: "pin" } })
   })
   it("reads what a picture's address on production is worked out from", async () => {
     await getCardPieces()

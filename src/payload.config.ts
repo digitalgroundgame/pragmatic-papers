@@ -3,6 +3,7 @@ import { Suggestions } from "@/collections/Suggestions"
 import { Articles } from "@/collections/Articles"
 import { Campaigns } from "@/collections/Campaigns"
 import { CardPieces } from "@/collections/CardPieces"
+import { OwnedPieces } from "@/collections/OwnedPieces"
 import { ReaderCards } from "@/collections/ReaderCards"
 import { Categories } from "@/collections/Categories"
 import { Interactives } from "@/collections/Interactives"
@@ -195,6 +196,7 @@ export default buildConfig({
     Merch,
     Users,
     ReaderCards,
+    OwnedPieces,
     Webhooks,
     Categories,
   ],

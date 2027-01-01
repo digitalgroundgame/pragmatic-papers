@@ -3,13 +3,13 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from "@payloadcms/db-postgres"
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_campaigns_popup_sections" AS ENUM('home', 'articles', 'volumes', 'topics', 'contributors');
-  CREATE TYPE "public"."enum_campaigns_shows" AS ENUM('newsletter', 'message');
+  CREATE TYPE "public"."enum_campaigns_shows" AS ENUM('newsletter', 'message', 'card');
   CREATE TYPE "public"."enum_campaigns_message_button_type" AS ENUM('reference', 'custom');
   CREATE TYPE "public"."enum_campaigns_message_button_variant" AS ENUM('link', 'default', 'outline', 'ghost', 'branded');
   CREATE TYPE "public"."enum_campaigns_audience" AS ENUM('signedOut', 'signedIn', 'everyone');
   CREATE TYPE "public"."enum_campaigns_status" AS ENUM('draft', 'published');
   CREATE TYPE "public"."enum__campaigns_v_version_popup_sections" AS ENUM('home', 'articles', 'volumes', 'topics', 'contributors');
-  CREATE TYPE "public"."enum__campaigns_v_version_shows" AS ENUM('newsletter', 'message');
+  CREATE TYPE "public"."enum__campaigns_v_version_shows" AS ENUM('newsletter', 'message', 'card');
   CREATE TYPE "public"."enum__campaigns_v_version_message_button_type" AS ENUM('reference', 'custom');
   CREATE TYPE "public"."enum__campaigns_v_version_message_button_variant" AS ENUM('link', 'default', 'outline', 'ghost', 'branded');
   CREATE TYPE "public"."enum__campaigns_v_version_audience" AS ENUM('signedOut', 'signedIn', 'everyone');

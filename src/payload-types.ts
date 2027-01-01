@@ -183,6 +183,7 @@ export interface Config {
     merch: Merch;
     users: User;
     'reader-cards': ReaderCard;
+    'owned-pieces': OwnedPiece;
     webhooks: Webhook;
     categories: Category;
     search: Search;
@@ -206,6 +207,7 @@ export interface Config {
   };
   collectionsJoins: {
     users: {
+      ownedPieces: 'owned-pieces';
       awards: 'awards';
     };
   };
@@ -224,6 +226,7 @@ export interface Config {
     merch: MerchSelect<false> | MerchSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'reader-cards': ReaderCardsSelect<false> | ReaderCardsSelect<true>;
+    'owned-pieces': OwnedPiecesSelect<false> | OwnedPiecesSelect<true>;
     webhooks: WebhooksSelect<false> | WebhooksSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
@@ -645,11 +648,15 @@ export interface User {
   socials?: MenuField;
   roles?: ('admin' | 'chief-editor' | 'editor' | 'writer' | 'narrator' | 'member')[] | null;
   cardBackground?: string | null;
-  /**
-   * Extra backgrounds they can pick for their card on /account.
-   */
-  specialCards?: ('postmarked' | 'gilt' | 'embossed')[] | null;
   cardRole?: string | null;
+  /**
+   * What they can use on their card besides the pieces everyone can. Give one with Add new, or open one to take it back.
+   */
+  ownedPieces?: {
+    docs?: (number | OwnedPiece)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
    * Keeps /contributors/<slug> public whatever the roles. Turned on when an article or narration credits this user.
    */
@@ -708,21 +715,28 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "awards".
+ * via the `definition` "owned-pieces".
  */
-export interface Award {
+export interface OwnedPiece {
   id: number;
+  user: number | User;
   /**
-   * Empty once the account is deleted: the row keeps its place in the count.
+   * They can use it on their card unless it's Not out yet, whoever else it's open to.
    */
-  user?: (number | null) | User;
-  achievement: number | Achievement;
+  piece: number | CardPiece;
   /**
-   * When it was earned or given. Empty on a revocation of Verified.
+   * Only admins see this. The reader doesn't.
    */
-  earnedAt?: string | null;
+  note?: string | null;
+  source: 'given' | 'earned' | 'bought';
+  achievement?: (number | null) | Achievement;
   /**
-   * Takes the achievement away. Untick it to give it back.
+   * Empty when nobody wrote it down.
+   */
+  givenAt?: string | null;
+  givenBy?: (number | null) | User;
+  /**
+   * Takes the piece off their card too. Untick it to give it back.
    */
   revoked?: boolean | null;
   revokedReason?: string | null;
@@ -730,6 +744,91 @@ export interface Award {
   revokedBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * The papers, trims, corners, perforations, marks and pins readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "card-pieces".
+ */
+export interface CardPiece {
+  id: number;
+  name: string;
+  /**
+   * What cards know this piece by, like gold-seal. Fixed once it's saved, so the piece can be renamed.
+   */
+  key: string;
+  /**
+   * Paper is what the card is made of, a trim runs along its edge, corners hold it from behind, over any trim, and a perforation is the line of holes between its two parts. A mark goes on top: a seal, stamp or sticker. A pin is an achievement's badge. Fixed once it's saved.
+   */
+  kind: 'paper' | 'trim' | 'corners' | 'perforation' | 'mark' | 'pin';
+  /**
+   * Everyone can pick it when they design their card. A reward, or one for sale, is only for readers who have it, but anyone can find its picture. Only editors can see one that isn't out, and it comes off the cards that have it.
+   */
+  availability?: ('unreleased' | 'open' | 'reward' | 'sale') | null;
+  /**
+   * A card looks the same in the site's light and dark themes.
+   */
+  tone?: ('light' | 'dark') | null;
+  /**
+   * Width in pixels. The picture should be twice this wide, so it stays sharp. Leave it empty for one picture that covers the whole card.
+   */
+  tileSize?: number | null;
+  /**
+   * Names and numbers.
+   */
+  textColor?: string | null;
+  /**
+   * Dates and labels.
+   */
+  mutedColor?: string | null;
+  /**
+   * Paper and cloth do: print sinks in, holes can be punched, and it wears. Untick it for plastic.
+   */
+  porous?: boolean | null;
+  /**
+   * Three holes and a margin line down the side, with the print moved clear of them.
+   */
+  punched?: boolean | null;
+  /**
+   * Wear runs over everything but wax, which is too thick.
+   */
+  finish?: ('ink' | 'foil' | 'embossed' | 'postage' | 'stuck' | 'wax') | null;
+  /**
+   * Unless a card picks another. Only the picture's shape is used, so its own color doesn't matter. White is for dark paper.
+   */
+  ink?: ('black' | 'blue' | 'red' | 'green' | 'purple' | 'white') | null;
+  /**
+   * In pixels on a computer. A phone shows it at half that. The picture should be twice as tall.
+   */
+  size?: number | null;
+  /**
+   * Degrees. Below zero leans left.
+   */
+  tilt?: number | null;
+  /**
+   * The reader's totals, to match the foil. Leave it empty for the paper's own.
+   */
+  totalsColor?: string | null;
+  /**
+   * Foil looks right a little darker there: 0.7, say. Empty is unchanged.
+   */
+  paleBrightness?: number | null;
+  /**
+   * Above 1 is stronger color. Empty is unchanged.
+   */
+  paleSaturation?: number | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
 }
 /**
  * Readers' achievements. Drag them into order: of the badges someone holds, the highest shows beside their name. Give or revoke one from a user's record.
@@ -758,6 +857,31 @@ export interface Achievement {
    * The site knows this achievement by this, so it can be renamed.
    */
   key?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "awards".
+ */
+export interface Award {
+  id: number;
+  /**
+   * Empty once the account is deleted: the row keeps its place in the count.
+   */
+  user?: (number | null) | User;
+  achievement: number | Achievement;
+  /**
+   * When it was earned or given. Empty on a revocation of Verified.
+   */
+  earnedAt?: string | null;
+  /**
+   * Takes the achievement away. Untick it to give it back.
+   */
+  revoked?: boolean | null;
+  revokedReason?: string | null;
+  revokedAt?: string | null;
+  revokedBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1365,91 +1489,6 @@ export interface Suggestion {
   fixedAt?: string | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * The papers, trims, corners, perforations, marks and pins readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "card-pieces".
- */
-export interface CardPiece {
-  id: number;
-  name: string;
-  /**
-   * What cards know this piece by, like gold-seal. Fixed once it's saved, so the piece can be renamed.
-   */
-  key: string;
-  /**
-   * Paper is what the card is made of, a trim runs along its edge, corners hold it from behind, over any trim, and a perforation is the line of holes between its two parts. A mark goes on top: a seal, stamp or sticker. A pin is an achievement's badge. Fixed once it's saved.
-   */
-  kind: 'paper' | 'trim' | 'corners' | 'perforation' | 'mark' | 'pin';
-  /**
-   * Everyone can pick it when they design their card. Nobody can pick a reward or one for sale yet, but anyone can find its picture. Only editors can see one that isn't out. Taking a piece back takes it off the cards that have it.
-   */
-  availability?: ('unreleased' | 'open' | 'reward' | 'sale') | null;
-  /**
-   * A card looks the same in the site's light and dark themes.
-   */
-  tone?: ('light' | 'dark') | null;
-  /**
-   * Width in pixels. The picture should be twice this wide, so it stays sharp. Leave it empty for one picture that covers the whole card.
-   */
-  tileSize?: number | null;
-  /**
-   * Names and numbers.
-   */
-  textColor?: string | null;
-  /**
-   * Dates and labels.
-   */
-  mutedColor?: string | null;
-  /**
-   * Paper and cloth do: print sinks in, holes can be punched, and it wears. Untick it for plastic.
-   */
-  porous?: boolean | null;
-  /**
-   * Three holes and a margin line down the side, with the print moved clear of them.
-   */
-  punched?: boolean | null;
-  /**
-   * Wear runs over everything but wax, which is too thick.
-   */
-  finish?: ('ink' | 'foil' | 'embossed' | 'postage' | 'stuck' | 'wax') | null;
-  /**
-   * Unless a card picks another. Only the picture's shape is used, so its own color doesn't matter. White is for dark paper.
-   */
-  ink?: ('black' | 'blue' | 'red' | 'green' | 'purple' | 'white') | null;
-  /**
-   * In pixels on a computer. A phone shows it at half that. The picture should be twice as tall.
-   */
-  size?: number | null;
-  /**
-   * Degrees. Below zero leans left.
-   */
-  tilt?: number | null;
-  /**
-   * The reader's totals, to match the foil. Leave it empty for the paper's own.
-   */
-  totalsColor?: string | null;
-  /**
-   * Foil looks right a little darker there: 0.7, say. Empty is unchanged.
-   */
-  paleBrightness?: number | null;
-  /**
-   * Above 1 is stronger color. Empty is unchanged.
-   */
-  paleSaturation?: number | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
 }
 /**
  * Popups that ask readers for one thing. Published ones are running; to start or stop one later, schedule it from the Publish menu. A reader who could see two gets the higher in this list, and no other for a day. They show while Campaigns is on in Settings.
@@ -2187,6 +2226,10 @@ export interface PayloadLockedDocument {
         value: number | ReaderCard;
       } | null)
     | ({
+        relationTo: 'owned-pieces';
+        value: number | OwnedPiece;
+      } | null)
+    | ({
         relationTo: 'webhooks';
         value: number | Webhook;
       } | null)
@@ -2913,8 +2956,8 @@ export interface UsersSelect<T extends boolean = true> {
   socials?: T | MenuFieldSelect<T>;
   roles?: T;
   cardBackground?: T;
-  specialCards?: T;
   cardRole?: T;
+  ownedPieces?: T;
   publicProfile?: T;
   emailVerified?: T;
   avatarUrl?: T;
@@ -2956,6 +2999,25 @@ export interface UsersSelect<T extends boolean = true> {
 export interface ReaderCardsSelect<T extends boolean = true> {
   user?: T;
   design?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "owned-pieces_select".
+ */
+export interface OwnedPiecesSelect<T extends boolean = true> {
+  user?: T;
+  piece?: T;
+  note?: T;
+  source?: T;
+  achievement?: T;
+  givenAt?: T;
+  givenBy?: T;
+  revoked?: T;
+  revokedReason?: T;
+  revokedAt?: T;
+  revokedBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }

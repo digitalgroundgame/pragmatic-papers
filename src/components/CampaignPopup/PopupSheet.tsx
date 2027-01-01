@@ -39,6 +39,8 @@ export function PopupSheet({
         className={cn(
           "data-[side=bottom]:border-t-brand min-h-1/3 justify-center outline-none data-[side=bottom]:border-t-4",
           !floating && "max-h-[90dvh] overflow-y-auto",
+          // On a phone the words start right under what floats, with the button level with the heading.
+          floating && "max-sm:min-h-0 max-sm:[&>[data-slot=sheet-close]]:top-7",
         )}
       >
         <div
@@ -46,7 +48,7 @@ export function PopupSheet({
             "container grid max-w-5xl items-center gap-6 py-8 md:grid-cols-2 md:gap-12",
             // Beside the words from a narrower width, so a phone on its side has room for both, and
             // clear of the close button.
-            floating && "sm:grid-cols-2 sm:pr-14",
+            floating && "max-sm:py-6 sm:grid-cols-2 sm:pr-14",
           )}
         >
           <div

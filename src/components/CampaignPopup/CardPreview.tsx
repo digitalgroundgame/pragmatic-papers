@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef } from "react"
 
-import type { OwnCardDesign } from "@/components/Account/cardDesign"
+import type { CardDesign } from "@/components/Account/cardDesign"
 import { enterCard, PAPER } from "@/components/Account/cardEntrance"
 import { floatCard } from "@/components/Account/cardFloat"
 import { ReaderCard } from "@/components/Account/ReaderCard"
@@ -10,7 +10,7 @@ import { ReaderCard } from "@/components/Account/ReaderCard"
 import type { OwnCard } from "./ownCard"
 
 /** What a card could look like, for a reader who hasn't designed theirs. */
-export const SAMPLE_DESIGN: OwnCardDesign = {
+export const SAMPLE_DESIGN: CardDesign = {
   paper: "cream",
   perforation: "pinholes",
   marks: ["embossedSeal", "nightOwl", "wellRead"],

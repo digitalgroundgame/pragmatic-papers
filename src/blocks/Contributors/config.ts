@@ -5,12 +5,7 @@ import { STAFF_ROLES } from "@/access/roles"
 
 export const Contributors: Block = {
   slug: "contributors",
-  admin: {
-    images: blockImages("contributors"),
-    components: {
-      Label: { path: "@/blocks/rowLabels#BlockRowLabel", clientProps: { name: "Contributors" } },
-    },
-  },
+  admin: { images: blockImages("contributors") },
   interfaceName: "ContributorsBlock",
   fields: [
     {

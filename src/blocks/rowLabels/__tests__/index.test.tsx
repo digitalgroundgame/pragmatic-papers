@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const state = vi.hoisted(() => ({
   row: { data: {} as unknown, path: "layout.2", rowNumber: 2 },
-  hasSavePermission: true,
+  disabled: false,
 }))
 
 vi.mock("@payloadcms/ui", () => ({
@@ -11,14 +11,14 @@ vi.mock("@payloadcms/ui", () => ({
   SectionTitle: ({ path, readOnly }: { path: string; readOnly: boolean }) => (
     <input aria-label={path} readOnly={readOnly} />
   ),
-  useDocumentInfo: () => ({ hasSavePermission: state.hasSavePermission }),
+  useForm: () => ({ disabled: state.disabled }),
   useRowLabel: () => state.row,
 }))
 
 import { BlockRowLabel, ColumnRowLabel } from "../index"
 
 beforeEach(() => {
-  state.hasSavePermission = true
+  state.disabled = false
 })
 
 describe("BlockRowLabel", () => {
@@ -33,8 +33,8 @@ describe("BlockRowLabel", () => {
     expect(box.parentElement).toHaveAttribute("data-empty", "true")
   })
 
-  it("keeps a typed name, and locks it for someone who can't save", () => {
-    state.hasSavePermission = false
+  it("keeps a typed name, and locks it on a read-only document", () => {
+    state.disabled = true
     state.row.data = { blockType: "newsletterSignup", blockName: "Front door" }
     render(<BlockRowLabel name="Newsletter Signup" />)
     const box = screen.getByLabelText("layout.2.blockName")

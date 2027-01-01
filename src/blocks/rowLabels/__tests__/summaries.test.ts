@@ -24,6 +24,19 @@ describe("summarizeRichText", () => {
     ).toBe("Hello there + Merch (Support us) + Newsletter Signup")
   })
 
+  it("takes a list's first item, and keeps words apart at a line break", () => {
+    const item = (text: string) => ({ type: "listitem", children: [{ type: "text", text }] })
+    expect(
+      summarizeRichText(richText({ type: "list", children: [item("Apples"), item("Pears")] })),
+    ).toBe("Apples")
+    const children = [
+      { type: "text", text: "One" },
+      { type: "linebreak" },
+      { type: "link", children: [{ type: "text", text: "two" }] },
+    ]
+    expect(summarizeRichText(richText({ type: "paragraph", children }))).toBe("One two")
+  })
+
   it("cuts long text at a word", () => {
     expect(summarizeRichText(richText(paragraph("word ".repeat(20))))).toBe(
       `${"word ".repeat(9).trim()}…`,

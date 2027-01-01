@@ -1,6 +1,6 @@
 "use client"
 
-import { Pill, SectionTitle, useDocumentInfo, useRowLabel } from "@payloadcms/ui"
+import { Pill, SectionTitle, useForm, useRowLabel } from "@payloadcms/ui"
 import React from "react"
 
 import { summarizeBlock, summarizeColumn } from "./summaries"
@@ -15,7 +15,7 @@ const number = (rowNumber: number | undefined): string =>
 /** Payload's block header, name box included, plus a line on what the block holds. */
 export function BlockRowLabel({ name }: { name: string }): React.ReactNode {
   const { data, path, rowNumber } = useRowLabel<{ blockName?: string }>()
-  const { hasSavePermission } = useDocumentInfo()
+  const { disabled } = useForm()
   const summary = summarizeBlock(data)
   return (
     <>
@@ -24,7 +24,7 @@ export function BlockRowLabel({ name }: { name: string }): React.ReactNode {
         {name}
       </Pill>
       <span className="block-row-label__name" data-empty={!data?.blockName}>
-        <SectionTitle path={`${path}.blockName`} readOnly={!hasSavePermission} />
+        <SectionTitle path={`${path}.blockName`} readOnly={disabled} />
       </span>
       {summary ? <span className="block-row-label__summary">{summary}</span> : null}
     </>

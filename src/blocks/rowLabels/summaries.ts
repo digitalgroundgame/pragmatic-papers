@@ -1,4 +1,3 @@
-import { extractText } from "@/components/TableOfContents/traverse"
 import { isRecord } from "@/utilities/isRecord"
 
 /** What blocks inside rich text are called in a summary. */
@@ -30,15 +29,24 @@ const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n ==
 const richTextNodes = (value: unknown): Record<string, unknown>[] =>
   isRecord(value) && isRecord(value.root) ? list(value.root.children) : []
 
+const INLINE_TYPES = new Set(["text", "linebreak", "tab", "link", "autolink"])
+
+/** A node's first line with text in it: one list item or table cell, not all of them run together. */
+function lineOf(node: Record<string, unknown>): string {
+  if (node.type === "text") return typeof node.text === "string" ? node.text : ""
+  if (node.type === "linebreak" || node.type === "tab") return " "
+  const children = list(node.children)
+  const lines = children.map(lineOf)
+  return children.some(({ type }) => INLINE_TYPES.has(String(type)))
+    ? lines.join("")
+    : (lines.find((line) => line.trim()) ?? "")
+}
+
 const firstLine = (value: unknown): string =>
   shorten(
     richTextNodes(value)
       .filter((node) => node.type !== "block")
-      .map((node) =>
-        extractText([node as never])
-          .replace(/\s+/g, " ")
-          .trim(),
-      )
+      .map((node) => lineOf(node).replace(/\s+/g, " ").trim())
       .find(Boolean) ?? "",
   )
 

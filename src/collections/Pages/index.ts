@@ -9,6 +9,7 @@ import { FormBlock } from "@/blocks/Form/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { Merch } from "@/blocks/Merch/config"
 import { NewsletterSignup } from "@/blocks/NewsletterSignup/config"
+import { withRowLabel } from "@/blocks/rowLabels/withRowLabel"
 import { Timeline } from "@/blocks/Timeline/config"
 import { TopicsList } from "@/blocks/TopicsList/config"
 import { VolumeView } from "@/blocks/VolumeViewBlock/config"
@@ -108,12 +109,12 @@ export const Pages: CollectionConfig<"pages"> = {
               name: "layout",
               type: "blocks",
               blocks: [
-                CollectionGrid,
-                CallToAction,
-                Content,
-                Contributors,
+                withRowLabel(CollectionGrid),
+                withRowLabel(CallToAction),
+                withRowLabel(Content),
+                withRowLabel(Contributors),
                 MediaBlock,
-                NewsletterSignup,
+                withRowLabel(NewsletterSignup),
                 Merch,
                 Timeline,
                 VolumeView,

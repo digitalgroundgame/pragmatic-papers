@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process"
-import { readFileSync, statSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import path from "node:path"
 import {
   hasCurrentAgentRules,
@@ -8,9 +9,20 @@ import {
 import { describe, expect, it } from "vitest"
 
 const ROOT = path.resolve(__dirname, "../..")
-const tracked = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" })
-  .split("\n")
-  .filter(Boolean)
+
+// `--others --exclude-standard` adds files that exist in the working tree but are
+// not staged yet, so a new guide is checked before `git add`. Gitignored files stay
+// out, and CI (a committed checkout) sees the same list either way.
+function listFiles(root: string): string[] {
+  return execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], {
+    cwd: root,
+    encoding: "utf8",
+  })
+    .split("\n")
+    .filter(Boolean)
+}
+
+const tracked = listFiles(ROOT)
 const trackedDirs = new Set(
   tracked.flatMap((file) => {
     const parts = file.split("/")
@@ -22,6 +34,26 @@ const folders = tracked
   .map((file) => path.dirname(file))
 
 describe("agent instructions", () => {
+  it("counts an untracked guide that is not ignored, and skips ignored files", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "agent-instructions-"))
+    try {
+      execFileSync("git", ["init", "-q"], { cwd: dir })
+      mkdirSync(path.join(dir, "area"))
+      writeFileSync(path.join(dir, ".gitignore"), "ignored.md\n")
+      writeFileSync(path.join(dir, "AGENTS.md"), "# Root\n")
+      writeFileSync(path.join(dir, "area", "AGENTS.md"), "# Area\n")
+      writeFileSync(path.join(dir, "area", "CLAUDE.md"), "@AGENTS.md\n")
+      writeFileSync(path.join(dir, "ignored.md"), "junk\n")
+
+      const files = listFiles(dir)
+      expect(files).toContain("area/AGENTS.md")
+      expect(files).toContain("area/CLAUDE.md")
+      expect(files).not.toContain("ignored.md")
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it.each(folders)("%s has a CLAUDE.md that imports its AGENTS.md", (folder) => {
     const file = path.join(folder, "CLAUDE.md")
     expect(tracked).toContain(path.normalize(file))

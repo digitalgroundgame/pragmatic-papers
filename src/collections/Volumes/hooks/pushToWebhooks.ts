@@ -5,6 +5,7 @@ import { Volumes } from ".."
 import { getSiteURL } from "@/utilities/getURL"
 
 import { alreadyPushed } from "./alreadyPushed"
+import { siteNameOf } from "@/globals/SiteSettings/siteNameOf"
 
 /**
  * Whether a volume being published was published before. Its versions say so rather than its
@@ -27,6 +28,7 @@ export const pushToWebhooks: CollectionAfterChangeHook<Volume> = async (args) =>
   // The saved doc, not the request's `data`: a publish that sends only `_status` has no slug.
   const url = `${getSiteURL()}/${Volumes.slug}/${args.doc.slug}`
   const { payload } = args.req
+  const siteName = await siteNameOf({ payload, req: args.req })
   const webhooks = await payload.find({ collection: "webhooks", pagination: false })
 
   for (const webhook of webhooks.docs) {
@@ -39,7 +41,7 @@ export const pushToWebhooks: CollectionAfterChangeHook<Volume> = async (args) =>
       },
       body: JSON.stringify({
         content: url,
-        username: "The Pragmatic Papers",
+        username: siteName,
         avatar_url: `${getSiteURL()}/android-chrome-192x192.png`,
       }),
     }).catch((e) => {

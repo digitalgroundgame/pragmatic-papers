@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react"
 
+import { NARRATION_HEARD_EVENT } from "@/components/NarrationPlayer/events"
 import { READING_PATH } from "@/plugins/achievements/reading/constants"
 import { localDay } from "@/plugins/achievements/reading/days"
 import { DEFAULT_SIGNED_IN_COOKIE } from "@/plugins/sso/constants"
@@ -14,7 +15,7 @@ export const READ_AFTER_MS = 2 * 60 * 1000
 export const VISIT_KEY = "pp-visit-day"
 
 export interface ReadingBeaconProps {
-  /** On an article: report it read once the reader reaches its end or stays a while. */
+  /** On an article: report it read once the reader reaches its end, stays a while or hears it. */
   articleId?: number
   /** Payload's API route. */
   apiPath?: string
@@ -54,9 +55,10 @@ function sendView(apiPath: string, articleId: number): void {
 /**
  * The site's one reading tracker. On an article it counts the view for everyone (`sendView`).
  * For a signed-in reader it also tells the site they visited today, and, on an article, that
- * they read it. Pages are one cached copy for everyone, so this is the browser's job. Readers
- * who aren't signed in send the view and nothing else, with no cookie. A 401 means the session
- * ended, so it drops the sign-in cookie and stops asking.
+ * they read it, and whether they reached its end or heard its narration. Pages are one cached
+ * copy for everyone, so this is the browser's job. Readers who aren't signed in send the view and
+ * nothing else, with no cookie. A 401 means the session ended, so it drops the sign-in cookie and
+ * stops asking.
  */
 export const ReadingBeacon: React.FC<ReadingBeaconProps> = ({
   articleId,
@@ -75,7 +77,7 @@ export const ReadingBeacon: React.FC<ReadingBeaconProps> = ({
   useEffect(() => {
     if (!hasSignedInCookie(signedInCookie)) return
 
-    const send = (body: { article?: number }): void => {
+    const send = (body: Record<string, unknown>): void => {
       const day = localDay()
       fetch(`${apiPath}${READING_PATH}`, {
         method: "POST",
@@ -100,21 +102,20 @@ export const ReadingBeacon: React.FC<ReadingBeaconProps> = ({
       return
     }
 
-    let done = false
-    let stop = (): void => undefined
-    const read = (): void => {
-      if (done) return
-      done = true
-      stop()
-      send({ article: articleId })
-    }
+    const read = (how: { finished?: true; listened?: true } = {}): void =>
+      send({ article: articleId, hour: new Date().getHours(), ...how })
 
-    // Reaching the end of the article counts.
+    let stopClock = (): void => undefined
+
+    // Reaching the end of the article counts, and is reported even after the time spent on it was.
     const observer =
       typeof IntersectionObserver === "undefined"
         ? null
         : new IntersectionObserver((entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) read()
+            if (!entries.some((entry) => entry.isIntersecting)) return
+            observer?.disconnect()
+            stopClock()
+            read({ finished: true })
           })
     if (observer && end.current) observer.observe(end.current)
 
@@ -122,7 +123,9 @@ export const ReadingBeacon: React.FC<ReadingBeaconProps> = ({
     let shown = document.visibilityState === "visible" ? Date.now() : null
     let spent = 0
     const tick = window.setInterval(() => {
-      if (shown !== null && spent + (Date.now() - shown) >= READ_AFTER_MS) read()
+      if (shown === null || spent + (Date.now() - shown) < READ_AFTER_MS) return
+      stopClock()
+      read()
     }, 5000)
     const onVisibility = (): void => {
       if (document.visibilityState === "visible") {
@@ -134,12 +137,20 @@ export const ReadingBeacon: React.FC<ReadingBeaconProps> = ({
     }
     document.addEventListener("visibilitychange", onVisibility)
 
-    stop = () => {
-      observer?.disconnect()
+    stopClock = () => {
       window.clearInterval(tick)
       document.removeEventListener("visibilitychange", onVisibility)
     }
-    return () => stop()
+
+    // And hearing its narration, which may play with the tab out of view.
+    const onHeard = (): void => read({ listened: true })
+    document.addEventListener(NARRATION_HEARD_EVENT, onHeard, { once: true })
+
+    return () => {
+      observer?.disconnect()
+      stopClock()
+      document.removeEventListener(NARRATION_HEARD_EVENT, onHeard)
+    }
   }, [articleId, apiPath, signedInCookie])
 
   // Out of the flow, so the article's spacing doesn't change, but still where the text ends.

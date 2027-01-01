@@ -11,6 +11,7 @@ const { queries } = vi.hoisted(() => ({
   },
 }))
 
+vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("server-only", () => ({}))
 vi.mock("@/plugins/docs/queries", () => queries)
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }) }))
@@ -95,7 +96,7 @@ describe("DocsHomePage", () => {
 describe("generateMetadata", () => {
   it("is the home doc's, at /docs", async () => {
     const meta = await generateMetadata()
-    expect(meta.title).toBe("Pragmatic Papers docs — Pragmatic Papers")
+    expect(meta.title).toBe("Pragmatic Papers docs | The Daily Pragmatist")
     expect(meta.alternates?.canonical).toMatch(/\/docs$/)
   })
 })

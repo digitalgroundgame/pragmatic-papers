@@ -9,6 +9,12 @@ import type { User } from "@/payload-types"
 import { createArticle, createVolume } from "./helpers/content"
 import { createUser, getPayload, type Role } from "./helpers/testUsers"
 
+// Next's cache only exists inside a Next server, so the routes' cached reads go to the database.
+vi.mock("next/cache", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  unstable_cache: (read: () => unknown) => read,
+}))
+
 // The routes that act with more than a reader's rights: `/next/seed` deletes every
 // article, volume, page and media file, and the email preview renders unpublished
 // volumes. Each is checked here for who it turns away. The seed route's success path is

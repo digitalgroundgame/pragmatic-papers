@@ -9,7 +9,7 @@ const meta = {
   title: "Components/NewsletterPopup",
   component: NewsletterPanel,
   parameters: { layout: "fullscreen", ...isolatedDocs("640px") },
-  args: { open: true, accounts: true, onClose: fn() },
+  args: { open: true, accounts: true, siteName: "The Pragmatic Papers", onClose: fn() },
   beforeEach: () => {
     localStorage.removeItem("pp-newsletter-popup")
   },
@@ -26,7 +26,7 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   play: async ({ args }) => {
-    const popup = await screen.findByRole("dialog", { name: "Get Daily Pragmatic Papers" })
+    const popup = await screen.findByRole("dialog", { name: "Get The Pragmatic Papers daily" })
     await expect(popup).toHaveAccessibleDescription(/One article a day/)
     await waitFor(() => expect(popup).toHaveFocus())
     await expect(popup.getBoundingClientRect().height).toBeGreaterThanOrEqual(

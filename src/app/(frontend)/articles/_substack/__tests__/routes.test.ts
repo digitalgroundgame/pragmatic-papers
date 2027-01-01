@@ -2,6 +2,7 @@ import type { Article } from "@/payload-types"
 import { FEED_CACHE_CONTROL } from "@/utilities/cacheControl"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("../queries", () => ({
   querySyndicatedArticles: vi.fn(),
   querySyndicatedArticleBySlug: vi.fn(),
@@ -56,6 +57,7 @@ describe("GET /articles/substack.xml", () => {
     expect(response.headers.get("Content-Type")).toBe("application/rss+xml; charset=utf-8")
     expect(response.headers.get("Cache-Control")).toBe(FEED_CACHE_CONTROL)
     expect(items(xml)).toBe(2)
+    expect(xml).toContain("<title>The Daily Pragmatist</title>")
     expect(xml).toContain("<link>https://example.org/articles/one</link>")
     expect(xml).toContain("<link>https://example.org/articles/two</link>")
   })

@@ -29,6 +29,7 @@ import { PRERENDER_LIMIT } from "@/utilities/prerender"
 
 import { VolumeHeader } from "./VolumeHeader"
 import { VolumeLead } from "./VolumeLead"
+import { getSiteName } from "@/data/siteName"
 
 // Prerendered from generateStaticParams; a slug published since the build is rendered on its
 // first request and cached the same way. Saving the volume, one of its articles, an author or the
@@ -62,13 +63,15 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const { slug = "" } = await paramsPromise
   const volume = await queryVolumeBySlug(slug)
 
+  const siteName = await getSiteName()
   const meta = await generateMeta({
     doc: volume && withCoverAsShareImage(volume),
     canonicalPath: `/volumes/${slug}`,
+    siteName,
   })
   if (!volume) return meta
 
-  const title = volumeMetaTitle(volume)
+  const title = volumeMetaTitle(volume, siteName)
   return {
     ...meta,
     title,

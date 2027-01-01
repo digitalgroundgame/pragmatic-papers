@@ -19,6 +19,7 @@ import { whipCountMeta } from "@/interactives/whip-count/meta"
 import { generateMeta } from "@/utilities/generateMeta"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { BetaBadge } from "@/components/BetaBadge"
+import { getSiteName } from "@/data/siteName"
 
 // Explicit, not left to Next's dynamic-API bailout: this page was never meant to hold a Full
 // Route Cache entry (see revalidateInteractive.ts / revalidateSnapshot.ts). Declaring it here
@@ -34,10 +35,15 @@ interface Args {
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { slug = "" } = await paramsPromise
   const interactive = await queryInteractiveBySlug(slug)
-  const meta = await generateMeta({ doc: interactive, canonicalPath: interactivePath(slug) })
+  const siteName = await getSiteName()
+  const meta = await generateMeta({
+    doc: interactive,
+    canonicalPath: interactivePath(slug),
+    siteName,
+  })
   if (!interactive) return meta
   if (profileKind(interactive.profile) === "whip-count") {
-    return whipCountMeta(meta, interactive, slug)
+    return whipCountMeta(meta, interactive, slug, siteName)
   }
   return drilldownMeta(meta, interactive, slug, await loadInteractiveOverview(interactive))
 }

@@ -71,7 +71,10 @@ beforeAll(async () => {
         publishedAt: "2026-09-01T12:00:00.000Z",
         ...options,
       } as Article
-      rendered.push({ slug: entry.slug, html: substackArticleHTML(article) })
+      rendered.push({
+        slug: entry.slug,
+        html: substackArticleHTML(article, "The Pragmatic Papers"),
+      })
     }
   }
 })

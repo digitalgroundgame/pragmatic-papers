@@ -31,7 +31,7 @@ Click **Create new** to add one. Give it a name and a description (the account p
 
 - **Given by hand**: a moderator gives it to a reader from their record (see below).
 - **First members**: the first accounts made, readers and staff, up to **How many members**. Saving it awards it at once to the accounts that already qualify, in sign-up order. Raising the number later awards it to the next ones; lowering it takes nothing away. It's kept from then on, and deleting an account never moves anyone else up.
-- **First article**: readers who have read an article while signed in, which means reaching its end or spending two minutes on it. Saving it awards it at once to those who already have, dated by their first.
+- **First article**: readers who have read an article while signed in, which means reaching its end, spending two minutes on it or listening to nearly all of its narration. Saving it awards it at once to those who already have, dated by their first.
 - **Verified email**: worked out from the reader's account each time.
 
 **Earned by** can't be changed once the achievement is saved: make a new one instead.

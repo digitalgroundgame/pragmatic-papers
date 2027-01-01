@@ -13,7 +13,7 @@ import type { NewsletterSignupBlock as NewsletterSignupTypes } from "@/payload-t
 // block. When the component is used directly in code (e.g. the Footer),
 // props are undefined — so we duplicate the defaults here as runtime
 // fallbacks.
-const DEFAULT_HEADING = "Get Daily Pragmatic Papers"
+const DEFAULT_HEADING = "Get The Pragmatic Papers daily"
 const DEFAULT_BUTTON_LABEL = "Sign Up"
 
 interface TurnstileRenderOptions {

@@ -14,6 +14,8 @@ import { notFound, permanentRedirect } from "next/navigation"
 import React, { cache, Suspense } from "react"
 import { Breadcrumbs } from "@/components/Breadcrumbs"
 import { getPayloadClient } from "@/data/payload"
+import { getSiteName } from "@/data/siteName"
+import { pageTitle } from "@/utilities/siteName"
 
 // Prerendered; saving a contributor revalidates it. The hour is a backstop.
 export const revalidate = 3600
@@ -22,13 +24,17 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const { page } = await params
   const canonicalUrl = `${getSiteURL()}${paginatedPath("/contributors", parsePageParam(page) ?? 1)}`
 
+  const siteName = await getSiteName()
+  const title = pageTitle("Contributors", siteName)
+  const description = `Meet everyone who contributes to ${siteName} and explore their published work.`
+
   return {
-    title: "Contributors — Pragmatic Papers",
-    description: "Discover all Pragmatic Papers contributors and explore their published work.",
+    title,
+    description,
     alternates: { canonical: canonicalUrl },
-    openGraph: mergeOpenGraph({
-      title: "Contributors — Pragmatic Papers",
-      description: "Discover all Pragmatic Papers contributors and explore their published work.",
+    openGraph: mergeOpenGraph(siteName, {
+      title,
+      description,
       url: canonicalUrl,
     }),
   }
@@ -142,6 +148,8 @@ export default async function AuthorsIndexPage({ params }: Args): Promise<React.
   if (!page) notFound()
   if (pageParam !== undefined && page === 1) permanentRedirect("/contributors")
 
+  const siteName = await getSiteName()
+
   return (
     <>
       <Breadcrumbs items={[{ name: "Contributors", path: "/contributors" }]} />
@@ -151,7 +159,7 @@ export default async function AuthorsIndexPage({ params }: Args): Promise<React.
         <header className="space-y-3">
           <h1>Contributors</h1>
           <p className="text-muted-foreground text-sm">
-            Learn more about The Pragmatic Papers contributors and explore their work.
+            Learn more about {siteName} contributors and explore their work.
           </p>
         </header>
 

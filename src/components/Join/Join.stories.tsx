@@ -62,6 +62,7 @@ const meta = {
   parameters: { ...isolatedDocs("640px"), layout: "fullscreen" },
   args: {
     accounts: true,
+    siteName: "The Pragmatic Papers",
     footer: {
       copyright: {
         type: "custom",

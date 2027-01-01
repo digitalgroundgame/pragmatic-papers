@@ -121,7 +121,7 @@ export interface SsoPluginConfig {
    * Writes the email that confirms an address, from Better Auth's link. Default: a plain
    * one (`plainVerificationEmail`).
    */
-  verificationEmail?: (url: string) => Promise<EmailContent>
+  verificationEmail?: (url: string, args: { payload: Payload }) => Promise<EmailContent>
 }
 
 export interface SsoSignUpConfig {

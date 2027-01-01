@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const find = vi.fn()
 
+vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("@/data/payload", () => ({ getPayloadClient: vi.fn(async () => ({ find })) }))
 // Straight through, so each sitemap reads the `find` fixture it was given.
 vi.mock("next/cache", () => ({ unstable_cache: (fn: () => unknown) => fn }))
@@ -126,7 +127,7 @@ describe("/articles/news-sitemap.xml", () => {
 
     expect(locs(xml)).toEqual([`${SITE_URL}/articles/the-case-for-reform`])
     expect(xml).toContain("<news:title>The Case for Reform</news:title>")
-    expect(xml).toContain("<news:name>The Pragmatic Papers</news:name>")
+    expect(xml).toContain("<news:name>The Daily Pragmatist</news:name>")
     expect(xml).toContain("<news:language>en</news:language>")
     // next-sitemap writes the offset out (`+00:00`) rather than `Z`.
     expect(xml).toContain(

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import type { Article, User } from "@/payload-types"
 import type { Payload } from "payload"
-import { beforeAll, describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import {
   querySyndicatedArticleBySlug,
@@ -11,6 +11,12 @@ import * as articleRoute from "@/app/(frontend)/articles/[slug]/substack.xml/rou
 import * as feedRoute from "@/app/(frontend)/articles/substack.xml/route"
 import { ARTICLE_CONTENT } from "./fixtures/content"
 import { createUser, getPayload } from "./helpers/testUsers"
+
+// Next's cache only exists inside a Next server, so the routes' cached reads go to the database.
+vi.mock("next/cache", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  unstable_cache: (read: () => unknown) => read,
+}))
 
 let payload: Payload
 let editor: User

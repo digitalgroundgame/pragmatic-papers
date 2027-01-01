@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { READS_SLUG } from "../constants"
-import type { ResolvedReadingConfig } from "../types"
+import type { ReadDetails, ResolvedReadingConfig } from "../types"
 import { recordRead, recordVisit } from "../record"
 import { readingTotals } from "../totals"
 import { fakePayload } from "./fakePayload"
@@ -16,6 +16,14 @@ const config: ResolvedReadingConfig = {
   enabled: async () => true,
   onRead: () => Promise.resolve(),
 }
+
+const details = (more: Partial<ReadDetails> = {}): ReadDetails => ({
+  day: "2026-11-08",
+  hour: 23,
+  finished: false,
+  listened: false,
+  ...more,
+})
 
 const published = (id: number) => ({ id, _status: "published" })
 
@@ -32,6 +40,8 @@ beforeEach(() => {
     ],
   })
 })
+
+afterEach(() => void vi.useRealTimers())
 
 const reader = () => fake.store.users![0]!
 
@@ -60,26 +70,67 @@ describe("recordVisit", () => {
 
 describe("recordRead", () => {
   it("keeps one row per reader and article", async () => {
-    expect(await recordRead(fake.payload, reader(), 10, config)).toBe(true)
-    expect(await recordRead(fake.payload, reader(), 10, config)).toBe(false)
+    expect(await recordRead(fake.payload, reader(), 10, details(), config)).toBe(true)
+    expect(await recordRead(fake.payload, reader(), 10, details(), config)).toBe(false)
     expect(fake.store[READS_SLUG]).toEqual([
       expect.objectContaining({ user: 1, article: 10, readAt: expect.any(String) }),
     ])
   })
 
   it("ignores drafts and articles that don't exist", async () => {
-    expect(await recordRead(fake.payload, reader(), 13, config)).toBe(false)
-    expect(await recordRead(fake.payload, reader(), 99, config)).toBe(false)
+    expect(await recordRead(fake.payload, reader(), 13, details(), config)).toBe(false)
+    expect(await recordRead(fake.payload, reader(), 99, details(), config)).toBe(false)
     expect(fake.store[READS_SLUG]).toEqual([])
   })
 
-  it("lets the unique index settle two reads at once", async () => {
-    fake.payload.count.mockResolvedValueOnce({ totalDocs: 1 }).mockResolvedValueOnce({
-      totalDocs: 0,
+  it("keeps the first read's day and hour, and when it was first finished and heard", async () => {
+    vi.useFakeTimers({ now: Date.parse("2026-11-09T07:30:00Z"), toFake: ["Date"] })
+    const record = (more: Partial<ReadDetails>) =>
+      recordRead(fake.payload, reader(), 10, details(more), config)
+    const row = () => fake.store[READS_SLUG]![0]
+
+    await record({})
+    expect(row()).toMatchObject({
+      readOn: "2026-11-08",
+      readHour: 23,
+      finishedAt: null,
+      listenedAt: null,
     })
-    fake.store[READS_SLUG]!.push({ id: 1, user: 1, article: 10 })
-    expect(await recordRead(fake.payload, reader(), 10, config)).toBe(false)
+
+    const later = "2026-11-10T12:00:00.000Z"
+    vi.setSystemTime(Date.parse(later))
+    await record({ day: "2026-11-10", hour: 12, finished: true })
+    expect(row()).toMatchObject({
+      readOn: "2026-11-08",
+      readHour: 23,
+      finishedAt: later,
+      listenedAt: null,
+    })
+
+    vi.setSystemTime(Date.parse("2026-11-11T12:00:00Z"))
+    await record({ finished: true })
+    expect(fake.payload.db.updateOne).toHaveBeenCalledOnce()
+    await record({ listened: true })
+    expect(row()).toMatchObject({ finishedAt: later, listenedAt: "2026-11-11T12:00:00.000Z" })
     expect(fake.store[READS_SLUG]).toHaveLength(1)
+  })
+
+  it("keeps both when two reports of one article arrive at once", async () => {
+    fake.store[READS_SLUG]!.push({ id: 1, user: 1, article: 10 })
+    fake.payload.find.mockResolvedValueOnce({ docs: [] })
+    expect(await recordRead(fake.payload, reader(), 10, details({ listened: true }), config)).toBe(
+      false,
+    )
+    expect(fake.store[READS_SLUG]).toEqual([
+      expect.objectContaining({ id: 1, listenedAt: expect.any(String) }),
+    ])
+  })
+
+  it("doesn't hide a read that couldn't be saved", async () => {
+    fake.payload.create.mockRejectedValueOnce(new Error("database down"))
+    await expect(recordRead(fake.payload, reader(), 10, details(), config)).rejects.toThrow(
+      "database down",
+    )
   })
 })
 
@@ -89,7 +140,8 @@ describe("readingTotals", () => {
   it("counts articles, the published volumes finished, and the visits", async () => {
     await recordVisit(fake.payload, reader(), "2026-11-08", config)
     await recordVisit(fake.payload, reader(), "2026-11-09", config)
-    for (const article of [10, 11]) await recordRead(fake.payload, reader(), article, config)
+    for (const article of [10, 11])
+      await recordRead(fake.payload, reader(), article, details(), config)
 
     expect(await readingTotals(fake.payload, reader(), config, now)).toMatchObject({
       articlesRead: 2,

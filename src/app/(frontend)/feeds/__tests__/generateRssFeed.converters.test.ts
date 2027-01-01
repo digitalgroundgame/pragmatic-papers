@@ -12,7 +12,10 @@ import { beforeAll, describe, expect, it } from "vitest"
 const PAGE_URL = "https://example.org/articles/test-article"
 
 const resolve = (factory: typeof createHtmlConverters) =>
-  factory(PAGE_URL)({ defaultConverters: defaultHTMLConverters }) as HTMLConverters
+  factory(
+    PAGE_URL,
+    "The Pragmatic Papers",
+  )({ defaultConverters: defaultHTMLConverters }) as HTMLConverters
 
 const rssConverters = resolve(createHtmlConverters)
 
@@ -149,7 +152,7 @@ const render = (...children: unknown[]) =>
     data: {
       root: { type: "root", children, direction: null, format: "", indent: 0, version: 1 },
     } as never,
-    converters: createHtmlConverters(PAGE_URL),
+    converters: createHtmlConverters(PAGE_URL, "The Pragmatic Papers"),
     disableContainer: true,
   })
 

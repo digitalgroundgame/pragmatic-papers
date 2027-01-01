@@ -16,7 +16,8 @@ import { relationshipId } from "@/utilities/relationships"
 import { DEFAULT_DESCRIPTION } from "@/utilities/mergeOpenGraph"
 import { COLLECTION_PATHS, docPath, type RoutedCollection } from "@/utilities/routes"
 import { describePlugin } from "@/utilities/registerPlugin"
-import { SITE_NAME } from "@/utilities/structuredData"
+import { siteNameOf } from "@/globals/SiteSettings/siteNameOf"
+import { pageTitle } from "@/utilities/siteName"
 import { truncate } from "@/utilities/truncate"
 import { defaultVolumeMetaTitle, isSpecialEdition } from "@/collections/Volumes/volumeTitle"
 import { formBuilderPlugin } from "@payloadcms/plugin-form-builder"
@@ -92,15 +93,16 @@ function isVolume(obj: SeoDoc): obj is Volume {
   return (obj as Volume).volumeNumber !== undefined
 }
 
-export const generateTitle: GenerateTitle<SeoDoc> = ({ doc }) => {
+export const generateTitle: GenerateTitle<SeoDoc> = async ({ doc, req }) => {
+  const siteName = await siteNameOf({ payload: req.payload, req })
   if (isVolume(doc)) {
     return doc?.volumeNumber || isSpecialEdition(doc?.slug)
-      ? defaultVolumeMetaTitle(doc)
-      : "The Pragmatic Papers"
+      ? defaultVolumeMetaTitle(doc, siteName)
+      : siteName
   }
-  if ("name" in doc && doc.name) return `${doc.name} | The Pragmatic Papers`
-  if ("title" in doc && doc.title) return `${doc.title} | The Pragmatic Papers`
-  return "The Pragmatic Papers"
+  if ("name" in doc && doc.name) return pageTitle(doc.name, siteName)
+  if ("title" in doc && doc.title) return pageTitle(doc.title, siteName)
+  return siteName
 }
 
 const ROUTED_COLLECTIONS = Object.keys(COLLECTION_PATHS) as RoutedCollection[]
@@ -540,7 +542,7 @@ export const plugins: Plugin[] = [
     // adds the role to that account.
     currentUser: (req) => getSignedInUser(req, ssoOptions),
     baseURL: getSiteURL,
-    siteName: SITE_NAME,
+    siteName: siteNameOf,
   }),
   // After the docs plugin, so it sees the docs collection.
   describePlugin(slugRedirects(ROUTED_COLLECTIONS), {

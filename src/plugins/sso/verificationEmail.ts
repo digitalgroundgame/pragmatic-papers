@@ -31,8 +31,11 @@ export async function plainVerificationEmail(url: string): Promise<EmailContent>
 export async function sendVerificationEmail(
   payload: Payload,
   { email, url }: { email: string; url: string },
-  write: (url: string) => Promise<EmailContent> = plainVerificationEmail,
+  write: (
+    url: string,
+    args: { payload: Payload },
+  ) => Promise<EmailContent> = plainVerificationEmail,
 ): Promise<void> {
   if (isPlaceholderEmail(email)) return
-  await payload.sendEmail({ to: email, ...(await write(url)) })
+  await payload.sendEmail({ to: email, ...(await write(url, { payload })) })
 }

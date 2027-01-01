@@ -4,6 +4,7 @@ import {
   querySyndicatedArticles,
 } from "@/app/(frontend)/articles/_substack/queries"
 import { FEED_CACHE_CONTROL } from "@/utilities/cacheControl"
+import { getSiteName } from "@/data/siteName"
 
 interface Args {
   params: Promise<{ slug: string }>
@@ -21,7 +22,7 @@ export async function GET(_request: Request, { params }: Args): Promise<Response
     return new Response("Not found", { status: 404 })
   }
 
-  return new Response(generateSubstackFeed([article]), {
+  return new Response(generateSubstackFeed([article], await getSiteName()), {
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
       "Cache-Control": FEED_CACHE_CONTROL,

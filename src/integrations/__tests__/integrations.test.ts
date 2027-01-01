@@ -119,12 +119,14 @@ describe("siteEmail", () => {
     vi.unstubAllEnvs()
   })
 
-  it("sends as The Pragmatic Papers unless EMAIL_FROM_NAME says otherwise", () => {
+  it("has no name of its own unless EMAIL_FROM_NAME gives one, so mail takes the site's", () => {
     vi.stubEnv("EMAIL_FROM", "no-reply@mail.pragmaticpapers.com")
     vi.stubEnv("EMAIL_FROM_NAME", "")
     expect(siteEmail.sender()).toEqual({
       address: "no-reply@mail.pragmaticpapers.com",
-      name: "The Pragmatic Papers",
+      name: undefined,
     })
+    vi.stubEnv("EMAIL_FROM_NAME", "Someone Else")
+    expect(siteEmail.sender()?.name).toBe("Someone Else")
   })
 })

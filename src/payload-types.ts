@@ -843,7 +843,7 @@ export interface Achievement {
    */
   description?: string | null;
   /**
-   * Fixed once it's made. Given by hand: Moderators give it from a user's record. First members: The first readers to make an account, in sign-up order, up to the limit. First article: Readers who have read an article while signed in, by reaching its end or spending two minutes on it. Verified email: Readers whose sign-in provider verified their email address.
+   * Fixed once it's made. Given by hand: Moderators give it from a user's record. First members: The first readers to make an account, in sign-up order, up to the limit. First article: Readers who have read an article while signed in, by reaching its end, spending two minutes on it or listening to it. Verified email: Readers whose sign-in provider verified their email address.
    */
   rule: 'manual' | 'firstMembers' | 'firstArticle' | 'verified';
   /**
@@ -1949,6 +1949,13 @@ export interface ArticlesRead {
   user: number | User;
   article: number | Article;
   readAt: string;
+  /**
+   * YYYY-MM-DD on the reader's own calendar.
+   */
+  readOn?: string | null;
+  readHour?: number | null;
+  finishedAt?: string | null;
+  listenedAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3278,6 +3285,10 @@ export interface ArticlesReadSelect<T extends boolean = true> {
   user?: T;
   article?: T;
   readAt?: T;
+  readOn?: T;
+  readHour?: T;
+  finishedAt?: T;
+  listenedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3427,6 +3438,12 @@ export interface Footer {
  */
 export interface SiteSetting {
   id: number;
+  general: {
+    /**
+     * The name search engines, link previews, feeds and emails use. The logo, and text an editor wrote, don't change with it. Google News lists us under this name, so change it there too.
+     */
+    siteName: string;
+  };
   /**
    * Beta features, switched on per environment: staging and production each keep their own settings. Off means readers can't reach the feature here.
    */
@@ -3753,6 +3770,11 @@ export interface FooterSelect<T extends boolean = true> {
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
+  general?:
+    | T
+    | {
+        siteName?: T;
+      };
   experiments?:
     | T
     | {

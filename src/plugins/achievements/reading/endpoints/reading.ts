@@ -1,7 +1,7 @@
 import type { Endpoint, PayloadRequest } from "payload"
 
 import { MINE_PATH, READING_PATH } from "../constants"
-import { isCurrentDay } from "../days"
+import { clockHour, isCurrentDay } from "../days"
 import { recordRead, recordVisit } from "../record"
 import { readingTotals } from "../totals"
 import type { ReadingUser, ResolvedReadingConfig } from "../types"
@@ -28,8 +28,9 @@ const articleId = (value: unknown): number | string | null => {
 }
 
 /**
- * `POST /api/reading` with `{ day, article? }`: the signed-in reader visited on `day` (their
- * calendar day), and, with `article`, read it to the end. 204 whether or not it changed
+ * `POST /api/reading` with `{ day, article?, hour?, finished?, listened? }`: the signed-in reader
+ * visited on `day` (their calendar day), and, with `article`, read it at `hour` on their clock,
+ * and whether they reached its end or heard its narration. 204 whether or not it changed
  * anything; 400 for a day that isn't today anywhere; 401 signed out; 404 while it's off.
  */
 export const readingEndpoint = (config: ResolvedReadingConfig): Endpoint => ({
@@ -55,7 +56,13 @@ export const readingEndpoint = (config: ResolvedReadingConfig): Endpoint => ({
       if (article === null) {
         return Response.json({ message: "No such article." }, { status: 400, headers: noStore })
       }
-      const isNew = await recordRead(req.payload, user, article, config, req)
+      const details = {
+        day: body.day,
+        hour: clockHour(body.hour),
+        finished: body.finished === true,
+        listened: body.listened === true,
+      }
+      const isNew = await recordRead(req.payload, user, article, details, config, req)
       if (isNew) await config.onRead(req, user.id)
     }
     return new Response(null, { status: 204, headers: noStore })

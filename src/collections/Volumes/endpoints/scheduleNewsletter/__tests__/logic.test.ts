@@ -30,6 +30,7 @@ function makePayload(articles: unknown[]) {
       slug: "7",
       articles,
     }),
+    findGlobal: vi.fn(async () => ({})),
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   } as never
 }

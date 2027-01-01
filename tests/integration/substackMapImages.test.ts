@@ -118,7 +118,7 @@ const picturesOf = async (widgetTitle: string): Promise<Media[]> => {
 const feedHTML = async (slug: string): Promise<string> => {
   const article = await querySyndicatedArticleBySlug(slug)
   expect(article).not.toBeNull()
-  return substackArticleHTML(article!)
+  return substackArticleHTML(article!, "The Pragmatic Papers")
 }
 
 /** A widget title no other test's pictures share. */

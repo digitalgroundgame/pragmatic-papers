@@ -16,6 +16,8 @@ import type { SerializedLexicalNode } from "@payloadcms/richtext-lexical/lexical
 export interface FeedContext {
   /** The site's origin, which site paths (media, internal links) are made absolute against. */
   siteUrl: string
+  /** The site's name, for a link back that says where it goes. */
+  siteName: string
   /** The page the block sits on, which blocks a feed can't show link back to. */
   pageUrl: string
   /** Render rich text nested in a block (a banner's content, a caption) with the feed's own converters. */

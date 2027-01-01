@@ -50,7 +50,7 @@ const makeVolume = (overrides: Partial<Volume> = {}): Volume =>
 const renderContent = (...children: unknown[]) =>
   convertLexicalToHTML({
     data: richText(children),
-    converters: createHtmlConverters(PAGE_URL),
+    converters: createHtmlConverters(PAGE_URL, "The Pragmatic Papers"),
     disableContainer: true,
   })
 
@@ -120,22 +120,28 @@ describe("RSS feed escapes CMS text", () => {
   })
 
   it("escapes footnote text in the article's footnote list", () => {
-    const feed = generateArticleFeed([
-      makeArticle([paragraph(text("Body"))], {
-        footnotes: [{ id: "1", index: 1, note: "Tom & Jerry <3", attributionEnabled: false }],
-      }),
-    ])
+    const feed = generateArticleFeed(
+      [
+        makeArticle([paragraph(text("Body"))], {
+          footnotes: [{ id: "1", index: 1, note: "Tom & Jerry <3", attributionEnabled: false }],
+        }),
+      ],
+      "The Pragmatic Papers",
+    )
     expect(feed).toContain("Tom &amp; Jerry &lt;3")
   })
 
   it("escapes article titles and descriptions in a volume's article list", () => {
-    const feed = generateVolumeFeed([
-      makeVolume({
-        articles: [
-          makeArticle([], { title: "Cats & <Dogs>", meta: { description: 'A "fine" read' } }),
-        ],
-      }),
-    ])
+    const feed = generateVolumeFeed(
+      [
+        makeVolume({
+          articles: [
+            makeArticle([], { title: "Cats & <Dogs>", meta: { description: 'A "fine" read' } }),
+          ],
+        }),
+      ],
+      "The Pragmatic Papers",
+    )
     expect(feed).toContain("Cats &amp; &lt;Dogs&gt;")
     expect(feed).toContain("A &quot;fine&quot; read")
   })
@@ -186,7 +192,7 @@ const entries = (xml: string) => xml.match(/<entry>[\s\S]*?<\/entry>/g) ?? []
 
 describe("generateArticleFeed", () => {
   it("is a valid Atom feed with the site's metadata and its own URL", () => {
-    const feed = generateArticleFeed([])
+    const feed = generateArticleFeed([], "The Pragmatic Papers")
 
     expect(feed).toMatch(/^<\?xml version="1.0" encoding="utf-8"\?>/)
     expect(feed).toContain('<feed xmlns="http://www.w3.org/2005/Atom">')
@@ -196,19 +202,22 @@ describe("generateArticleFeed", () => {
   })
 
   it("has no entries for no articles", () => {
-    expect(entries(generateArticleFeed([]))).toEqual([])
+    expect(entries(generateArticleFeed([], "The Pragmatic Papers"))).toEqual([])
   })
 
   it("adds an entry per published article with its title, link, dates and authors", () => {
-    const feed = generateArticleFeed([
-      makeArticle([paragraph(text("Body text"))], {
-        authors: [
-          { id: 1, name: "Ada Lovelace" } as never,
-          { id: 2, name: "Alan Turing" } as never,
-        ],
-        meta: { description: "A summary" },
-      }),
-    ])
+    const feed = generateArticleFeed(
+      [
+        makeArticle([paragraph(text("Body text"))], {
+          authors: [
+            { id: 1, name: "Ada Lovelace" } as never,
+            { id: 2, name: "Alan Turing" } as never,
+          ],
+          meta: { description: "A summary" },
+        }),
+      ],
+      "The Pragmatic Papers",
+    )
     const [entry] = entries(feed)
 
     expect(entries(feed)).toHaveLength(1)
@@ -224,43 +233,52 @@ describe("generateArticleFeed", () => {
 
   it("dates an entry's update from the content, not the last save", () => {
     const [entry] = entries(
-      generateArticleFeed([
-        makeArticle([], {
-          updatedAt: "2026-09-05T12:00:00.000Z",
-          contentUpdatedAt: "2026-09-03T12:00:00.000Z",
-        }),
-      ]),
+      generateArticleFeed(
+        [
+          makeArticle([], {
+            updatedAt: "2026-09-05T12:00:00.000Z",
+            contentUpdatedAt: "2026-09-03T12:00:00.000Z",
+          }),
+        ],
+        "The Pragmatic Papers",
+      ),
     )
 
     expect(entry).toContain("<updated>2026-09-03T12:00:00.000Z</updated>")
   })
 
   it("dates an entry whose content hasn't been dated by its publish date", () => {
-    const [entry] = entries(generateArticleFeed([makeArticle([])]))
+    const [entry] = entries(generateArticleFeed([makeArticle([])], "The Pragmatic Papers"))
 
     expect(entry).toContain("<updated>2026-09-01T12:00:00.000Z</updated>")
   })
 
   it("skips drafts and articles without a publish date", () => {
-    const feed = generateArticleFeed([
-      makeArticle([], { slug: "draft", _status: "draft" }),
-      makeArticle([], { slug: "undated", publishedAt: null }),
-      makeArticle([], { slug: "live" }),
-    ])
+    const feed = generateArticleFeed(
+      [
+        makeArticle([], { slug: "draft", _status: "draft" }),
+        makeArticle([], { slug: "undated", publishedAt: null }),
+        makeArticle([], { slug: "live" }),
+      ],
+      "The Pragmatic Papers",
+    )
 
     expect(entries(feed)).toHaveLength(1)
     expect(feed).toContain("https://example.org/articles/live")
   })
 
   it("handles an article with no authors, description, image, content or footnotes", () => {
-    const feed = generateArticleFeed([
-      makeArticle([], {
-        authors: undefined,
-        meta: undefined,
-        content: undefined as never,
-        footnotes: undefined,
-      }),
-    ])
+    const feed = generateArticleFeed(
+      [
+        makeArticle([], {
+          authors: undefined,
+          meta: undefined,
+          content: undefined as never,
+          footnotes: undefined,
+        }),
+      ],
+      "The Pragmatic Papers",
+    )
     const [entry] = entries(feed)
 
     expect(entry).toBeDefined()
@@ -269,31 +287,35 @@ describe("generateArticleFeed", () => {
   })
 
   it("leaves out authors that weren't loaded", () => {
-    const feed = generateArticleFeed([makeArticle([], { authors: [7] })])
+    const feed = generateArticleFeed([makeArticle([], { authors: [7] })], "The Pragmatic Papers")
     expect(entries(feed)[0]).not.toContain("<author>")
   })
 
   it("uses the SEO image, made absolute", () => {
-    const feed = generateArticleFeed([
-      makeArticle([], { meta: { image: { id: 1, url: "/api/media/file/hero.jpg" } as never } }),
-    ])
+    const feed = generateArticleFeed(
+      [makeArticle([], { meta: { image: { id: 1, url: "/api/media/file/hero.jpg" } as never } })],
+      "The Pragmatic Papers",
+    )
     expect(feed).toContain("https://example.org/api/media/file/hero.jpg")
   })
 
   it("lists the article's notes after its content, without in-page anchors", () => {
-    const feed = generateArticleFeed([
-      makeArticle([paragraph(text("Body"), inlineBlock({ blockType: "footnote", index: 1 }))], {
-        footnotes: [
-          {
-            id: "1",
-            index: 1,
-            note: "A source",
-            attributionEnabled: true,
-            link: { type: "custom", url: "https://source.test/a" },
-          },
-        ],
-      }),
-    ])
+    const feed = generateArticleFeed(
+      [
+        makeArticle([paragraph(text("Body"), inlineBlock({ blockType: "footnote", index: 1 }))], {
+          footnotes: [
+            {
+              id: "1",
+              index: 1,
+              note: "A source",
+              attributionEnabled: true,
+              link: { type: "custom", url: "https://source.test/a" },
+            },
+          ],
+        }),
+      ],
+      "The Pragmatic Papers",
+    )
     const entry = entries(feed)[0] ?? ""
 
     expect(entry).toContain("<p>Body<sup>[1]</sup></p>")
@@ -307,7 +329,7 @@ describe("generateArticleFeed", () => {
 
 describe("generateVolumeFeed", () => {
   it("is an Atom feed for volumes with its own URL", () => {
-    const feed = generateVolumeFeed([])
+    const feed = generateVolumeFeed([], "The Pragmatic Papers")
 
     expect(feed).toContain("<title>The Pragmatic Papers - Volumes</title>")
     expect(feed).toContain('<link rel="self" href="https://example.org/volumes/feed.xml"/>')
@@ -315,18 +337,21 @@ describe("generateVolumeFeed", () => {
   })
 
   it("adds an entry per published volume with its description and article list", () => {
-    const feed = generateVolumeFeed([
-      makeVolume({
-        articles: [
-          makeArticle([], {
-            slug: "first",
-            title: "First Piece",
-            authors: [{ id: 1, name: "Ada Lovelace" } as never],
-          }),
-          makeArticle([], { slug: "second", title: "Second Piece" }),
-        ],
-      }),
-    ])
+    const feed = generateVolumeFeed(
+      [
+        makeVolume({
+          articles: [
+            makeArticle([], {
+              slug: "first",
+              title: "First Piece",
+              authors: [{ id: 1, name: "Ada Lovelace" } as never],
+            }),
+            makeArticle([], { slug: "second", title: "Second Piece" }),
+          ],
+        }),
+      ],
+      "The Pragmatic Papers",
+    )
     const [entry] = entries(feed)
 
     expect(entries(feed)).toHaveLength(1)
@@ -339,27 +364,31 @@ describe("generateVolumeFeed", () => {
   })
 
   it("renders the editor's note", () => {
-    const feed = generateVolumeFeed([
-      makeVolume({ editorsNote: richText([paragraph(text("From the editor"))]) as never }),
-    ])
+    const feed = generateVolumeFeed(
+      [makeVolume({ editorsNote: richText([paragraph(text("From the editor"))]) as never })],
+      "The Pragmatic Papers",
+    )
     expect(feed).toContain("<p>From the editor</p>")
   })
 
   it("skips drafts", () => {
-    expect(entries(generateVolumeFeed([makeVolume({ _status: "draft" })]))).toEqual([])
+    expect(
+      entries(generateVolumeFeed([makeVolume({ _status: "draft" })], "The Pragmatic Papers")),
+    ).toEqual([])
   })
 
   it("leaves out articles that weren't loaded instead of linking to /articles/undefined", () => {
-    const feed = generateVolumeFeed([makeVolume({ articles: [3] })])
+    const feed = generateVolumeFeed([makeVolume({ articles: [3] })], "The Pragmatic Papers")
 
     expect(feed).not.toContain("undefined")
     expect(feed).not.toContain("Articles in this Volume")
   })
 
   it("handles a volume with no articles, editor's note or SEO fields", () => {
-    const feed = generateVolumeFeed([
-      makeVolume({ articles: undefined, editorsNote: undefined, meta: undefined }),
-    ])
+    const feed = generateVolumeFeed(
+      [makeVolume({ articles: undefined, editorsNote: undefined, meta: undefined })],
+      "The Pragmatic Papers",
+    )
     const [entry] = entries(feed)
 
     expect(entry).toBeDefined()

@@ -11824,6 +11824,85 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.users_special_cards": {
+      "name": "users_special_cards",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_users_special_cards",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "users_special_cards_order_idx": {
+          "name": "users_special_cards_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "users_special_cards_parent_idx": {
+          "name": "users_special_cards_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "users_special_cards_parent_fk": {
+          "name": "users_special_cards_parent_fk",
+          "tableFrom": "users_special_cards",
+          "tableTo": "users",
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.users_sessions": {
       "name": "users_sessions",
       "schema": "",
@@ -12496,287 +12575,6 @@
           "tableFrom": "reader_cards",
           "tableTo": "users",
           "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.owned_pieces": {
-      "name": "owned_pieces",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "piece_id": {
-          "name": "piece_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source": {
-          "name": "source",
-          "type": "enum_owned_pieces_source",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'given'"
-        },
-        "achievement_id": {
-          "name": "achievement_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "given_at": {
-          "name": "given_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "given_by_id": {
-          "name": "given_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked": {
-          "name": "revoked",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "revoked_reason": {
-          "name": "revoked_reason",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked_by_id": {
-          "name": "revoked_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "owned_pieces_user_idx": {
-          "name": "owned_pieces_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "owned_pieces_piece_idx": {
-          "name": "owned_pieces_piece_idx",
-          "columns": [
-            {
-              "expression": "piece_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "owned_pieces_achievement_idx": {
-          "name": "owned_pieces_achievement_idx",
-          "columns": [
-            {
-              "expression": "achievement_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "owned_pieces_given_by_idx": {
-          "name": "owned_pieces_given_by_idx",
-          "columns": [
-            {
-              "expression": "given_by_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "owned_pieces_revoked_by_idx": {
-          "name": "owned_pieces_revoked_by_idx",
-          "columns": [
-            {
-              "expression": "revoked_by_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "owned_pieces_updated_at_idx": {
-          "name": "owned_pieces_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "owned_pieces_created_at_idx": {
-          "name": "owned_pieces_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "user_piece_achievement_idx": {
-          "name": "user_piece_achievement_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "piece_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "achievement_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "owned_pieces_user_id_users_id_fk": {
-          "name": "owned_pieces_user_id_users_id_fk",
-          "tableFrom": "owned_pieces",
-          "tableTo": "users",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "owned_pieces_piece_id_card_pieces_id_fk": {
-          "name": "owned_pieces_piece_id_card_pieces_id_fk",
-          "tableFrom": "owned_pieces",
-          "tableTo": "card_pieces",
-          "columnsFrom": ["piece_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "owned_pieces_achievement_id_achievements_id_fk": {
-          "name": "owned_pieces_achievement_id_achievements_id_fk",
-          "tableFrom": "owned_pieces",
-          "tableTo": "achievements",
-          "columnsFrom": ["achievement_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "owned_pieces_given_by_id_users_id_fk": {
-          "name": "owned_pieces_given_by_id_users_id_fk",
-          "tableFrom": "owned_pieces",
-          "tableTo": "users",
-          "columnsFrom": ["given_by_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "owned_pieces_revoked_by_id_users_id_fk": {
-          "name": "owned_pieces_revoked_by_id_users_id_fk",
-          "tableFrom": "owned_pieces",
-          "tableTo": "users",
-          "columnsFrom": ["revoked_by_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -17555,6 +17353,30 @@
           "type": "timestamp(3) with time zone",
           "primaryKey": false,
           "notNull": true
+        },
+        "read_on": {
+          "name": "read_on",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "read_hour": {
+          "name": "read_hour",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "listened_at": {
+          "name": "listened_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -18522,12 +18344,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "owned_pieces_id": {
-          "name": "owned_pieces_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "webhooks_id": {
           "name": "webhooks_id",
           "type": "integer",
@@ -18614,6 +18430,12 @@
         },
         "invites_id": {
           "name": "invites_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "owned_pieces_id": {
+          "name": "owned_pieces_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -18860,21 +18682,6 @@
           "method": "btree",
           "with": {}
         },
-        "payload_locked_documents_rels_owned_pieces_id_idx": {
-          "name": "payload_locked_documents_rels_owned_pieces_id_idx",
-          "columns": [
-            {
-              "expression": "owned_pieces_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "payload_locked_documents_rels_webhooks_id_idx": {
           "name": "payload_locked_documents_rels_webhooks_id_idx",
           "columns": [
@@ -19099,6 +18906,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "payload_locked_documents_rels_owned_pieces_id_idx": {
+          "name": "payload_locked_documents_rels_owned_pieces_id_idx",
+          "columns": [
+            {
+              "expression": "owned_pieces_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -19224,15 +19046,6 @@
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "reader_cards",
           "columnsFrom": ["reader_cards_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_owned_pieces_fk": {
-          "name": "payload_locked_documents_rels_owned_pieces_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "owned_pieces",
-          "columnsFrom": ["owned_pieces_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -19368,6 +19181,15 @@
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "invites",
           "columnsFrom": ["invites_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_owned_pieces_fk": {
+          "name": "payload_locked_documents_rels_owned_pieces_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "owned_pieces",
+          "columnsFrom": ["owned_pieces_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -20910,6 +20732,13 @@
           "primaryKey": true,
           "notNull": true
         },
+        "general_site_name": {
+          "name": "general_site_name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'The Pragmatic Papers'"
+        },
         "experiments_feed": {
           "name": "experiments_feed",
           "type": "boolean",
@@ -22287,6 +22116,287 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.owned_pieces": {
+      "name": "owned_pieces",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "piece_id": {
+          "name": "piece_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "enum_owned_pieces_source",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'given'"
+        },
+        "achievement_id": {
+          "name": "achievement_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "given_at": {
+          "name": "given_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "given_by_id": {
+          "name": "given_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked": {
+          "name": "revoked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "revoked_reason": {
+          "name": "revoked_reason",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_by_id": {
+          "name": "revoked_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "owned_pieces_user_idx": {
+          "name": "owned_pieces_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "owned_pieces_piece_idx": {
+          "name": "owned_pieces_piece_idx",
+          "columns": [
+            {
+              "expression": "piece_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "owned_pieces_achievement_idx": {
+          "name": "owned_pieces_achievement_idx",
+          "columns": [
+            {
+              "expression": "achievement_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "owned_pieces_given_by_idx": {
+          "name": "owned_pieces_given_by_idx",
+          "columns": [
+            {
+              "expression": "given_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "owned_pieces_revoked_by_idx": {
+          "name": "owned_pieces_revoked_by_idx",
+          "columns": [
+            {
+              "expression": "revoked_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "owned_pieces_updated_at_idx": {
+          "name": "owned_pieces_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "owned_pieces_created_at_idx": {
+          "name": "owned_pieces_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "user_piece_achievement_idx": {
+          "name": "user_piece_achievement_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "piece_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "achievement_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "owned_pieces_user_id_users_id_fk": {
+          "name": "owned_pieces_user_id_users_id_fk",
+          "tableFrom": "owned_pieces",
+          "tableTo": "users",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "owned_pieces_piece_id_card_pieces_id_fk": {
+          "name": "owned_pieces_piece_id_card_pieces_id_fk",
+          "tableFrom": "owned_pieces",
+          "tableTo": "card_pieces",
+          "columnsFrom": ["piece_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "owned_pieces_achievement_id_achievements_id_fk": {
+          "name": "owned_pieces_achievement_id_achievements_id_fk",
+          "tableFrom": "owned_pieces",
+          "tableTo": "achievements",
+          "columnsFrom": ["achievement_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "owned_pieces_given_by_id_users_id_fk": {
+          "name": "owned_pieces_given_by_id_users_id_fk",
+          "tableFrom": "owned_pieces",
+          "tableTo": "users",
+          "columnsFrom": ["given_by_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "owned_pieces_revoked_by_id_users_id_fk": {
+          "name": "owned_pieces_revoked_by_id_users_id_fk",
+          "tableFrom": "owned_pieces",
+          "tableTo": "users",
+          "columnsFrom": ["revoked_by_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -22698,15 +22808,15 @@
       "schema": "public",
       "values": ["admin", "chief-editor", "editor", "writer", "narrator", "member"]
     },
+    "public.enum_users_special_cards": {
+      "name": "enum_users_special_cards",
+      "schema": "public",
+      "values": ["postmarked", "gilt", "embossed"]
+    },
     "public.enum_users_default_commenting": {
       "name": "enum_users_default_commenting",
       "schema": "public",
       "values": ["open", "locked", "off"]
-    },
-    "public.enum_owned_pieces_source": {
-      "name": "enum_owned_pieces_source",
-      "schema": "public",
-      "values": ["given", "earned", "bought"]
     },
     "public.enum_redirects_to_type": {
       "name": "enum_redirects_to_type",
@@ -22849,6 +22959,11 @@
       "name": "enum_integrations_substack_types",
       "schema": "public",
       "values": ["podcast", "video", "post"]
+    },
+    "public.enum_owned_pieces_source": {
+      "name": "enum_owned_pieces_source",
+      "schema": "public",
+      "values": ["given", "earned", "bought"]
     }
   },
   "schemas": {},
@@ -22861,6 +22976,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "a8a54357-3621-49b7-8bd3-3ae90cf63b47",
-  "prevId": "00000000-0000-0000-0000-000000000000"
+  "id": "2e5ec777-8adf-485d-8ba5-41e7f79daa22",
+  "prevId": "23f74cac-6406-4586-bcce-efcfef5c1d43"
 }

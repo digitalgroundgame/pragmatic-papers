@@ -190,6 +190,7 @@ export const SEEDED_PAGES: readonly SeededPage[] = [
     shows: "A member's account page: their card, what they've read, and their settings",
     docs: ["community/sign-in", "community/achievements"],
     as: "member",
+    experiments: ["cardDesigner"],
   },
   {
     name: "member-comments",

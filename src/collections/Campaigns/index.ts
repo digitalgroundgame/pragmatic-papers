@@ -53,7 +53,7 @@ export const Campaigns: CollectionConfig = {
       options: [...CAMPAIGN_SHOWS],
       admin: {
         description:
-          "The card comes together as the popup opens, with the reader's name on a sample design. Only signed-in readers who haven't designed theirs see it, while Card designer is on in Settings.",
+          "The card comes together as the popup opens, with the reader's name on a sample design. Only signed-in readers who haven't designed theirs see it, while Reader cards is on in Settings.",
       },
     },
     {

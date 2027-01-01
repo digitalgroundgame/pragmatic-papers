@@ -171,7 +171,7 @@ export const ssoPlugin = registerPlugin<SsoPluginConfig>({
             "Kept in our database, with the access keys the service gives us, encrypted. We never use those keys to read anything else from your account there.",
           kept: "Until you delete your account.",
           control:
-            "Change your name or your card's background, disconnect a service or delete your account on your account page.",
+            "Change your name, disconnect a service or delete your account on your account page.",
         },
         {
           data: "Your sign-ins",

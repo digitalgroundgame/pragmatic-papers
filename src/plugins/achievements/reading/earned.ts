@@ -91,6 +91,13 @@ export async function loadReads(
   return byUser
 }
 
+/** The IDs in an article's topics field. */
+export const topicIds = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : []).flatMap((topic) => {
+    const id = relationshipId(topic as never)
+    return id === null ? [] : [String(id)]
+  })
+
 /** The topics of each of these articles. */
 async function loadTopics(
   payload: Payload,
@@ -115,13 +122,6 @@ async function loadTopics(
     ]),
   )
 }
-
-/** The IDs in an article's topics field. */
-export const topicIds = (value: unknown): string[] =>
-  (Array.isArray(value) ? value : []).flatMap((topic) => {
-    const id = relationshipId(topic as never)
-    return id === null ? [] : [String(id)]
-  })
 
 /** What these rules need to know about the articles in `reads`, and nothing else. */
 export async function loadFacts(

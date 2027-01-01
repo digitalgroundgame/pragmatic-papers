@@ -4,6 +4,7 @@ import { type DocSummary, publishedDocs } from "@/utilities/publishedDocs"
 
 import { type Group, publishedGroups } from "./reading/groups"
 import { type ArticleRead, loadFacts, loadReads, topicIds, TOPICS_TO_READ } from "./reading/earned"
+import { awardReading } from "./award"
 import { achievementsAndRows } from "./read"
 import { findRule } from "./rules"
 import type {
@@ -105,8 +106,9 @@ async function volumeStep({ req, config, read }: Asked): Promise<Step | null> {
       left,
       req,
     )
-    const article = left.find((id) => open.has(id))
-    if (!article) continue
+    const article = left[0]
+    // It can't be finished while one of its articles isn't published.
+    if (!article || !left.every((id) => open.has(id))) continue
     const { members, title, href, number } = group
     return {
       article,
@@ -170,7 +172,6 @@ const STEP_ORDER = Object.keys(STEPS)
 async function openAchievements(
   req: PayloadRequest,
   user: AchievementUser,
-  config: ResolvedAchievementsConfig,
 ): Promise<AchievementDoc[]> {
   const { achievements, rows } = await achievementsAndRows(req.payload, user, req)
   return STEP_ORDER.flatMap((rule) => {
@@ -185,7 +186,9 @@ export async function nextGoals(
   user: AchievementUser,
   config: ResolvedAchievementsConfig,
 ): Promise<NextGoal[]> {
-  const open = await openAchievements(req, user, config)
+  // An edit to a volume or an article's topics can complete one without a new read.
+  await awardReading(req.payload, user.id, config, req)
+  const open = await openAchievements(req, user)
   if (open.length === 0) return []
   const [byUser, newest] = await Promise.all([
     loadReads(req.payload, user.id, req),

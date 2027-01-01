@@ -5,6 +5,7 @@ import React from "react"
 import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { LinkButton } from "@/components/ui/link-button"
 import type { NextGoal } from "@/plugins/achievements"
+import { cn } from "@/utilities/utils"
 
 import { pinPicture } from "./achievementPins"
 import type { CardPieces } from "./cardPieces"
@@ -65,14 +66,14 @@ const Pin: React.FC<{ goal: NextGoal; pieces?: CardPieces; className: string }> 
     height={132}
     alt=""
     unoptimized
-    className={`mb-0! shrink-0 ${className}`}
+    className={cn("mb-0! shrink-0", className)}
   />
 )
 
 const Gives: React.FC<{ goal: NextGoal; className: string }> = ({ goal: { gives }, className }) =>
   gives ? (
     <p className="text-muted-foreground flex items-center gap-2 text-sm">
-      <span className={`relative shrink-0 ${className}`}>
+      <span className={cn("relative shrink-0", gives.ink && "dark:brightness-300", className)}>
         <Image src={gives.image} alt="" fill unoptimized className="mb-0! object-contain" />
       </span>
       Earns the {gives.name}

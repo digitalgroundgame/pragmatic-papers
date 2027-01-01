@@ -32,16 +32,26 @@ export async function rewardsOf(
     req,
   })
   for (const { id, gives } of docs) {
-    const ids = (gives ?? []).flatMap((piece) => relationshipId(piece) ?? [])
-    if (!ids.length) continue
-    const pieces = await findCardPieces(
-      req.payload,
-      { and: [{ id: { in: ids } }, { availability: { not_equals: "unreleased" } }] },
-      req,
-    )
-    const piece = Object.values(pieces)[0]
-    if (piece)
-      rewards.set(String(id), { name: nameInASentence(piece.name), image: piece.image.src })
+    for (const given of gives ?? []) {
+      const pieces = await findCardPieces(
+        req.payload,
+        {
+          and: [
+            { id: { equals: relationshipId(given) } },
+            { availability: { not_equals: "unreleased" } },
+          ],
+        },
+        req,
+      )
+      const piece = Object.values(pieces)[0]
+      if (!piece) continue
+      rewards.set(String(id), {
+        name: nameInASentence(piece.name),
+        image: piece.image.src,
+        ink: Boolean(piece.ink),
+      })
+      break
+    }
   }
   return rewards
 }

@@ -80,7 +80,7 @@ async function goals(fake: ReturnType<typeof site>, more: Partial<AchievementsPl
   return ((await response.json()) as NextGoals).goals
 }
 
-const brief = (all: NextGoals["goals"]) => all.map(({ rule, article }) => [rule, article.title])
+const brief = (all: NextGoals["goals"]) => all.map((goal) => [goal.rule, goal.article.title])
 
 beforeEach(() => {
   currentUser.mockResolvedValue({ id: 1 })
@@ -134,6 +134,27 @@ describe("GET /api/achievements/next", () => {
 
     discussedArticle.mockResolvedValue(null)
     expect(brief(await goals(site(), { reading: {} }))).toEqual([["firstArticle", "Article 14"]])
+  })
+
+  it("awards what an edit completed since, rather than offering it", async () => {
+    const fake = site({ reads: [14, 12], rows: [{ id: 1, achievement: 5 }] })
+    fake.store.articles = fake.store.articles!.map((doc) =>
+      doc.id === 14 ? { ...doc, topics: [1, 2, 4, 5] } : doc,
+    )
+    fake.store.volumes = [volume(3, [14])]
+    expect(brief(await goals(fake))).toEqual([
+      ["firstListen", "Article 13"],
+      ["firstComment", "Article 11"],
+    ])
+    expect(fake.store.awards!.map(({ achievement }) => achievement)).toEqual([5, 1, 2])
+  })
+
+  it("doesn't offer a volume that has an article nobody can read", async () => {
+    const fake = site({ reads: [14], rows: [{ id: 1, achievement: 5 }] })
+    fake.store.articles = [...fake.store.articles!, { ...article(9, []), _status: "draft" }]
+    fake.store.volumes = [volume(3, [14, 13, 9]), volume(2, [12, 11, 10])]
+    const rules = (await goals(fake)).map(({ rule }) => rule)
+    expect(rules).not.toContain("firstVolume")
   })
 
   it("has none for someone who holds them all", async () => {

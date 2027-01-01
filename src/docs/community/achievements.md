@@ -65,4 +65,4 @@ Achievements are only about the account. Violations and locks on commenting don'
 
 ## Admin
 
-Achievements are a beta feature. Admins switch them on in **System → Plugins** under **Achievements**. While they're off, no badge shows except Staff, and the account page leaves them out. First-members achievements are still awarded to new accounts while it's off, so the order holds when it's switched on.
+Achievements are a beta feature. Admins switch them on in **System → Plugins** under **Achievements**. While they're off, no badge shows except Staff, and the account page leaves them out. First members and First comment achievements are still awarded while it's off, so none is missed when it's switched on.

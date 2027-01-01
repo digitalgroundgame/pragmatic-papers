@@ -28,7 +28,7 @@ join field, on each user's record. Only admins delete either.
   award is deleted earns it again with their next new read.
 - **First comment** follows the user field the host names (`firstCommentField`), which the
   comments plugin fills when an account's first comment is published. Hiding the comment doesn't
-  take it away.
+  take it away. It's awarded even while the switch is off.
 - **Next up** (`next.ts`, `GET /api/achievements/next`) is up to three achievements the reader has
   no row for, each with an article to open. A rule is offered only if it has a step in `STEPS` and
   a `how`. The host says which article people are discussing (`discussedArticle`) and what an

@@ -79,7 +79,7 @@ export function achievementsReader(options: AchievementsPluginConfig): {
  * them from a user's record, with a reason, and the row stays as a record. While it's on, it
  * also keeps what signed-in readers read and the days they visit (`reading/`), for reading
  * achievements to count. Switched off, no achievement shows anywhere and nothing is recorded,
- * but first-members achievements are still awarded, so the order holds when it's switched on.
+ * but first-members and first-comment achievements are still awarded, so none is missed when it's switched on.
  */
 export const achievementsPlugin = registerPlugin<AchievementsPluginConfig>({
   slug: "achievements",
@@ -92,7 +92,7 @@ export const achievementsPlugin = registerPlugin<AchievementsPluginConfig>({
     switch: {
       label: "Achievements",
       description:
-        "Badges beside readers' names on comments, achievements and reading totals on their account page, and recording what signed-in readers read. First-members achievements are still awarded while it's off.",
+        "Badges beside readers' names on comments, achievements and reading totals on their account page, and recording what signed-in readers read. First members and First comment are still awarded while it's off.",
       defaultValue: false,
     },
     privacy: {

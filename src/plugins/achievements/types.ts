@@ -85,6 +85,8 @@ export interface AchievementReward {
   name: string
   /** Its picture's address. */
   image: string
+  /** Drawn in dark ink, which a dark page would hide. */
+  ink?: boolean
 }
 
 /** What `onAward` is told when someone gets an achievement, loses it, or gets it back. */

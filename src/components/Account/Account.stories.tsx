@@ -174,6 +174,7 @@ const laterGoals: NextGoal[] = [
     ...goal("fiveTopics", "explorer", "Explorer", "Who Pays for a Tariff"),
     topic: "Economy",
     progress: { done: 2, total: 5 },
+    gives: { name: "Well read ink stamp", image: "/cards/ink-well-read.webp", ink: true },
   },
   firstListen,
 ]

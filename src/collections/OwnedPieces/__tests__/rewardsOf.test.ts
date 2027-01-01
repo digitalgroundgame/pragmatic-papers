@@ -34,7 +34,22 @@ it.each([
   ["Embossed seal", "Embossed seal"],
 ])("names %s as a sentence does, for the achievements that give one", async (name, said) => {
   vi.mocked(findCardPieces).mockResolvedValue(piece(name))
-  expect(await rewardsOf([1, 2], req)).toEqual(new Map([["1", { name: said, image: "/a.webp" }]]))
+  expect(await rewardsOf([1, 2], req)).toEqual(
+    new Map([["1", { name: said, image: "/a.webp", ink: false }]]),
+  )
+})
+
+it("shows the first an editor chose of those that are out, and says if it's ink", async () => {
+  find.mockResolvedValue({ docs: [{ id: 1, gives: [9, 8, 7] }] })
+  const { a } = piece("Ink: Telegram")
+  vi.mocked(findCardPieces)
+    .mockResolvedValueOnce({})
+    .mockResolvedValueOnce({ a: { ...a, ink: "red" } })
+  expect((await rewardsOf([1], req)).get("1")).toMatchObject({ ink: true })
+  expect(vi.mocked(findCardPieces).mock.calls.map(([, where]) => where.and![0])).toEqual([
+    { id: { equals: 9 } },
+    { id: { equals: 8 } },
+  ])
 })
 
 it("keeps back pieces that aren't out yet", async () => {

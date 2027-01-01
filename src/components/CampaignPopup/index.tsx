@@ -5,12 +5,13 @@ import {
   DEFAULT_COOLDOWN_DAYS,
   DEFAULT_DELAY_SECONDS,
 } from "@/collections/Campaigns/options"
-import { getCampaigns, type RunningCampaign } from "@/data/campaigns"
+import type { RunningCampaign } from "@/data/campaigns"
 import { getSiteName } from "@/data/siteName"
 import { isPluginEnabled } from "@/globals/Plugins/isPluginEnabled"
 import { isExperimentEnabled } from "@/globals/SiteSettings/isExperimentEnabled"
 import { getTurnstileSiteKey } from "@/integrations/cloudflare/turnstile"
 
+import { campaignsForReaders } from "./running"
 import { CampaignPopupTrigger } from "./Trigger"
 
 /** What the `newsletterPopup` experiment runs on a site where Campaigns is off. */
@@ -24,14 +25,10 @@ const NEWSLETTER_POPUP: RunningCampaign = {
   cooldownDays: DEFAULT_COOLDOWN_DAYS,
 }
 
-async function runningCampaigns(): Promise<RunningCampaign[]> {
-  if (await isExperimentEnabled("campaigns")) {
-    const [campaigns, designer] = await Promise.all([
-      getCampaigns(),
-      isExperimentEnabled("cardDesigner"),
-    ])
-    return designer ? campaigns : campaigns.filter(({ shows }) => shows !== "card")
-  }
+async function popupCampaigns(): Promise<RunningCampaign[]> {
+  const campaigns = await campaignsForReaders()
+  // One that opens nowhere is only for Campaign blocks.
+  if (campaigns) return campaigns.filter(({ sections }) => sections.length)
   return (await isExperimentEnabled("newsletterPopup")) ? [NEWSLETTER_POPUP] : []
 }
 
@@ -40,7 +37,7 @@ async function runningCampaigns(): Promise<RunningCampaign[]> {
  * for everyone, so the browser decides whether, when and which to ask.
  */
 export async function CampaignPopup(): Promise<React.ReactNode> {
-  const campaigns = await runningCampaigns()
+  const campaigns = await popupCampaigns()
   if (!campaigns.length) return null
   // Sign-ups open with comments (`ssoOptions.signUp`).
   const [sso, comments, siteName] = await Promise.all([

@@ -3,7 +3,7 @@ title: Build a page from blocks
 navTitle: Pages
 summary: "Pages are stacked from blocks: text columns, calls to action, media, volume lists, article grids and more. Here's what each is for."
 publishedAt: 2025-06-26
-revisedAt: 2026-12-27
+revisedAt: 2027-01-06
 heroImage: pages-hero.webp
 heroAlt: A Call to Action block inviting readers to get every volume in their inbox
 heroFocus: 15 50
@@ -22,7 +22,7 @@ A page under **Pages** has a **Hero** tab for the top of the page and a **Conten
 - **Timeline**: dated events ([more](/docs/content/blocks)).
 - **Merch**: products from the store ([more](/docs/store/merch)).
 - **Topics list**: every topic, as tiles with their article counts. The **Topics** page (`/topics`) is made of it.
-- **Contributors** and **Newsletter Signup**: below.
+- **Contributors**, **Campaign** and **Newsletter Signup**: below.
 
 ## Collection Grid
 
@@ -45,6 +45,12 @@ The **Contributors** block lists people with their photo and bio, for a masthead
 Only staff and people with a public profile are offered, because each card links to that person's contributor page. The photo and bio come from each person's account, so update them there ([Your contributor page](/docs/getting-started/profile)).
 
 ![A Contributors block listing three people with their roles](pages-contributors-block.webp)
+
+## Campaign
+
+The **Campaign** block puts the campaigns editors run from **Site → Campaigns** in a page's layout, so the same ask can be a popup, a block or both. It has nothing to fill in. Each reader gets the first running campaign that's for them, until they do what it asks, and readers with nothing left to be asked see no block at all ([Campaigns](/docs/site/campaigns)).
+
+![A Campaign block between two rows of articles, with the newsletter campaign's heading and email field](pages-campaign-block.webp)
 
 ## Newsletter Signup
 

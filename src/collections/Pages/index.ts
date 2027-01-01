@@ -3,6 +3,7 @@ import type { CollectionConfig } from "payload"
 import { readPublishedOrStaff } from "@/access/policies"
 import { CollectionGrid } from "@/blocks/CollectionGrid/config"
 import { CallToAction } from "@/blocks/CallToAction/config"
+import { Campaign } from "@/blocks/Campaign/config"
 import { Content } from "@/blocks/Content/config"
 import { Contributors } from "@/blocks/Contributors/config"
 import { FormBlock } from "@/blocks/Form/config"
@@ -41,6 +42,7 @@ import {
 const LAYOUT_BLOCKS = [
   CollectionGrid,
   CallToAction,
+  Campaign,
   Content,
   Contributors,
   MediaBlock,
@@ -110,6 +112,7 @@ export const Pages: CollectionConfig<"pages"> = {
               blocks: [
                 CollectionGrid,
                 CallToAction,
+                Campaign,
                 Content,
                 Contributors,
                 MediaBlock,

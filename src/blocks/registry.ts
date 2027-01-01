@@ -1,4 +1,5 @@
 import { bannerBlock } from "@/blocks/Banner"
+import { campaignBlock } from "@/blocks/Campaign"
 import { ctaBlock } from "@/blocks/CallToAction"
 import { codeBlock } from "@/blocks/Code"
 import { collectionGridBlock } from "@/blocks/CollectionGrid"
@@ -30,6 +31,7 @@ import type { AnyBlockDescriptor, BlockDescriptor } from "./types"
  */
 export const BLOCKS: readonly AnyBlockDescriptor[] = [
   bannerBlock,
+  campaignBlock,
   codeBlock,
   collectionGridBlock,
   contentBlock,

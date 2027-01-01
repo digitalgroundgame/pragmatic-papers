@@ -45,6 +45,15 @@ export const rememberDone = (id: number, now: number = Date.now()): void =>
 /** The reader had already done what it asks, so it never opened. Another may open right away. */
 export const rememberMet = (id: number): void => remember(id, "done")
 
+/** Whether the reader did what it asked. Closing its popup isn't an answer to its block. */
+export function isDone(id: number): boolean {
+  try {
+    return read().closed[id] === "done"
+  } catch {
+    return false
+  }
+}
+
 /**
  * Whether to keep a campaign's popup away: its reader did what it asked, closed it within its
  * cooldown, or closed any popup in the last day. Without storage it would ask on every page, so

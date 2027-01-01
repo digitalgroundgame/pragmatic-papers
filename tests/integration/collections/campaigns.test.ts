@@ -45,6 +45,11 @@ describe("campaigns", () => {
       overrideAccess: false,
     })
 
+  it("can open nowhere, for Campaign blocks alone", async () => {
+    await create({ popup: { ...popup, sections: [] } })
+    expect(await getCampaigns()).toEqual([expect.objectContaining({ sections: [] })])
+  })
+
   it("run once published, until they're unpublished, in the editors' order", async () => {
     const first = await create()
     const second = await create({ audience: "signedIn" })

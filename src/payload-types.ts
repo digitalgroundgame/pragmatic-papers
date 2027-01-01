@@ -462,6 +462,7 @@ export interface Page {
   layout: (
     | CollectionGridBlock
     | CallToActionBlock
+    | CampaignBlock
     | ContentBlock
     | ContributorsBlock
     | MediaBlock
@@ -982,6 +983,15 @@ export interface CallToActionBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CampaignBlock".
+ */
+export interface CampaignBlock {
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'campaign';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ContentBlock".
  */
 export interface ContentBlock {
@@ -1495,7 +1505,7 @@ export interface Suggestion {
   createdAt: string;
 }
 /**
- * Popups that ask readers for one thing. Published ones are running; to start or stop one later, schedule it from the Publish menu. A reader who could see two gets the higher in this list, and no other for a day. They show while Campaigns is on in Settings.
+ * Popups, and blocks on pages, that ask readers for one thing. Published ones are running; to start or stop one later, schedule it from the Publish menu. A reader who could see two gets the higher in this list, and no other popup for a day. They show while Campaigns is on in Settings.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "campaigns".
@@ -1522,9 +1532,9 @@ export interface Campaign {
   audience?: ('signedOut' | 'signedIn' | 'everyone') | null;
   popup: {
     /**
-     * Visitors from a search engine never see a popup on their first page, because Google ranks pages lower for it.
+     * Leave it empty to show this only in Campaign blocks, which go in a page's layout. Visitors from a search engine never see a popup on their first page, because Google ranks pages lower for it.
      */
-    sections: ('home' | 'articles' | 'volumes' | 'topics' | 'contributors')[];
+    sections?: ('home' | 'articles' | 'volumes' | 'topics' | 'contributors')[] | null;
     /**
      * Or a full screen of scrolling, if that comes first.
      */
@@ -2621,6 +2631,7 @@ export interface PagesSelect<T extends boolean = true> {
     | {
         collectionGrid?: T | CollectionGridBlockSelect<T>;
         cta?: T | CallToActionBlockSelect<T>;
+        campaign?: T | CampaignBlockSelect<T>;
         content?: T | ContentBlockSelect<T>;
         contributors?: T | ContributorsBlockSelect<T>;
         mediaBlock?: T | MediaBlockSelect<T>;
@@ -2689,6 +2700,14 @@ export interface CollectionGridSlotsSelect<T extends boolean = true> {
 export interface CallToActionBlockSelect<T extends boolean = true> {
   richText?: T;
   links?: T | MenuFieldSelect<T>;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CampaignBlock_select".
+ */
+export interface CampaignBlockSelect<T extends boolean = true> {
   id?: T;
   blockName?: T;
 }

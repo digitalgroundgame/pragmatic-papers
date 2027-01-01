@@ -36,7 +36,7 @@ export const Campaigns: CollectionConfig = {
     useAsTitle: "name",
     defaultColumns: ["name", "shows", "audience", "_status"],
     description:
-      "Popups that ask readers for one thing. Published ones are running; to start or stop one later, schedule it from the Publish menu. A reader who could see two gets the higher in this list, and no other for a day. They show while Campaigns is on in Settings.",
+      "Popups, and blocks on pages, that ask readers for one thing. Published ones are running; to start or stop one later, schedule it from the Publish menu. A reader who could see two gets the higher in this list, and no other popup for a day. They show while Campaigns is on in Settings.",
   },
   fields: [
     {
@@ -95,12 +95,11 @@ export const Campaigns: CollectionConfig = {
           label: "Where it opens",
           type: "select",
           hasMany: true,
-          required: true,
           defaultValue: ALL_SECTIONS,
           options: [...CAMPAIGN_SECTIONS],
           admin: {
             description:
-              "Visitors from a search engine never see a popup on their first page, because Google ranks pages lower for it.",
+              "Leave it empty to show this only in Campaign blocks, which go in a page's layout. Visitors from a search engine never see a popup on their first page, because Google ranks pages lower for it.",
           },
         },
         {

@@ -18,6 +18,14 @@ export const rememberSubscribed = (): void => write(SUBSCRIBED)
 /** Don't ask again until the cooldown is over. */
 export const rememberDismissed = (now: number = Date.now()): void => write(String(now))
 
+export function isSubscribed(): boolean {
+  try {
+    return localStorage.getItem(POPUP_KEY) === SUBSCRIBED
+  } catch {
+    return false
+  }
+}
+
 /**
  * Whether to leave this reader alone. Without storage we could never remember that they closed
  * it, and would ask on every page, so then the answer is yes.

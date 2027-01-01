@@ -63,7 +63,7 @@ async function readCampaigns(): Promise<RunningCampaign[]> {
     payload.find({ ...every, draft: true, sort: "_order", depth: 0, select: { name: true } }),
   ])
   const place = new Map(list.docs.map(({ id }, index) => [id, index]))
-  const docs = published.docs.toSorted((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))
+  const docs = [...published.docs].sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))
   return docs.flatMap((campaign) => toRunningCampaign(campaign) ?? [])
 }
 

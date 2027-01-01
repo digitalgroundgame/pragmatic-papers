@@ -329,7 +329,7 @@ describe("designing a card", () => {
     await screen.findByRole("button", { name: "Change Sun" })
     const place = (element: Element) =>
       [...element.classList].filter((name) =>
-        /^(max-)?(\w+:)?-?(top|right|bottom|hidden)/.test(name),
+        /^((max-)?\w+:)*-?(top|right|bottom|hidden|col-start)/.test(name),
       )
     for (const [key, name] of [
       ["sun-seal", "Sun"],
@@ -341,9 +341,8 @@ describe("designing a card", () => {
       expect(place(button(`Change ${name}`))).toEqual(place(mark))
     }
     const { style } = button("Change the perforation")
-    // The first is half as big on a phone, 24px from the edge. The one below is 32px from it.
-    expect(style.getPropertyValue("--line-end")).toBe("82px")
-    expect(style.getPropertyValue("--line-end-wide")).toBe("140px")
+    // The one below is 32px from the edge. A phone has none across the line.
+    expect(style.getPropertyValue("--line-end")).toBe("140px")
   })
 
   it("changes the role from the card, for someone with several, and says when it didn't save", async () => {

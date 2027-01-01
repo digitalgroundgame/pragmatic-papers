@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 
-import { CARD_MARKS, CARD_PAPERS, type CardDesign, markOf, paperOf } from "../cardDesign"
+import {
+  CARD_MARKS,
+  CARD_PAPERS,
+  type CardDesign,
+  markOf,
+  MOST_MARKS,
+  paperOf,
+} from "../cardDesign"
 import { describeCard, randomCard } from "../randomCard"
 
 /** The same numbers every run, spread evenly. */
@@ -46,7 +53,7 @@ describe("randomCard", () => {
   it("never repeats a mark or wears plastic", () => {
     for (const { paper, marks, wear } of cards()) {
       expect(new Set(marks).size).toBe(marks!.length)
-      expect(marks!.length).toBeLessThanOrEqual(3)
+      expect(marks!.length).toBeLessThanOrEqual(MOST_MARKS)
       if (paper === "plastic") expect(wear).toEqual([])
     }
   })

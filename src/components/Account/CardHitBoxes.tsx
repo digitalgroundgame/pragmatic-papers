@@ -63,11 +63,11 @@ export const DASHED = "rounded-sm border border-dashed border-current/70 bg-curr
 
 /** All but the middle of the card, and the box that shows it can be clicked, along the top between the corners. */
 const EDGE =
-  "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 24px 24px, 56px 24px, 56px 28px, calc(100% - 56px) 28px, calc(100% - 56px) 24px, calc(100% - 24px) 24px, calc(100% - 24px) calc(100% - 24px), 24px calc(100% - 24px), 24px 24px)"
+  "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 24px 24px, 48px 24px, 48px 26px, calc(100% - 48px) 26px, calc(100% - 48px) 24px, calc(100% - 24px) 24px, calc(100% - 24px) calc(100% - 24px), 24px calc(100% - 24px), 24px 24px)"
 
 /** All but the bottom right, where `CardShell` puts the turn button: the whole end of a single row. */
-const BESIDE_TURN =
-  "polygon(0 0, 100% 0, 100% max(0px, 100% - 52px), calc(100% - 72px) max(0px, 100% - 52px), calc(100% - 72px) 100%, 0 100%)"
+const TURN_TOP = "clamp(0px, (100% - 60px) * 999, 100% - var(--turn-h))"
+const BESIDE_TURN = `polygon(0 0, 100% 0, 100% ${TURN_TOP}, calc(100% - var(--turn-w)) ${TURN_TOP}, calc(100% - var(--turn-w)) 100%, 0 100%)`
 
 /** Between a mark and the end of the line's box, with room for the mark's tilt. */
 const GAP = 8
@@ -106,7 +106,7 @@ export function cardHitBoxes(
     const mark = placed.find((candidate) => candidate.name === name)
     if (!mark) return []
     const { label, image, size, tilt } = markOf(name, pieces)
-    const { spot, right } = mark
+    const { spot, right, column } = mark
     return [
       {
         index,
@@ -114,6 +114,7 @@ export function cardHitBoxes(
         label: `Change ${label}`,
         spot,
         right,
+        column,
         width: markWidth(name, pieces),
         size,
         tilt,
@@ -130,6 +131,7 @@ export function cardHitBoxes(
       label: "Add a mark",
       spot: next,
       right: 32 + (next === "beside" && first ? markWidth(first.name, pieces) + 8 : 0),
+      column: names.length,
       width: 112,
       size: 112,
       tilt: undefined,
@@ -137,12 +139,10 @@ export function cardHitBoxes(
     })
   }
 
-  // The line's box ends where the mark across it begins: on a phone the first, at half its size.
-  const onPhone = marks.find(({ spot }) => spot === "top")
-  const onWide = marks.find(({ spot }) => spot === "below")
+  // The line's box ends where the mark across it begins, which a phone has none of.
+  const across = marks.find(({ spot }) => spot === "below")
   const lineEnds = {
-    "--line-end": `${onPhone ? 24 + onPhone.width / 2 + GAP : 24}px`,
-    "--line-end-wide": `${onWide ? onWide.right + onWide.width + GAP : 24}px`,
+    "--line-end": `${across ? across.right + across.width + GAP : 24}px`,
   } as React.CSSProperties
 
   // The name's box stops at the marks beside it, which a long name can run under.
@@ -162,10 +162,10 @@ export function cardHitBoxes(
         {box("paper", "inset-0 z-10")}
         {box("trim", "inset-0 z-11 bg-current/5", {
           style: { clipPath: EDGE },
-          outline: <span className={cn("absolute inset-x-14 top-1 h-6", DASHED)} />,
+          outline: <span className={cn("absolute inset-x-12 top-0.5 h-6", DASHED)} />,
         })}
         {/* They're changed together, so one stands for all four. */}
-        {box("corners", cn("top-1 left-1 z-12 size-12", DASHED))}
+        {box("corners", cn("top-0.5 left-0.5 z-12 size-11", DASHED))}
       </>
     ),
     photo: (
@@ -183,8 +183,8 @@ export function cardHitBoxes(
         style={nameEnds}
         className={cn(
           "pointer-events-none absolute -inset-x-2 -inset-y-1 z-11",
-          "sm:max-w-[calc(100cqw+var(--name-room)+32px-var(--name-end))]",
-          "md:max-w-[calc(100cqw+var(--name-room-wide)+32px-var(--name-end-wide))]",
+          "sm:max-w-[calc(100cqw+var(--name-room)+20px-var(--name-end))]",
+          "md:max-w-[calc(100cqw+var(--name-room-wide)+20px-var(--name-end-wide))]",
           DASHED,
         )}
       >
@@ -197,7 +197,7 @@ export function cardHitBoxes(
         key={index}
         label={label}
         title={label}
-        className={cn("-inset-x-1.5 -inset-y-1 z-12", DASHED)}
+        className={cn("-inset-x-0.5 -inset-y-1 z-12 sm:-inset-x-1.5", DASHED)}
       >
         {content}
       </HitBox>
@@ -206,11 +206,17 @@ export function cardHitBoxes(
       <HitBox
         label="Change the pins"
         title="Pins"
-        className={cn("-inset-1 z-12", DASHED)}
+        className={cn(
+          "-inset-1 z-12 [--turn-h:42px] [--turn-w:26px] sm:[--turn-h:34px] sm:[--turn-w:72px]",
+          DASHED,
+        )}
         style={{ clipPath: BESIDE_TURN }}
         outline={
           // The sides the turn button's corner cuts off, just inside the cut.
-          <span className="absolute -right-px -bottom-px h-[calc(min(100%+2px,52px)+1px)] w-[73px] border-t border-l border-dashed border-current/70 group-hover:border-2 group-hover:border-solid group-hover:border-current" />
+          <span
+            className="absolute -right-px -bottom-px w-[calc(var(--turn-w)+1px)] border-t border-l border-dashed border-current/70 group-hover:border-2 group-hover:border-solid group-hover:border-current"
+            style={{ top: `calc(${TURN_TOP} - 1px)` }}
+          />
         }
       >
         {details.pins}
@@ -218,11 +224,11 @@ export function cardHitBoxes(
     ) : null,
     line: box(
       "perforation",
-      cn("-top-4 right-(--line-end) left-6 z-11 h-8 sm:right-(--line-end-wide)", DASHED),
+      cn("inset-x-6 -top-2.5 z-11 h-4.5 sm:-top-4 sm:right-(--line-end) sm:h-8", DASHED),
       { style: lineEnds },
     ),
     marks: parts.some(({ part }) => part === "marks")
-      ? marks.map(({ index, name, label, spot, right, size, tilt, image }) => (
+      ? marks.map(({ index, name, label, spot, right, column, size, tilt, image }) => (
           <HitBox
             // By place, so a popup stays open while its mark is swapped for others.
             key={index}
@@ -232,7 +238,7 @@ export function cardHitBoxes(
               "z-13 mb-0! h-[calc(var(--mark)/2)] sm:h-(--mark)",
               "flex items-center justify-center text-2xl",
               DASHED,
-              markPlace({ name, spot }),
+              markPlace({ name, spot, column }, { perforation: design?.perforation, pieces }),
             )}
             style={
               {

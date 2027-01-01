@@ -191,7 +191,7 @@ export function cardParts(
           <PickedMarks marks={marks} inks={design?.inks} pieces={pieces} onChange={change} />
           <Choices
             title="Marks"
-            hint={`Seals, stamps and stickers, up to ${MOST_MARKS}. A phone has room for the first one only.`}
+            hint={`Seals, stamps and stickers, up to ${MOST_MARKS}.`}
             many
             square
             choices={allMarks.map((key) => ({

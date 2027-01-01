@@ -14,12 +14,14 @@ import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 import { cn } from "@/utilities/utils"
 
 import { pinsShown } from "./achievementPins"
-import { AchievementBadge } from "./AchievementItem"
+import { AchievementRow } from "./AchievementItem"
 import { CardBack } from "./CardBack"
 import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
 import {
+  CardHolder,
   DesignDivider,
   DesignMarks,
+  MarksRow,
   OVER_WEAR,
   PRINTED,
   PRINTED_LOGO,
@@ -51,14 +53,14 @@ const Stats: React.FC<{
   color?: string
   hitBoxes?: React.ReactNode[]
 }> = ({ reading, names, color, hitBoxes }) => (
-  <dl className={cn("grid max-w-108 grid-cols-3 gap-4", UNEVEN_INK)}>
+  <dl className={cn("grid max-w-108 grid-cols-3 gap-2 sm:gap-4", UNEVEN_INK)}>
     {names.map((name, index) => {
       const { count: countOf, one, many } = CARD_STATS[name]
       const count = reading && countOf(reading)
       return (
         // By place, so a popup stays open while its total is swapped for others.
         <div key={index} className="relative flex w-fit flex-col-reverse justify-end gap-1">
-          <dt className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
+          <dt className={cn("text-muted-foreground text-sm max-[22.5rem]:text-xs", PRINTED_SMALL)}>
             {count === 1 ? one : many}
           </dt>
           <dd
@@ -105,12 +107,12 @@ const TurnButton: React.FC<{
     ref={ref}
     variant="ghost"
     aria-label={`Flip to the ${to}`}
-    className="h-11 w-19 justify-start gap-2 px-2.5 font-normal hover:bg-current/10 hover:text-current"
+    className="h-11 w-10 justify-start gap-2 px-2.5 font-normal hover:bg-current/10 hover:text-current sm:w-19"
     onClick={onClick}
   >
     <RotateCwIcon aria-hidden="true" className={cn("size-5", OVER_WEAR)} />
     {/* Under the wear, so a tear or a leather corner takes the word and leaves the icon. */}
-    <span className={PRINTED_SMALL}>Flip</span>
+    <span className={cn(PRINTED_SMALL, "max-sm:hidden")}>Flip</span>
   </Button>
 )
 
@@ -182,7 +184,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   const { size, room } = fitName(name, design)
   const held = achievements?.achievements
   return (
-    <div className="perspective-[2400px]">
+    <CardHolder design={design}>
       <div
         className={cn(
           "relative transition-transform duration-700 ease-in-out transform-3d motion-reduce:transition-none",
@@ -201,10 +203,10 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
               ) : null
             }
           >
-            <div className="relative space-y-8 p-6 md:px-(--card-padding,2rem) md:py-8">
+            <div className="relative flex flex-col gap-4 p-6 max-sm:pb-3.5 sm:gap-8 md:px-(--card-padding,2rem) md:py-8">
               <div
                 className={cn(
-                  "flex items-center justify-between gap-4",
+                  "flex items-center justify-between gap-4 max-sm:mb-2",
                   design?.corners && "max-sm:px-3",
                 )}
               >
@@ -242,8 +244,6 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   </div>
                 </div>
               </div>
-              {design ? <DesignMarks design={design} /> : null}
-              {hitBoxes?.marks}
               {reading === null ? null : (
                 <Stats
                   reading={reading}
@@ -252,35 +252,34 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   hitBoxes={hitBoxes?.stats}
                 />
               )}
+              {design?.marks?.length || hitBoxes?.marks ? (
+                <MarksRow>
+                  {design ? <DesignMarks design={design} /> : null}
+                  {hitBoxes?.marks}
+                </MarksRow>
+              ) : null}
             </div>
             {held || (achievements === null && !email) ? (
               <div
                 className={cn(
-                  "relative space-y-4 p-6 md:px-(--card-padding,2rem)",
+                  "relative space-y-4 p-6 max-sm:pt-3.5 md:px-(--card-padding,2rem)",
                   design ? null : "bg-muted/60 border-t border-dashed",
                 )}
               >
                 {design ? <DesignDivider design={design} /> : null}
                 {hitBoxes?.line}
                 {held ? (
-                  <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
+                  <h2 className="font-sans text-sm font-semibold tracking-normal max-sm:sr-only md:text-sm">
                     <span className={PRINTED_SMALL}>Achievements</span>
-                    <BetaBadge feature="achievements" />
+                    <BetaBadge feature="achievements" className="max-sm:hidden" />
                   </h2>
                 ) : null}
                 {held?.length ? (
                   <div className="relative">
-                    <ul className={cn("flex flex-wrap gap-x-2 gap-y-3 sm:gap-x-6", UNEVEN_INK)}>
-                      {pinsShown(held, design?.hiddenPins).map((achievement) => (
-                        <AchievementBadge
-                          key={achievement.key}
-                          achievement={achievement}
-                          pieces={pieces}
-                        />
-                      ))}
-                      {/* Room for the button, which `CardShell` places: a line of its own if need be. */}
-                      <li aria-hidden="true" className="ml-auto h-5 w-15" />
-                    </ul>
+                    <AchievementRow
+                      achievements={pinsShown(held, design?.hiddenPins)}
+                      pieces={pieces}
+                    />
                     {hitBoxes?.pins}
                   </div>
                 ) : null}
@@ -290,7 +289,12 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                   </p>
                 ) : null}
                 {email ? null : (
-                  <p className={cn("text-muted-foreground -m-1 p-1 pr-16 text-sm", PRINTED_SMALL)}>
+                  <p
+                    className={cn(
+                      "text-muted-foreground -m-1 p-1 pr-8 text-sm sm:pr-16",
+                      PRINTED_SMALL,
+                    )}
+                  >
                     Verify your email
                     {held ? ` to earn ${held.length ? "another" : "your first"}` : null}: connect
                     Google or Discord in{" "}
@@ -325,6 +329,6 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
           />
         </div>
       </div>
-    </div>
+    </CardHolder>
   )
 }

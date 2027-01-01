@@ -105,7 +105,7 @@ export const achievementsPlugin = registerPlugin<AchievementsPluginConfig>({
           stored: "Kept in our database. Only you and our admins can see it.",
           kept: "Until you delete your account.",
           control:
-            "Your account page shows the totals and your latest reads. All of it is deleted with your account.",
+            "Your account page shows the totals and your latest reads, but not the hour or whether you finished or listened. All of it is deleted with your account.",
         },
       ],
     },

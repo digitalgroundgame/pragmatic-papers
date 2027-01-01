@@ -20989,6 +20989,13 @@
           "primaryKey": true,
           "notNull": true
         },
+        "general_site_name": {
+          "name": "general_site_name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'The Pragmatic Papers'"
+        },
         "experiments_feed": {
           "name": "experiments_feed",
           "type": "boolean",

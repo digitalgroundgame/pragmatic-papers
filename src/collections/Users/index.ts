@@ -15,6 +15,7 @@ import {
 import type { CollectionConfig } from "payload"
 import { slugField } from "payload"
 import { resetPasswordHTML, resetPasswordSubject } from "./emails/resetPassword"
+import { deleteReadersCard } from "@/collections/ReaderCards/deleteReadersCard"
 import { userExists } from "./hooks/userExists"
 import { gravatarOnCreate, storeProfileImageURL } from "./avatar"
 import { cardBackgroundField, specialCardsField } from "./cardBackground"
@@ -199,6 +200,7 @@ export const Users: CollectionConfig = {
   hooks: {
     beforeChange: [gravatarOnCreate, storeProfileImageURL],
     afterChange: [revalidateUser],
+    beforeDelete: [deleteReadersCard],
   },
   timestamps: true,
 }

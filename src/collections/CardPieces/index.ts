@@ -3,9 +3,10 @@ import { fileURLToPath } from "url"
 
 import type { CollectionConfig, Condition, NumberField, TextField } from "payload"
 
-import { admin, anyone } from "@/access/collections"
+import { admin } from "@/access/collections"
+import { isEditor } from "@/access/roles"
 
-import { editorOrPublisher } from "./access"
+import { editorOrPublisher, readPieces } from "./access"
 import { revalidateCards, revalidateCardsDelete } from "./hooks/revalidateCards"
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -86,13 +87,13 @@ export const CardPieces: CollectionConfig = {
   access: {
     create: editorOrPublisher,
     delete: admin,
-    read: anyone,
+    read: readPieces,
     update: editorOrPublisher,
   },
   admin: {
     group: "Content",
     useAsTitle: "name",
-    defaultColumns: ["filename", "name", "kind", "updatedAt"],
+    defaultColumns: ["filename", "name", "kind", "availability", "updatedAt"],
     description:
       "The papers, trims, corners, perforations, marks and pins readers' cards are made of. Pieces from the card art repository are replaced each time it publishes, so change those there. Ones you add here are left alone.",
   },
@@ -133,6 +134,31 @@ export const CardPieces: CollectionConfig = {
       admin: {
         description:
           "Paper is what the card is made of, a trim runs along its edge, corners hold it from behind, over any trim, and a perforation is the line of holes between its two parts. A mark goes on top: a seal, stamp or sticker. A pin is an achievement's badge. Fixed once it's saved.",
+      },
+    },
+    {
+      name: "availability",
+      label: "Who can use it",
+      type: "select",
+      required: true,
+      defaultValue: "unreleased",
+      index: true,
+      options: [
+        { label: "Not out yet", value: "unreleased" },
+        { label: "Everyone", value: "open" },
+        { label: "Given as a reward", value: "reward" },
+        { label: "For sale", value: "sale" },
+      ],
+      // The publish script can't put a piece out: that's for a person to decide.
+      access: {
+        create: ({ req }) => isEditor(req.user),
+        update: ({ req }) => isEditor(req.user),
+      },
+      admin: {
+        // Not `isKind`: editing several at once has no kind, and this is how they're put out together.
+        condition: (data) => data?.kind !== "pin",
+        description:
+          "Everyone can pick it when they design their card. Nobody can pick a reward or one for sale yet, but anyone can find its picture. Only editors can see one that isn't out. Taking a piece back takes it off the cards that have it.",
       },
     },
     {

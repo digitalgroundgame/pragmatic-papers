@@ -7,6 +7,7 @@ import { getCardPieces } from "@/components/Account/getCardPieces"
 import { PageShell } from "@/components/PageShell"
 import { isPluginEnabled } from "@/globals/Plugins/isPluginEnabled"
 import { getSiteName } from "@/data/siteName"
+import { isExperimentEnabled } from "@/globals/SiteSettings/isExperimentEnabled"
 import { pageTitle } from "@/utilities/siteName"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,7 +27,10 @@ export default async function AccountPage(): Promise<React.ReactNode> {
   return (
     <PageShell className="pt-8">
       <div className="mx-auto max-w-2xl space-y-10">
-        <Account pieces={await getCardPieces()} />
+        <Account
+          pieces={await getCardPieces()}
+          designer={await isExperimentEnabled("cardDesigner")}
+        />
       </div>
     </PageShell>
   )

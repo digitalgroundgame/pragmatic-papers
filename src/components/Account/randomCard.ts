@@ -11,6 +11,7 @@ import {
   type CardDesign,
   type CardWearName,
   markOf,
+  MOST_MARKS,
   ownPiece,
   paperOf,
   trimOf,
@@ -26,7 +27,7 @@ export function randomCard(random: () => number = Math.random): CardDesign {
     random() < chance ? pick(items) : undefined
   const bag = keys(CARD_MARKS)
   const marks = Array.from(
-    { length: pick([0, 1, 2, 2, 3]) },
+    { length: pick([0, 1, 2, 2, MOST_MARKS]) },
     () => bag.splice(Math.floor(random() * bag.length), 1)[0]!,
   )
   const paper = pick(keys(CARD_PAPERS))

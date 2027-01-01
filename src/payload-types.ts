@@ -181,6 +181,7 @@ export interface Config {
     'map-assets': MapAsset;
     merch: Merch;
     users: User;
+    'reader-cards': ReaderCard;
     webhooks: Webhook;
     categories: Category;
     search: Search;
@@ -220,6 +221,7 @@ export interface Config {
     'map-assets': MapAssetsSelect<false> | MapAssetsSelect<true>;
     merch: MerchSelect<false> | MerchSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    'reader-cards': ReaderCardsSelect<false> | ReaderCardsSelect<true>;
     webhooks: WebhooksSelect<false> | WebhooksSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
@@ -1380,6 +1382,10 @@ export interface CardPiece {
    */
   kind: 'paper' | 'trim' | 'corners' | 'perforation' | 'mark' | 'pin';
   /**
+   * Everyone can pick it when they design their card. Nobody can pick a reward or one for sale yet, but anyone can find its picture. Only editors can see one that isn't out. Taking a piece back takes it off the cards that have it.
+   */
+  availability?: ('unreleased' | 'open' | 'reward' | 'sale') | null;
+  /**
    * A card looks the same in the site's light and dark themes.
    */
   tone?: ('light' | 'dark') | null;
@@ -1603,6 +1609,25 @@ export interface MapAsset {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reader-cards".
+ */
+export interface ReaderCard {
+  id: number;
+  user: number | User;
+  design:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2101,6 +2126,10 @@ export interface PayloadLockedDocument {
         value: number | User;
       } | null)
     | ({
+        relationTo: 'reader-cards';
+        value: number | ReaderCard;
+      } | null)
+    | ({
         relationTo: 'webhooks';
         value: number | Webhook;
       } | null)
@@ -2443,6 +2472,7 @@ export interface CardPiecesSelect<T extends boolean = true> {
   name?: T;
   key?: T;
   kind?: T;
+  availability?: T;
   tone?: T;
   tileSize?: T;
   textColor?: T;
@@ -2834,6 +2864,16 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reader-cards_select".
+ */
+export interface ReaderCardsSelect<T extends boolean = true> {
+  user?: T;
+  design?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3352,6 +3392,10 @@ export interface SiteSetting {
      */
     suggestions?: boolean | null;
     /**
+     * Readers design their own card on their account page, from the pieces in Cards that everyone can use. Off, each card goes back to its background, and the designs are kept.
+     */
+    cardDesigner?: boolean | null;
+    /**
      * Interactive pages at /interactives/<slug>, their sitemap and the daily data sync.
      */
     interactives?: boolean | null;
@@ -3662,6 +3706,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         staffDashboard?: T;
         newsletterPopup?: T;
         suggestions?: T;
+        cardDesigner?: T;
         interactives?: T;
         docs?: T;
         notifications?: T;

@@ -2,7 +2,7 @@ import type { CSSProperties, FC } from "react"
 
 import { type CardBackground, SPECIAL_CARDS } from "@/collections/Users/cardBackground"
 
-import type { CardDesign } from "./cardDesign"
+import type { OwnCardDesign } from "./cardDesign"
 import { Postmark, PressedSeal, Seal } from "./cardMarks"
 
 export interface CardBackgroundLook {
@@ -16,7 +16,7 @@ export interface CardBackgroundLook {
   special?: {
     /** The layers it's made of, on the full-size card. The picker's small swatches keep the
      * drawn versions below. */
-    design: CardDesign
+    design: OwnCardDesign
     /** A line printed inside the card's edge. */
     frame?: string
     Mark: FC<{ className?: string }>

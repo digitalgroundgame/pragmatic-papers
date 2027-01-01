@@ -25,8 +25,22 @@ curl -s -o /dev/null -w '%{http_code}\n' --retry 30 --retry-connrefused --retry-
 ```
 
 `pp_dev` is not the database tests use (`pp_test`, `TEST_DATABASE_URI`): keep
-them apart, since the seed deletes all content. On a **machine with Docker**,
-`pnpm dev:db-seed` and then `pnpm dev` do the same with the `.env` database.
+them apart, since the seed deletes all content.
+
+On **someone's own machine** (Docker), never seed or serve by hand: `pnpm dev:db-seed` deletes
+everything in their dev database (port 9000), and port 8000 is their server. `local.sh` starts
+a throwaway database and a server on free ports, and prints the site's URL. Work in a git
+worktree, since uploads and `.next` belong to the checkout:
+
+```bash
+pnpm install --frozen-lockfile        # only when node_modules is missing
+pnpm exec playwright install chromium # for shoot.ts; does nothing when it's there
+.claude/skills/verify/local.sh start  # about a minute
+```
+
+Put `.claude/skills/verify/local.sh run` before every `shoot.ts` command there, or it opens
+port 8000. For fresh content or another `SEED_PRESET`, `local.sh stop` and start again. Logs
+are in `.cache/verify/`.
 
 - The seed downloads a few pictures and one audio clip. Where the network
   blocks them it seeds a grey placeholder or silence instead and says so; that
@@ -93,6 +107,14 @@ Playwright script beside your scratch files that imports `chromium` from
 
 ## 4. Stop
 
+In a cloud session:
+
 ```bash
 pkill -f 'next dev -p 8000'
+```
+
+On someone's own machine, which stops only what `start` started and deletes its database:
+
+```bash
+.claude/skills/verify/local.sh stop
 ```

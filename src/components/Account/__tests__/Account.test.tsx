@@ -504,6 +504,8 @@ describe("Account", () => {
     // The words are printed under the wear, which can take them; the icon stays over it.
     expect(turnBack.querySelector("svg")).toHaveClass("z-6")
     expect(within(turnBack).getByText("Flip")).not.toHaveClass("z-6")
+    // A phone has room for the icon only.
+    expect(within(turnBack).getByText("Flip")).toHaveClass("max-sm:hidden")
     fireEvent.click(turnBack)
     expect(screen.getByRole("button", { name: "Flip to the back" })).toHaveFocus()
   })

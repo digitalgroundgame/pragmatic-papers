@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
-import { expect, spyOn, userEvent, within } from "storybook/test"
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test"
 
+import { cardRoleLabel } from "@/collections/Users/cardRole"
 import { OPEN_CARD_BACKGROUNDS, type SpecialCard } from "@/collections/Users/cardBackground"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { MyLikes } from "@/plugins/likes"
@@ -11,6 +12,50 @@ import { landscapeImage, squareImage } from "@/stories/fixtures/media"
 import { isolatedDocs } from "@/stories/isolatedDocs"
 
 import { Account } from "."
+import type { CardPieces, PublishedPiece } from "./cardPieces"
+
+const pieceOf = (
+  kind: PublishedPiece["kind"],
+  name: string,
+  picture: string,
+  [width, height]: [number, number],
+  settings: Partial<PublishedPiece> = {},
+): PublishedPiece => ({
+  kind,
+  name,
+  image: { src: `/cards/${picture}.webp`, width, height },
+  ...settings,
+})
+
+/** As if published, with the site's own pictures. */
+const openPieces: CardPieces = {
+  "cream-paper": pieceOf("paper", "Cream paper", "cream-paper", [1120, 1120], {
+    tone: "light",
+    tileSize: 560,
+    textColor: "#1f1c18",
+    mutedColor: "#57524a",
+  }),
+  "cloth-paper": pieceOf("paper", "Green cloth", "cloth-paper", [760, 760], {
+    tone: "dark",
+    tileSize: 380,
+    textColor: "#f2ead6",
+    mutedColor: "#dfd8c0",
+  }),
+  "gold-trim": pieceOf("trim", "Gold foil", "gold-trim", [240, 240], { paleBrightness: 0.68 }),
+  "leather-corners": pieceOf("corners", "Leather corners", "leather-corners", [384, 384]),
+  "perforation-pinholes": pieceOf("perforation", "Pinholes", "perforation-pinholes", [288, 28]),
+  "gold-seal": pieceOf("mark", "Gold seal", "gold-seal", [280, 280], { finish: "foil", size: 124 }),
+  "ink-well-read": pieceOf("mark", "Ink: Well read", "ink-well-read", [380, 211], {
+    finish: "ink",
+    ink: "green",
+    size: 96,
+  }),
+  "stamp-night-owl": pieceOf("mark", "Stamp: Night owl", "stamp-night-owl", [232, 289], {
+    finish: "postage",
+    size: 132,
+    tilt: 5,
+  }),
+}
 
 const member: AccountSummary = {
   name: "Ada Reader",
@@ -118,11 +163,18 @@ function serve(account: AccountSummary | null, { isNew = false } = {}) {
       }
       if (url.endsWith("/reading/mine")) return Response.json(isNew ? nothingRead : reading)
       if (url.endsWith("/likes/mine")) return Response.json(isNew ? { articles: [] } : likes)
+      if (url.endsWith("/card/pieces")) return Response.json(openPieces)
+      if (url.endsWith("/card/mine")) {
+        const design: unknown = init?.method === "PUT" ? JSON.parse(String(init.body)) : null
+        return Response.json({ design, pieces: openPieces })
+      }
       if (url.endsWith("/account") && current && init?.method === "PATCH") {
         const { name = current.name, ...settings } = JSON.parse(String(init.body)) as {
           name?: string
         }
-        current = { ...current, name, settings: { ...current.settings, ...settings } }
+        const { cardRole } = settings as { cardRole?: string }
+        const role = cardRole ? cardRoleLabel(cardRole) : current.role
+        current = { ...current, name, role, settings: { ...current.settings, ...settings } }
         return Response.json(current)
       }
       if (url.endsWith("/account")) {
@@ -189,6 +241,94 @@ export const Settings: Story = {
   },
 }
 
+/** A reader puts a card together from the published pieces. */
+export const Designer: Story = {
+  args: { designer: true },
+  beforeEach: serve(member),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole("tab", { name: "Design" }))
+    await userEvent.click(await canvas.findByRole("radio", { name: "Green cloth" }))
+    await userEvent.click(canvas.getByRole("tab", { name: "Edge" }))
+    await userEvent.click(canvas.getByRole("radio", { name: "Gold foil" }))
+    await userEvent.click(canvas.getByRole("tab", { name: "Marks" }))
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Stamp: Night owl" }))
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Ink: Well read" }))
+    await userEvent.click(canvas.getByRole("radio", { name: "White" }))
+    const card = canvas.getByRole("region", { name: "Your card" })
+    await expect(card.querySelector("[data-paper]")).toHaveAttribute("data-paper", "cloth")
+    await expect(card.querySelector("[data-ink]")).toHaveAttribute("data-ink", "white")
+    await userEvent.click(canvas.getByRole("button", { name: "Save card" }))
+    await expect(await canvas.findByText("Saved.")).toBeInTheDocument()
+  },
+}
+
+/** The same, by clicking on the card. */
+export const DesignerOnTheCard: Story = {
+  args: { designer: true },
+  beforeEach: serve(member),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole("tab", { name: "Design" }))
+    await userEvent.click(await canvas.findByRole("button", { name: "Change the edge" }))
+    const edges = within(await page.findByRole("dialog", { name: "Edge" }))
+    await userEvent.click(edges.getByRole("radio", { name: "Gold foil" }))
+    await userEvent.keyboard("{Escape}")
+    // One corner's box stands for all four: the others are part of the edge.
+    const corner = canvas.getByRole("button", { name: "Change the corners" })
+    const edge = canvas.getByRole("button", { name: "Change the edge" })
+    const { left, top, right, bottom } = edge.getBoundingClientRect()
+    const at = (x: number, y: number) =>
+      canvasElement.ownerDocument.elementFromPoint(x, y)?.closest("button")
+    await waitFor(() => expect(at(left + 20, top + 20)).toBe(corner))
+    await expect(at(right - 12, top + 12)).toBe(edge)
+    await expect(at(right - 12, bottom - 12)).toBe(edge)
+    await expect(at(left + 44, top + 44)).toBe(corner)
+    await expect(at(left + 56, top + 25)).toBe(edge)
+    await expect(at(right - 56, top + 25)).toBe(edge)
+    // The name's box lets the click through to the paper, which covers the card.
+    const tag = canvas.getByText("Paper", { selector: "span" }).getBoundingClientRect()
+    await expect(at(tag.left + 20, tag.bottom + 12)).toBe(
+      canvas.getByRole("button", { name: "Change the paper" }),
+    )
+    // The pins' box stops short of the turn button.
+    const pinsBox = canvas.getByRole("button", { name: "Change the pins" })
+    const row = pinsBox.getBoundingClientRect()
+    await expect(at(row.left + 4, row.bottom - 8)).toBe(pinsBox)
+    await expect(at(row.right - 6, row.top + 6)).not.toBe(pinsBox)
+    await userEvent.click(corner)
+    await expect(await page.findByRole("dialog", { name: "Corners" })).toBeInTheDocument()
+    await userEvent.keyboard("{Escape}")
+    await userEvent.click(await canvas.findByRole("button", { name: "Add a mark" }))
+    const marks = within(await page.findByRole("dialog"))
+    await userEvent.click(marks.getByRole("radio", { name: "Stamp: Night owl" }))
+    const card = canvas.getByRole("region", { name: "Your card" })
+    await userEvent.keyboard("{Escape}")
+    const stamp = card.querySelector("[data-mark]")!.getBoundingClientRect()
+    const stampBox = canvas.getByRole("button", { name: "Change Stamp: Night owl" })
+    await expect(stampBox.getBoundingClientRect().top).toBeCloseTo(stamp.top, 0)
+    await expect(stampBox.getBoundingClientRect().left).toBeCloseTo(stamp.left, 0)
+    const lastTotal = canvas.getByRole("button", { name: "Change Days visited" })
+    await expect(lastTotal.getBoundingClientRect().right).toBeLessThan(stamp.left)
+    await userEvent.click(lastTotal)
+    const totals = within(await page.findByRole("dialog"))
+    await userEvent.click(totals.getByRole("radio", { name: "Longest streak" }))
+    await expect(within(card).getByText("longest streak")).toBeInTheDocument()
+    await userEvent.keyboard("{Escape}")
+    await userEvent.click(canvas.getByRole("button", { name: "Change the pins" }))
+    const pins = within(await page.findByRole("dialog"))
+    await userEvent.click(pins.getByRole("checkbox", { name: "Email verified" }))
+    await expect(within(card).queryByText("Email verified")).not.toBeInTheDocument()
+    await userEvent.keyboard("{Escape}")
+    await userEvent.click(canvas.getByRole("button", { name: "Change the photo" }))
+    const photos = within(await page.findByRole("dialog"))
+    await userEvent.click(photos.getByRole("radio", { name: "Green" }))
+    await expect(card.querySelector("[data-trim]")).toHaveAttribute("data-trim", "gold")
+    await expect(card.querySelector("[data-mark]")).toHaveAttribute("data-mark", "nightOwl")
+  },
+}
+
 const withCard = (cardBackground: SpecialCard) => ({
   ...member,
   settings: { cardBackground },
@@ -245,6 +385,33 @@ export const Staff: Story = {
       "/admin/account",
     )
     await expect(canvas.queryByRole("button", { name: "Delete account" })).not.toBeInTheDocument()
+  },
+}
+
+/** Someone with several roles picks the one on their card by clicking it. */
+export const DesignerForStaff: Story = {
+  args: { designer: true },
+  beforeEach: serve({
+    ...member,
+    role: "Editor",
+    settings: { cardBackground: null, cardRole: null },
+    choices: { ...member.choices, cardRole: ["editor", "writer", "narrator"] },
+    managedInAdmin: true,
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole("tab", { name: "Design" }))
+    const role = await canvas.findByRole("button", { name: "Change the role" })
+    const { left, top, width, height } = role.getBoundingClientRect()
+    await expect(
+      canvasElement.ownerDocument.elementFromPoint(left + width / 2, top + height / 2),
+    ).toBe(role)
+    await userEvent.click(role)
+    await userEvent.click(await page.findByRole("menuitemradio", { name: "Narrator" }))
+    await waitFor(() =>
+      expect(canvas.getByRole("region", { name: "Your card" })).toHaveTextContent("Narrator"),
+    )
   },
 }
 

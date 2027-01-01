@@ -1,5 +1,6 @@
 import type { Config } from "payload"
 
+import { experimentOn } from "@/globals/SiteSettings/experimentOn"
 import { integrationStatus, listmonkServer } from "@/integrations"
 import { ssoOptions } from "@/plugins/signIn"
 import { type DeclaredPrivacy, declarePrivacy } from "@/utilities/privacy"
@@ -55,6 +56,23 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
           name: "pp-visit-day",
           purpose: "Remembers that today's visit was sent, while you're signed in.",
           lasts: "Until you clear your browser's data",
+        },
+      ],
+    },
+  },
+  {
+    slug: "reader-cards",
+    name: "Your card",
+    enabled: (payload) => experimentOn({ payload }, "cardDesigner"),
+    privacy: {
+      readers: [
+        {
+          data: "The card you design",
+          purpose:
+            "The paper, foil and stamps you pick, and which totals and pins it shows, so your card looks the way you left it.",
+          stored: "Kept in our database.",
+          kept: "Until you go back to a background or delete your account.",
+          control: "Change it or remove it on your account page.",
         },
       ],
     },

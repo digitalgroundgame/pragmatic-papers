@@ -1,6 +1,6 @@
 ---
 name: github-issues
-description: File, triage, or label a GitHub issue in this repo the way we do it — apply an issue TYPE (Bug/Feature/Task), the right LABELS, and the Project board fields (Status/Priority/Size/Estimate). Use whenever creating, editing, triaging, prioritizing, sizing, or bulk-labeling issues, starting work on (picking up) an issue, moving an issue on the board, or adding/renaming/removing a label. Covers the "Bug is a type not a label" gotcha, the gh-can't-set-type gotcha, the version-controlled label taxonomy in .github/labels.yml, and a helper that sets board fields by name.
+description: File, triage, or label a GitHub issue in this repo the way we do it — apply an issue TYPE (Bug/Feature/Task), the right LABELS, and the Project board fields (Status/Priority/Size/Estimate). Use whenever creating, editing, triaging, prioritizing, sizing, or bulk-labeling issues, starting work on (picking up) an issue, moving an issue on the board, or adding/renaming/removing a label. Covers the "Bug is a type not a label" gotcha, the version-controlled label taxonomy in .github/labels.yml, and a helper that sets board fields by name.
 ---
 
 # Filing & triaging GitHub issues
@@ -49,13 +49,11 @@ mcp__github__issue_write(
 To set/change the type on an existing issue, call the same tool with
 `method="update"`, `issue_number=<n>`, `type="Bug"`.
 
-**`gh` CLI (local dev).** `gh issue create` on **older `gh` (≤ ~2.45)** has
-**no `--type` flag** — this is the historical reason the agent skipped it.
-Handle it by `gh` version:
+**`gh` CLI (local dev).**
 
-- Modern `gh` (≈ 2.63+): `gh issue create --type Bug --label documentation …`
-- Older `gh`: create first, then set the type with a GraphQL mutation.
-  Look the type's node ID up **by name at runtime** (don't paste a stale ID):
+- New issue: `gh issue create --type Bug --label documentation …`
+- Existing issue: set the type with a GraphQL mutation, looking its node ID
+  up by name:
 
   ```bash
   ORG=digitalgroundgame
@@ -69,10 +67,6 @@ Handle it by `gh` version:
     updateIssue(input:{id:$id, issueTypeId:$type}){ issue { number issueType { name } } } }' \
     -f id="$ISSUE_ID" -f type="$TYPE_ID"
   ```
-
-  Known node IDs at time of writing (convenience only — prefer the lookup
-  above, which can't go stale): `Task IT_kwDODO7WPM4BogHl` ·
-  `Bug IT_kwDODO7WPM4BogHm` · `Feature IT_kwDODO7WPM4BogHn`.
 
 ## Labels
 

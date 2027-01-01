@@ -84,6 +84,7 @@ const OPTIONAL = [
   "achievements/next",
   "reading/mine",
   "likes/mine",
+  "card/mine",
 ].map((path) => `GET /api/${path}`)
 
 /** Answers each request by its URL and method. */
@@ -105,7 +106,7 @@ describe("Account", () => {
       "POST /api/auth/sign-in/social": () => Response.json({}, { status: 500 }),
     })
 
-    render(<Account />)
+    render(<Account cards />)
     fireEvent.click(await screen.findByRole("button", { name: "Continue with Discord" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in didn't complete")
@@ -126,7 +127,7 @@ describe("Account", () => {
     }
     route({ ...routes, "GET /api/account": () => Response.json({ ...member, email: null }) })
 
-    const { unmount } = render(<Account />)
+    const { unmount } = render(<Account cards />)
     expect(await screen.findByText(/Verify your email to earn your first/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Settings" }))
     const signIns = await screen.findByRole("region", { name: "Sign-ins" })
@@ -135,7 +136,7 @@ describe("Account", () => {
     unmount()
 
     route({ ...routes, "GET /api/account": () => Response.json(member) })
-    render(<Account />)
+    render(<Account cards />)
     expect(await screen.findByText("The ones you earn go here.")).toBeInTheDocument()
     expect(screen.queryByText(/Verify your email/)).not.toBeInTheDocument()
   })
@@ -148,7 +149,7 @@ describe("Account", () => {
         Response.json({ email: member.email, status: "subscribed" }),
     })
 
-    render(<Account />)
+    render(<Account cards />)
     await openSettings()
     expect(await screen.findByRole("switch", { name: "One article a day" })).toBeChecked()
   })
@@ -166,7 +167,7 @@ describe("Account", () => {
       },
     })
 
-    render(<Account />)
+    render(<Account cards />)
     expect(await card()).toHaveTextContent("Editor")
     await openSettings()
     // They have a password, so their only provider can go.
@@ -188,7 +189,7 @@ describe("Account", () => {
       "GET /api/account": () => Response.json(member),
       "GET /api/auth-links": () => Response.json({ providers: [] }),
     })
-    render(<Account />)
+    render(<Account cards />)
     expect(await screen.findByRole("tab", { name: "Settings" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -199,7 +200,7 @@ describe("Account", () => {
     route({ "GET /api/account": () => Response.json(member) })
     render(
       <BetaFeaturesProvider features={{ sso: "Accounts are in beta." }}>
-        <Account />
+        <Account cards />
       </BetaFeaturesProvider>,
     )
     expect(
@@ -217,7 +218,7 @@ describe("Account", () => {
     const paper = async () =>
       (await card()).querySelector("[data-background]")?.getAttribute("data-background")
 
-    render(<Account />)
+    render(<Account cards />)
     await openSettings()
     expect(await screen.findByRole("radio", { name: "Plain" })).toBeChecked()
     fireEvent.click(screen.getByRole("radio", { name: "Graph paper" }))
@@ -247,7 +248,7 @@ describe("Account", () => {
       "PATCH /api/account": () => answer(),
     })
 
-    render(<Account />)
+    render(<Account cards />)
     await openSettings()
     expect(await screen.findByRole("radio", { name: "Editor" })).toBeChecked()
     fireEvent.click(screen.getByRole("radio", { name: "Narrator" }))
@@ -268,7 +269,7 @@ describe("Account", () => {
         Response.json({ ...member, role: "Editor", choices: { cardRole: [] } }),
       "GET /api/auth-links": () => Response.json({ providers: [] }),
     })
-    render(<Account />)
+    render(<Account cards />)
     await openSettings()
     expect(screen.queryByRole("group", { name: "Role on your card" })).not.toBeInTheDocument()
   })
@@ -280,7 +281,7 @@ describe("Account", () => {
       "PATCH /api/account": () => Response.json({ ...member, name: "Ada L." }),
     })
 
-    render(<Account />)
+    render(<Account cards />)
     await openSettings()
     const name = await screen.findByRole("textbox", { name: "Display name" })
     fireEvent.change(name, { target: { value: "Ada L." } })
@@ -297,7 +298,7 @@ describe("Account", () => {
       "PATCH /api/account": () => Response.json({ message: "Too long." }, { status: 400 }),
     })
 
-    render(<Account />)
+    render(<Account cards />)
     await openSettings()
     const name = await screen.findByRole("textbox", { name: "Display name" })
     fireEvent.change(name, { target: { value: "x".repeat(10) } })
@@ -313,7 +314,7 @@ describe("Account", () => {
       "DELETE /api/account": () => Response.json({}, { status: 500 }),
     })
 
-    render(<Account />)
+    render(<Account cards />)
     await openSettings()
     fireEvent.click(await screen.findByRole("button", { name: "Delete account" }))
     expect(fetchMock).not.toHaveBeenCalledWith(
@@ -336,7 +337,7 @@ describe("Account", () => {
       },
     })
 
-    render(<Account />)
+    render(<Account cards />)
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }))
 
     expect(await screen.findByText(/not signed in/)).toBeInTheDocument()
@@ -355,7 +356,7 @@ describe("Account", () => {
       },
     })
 
-    render(<Account />)
+    render(<Account cards />)
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }))
 
     expect(await screen.findByText(/not signed in/)).toBeInTheDocument()
@@ -376,7 +377,7 @@ describe("Account", () => {
       },
     })
 
-    render(<Account />)
+    render(<Account cards />)
     await openSettings()
     fireEvent.click(await screen.findByRole("button", { name: "Disconnect Google" }))
 
@@ -395,7 +396,7 @@ describe("Account", () => {
       "POST /api/auth-links/discord?from=site": () => answer(),
     })
 
-    render(<Account />)
+    render(<Account cards />)
     await openSettings()
     fireEvent.click(await screen.findByRole("button", { name: "Connect Discord" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("That didn't work. Try again.")
@@ -423,7 +424,7 @@ describe("Account", () => {
       "DELETE /api/auth-links/google": () => answer(),
     })
 
-    render(<Account />)
+    render(<Account cards />)
     await openSettings()
     fireEvent.click(await screen.findByRole("button", { name: "Disconnect Google" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("That's your last sign-in.")
@@ -438,7 +439,7 @@ describe("Account", () => {
   it("shows only what it can read", async () => {
     route({ "GET /api/account": () => Response.json(member) })
 
-    render(<Account />)
+    render(<Account cards />)
     expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument()
     expect(await card()).toHaveTextContent("Since October 2026")
     expect(screen.queryByText("articles read")).not.toBeInTheDocument()
@@ -452,7 +453,7 @@ describe("Account", () => {
 
   it("asks a member with no email to verify it, even with achievements off", async () => {
     route({ "GET /api/account": () => Response.json({ ...member, email: null }) })
-    render(<Account />)
+    render(<Account cards />)
     expect(await screen.findByText(/Verify your email: connect Google/)).toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: "Achievements" })).not.toBeInTheDocument()
   })
@@ -475,7 +476,7 @@ describe("Account", () => {
         }),
     })
 
-    render(<Account />)
+    render(<Account cards />)
     expect(await screen.findByRole("heading", { name: "Achievements" })).toBeInTheDocument()
     const items = within(await card()).getAllByRole("listitem")
     expect(items.map((item) => item.textContent)).toEqual(["Early member", "Email verified"])
@@ -509,7 +510,7 @@ describe("Account", () => {
       "GET /api/reading/mine": () => Response.json(reading),
     })
 
-    render(<Account />)
+    render(<Account cards />)
     const heading = await screen.findByRole("heading", { name: "Keep reading" })
     expect(screen.getByText("articles read").nextElementSibling).toHaveTextContent("12")
     expect(screen.getByText("volume read").nextElementSibling).toHaveTextContent("1")
@@ -623,10 +624,53 @@ describe("Account", () => {
         }),
     })
 
-    render(<Account />)
+    render(<Account cards />)
     expect(await screen.findByText("Read today")).toBeInTheDocument()
     expect(screen.getByText("Read yesterday")).toBeInTheDocument()
     expect(await screen.findByText("Liked June 15, 2020")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "three" })).toHaveAttribute("href", "/articles/three")
+  })
+
+  it("has no card while cards are switched off, and says the same in words", async () => {
+    route({
+      "GET /api/account": () =>
+        Response.json({
+          ...member,
+          choices: { ...member.choices, cardRole: ["editor", "writer"] },
+        }),
+      "GET /api/auth-links": () => Response.json({ providers: [] }),
+      "GET /api/reading/mine": () => Response.json(reading),
+      "GET /api/achievements/mine": () => Response.json({ achievements: [verified] }),
+    })
+
+    render(<Account />)
+    expect((await screen.findByText("Ada")).parentElement).toHaveTextContent(
+      "Signed in as Ada (ada@example.com).",
+    )
+    expect(screen.getByRole("heading", { name: "Your account" })).not.toHaveClass("sr-only")
+    expect((await screen.findByText("Articles read")).nextElementSibling).toHaveTextContent("12")
+    expect(await screen.findByText(verified.description)).toBeInTheDocument()
+
+    await openSettings()
+    expect(await screen.findByRole("textbox", { name: "Display name" })).toBeInTheDocument()
+    expect(screen.queryByText(/card/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole("region", { name: /card/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("group", { name: /card/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: "Design" })).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.map(([url]) => String(url)).join()).not.toContain("/card/")
+  })
+
+  it("sends a reader with no email to Settings from the plain page", async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    route({
+      "GET /api/account": () => Response.json({ ...member, email: null }),
+      "GET /api/auth-links": () => Response.json({ providers: [] }),
+      "GET /api/achievements/mine": () => Response.json({ achievements: [] }),
+    })
+    render(<Account />)
+    expect(await screen.findByText(/to earn your first achievement/)).toBeInTheDocument()
+    expect(screen.getByText("You haven't earned any yet.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+    expect(await screen.findByRole("textbox", { name: "Display name" })).toBeInTheDocument()
   })
 })

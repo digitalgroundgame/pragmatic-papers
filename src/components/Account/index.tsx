@@ -14,6 +14,7 @@ import type { MyLikes } from "@/plugins/likes"
 import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
 import type { SignInProvider } from "@/plugins/sso/types"
 
+import { AccountSummary as PlainSummary } from "./AccountSummary"
 import { CardBackgroundPicker } from "./CardBackgroundPicker"
 import { CardDesigner } from "./CardDesigner"
 import { cardHitBoxes } from "./CardHitBoxes"
@@ -35,8 +36,8 @@ export interface AccountProps {
   apiPath?: string
   /** The published pieces of readers' cards. */
   pieces?: CardPieces
-  /** Whether readers can design their own card. */
-  designer?: boolean
+  /** Whether readers have a card, and can design it. */
+  cards?: boolean
 }
 
 type Load =
@@ -56,16 +57,16 @@ const SignedIn: React.FC<{
   apiPath: string
   url: string
   pieces?: CardPieces
-  designer: boolean
+  cards: boolean
   onChange: (account: AccountSummary) => void
   onSignOut: () => void
-}> = ({ account, apiPath, url, pieces, designer, onChange, onSignOut }) => {
+}> = ({ account, apiPath, url, pieces, cards, onChange, onSignOut }) => {
   const reading = useOwn<MyReading>(`${apiPath}/reading/mine`)
   const achievements = useOwn<MyAchievements>(`${apiPath}/achievements/mine`)
   const next = useOwn<NextGoals>(`${apiPath}/achievements/next`)
   const likes = useOwn<MyLikes>(`${apiPath}/likes/mine`)
   const cardUrl = `${apiPath}/card/mine`
-  const loadedCard = useOwn<MyCard>(designer ? cardUrl : null)
+  const loadedCard = useOwn<MyCard>(cards ? cardUrl : null)
   const [savedCard, setSavedCard] = useState<MyCard | null>(null)
   const card = savedCard ?? loadedCard
   // Kept here, so it's still there after a look at another tab.
@@ -73,9 +74,7 @@ const SignedIn: React.FC<{
   const [toSignIns, setToSignIns] = useState(backFromConnecting)
   const [tab, setTab] = useState(toSignIns ? "settings" : "reading")
 
-  const openPieces = useOwn<CardPieces>(
-    designer && tab === "design" ? `${apiPath}/card/pieces` : null,
-  )
+  const openPieces = useOwn<CardPieces>(cards && tab === "design" ? `${apiPath}/card/pieces` : null)
   const design = (draft ?? card)?.design ?? null
   const parts =
     openPieces &&
@@ -92,10 +91,21 @@ const SignedIn: React.FC<{
       (changed) => setDraft({ design: changed, pieces: openPieces }),
     )
   const shown = (tab === "design" && draft) || card
+  const verifyEmail = () => {
+    setToSignIns(true)
+    setTab("settings")
+  }
 
   return (
     <>
-      {card === undefined ? (
+      {!cards ? (
+        <PlainSummary
+          account={account}
+          reading={reading}
+          achievements={achievements}
+          onVerifyEmail={verifyEmail}
+        />
+      ) : card === undefined ? (
         // Their background would show first, and change under them.
         <Skeleton className="h-96" />
       ) : (
@@ -113,10 +123,7 @@ const SignedIn: React.FC<{
               : undefined
           }
           pieces={{ ...pieces, ...shown?.pieces }}
-          onVerifyEmail={() => {
-            setToSignIns(true)
-            setTab("settings")
-          }}
+          onVerifyEmail={verifyEmail}
         />
       )}
       <Tabs
@@ -162,8 +169,8 @@ const SignedIn: React.FC<{
         ) : null}
         <TabsContent value="settings">
           <NameForm account={account} url={url} onSaved={onChange} />
-          <CardRolePicker account={account} url={url} onChange={onChange} />
-          {card?.design ? null : (
+          {cards ? <CardRolePicker account={account} url={url} onChange={onChange} /> : null}
+          {!cards || card?.design ? null : (
             <CardBackgroundPicker account={account} url={url} onChange={onChange} />
           )}
           <Newsletter apiPath={apiPath} />
@@ -195,9 +202,10 @@ const SignedIn: React.FC<{
 
 /**
  * The account page's content: who is signed in, read from `/api/account` (never cached, so
- * the page around it can be), as their card, with their reading and their settings under it.
+ * the page around it can be), as their card, or in plain text while cards are switched off, with
+ * their reading and their settings under it.
  */
-export const Account: React.FC<AccountProps> = ({ apiPath = "/api", pieces, designer = false }) => {
+export const Account: React.FC<AccountProps> = ({ apiPath = "/api", pieces, cards = false }) => {
   const [load, setLoad] = useState<Load>({ state: "loading" })
   // Bumped to ask again after signing out, whose answer has the ways to sign back in.
   const [reloads, setReloads] = useState(0)
@@ -241,13 +249,13 @@ export const Account: React.FC<AccountProps> = ({ apiPath = "/api", pieces, desi
     const { account } = load
     return (
       <>
-        <h1 className="sr-only">Your account</h1>
+        {cards ? <h1 className="sr-only">Your account</h1> : null}
         <SignedIn
           account={account}
           apiPath={apiPath}
           url={url}
           pieces={pieces}
-          designer={designer}
+          cards={cards}
           onChange={(changed) => setLoad({ state: "ready", account: changed })}
           onSignOut={() => void signOut(account.managedInAdmin)}
         />
@@ -257,9 +265,9 @@ export const Account: React.FC<AccountProps> = ({ apiPath = "/api", pieces, desi
   if (load.state === "loading") {
     return (
       <>
-        <h1 className="sr-only">Your account</h1>
+        <h1 className={cards ? "sr-only" : undefined}>Your account</h1>
         <div role="status" aria-label="Loading your account">
-          <Skeleton className="h-96" />
+          <Skeleton className={cards ? "h-96" : "h-48"} />
         </div>
       </>
     )

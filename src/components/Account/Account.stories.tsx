@@ -234,6 +234,7 @@ function serve(account: AccountSummary | null, { isNew = false } = {}) {
 const meta = {
   title: "Components/Account",
   component: Account,
+  args: { cards: true },
   parameters: isolatedDocs("900px"),
   decorators: [
     (Story) => (
@@ -294,7 +295,6 @@ export const Settings: Story = {
 
 /** A reader puts a card together from the published pieces. */
 export const Designer: Story = {
-  args: { designer: true },
   beforeEach: serve(member),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -316,7 +316,6 @@ export const Designer: Story = {
 
 /** The same, by clicking on the card. */
 export const DesignerOnTheCard: Story = {
-  args: { designer: true },
   beforeEach: serve(member),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -421,7 +420,6 @@ export const Staff: Story = {
 
 /** Someone with several roles picks the one on their card by clicking it. */
 export const DesignerForStaff: Story = {
-  args: { designer: true },
   beforeEach: serve({
     ...member,
     role: "Editor",
@@ -454,6 +452,20 @@ export const Beta: Story = {
     const card = await within(canvasElement).findByRole("region", { name: "Your card" })
     const heading = await within(card).findByRole("heading", { name: "Achievements" })
     await expect(within(heading).getByRole("button", { name: "Beta feature" })).toBeInTheDocument()
+  },
+}
+
+/** Cards are switched off: the page says the same in words. */
+export const WithoutCards: Story = {
+  args: { cards: false },
+  decorators: [withBetaFeatures()],
+  beforeEach: serve(member),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText("Early member")).toBeVisible()
+    await expect(await canvas.findByText("Next in Volume 2")).toBeVisible()
+    await expect(canvas.queryByRole("region", { name: "Your card" })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole("tab", { name: "Design" })).not.toBeInTheDocument()
   },
 }
 

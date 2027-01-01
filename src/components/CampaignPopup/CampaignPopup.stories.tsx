@@ -13,8 +13,8 @@ const meta = {
   args: {
     open: true,
     message: {
-      heading: "Make your library card yours",
-      text: "Pick its paper, its border and the seals on it. Your card is on your account page.",
+      heading: "Make your card yours",
+      text: "Pick its paper, its border and the seals on it. It's on your account page.",
       button: { label: "Design your card", href: "#account", newTab: false },
     },
     onClose: fn(),
@@ -34,7 +34,7 @@ type Story = StoryObj<typeof meta>
 
 export const Message: Story = {
   play: async ({ args }) => {
-    const popup = await screen.findByRole("dialog", { name: "Make your library card yours" })
+    const popup = await screen.findByRole("dialog", { name: "Make your card yours" })
     await expect(popup).toHaveAccessibleDescription(/Pick its paper/)
     await waitFor(() => expect(popup).toHaveFocus())
     await userEvent.tab()

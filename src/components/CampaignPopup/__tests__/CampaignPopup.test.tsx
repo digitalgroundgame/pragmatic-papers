@@ -40,7 +40,7 @@ const messageCampaign: RunningCampaign = {
   id: 2,
   shows: "message",
   message: {
-    heading: "Make your library card yours",
+    heading: "Make your card yours",
     text: "Pick its paper.",
     button: { label: "Design your card", href: "#card", newTab: false },
   },
@@ -216,7 +216,7 @@ describe("a newsletter campaign", () => {
 
 describe("a message campaign", () => {
   const campaigns = [messageCampaign]
-  const message = () => screen.queryByRole("dialog", { name: "Make your library card yours" })
+  const message = () => screen.queryByRole("dialog", { name: "Make your card yours" })
   const outcomes = () => sendGAEvent.mock.calls.map(([, event, { outcome }]) => [event, outcome])
 
   it("shows what the editor wrote, and No thanks puts it away for its cooldown", async () => {

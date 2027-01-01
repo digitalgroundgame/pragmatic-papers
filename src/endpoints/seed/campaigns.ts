@@ -29,12 +29,12 @@ export async function createCampaigns(payload: Payload, context: RequestContext)
     collection: "campaigns",
     context,
     data: {
-      name: "Library card",
+      name: "Your card",
       shows: "message",
       audience: "signedIn",
       message: {
-        heading: "Make your library card yours",
-        text: "Pick its paper, its border and the seals on it. Your card is on your account page.",
+        heading: "Make your card yours",
+        text: "Pick its paper, its border and the seals on it. It's on your account page.",
         button: { type: "custom", url: "/account", label: "Design your card" },
       },
       popup,

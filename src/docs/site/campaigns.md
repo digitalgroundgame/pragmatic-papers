@@ -4,7 +4,7 @@ navTitle: Campaigns
 summary: A campaign is a popup that asks readers for one thing, such as signing up for the newsletter. Editors choose what it says, who sees it, where and when.
 publishedAt: 2027-01-06
 heroImage: campaigns-hero.webp
-heroAlt: The Campaigns list in the admin, with a newsletter campaign above a library card one
+heroAlt: The Campaigns list in the admin, with a newsletter campaign above one about the reader's card
 heroFocus: 0 50
 audience: [editor]
 ---

@@ -166,6 +166,7 @@ describe("seed", () => {
     expect(siteSettings?.data).toEqual({
       experiments: {
         newsreel: true,
+        cardDesigner: true,
         pageTransitions: true,
         staffDashboard: true,
         newsletterPopup: true,
@@ -203,6 +204,7 @@ describe("seed", () => {
     expect(global("site-settings")).toEqual({
       experiments: {
         newsreel: false,
+        cardDesigner: false,
         pageTransitions: true,
         staffDashboard: true,
         newsletterPopup: true,

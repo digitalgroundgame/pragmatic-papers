@@ -1,3 +1,5 @@
+import type { HeldAchievement } from "@/plugins/achievements"
+
 import { type CardPieces, pieceFor } from "./cardPieces"
 
 /** The enamel pins, each `pin-<name>.webp`. */
@@ -35,4 +37,10 @@ export const pinOf = (key: string | null): PinName =>
 export function pinPicture(key: string | null, pieces?: CardPieces): string {
   const pin = `pin-${pinOf(key)}`
   return pieceFor(pieces, "pin", pin)?.image.src ?? `/cards/${pin}.webp`
+}
+
+/** The achievements on a card's front: all but the ones its reader left off, unless that's all of them. */
+export function pinsShown(held: HeldAchievement[], hidden: string[] = []): HeldAchievement[] {
+  const shown = held.filter(({ key }) => !hidden.includes(key))
+  return shown.length ? shown : held
 }

@@ -13,6 +13,7 @@ import type { MyAchievements, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 import { cn } from "@/utilities/utils"
 
+import { pinsShown } from "./achievementPins"
 import { AchievementRow } from "./AchievementItem"
 import { CardBack } from "./CardBack"
 import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
@@ -20,6 +21,7 @@ import {
   CardHolder,
   DesignDivider,
   DesignMarks,
+  MarksRow,
   OVER_WEAR,
   PRINTED,
   PRINTED_LOGO,
@@ -37,33 +39,27 @@ import {
   trimOf,
 } from "./cardDesign"
 import type { CardPieces } from "./cardPieces"
+import type { HitBoxes } from "./CardHitBoxes"
 import { CardPhoto } from "./CardPhoto"
 import { CardShell } from "./CardShell"
+import { CARD_STATS, type CardStatName, statsOf } from "./cardStats"
 
 const monthAndYear = (date: string) =>
   new Date(date).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
 
-const Stats: React.FC<{ reading: MyReading | undefined; color?: string }> = ({
-  reading,
-  color,
-}) => {
-  const stats: [count: number | undefined, one: string, many: string][] = [
-    [reading?.articlesRead, "article read", "articles read"],
-    ...(reading?.volumesRead === null
-      ? []
-      : [
-          [reading?.volumesRead, "volume read", "volumes read"] as [
-            number | undefined,
-            string,
-            string,
-          ],
-        ]),
-    [reading?.daysVisited, "day visited", "days visited"],
-  ]
-  return (
-    <dl className={cn("grid max-w-108 grid-cols-3 gap-2 sm:gap-4", UNEVEN_INK)}>
-      {stats.map(([count, one, many]) => (
-        <div key={many} className="flex flex-col-reverse justify-end gap-1">
+const Stats: React.FC<{
+  reading: MyReading | undefined
+  names: CardStatName[]
+  color?: string
+  hitBoxes?: React.ReactNode[]
+}> = ({ reading, names, color, hitBoxes }) => (
+  <dl className={cn("grid max-w-108 grid-cols-3 gap-2 sm:gap-4", UNEVEN_INK)}>
+    {names.map((name, index) => {
+      const { count: countOf, one, many } = CARD_STATS[name]
+      const count = reading && countOf(reading)
+      return (
+        // By place, so a popup stays open while its total is swapped for others.
+        <div key={index} className="relative flex w-fit flex-col-reverse justify-end gap-1">
           <dt className={cn("text-muted-foreground text-sm max-[22.5rem]:text-xs", PRINTED_SMALL)}>
             {count === 1 ? one : many}
           </dt>
@@ -74,14 +70,15 @@ const Stats: React.FC<{ reading: MyReading | undefined; color?: string }> = ({
             {count === undefined ? (
               <Skeleton className="h-[1em] w-12" />
             ) : (
-              <span className={PRINTED}>{count.toLocaleString("en-US")}</span>
+              <span className={PRINTED}>{count?.toLocaleString("en-US")}</span>
             )}
+            {hitBoxes?.[index]}
           </dd>
         </div>
-      ))}
-    </dl>
-  )
-}
+      )
+    })}
+  </dl>
+)
 
 export interface ReaderCardProps {
   account: AccountSummary
@@ -97,6 +94,8 @@ export interface ReaderCardProps {
   signature?: string | null
   /** The published pieces it can use. The site's own copies stand in for any that's missing. */
   pieces?: CardPieces
+  /** Where it's clicked to change it, while it's being designed. */
+  hitBoxes?: HitBoxes
 }
 
 const TurnButton: React.FC<{
@@ -167,6 +166,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
   startsTurned = false,
   signature,
   pieces,
+  hitBoxes,
 }) => {
   const [turned, setTurned] = useState(startsTurned)
   const frontButton = useRef<HTMLButtonElement>(null)
@@ -196,22 +196,26 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
             label="Your card"
             background={background}
             design={design}
+            over={hitBoxes?.card}
             turn={
               held?.length ? (
                 <TurnButton ref={frontButton} to="back" onClick={() => turnTo(true)} />
               ) : null
             }
           >
-            <div className="relative space-y-8 p-6 md:px-(--card-padding,2rem) md:py-8">
+            <div className="relative flex flex-col gap-4 p-6 max-sm:pb-3.5 sm:gap-8 md:px-(--card-padding,2rem) md:py-8">
               <div
                 className={cn(
-                  "flex items-center justify-between gap-4",
+                  "flex items-center justify-between gap-4 max-sm:mb-2",
                   design?.corners && "max-sm:px-3",
                 )}
               >
                 <LogomarkIcon className={cn("h-4 w-auto sm:h-5", PRINTED_LOGO)} />
                 <p className="flex items-center font-serif text-xs font-bold tracking-widest whitespace-nowrap uppercase">
-                  <span className={PRINTED_SMALL}>{role ?? "Reader"}</span>
+                  <span className="relative">
+                    <span className={PRINTED_SMALL}>{role ?? "Reader"}</span>
+                    {hitBoxes?.role}
+                  </span>
                   <BetaBadge feature="sso" />
                 </p>
               </div>
@@ -219,39 +223,66 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
                 className="flex items-center gap-4 sm:pr-(--name-room) md:pr-(--name-room-wide)"
                 style={room}
               >
-                <CardPhoto name={name} image={image} design={design} />
-                <div className="@container min-w-0 grow space-y-2">
-                  <p
-                    className="font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:min-h-15 md:content-center md:text-(length:--name-size)"
-                    style={size}
-                  >
-                    <span className={PRINTED}>{name}</span>
-                  </p>
-                  {joinedAt ? (
-                    <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
-                      Since {monthAndYear(joinedAt)}
+                <div className="relative shrink-0">
+                  <CardPhoto name={name} image={image} design={design} />
+                  {hitBoxes?.photo}
+                </div>
+                <div className="@container min-w-0 grow">
+                  <div className="relative flex w-fit max-w-full flex-col gap-2">
+                    <p
+                      className="font-display text-4xl leading-none font-bold tracking-wide wrap-anywhere md:min-h-15 md:content-center md:text-(length:--name-size)"
+                      style={size}
+                    >
+                      <span className={PRINTED}>{name}</span>
                     </p>
-                  ) : null}
+                    {joinedAt ? (
+                      <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
+                        Since {monthAndYear(joinedAt)}
+                      </p>
+                    ) : null}
+                    {hitBoxes?.name}
+                  </div>
                 </div>
               </div>
-              {design ? <DesignMarks design={design} /> : null}
-              {reading === null ? null : <Stats reading={reading} color={totals} />}
+              {reading === null ? null : (
+                <Stats
+                  reading={reading}
+                  names={statsOf(design?.stats, reading)}
+                  color={totals}
+                  hitBoxes={hitBoxes?.stats}
+                />
+              )}
+              {design?.marks?.length || hitBoxes?.marks ? (
+                <MarksRow>
+                  {design ? <DesignMarks design={design} /> : null}
+                  {hitBoxes?.marks}
+                </MarksRow>
+              ) : null}
             </div>
             {held || (achievements === null && !email) ? (
               <div
                 className={cn(
-                  "relative space-y-4 p-6 md:px-(--card-padding,2rem)",
+                  "relative space-y-4 p-6 max-sm:pt-3.5 md:px-(--card-padding,2rem)",
                   design ? null : "bg-muted/60 border-t border-dashed",
                 )}
               >
                 {design ? <DesignDivider design={design} /> : null}
+                {hitBoxes?.line}
                 {held ? (
-                  <h2 className="font-sans text-sm font-semibold tracking-normal md:text-sm">
+                  <h2 className="font-sans text-sm font-semibold tracking-normal max-sm:sr-only md:text-sm">
                     <span className={PRINTED_SMALL}>Achievements</span>
-                    <BetaBadge feature="achievements" />
+                    <BetaBadge feature="achievements" className="max-sm:hidden" />
                   </h2>
                 ) : null}
-                {held?.length ? <AchievementRow achievements={held} pieces={pieces} /> : null}
+                {held?.length ? (
+                  <div className="relative">
+                    <AchievementRow
+                      achievements={pinsShown(held, design?.hiddenPins)}
+                      pieces={pieces}
+                    />
+                    {hitBoxes?.pins}
+                  </div>
+                ) : null}
                 {email && held?.length === 0 ? (
                   <p className={cn("text-muted-foreground text-sm", PRINTED_SMALL)}>
                     The ones you earn go here.

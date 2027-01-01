@@ -15,7 +15,7 @@ interface AchievementProps {
 }
 
 /** Pinned on when it was earned, so it's over the card's wear. */
-const Pin: React.FC<AchievementProps & { className?: string }> = ({
+export const Pin: React.FC<AchievementProps & { className?: string }> = ({
   achievement: { starter },
   pieces,
   className,

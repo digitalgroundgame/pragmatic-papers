@@ -1,6 +1,6 @@
 import path from "node:path"
 
-import { render, screen } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import sharp from "sharp"
 import { describe, expect, it, vi } from "vitest"
 
@@ -487,15 +487,12 @@ describe("layers", () => {
       )
       return names.map((name) => container.querySelector(`[data-mark=${name}]`)!.className)
     }
-    const [wax, foil] = classes(["waxNavy", "silverSeal"], "slits")
-    expect(wax).toContain("-bottom-13.5")
+    const [, foil] = classes(["waxNavy", "silverSeal"], "slits")
     expect(foil).toContain("bottom-2")
     expect(foil).not.toContain("top-54")
-    const [first, second] = classes(["waxNavy", "silverSeal"])
-    expect(first).toContain("-bottom-12")
+    const [, second] = classes(["waxNavy", "silverSeal"])
     expect(second).toContain("top-54")
-    const [stamp, sticker] = classes(["courts", "coffee"], "slits")
-    expect(stamp).toContain("-bottom-12")
+    const [, sticker] = classes(["courts", "coffee"], "slits")
     expect(sticker).toContain("top-54")
   })
 
@@ -516,20 +513,17 @@ describe("layers", () => {
       const gap = (name: string) => parseFloat(style.getPropertyValue(name))
       return {
         under: view.querySelector("[data-divider=under]"),
-        phone: gap("--to") - gap("--from"),
-        wide: gap("--wide-to") - gap("--wide-from"),
+        wide: gap("--to") - gap("--from"),
       }
     }
-    // The first piece is over it on a phone, at half size, and the second on a wider card.
+    // The second piece is over it, except on a phone, where the marks have a row above it.
     const both = line(["elections", "courts"])
-    expect(both.under).toHaveClass("z-0")
+    expect(both.under).toHaveClass("z-0", "max-sm:hidden")
     // Its part of the line is only the gap, or the dirt along the rest would show twice.
-    expect(both.under).toHaveStyle({ "--from": "16px", "--wide-from": "24px" })
+    expect(both.under).toHaveStyle({ "--from": "24px" })
     expect(both.under!.className).toContain("to_left,#0000_var(--from),#000_0,#000_var(--to)")
     expect(both.wide).toBe(markWidth("courts") + 16)
-    expect(both.phone).toBe(markWidth("elections") / 2 + 16)
-    expect(line(["elections"]).wide).toBe(0)
-    expect(line(["hotOffPress", "courts"]).phone).toBe(0)
+    expect(line(["elections"]).under).toBeNull()
     // Ink and wax aren't stuck: holes go through ink, and wax is over everything.
     expect(line(["hotOffPress", "waxSeal"]).under).toBeNull()
   })
@@ -625,14 +619,23 @@ describe("layers", () => {
     expect(pictures(container)).toEqual(["/cards/wax-seal.webp"])
   })
 
-  it("shows a phone the first mark only", () => {
-    const { container } = render(
-      <DesignMarks design={{ paper: "kraft", marks: ["courts", "waxSeal", "postmark"] }} />,
-    )
-    const mark = (file: string) => container.querySelector(`[data-mark=${file}]`)
-    expect(mark("courts")!.className).not.toMatch(/max-(sm|md):hidden/)
-    expect(mark("waxSeal")).toHaveClass("max-sm:hidden")
-    expect(mark("postmark")).toHaveClass("max-md:hidden")
+  it("shows a phone every mark in a row, with a postmark after the stamp it cancels", () => {
+    const columns = (names: CardMarkName[]) => {
+      const { container } = render(<DesignMarks design={{ paper: "kraft", marks: names }} />)
+      return names.map((name) => {
+        const mark = container.querySelector(`[data-mark=${name}]`)!
+        expect(mark.className).not.toMatch(/(^| )max-(sm|md):hidden/)
+        expect(mark).toHaveClass("max-sm:row-start-1")
+        return /max-sm:col-start-(\d)/.exec(mark.className)![1]
+      })
+    }
+    expect(columns(["courts", "waxSeal", "coffee"])).toEqual(["1", "2", "3"])
+    expect(columns(["courts", "waxSeal", "postmark"])).toEqual(["1", "3", "2"])
+    const postmark = () => document.querySelector("[data-mark=postmark]")
+    expect(postmark()).toHaveClass("max-sm:-ml-10")
+    cleanup()
+    expect(columns(["postmark"])).toEqual(["1"])
+    expect(postmark()).not.toHaveClass("max-sm:-ml-10")
   })
 })
 

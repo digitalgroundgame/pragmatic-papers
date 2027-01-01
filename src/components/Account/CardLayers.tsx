@@ -187,18 +187,40 @@ export const DesignWear: React.FC<{ design: CardDesign; back?: boolean }> = ({ d
   )
 }
 
+/** Where each goes from 640px up. On a phone they're in a row of their own. */
 const SPOTS: Record<MarkSpot, string> = {
-  // On a phone it sits over the line above the achievements, clear of the name.
-  top: "right-6 -bottom-12 sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
-  below: "top-54 right-(--mark-right) max-sm:hidden",
-  beside: "top-24 right-(--mark-right) max-md:hidden",
+  top: "sm:top-18 sm:right-(--mark-right)",
+  below: "sm:top-54 sm:right-(--mark-right)",
+  beside: "sm:max-md:hidden md:top-24 md:right-(--mark-right)",
 }
 
 /** For a seal on a card with a perforated line, which wouldn't be stuck or pressed over holes. */
 const CLEAR_OF_LINE: Partial<Record<MarkSpot, string>> = {
-  // Small enough on a phone for the room between the line and the pins.
-  top: "right-6 -bottom-13.5 max-sm:h-12 sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
-  below: "bottom-2 right-(--mark-right) max-sm:hidden",
+  below: "sm:bottom-2 sm:right-(--mark-right)",
+}
+
+const COLUMNS = ["max-sm:col-start-1", "max-sm:col-start-2", "max-sm:col-start-3"]
+
+/** Holds the marks and the boxes clicked to change them, each box in its mark's cell. */
+export const MarksRow: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="grid grid-cols-3 items-center justify-items-start gap-2 sm:contents">
+    {children}
+  </div>
+)
+
+/** Where a mark goes, for the mark and for the box that's clicked to change it. */
+export const markPlace = (
+  { name, spot, column }: Pick<PlacedMark, "spot" | "column"> & { name?: MarkRef },
+  { perforation, pieces }: Pick<CardDesign, "perforation" | "pieces">,
+): string => {
+  const seal = name && ["pressed", "wax"].includes(markOf(name, pieces).kind)
+  return cn(
+    "relative max-sm:row-start-1 sm:absolute",
+    COLUMNS[column],
+    // It's wider than its place, so it starts close to the stamp it cancels.
+    name === "postmark" && column && "max-sm:-ml-10",
+    (perforation && seal && CLEAR_OF_LINE[spot]) || SPOTS[spot],
+  )
 }
 
 export const DesignMark: React.FC<{
@@ -263,9 +285,7 @@ export const DesignMark: React.FC<{
 /** Every mark of a design, over the card's top part. */
 export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
   return placeMarks(design.marks, design.pieces).map((mark) => {
-    const { name, spot, right, raised } = mark
-    const seal = ["pressed", "wax"].includes(markOf(name, design.pieces).kind)
-    const place = (design.perforation && seal && CLEAR_OF_LINE[spot]) || SPOTS[spot]
+    const { name, right, raised } = mark
     return (
       <DesignMark
         key={name}
@@ -275,7 +295,7 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
         age={design.ages?.[name]}
         right={right}
         pieces={design.pieces}
-        className={cn("absolute", raised ? "z-10" : "z-1", place)}
+        className={cn(raised ? "z-10" : "z-1", markPlace(mark, design))}
       />
     )
   })
@@ -285,22 +305,16 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
 const TILT = 8
 
 /**
- * Where the piece stuck across the line is, from the card's right edge: on a phone the first one,
- * and on a wider card the one below. Both are 0 when nothing is. `SPOTS` puts them there.
+ * Where the piece stuck across the line is, from the card's right edge, on any card wider than a
+ * phone. Both are 0 when nothing is. `SPOTS` puts it there.
  */
-function pieceOverLine(design: CardDesign): Record<`--${string}`, string> {
-  const span = (spot: PlacedMark["spot"], scale: number, edge?: number) => {
-    const mark = placeMarks(design.marks, design.pieces).find((placed) => placed.spot === spot)
-    if (!mark || markOf(mark.name, design.pieces).kind !== "stuck") return ["0px", "0px"] as const
-    const from = edge ?? mark.right
-    return [
-      `${from - TILT}px`,
-      `${from + markWidth(mark.name, design.pieces) * scale + TILT}px`,
-    ] as const
+function pieceOverLine({ marks, pieces }: CardDesign): Record<"--from" | "--to", string> {
+  const mark = placeMarks(marks, pieces).find(({ spot }) => spot === "below")
+  if (!mark || markOf(mark.name, pieces).kind !== "stuck") return { "--from": "0px", "--to": "0px" }
+  return {
+    "--from": `${mark.right - TILT}px`,
+    "--to": `${mark.right + markWidth(mark.name, pieces) + TILT}px`,
   }
-  const [from, to] = span("top", 0.5, 24)
-  const [wideFrom, wideTo] = span("below", 1)
-  return { "--from": from, "--to": to, "--wide-from": wideFrom, "--wide-to": wideTo }
 }
 
 /**
@@ -337,7 +351,7 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
   )
   const box = "pointer-events-none absolute -top-5 right-0 -left-(--card-margin,0px) h-10"
   const over = pieceOverLine(design)
-  if (over["--to"] === "0px" && over["--wide-to"] === "0px")
+  if (over["--to"] === "0px")
     return (
       <span aria-hidden="true" data-divider="punched" className={cn(box, "z-6")}>
         {line}
@@ -353,7 +367,7 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
         data-divider="under"
         className={cn(
           box,
-          "z-0 mask-[linear-gradient(to_left,#0000_var(--from),#000_0,#000_var(--to),#0000_0)] sm:mask-[linear-gradient(to_left,#0000_var(--wide-from),#000_0,#000_var(--wide-to),#0000_0)]",
+          "z-0 mask-[linear-gradient(to_left,#0000_var(--from),#000_0,#000_var(--to),#0000_0)] max-sm:hidden",
         )}
         style={over as React.CSSProperties}
       >
@@ -364,7 +378,7 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
         data-divider="punched"
         className={cn(
           box,
-          "z-6 mask-[linear-gradient(to_left,#000_var(--from),#0000_0,#0000_var(--to),#000_0)] sm:mask-[linear-gradient(to_left,#000_var(--wide-from),#0000_0,#0000_var(--wide-to),#000_0)]",
+          "z-6 sm:mask-[linear-gradient(to_left,#000_var(--from),#0000_0,#0000_var(--to),#000_0)]",
         )}
         style={over as React.CSSProperties}
       >

@@ -156,7 +156,7 @@ describe("published pieces", () => {
       const under = container.querySelector<HTMLElement>("[data-divider=under]")
       if (!under) return null
       const at = (name: string) => parseFloat(under.style.getPropertyValue(name))
-      return at("--wide-to") - at("--wide-from")
+      return at("--to") - at("--from")
     }
     // Each picture is twice as wide as it's tall.
     expect(gap({ finish: "postage", size: 60 })! - gap({ finish: "postage", size: 40 })!).toBe(40)

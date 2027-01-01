@@ -119,6 +119,18 @@ export const SiteSettings: GlobalConfig = {
                   },
                 }),
                 experimentField({
+                  name: "cardDesigner",
+                  label: "Card designer",
+                  defaultValue: false,
+                  beta: {
+                    info: "Designing your card is in beta: we're still trying it out, so it may change.",
+                  },
+                  admin: {
+                    description:
+                      "Readers design their own card on their account page, from the pieces in Cards that everyone can use. Off, each card goes back to its background, and the designs are kept.",
+                  },
+                }),
+                experimentField({
                   name: "interactives",
                   label: "Interactive pages",
                   defaultValue: false,

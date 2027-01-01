@@ -575,30 +575,34 @@ export const SealsOffTheLine: Story = {
   },
 }
 
-/** A phone's one mark is at the end of the line: a seal under it, over the pins and Flip. */
+/** A phone's marks have a row of their own, off the totals, the line and the pins. */
 export const OnAPhone: Story = {
   args: {
     paper: "kraft",
     trim: "none",
     perforation: "slits",
     firstMark: "goldSeal",
-    secondMark: "none",
-    thirdMark: "none",
-    earnedCount: achievements.length,
+    secondMark: "courts",
+    thirdMark: "barcode",
+    earnedCount: 5,
   },
   globals: { viewport: { value: "mobile1", isRotated: false } },
   play: async ({ canvas, canvasElement }) => {
     const box = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect()
-    const line = box("[data-perforation]")
-    const mark = box("[data-mark=goldSeal]")
-    const middle = (line.top + line.bottom) / 2
-    await expect(mark.top).toBeGreaterThan(middle)
-    const flip = canvas.getByRole("button", { name: "Flip to the back" })
-    await expect(mark.bottom).toBeLessThan(
-      flip.querySelector("svg")!.getBoundingClientRect().top + 2,
-    )
-    const [first] = canvas.getAllByRole("listitem").map((pin) => pin.getBoundingClientRect())
-    await expect(mark.bottom).toBeLessThan(first!.top + 4)
+    const line = box("[data-divider=punched] [data-perforation]")
+    const card = canvas.getByRole("region", { name: "Your card" }).getBoundingClientRect()
+    const [total] = canvas.getAllByText("days visited")
+    const row = ["goldSeal", "courts", "barcode"].map((name) => box(`[data-mark=${name}]`))
+    for (const [index, mark] of row.entries()) {
+      await expect(mark.top).toBeGreaterThan(total!.getBoundingClientRect().bottom)
+      await expect(mark.bottom).toBeLessThan((line.top + line.bottom) / 2)
+      await expect(mark.right).toBeLessThan(row[index + 1]?.left ?? card.right)
+    }
+    const pins = canvas.getAllByRole("listitem").map((pin) => pin.getBoundingClientRect())
+    const flip = canvas.getByRole("button", { name: "Flip to the back" }).getBoundingClientRect()
+    await expect(
+      Math.abs((pins[0]!.top + pins[0]!.bottom - flip.top - flip.bottom) / 2),
+    ).toBeLessThan(4)
   },
 }
 

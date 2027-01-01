@@ -105,6 +105,7 @@ import * as migration_20261228_004849_special_cards from "./20261228_004849_spec
 import * as migration_20261229_004439_card_role from "./20261229_004439_card_role"
 import * as migration_20261229_083500_card_pieces from "./20261229_083500_card_pieces"
 import * as migration_20261229_224237_settings_tabs from "./20261229_224237_settings_tabs"
+import * as migration_20261230_010601_card_designer from "./20261230_010601_card_designer"
 
 export const migrations = [
   {
@@ -641,5 +642,10 @@ export const migrations = [
     up: migration_20261229_224237_settings_tabs.up,
     down: migration_20261229_224237_settings_tabs.down,
     name: "20261229_224237_settings_tabs",
+  },
+  {
+    up: migration_20261230_010601_card_designer.up,
+    down: migration_20261230_010601_card_designer.down,
+    name: "20261230_010601_card_designer",
   },
 ]

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react"
 
 import { type CardPieces, keyOfPicture, pieceFor, type PublishedPiece } from "./cardPieces"
+import type { CardStatName } from "./cardStats"
 
 export interface CardPaperLayer {
   label: string
@@ -320,6 +321,18 @@ export const CARD_INKS = {
 
 export type CardInkName = keyof typeof CARD_INKS
 
+/** What a reader's initials can be printed on, in place of their picture. */
+export const INITIALS_COLORS = {
+  slate: { label: "Slate", color: "#3a4148" },
+  black: CARD_INKS.black,
+  blue: CARD_INKS.blue,
+  red: CARD_INKS.red,
+  green: CARD_INKS.green,
+  purple: CARD_INKS.purple,
+}
+
+export type InitialsColorName = keyof typeof INITIALS_COLORS
+
 /** How a sticker, postage stamp or label has held up since it was stuck on, whatever the card's wear. */
 export const CARD_PIECE_AGES = {
   new: { label: "New" },
@@ -477,13 +490,16 @@ export type PieceRef<Name extends string> = Name | (string & {})
 
 export type MarkRef = PieceRef<CardMarkName>
 
+/** How many marks a card holds. `placeMarks` has a spot for each. */
+export const MOST_MARKS = 3
+
 export interface CardDesign {
   paper: PieceRef<CardPaperName>
   trim?: PieceRef<CardTrimName>
   corners?: PieceRef<CardCornersName>
   /** None unless it's set. Plastic can't be punched, so any of them presses a line into it. */
   perforation?: PieceRef<CardPerforationName>
-  /** Up to `MOST_MARKS`. A phone has room for the first only. */
+  /** Up to `MOST_MARKS`. */
   marks?: MarkRef[]
   /** The ink a stamp is struck in, if it isn't its own. */
   inks?: Partial<Record<MarkRef, CardInkName>>
@@ -495,8 +511,23 @@ export interface CardDesign {
   fold?: CardFoldName
   /** Where each kind of wear is and how big. */
   placed?: Partial<Record<CardWearName, CardWearPlace>>
+  /** Their initials on this color instead of their picture. */
+  photo?: InitialsColorName
+  /** The totals on the front, in order. */
+  stats?: CardStatName[]
+  /** Achievements left off the front, by key, so that a new one shows. */
+  hiddenPins?: string[]
   /** Published pieces to draw it with, instead of the site's own copies. */
   pieces?: CardPieces
+}
+
+/** A design written in code, so a misspelled piece fails the type check. */
+export interface OwnCardDesign extends CardDesign {
+  paper: CardPaperName
+  trim?: CardTrimName
+  corners?: CardCornersName
+  perforation?: CardPerforationName
+  marks?: CardMarkName[]
 }
 
 const perforationPicture = (name: string) => `/cards/perforation-${name}.webp`
@@ -705,6 +736,8 @@ export interface PlacedMark {
   spot: MarkSpot
   /** How far it is from the card's right edge, in pixels, where the card is wide enough. */
   right: number
+  /** Its place in a phone's row, from 0: a postmark's is right after the stamp it cancels. */
+  column: number
   /** It stands too high off the card for a crease or stain to run over it. */
   raised: boolean
 }
@@ -726,9 +759,6 @@ function besideRight(name: MarkRef, top: MarkRef, pieces?: CardPieces): number {
   const lap = name === "postmark" ? 62 : flat ? -8 : 12
   return EDGE + markWidth(top, pieces) - lap
 }
-
-/** How many marks a card has room for. A phone shows the first only. */
-export const MOST_MARKS = 3
 
 /**
  * Where each mark goes, the flattest first, so that wax lies on a sticker and never under it. A
@@ -752,14 +782,16 @@ export function placeMarks(marks: MarkRef[] = [], pieces?: CardPieces): PlacedMa
     name === "postmark" ? HEIGHTS.stuck + 0.5 : HEIGHTS[markOf(name, pieces).kind]
   // A postmark goes where the mark it's struck over goes.
   const raised = (name: MarkRef) => markOf(name === "postmark" ? top : name, pieces).kind === "wax"
-  const place = (name: MarkRef, spot: MarkSpot, right = EDGE): PlacedMark => ({
+  const place = (name: MarkRef, spot: MarkSpot, column: number, right = EDGE): PlacedMark => ({
     name,
     spot,
+    column,
     right,
     raised: raised(name),
   })
-  const placed = [place(top, "top")]
-  if (below) placed.push(place(below, "below"))
-  if (beside) placed.push(place(beside, "beside", besideRight(beside, top, pieces)))
+  const placed = [place(top, "top", 0)]
+  if (below) placed.push(place(below, "below", stamped ? 2 : 1))
+  if (beside)
+    placed.push(place(beside, "beside", stamped ? 1 : 2, besideRight(beside, top, pieces)))
   return placed.sort((a, b) => height(a) - height(b))
 }

@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { getInitials } from "@/utilities/getInitials"
 import { cn } from "@/utilities/utils"
 
-import { type CardDesign, paperOf } from "./cardDesign"
+import { type CardDesign, INITIALS_COLORS, paperOf } from "./cardDesign"
 
 interface CardPhotoProps {
   name: string
@@ -26,7 +26,7 @@ export const CardPhoto: React.FC<CardPhotoProps> = ({ name, image, design }) => 
         design && "size-full rounded-[inherit] after:hidden md:size-full",
       )}
     >
-      {image ? (
+      {image && !design?.photo ? (
         <AvatarImage
           src={image}
           alt=""
@@ -37,8 +37,9 @@ export const CardPhoto: React.FC<CardPhotoProps> = ({ name, image, design }) => 
       <AvatarFallback
         className={cn(
           "font-display text-3xl font-bold md:text-4xl",
-          design && "rounded-none bg-[#3a4148] text-[#f4f1ea]",
+          design && "rounded-none text-[#f4f1ea]",
         )}
+        style={design && { backgroundColor: INITIALS_COLORS[design.photo ?? "slate"].color }}
       >
         {getInitials(name)}
       </AvatarFallback>

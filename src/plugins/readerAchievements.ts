@@ -2,6 +2,7 @@ import type { Payload } from "payload"
 
 import { admin, editor } from "@/access/collections"
 import { hasRole, STAFF_ROLES } from "@/access/roles"
+import { followAward, givesField } from "@/collections/OwnedPieces/fromAchievements"
 import type { User } from "@/payload-types"
 
 import { type AchievementsPluginConfig, achievementsReader } from "./achievements"
@@ -33,6 +34,8 @@ export const achievementsOptions: AchievementsPluginConfig = {
     articlesSlug: "articles",
     groups: { slug: "volumes", field: "articles", numberField: "volumeNumber" },
   },
+  achievementFields: [givesField],
+  onAward: followAward,
 }
 
 /** Achievements, as the comments plugin and the deploy ask for them. */

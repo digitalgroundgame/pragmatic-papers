@@ -13,5 +13,8 @@ export const MINE_PATH = "/mine"
  */
 export const AWARDING = "achievementsAwarding"
 
+/** Marks awards deleted along with their achievement or account, which `onAward` isn't told of. */
+export const DELETING_AWARDS = "achievementsDeletingAwards"
+
 /** How many member accounts the seeded Early member goes to, unless the host says. */
 export const DEFAULT_EARLY_MEMBER_LIMIT = 1000

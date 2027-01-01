@@ -62,7 +62,8 @@ export const readingEndpoint = (config: ResolvedReadingConfig): Endpoint => ({
         finished: body.finished === true,
         listened: body.listened === true,
       }
-      await recordRead(req.payload, user, article, details, config, req)
+      const isNew = await recordRead(req.payload, user, article, details, config, req)
+      if (isNew) await config.onRead(req, user.id)
     }
     return new Response(null, { status: 204, headers: noStore })
   },

@@ -48,6 +48,8 @@ export interface ResolvedReadingConfig {
   disabled: boolean
   /** Whether it records right now: the achievements switch. */
   enabled: (payload: Payload) => Promise<boolean>
+  /** Awards what reading an article earns, after each new one. */
+  onRead: (req: PayloadRequest, user: ReadingUser["id"]) => Promise<void>
 }
 
 /** How far a reader is through a group of articles (a volume). */

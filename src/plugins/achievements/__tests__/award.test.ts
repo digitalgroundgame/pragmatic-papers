@@ -2,9 +2,10 @@ import type { PayloadRequest } from "payload"
 import { describe, expect, it } from "vitest"
 
 import { resolveAchievementsConfig } from ".."
-import { awardFirstMember, fillFirstMembers, seedAchievements } from "../award"
-import { ACHIEVEMENTS_SLUG, AWARDING, AWARDS_SLUG } from "../constants"
+import { awardFirstArticle, awardFirstMember, fillFirstMembers, seedAchievements } from "../award"
+import { ACHIEVEMENTS_SLUG, AWARDING, AWARDS_SLUG, DELETING_AWARDS } from "../constants"
 import { awardOnMembership, deleteUsersAwards } from "../hooks/users"
+import { READS_SLUG } from "../reading/constants"
 import type { AchievementDoc, AchievementsPluginConfig } from "../types"
 
 import { fakePayload, starter } from "./fakePayload"
@@ -78,7 +79,6 @@ describe("fillFirstMembers", () => {
 
     expect(await fillFirstMembers(payload, early, config)).toBe(2)
     expect(holders(store[AWARDS_SLUG]!)).toEqual([2, 3])
-    expect(payload.logger.info).toHaveBeenCalledOnce()
 
     expect(await fillFirstMembers(payload, early, config)).toBe(0)
     expect(holders(store[AWARDS_SLUG]!)).toEqual([2, 3])
@@ -120,12 +120,14 @@ describe("seedAchievements", () => {
     expect(await seedAchievements(payload, config)).toEqual([
       "Verified",
       "Early member",
+      "First article",
       "Email verified",
     ])
     expect(store[ACHIEVEMENTS_SLUG]).toEqual([
       // Given by hand to someone the editors vouch for, so it's the badge that shows first.
       expect.objectContaining({ key: "vouched", name: "Verified", rule: "manual", badge: true }),
       expect.objectContaining({ key: "early-member", rule: "firstMembers", limit: 2 }),
+      expect.objectContaining({ key: "first-article", rule: "firstArticle", badge: false }),
       // Nearly everyone has it, so it shows no badge.
       expect.objectContaining({ key: "verified", name: "Email verified", badge: false }),
     ])
@@ -139,6 +141,7 @@ describe("seedAchievements", () => {
     const { payload, store, kv } = fakePayload({
       achievements: [
         { id: 3, name: "Verified", rule: "manual", badge: true, _order: "a0" },
+        { id: 4, name: "First article", rule: "firstArticle", _order: "a0" },
         ...starter().map((row) =>
           row.rule === "verified" ? { ...row, name: "Email verified", badge: false } : row,
         ),
@@ -146,18 +149,21 @@ describe("seedAchievements", () => {
     })
 
     expect(await seedAchievements(payload, config)).toEqual([])
-    expect(store[ACHIEVEMENTS_SLUG]).toHaveLength(3)
+    expect(store[ACHIEVEMENTS_SLUG]).toHaveLength(4)
     expect(payload.create).not.toHaveBeenCalled()
     // Each takes its starter key, so its badge keeps its look.
     expect(store[ACHIEVEMENTS_SLUG]!.map((doc) => doc.key)).toEqual([
       "vouched",
+      "first-article",
       "early-member",
       "verified",
     ])
     expect([...kv.keys()]).toEqual([
       "seeded:achievements:vouched",
       "seeded:achievements:early-member",
+      "seeded:achievements:first-article",
       "seeded:achievements:verified",
+      "seeded:awards:filled-4",
       "seeded:awards:filled-1",
     ])
   })
@@ -165,6 +171,7 @@ describe("seedAchievements", () => {
   it("adds only the hand-given Verified to a site seeded before it existed", async () => {
     const { payload, store, kv } = fakePayload()
     kv.set("seeded:achievements:early-member", true)
+    kv.set("seeded:achievements:first-article", true)
     kv.set("seeded:achievements:verified", true)
 
     expect(await seedAchievements(payload, config)).toEqual(["Verified"])
@@ -183,11 +190,55 @@ describe("seedAchievements", () => {
     expect(holders(store[AWARDS_SLUG]!)).toEqual([2])
   })
 
+  it("fills a First article from what readers had already read, dated by their first", async () => {
+    const { payload, store } = fakePayload({
+      achievements: [{ id: 4, name: "First article", rule: "firstArticle" }],
+      rows: [{ id: 1, user: 9, achievement: 4, revoked: true }],
+    })
+    store[READS_SLUG] = [
+      { id: 1, user: 7, article: 2, readAt: "2026-12-02" },
+      { id: 2, user: 7, article: 1, readAt: "2026-12-01" },
+      { id: 3, user: 9, article: 1, readAt: "2026-12-01" },
+    ]
+    await seedAchievements(payload, config)
+    expect(store[AWARDS_SLUG]!.filter((row) => row.achievement === 4)).toEqual([
+      expect.objectContaining({ user: 9, revoked: true }),
+      expect.objectContaining({ user: 7, earnedAt: "2026-12-01" }),
+    ])
+    expect(payload.logger.info).toHaveBeenCalledOnce()
+  })
+
   it("creates nothing when the plugin is disabled in code", async () => {
     const { payload } = fakePayload({ achievements: [] })
     const disabled = resolveAchievementsConfig({ ...options, disabled: true })
     expect(await seedAchievements(payload, disabled)).toEqual([])
     expect(payload.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("awardFirstArticle", () => {
+  const achievements = [
+    { id: 4, name: "First article", rule: "firstArticle" },
+    { id: 5, name: "By hand", rule: "manual" },
+  ]
+
+  it("awards it once, and not again after it was revoked", async () => {
+    const { payload, store } = fakePayload({
+      achievements,
+      rows: [{ id: 1, user: 9, achievement: 4, revoked: true }],
+    })
+    for (const user of [7, 7, 9]) await awardFirstArticle(payload, user)
+    expect(store[AWARDS_SLUG]!.map(({ user, achievement }) => [user, achievement])).toEqual([
+      [9, 4],
+      [7, 4],
+    ])
+  })
+
+  it("logs a failure, since the article was still read", async () => {
+    const { payload } = fakePayload({ achievements })
+    payload.create.mockRejectedValueOnce(new Error("duplicate key"))
+    await expect(awardFirstArticle(payload, 7)).resolves.toBeUndefined()
+    expect(payload.logger.error).toHaveBeenCalled()
   })
 })
 
@@ -239,6 +290,9 @@ describe("deleteUsersAwards", () => {
       { id: 1, user: null, achievement: 1 },
       { id: 3, user: 2, achievement: 2, revoked: true },
     ])
+    expect(payload.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ context: { [DELETING_AWARDS]: true } }),
+    )
   })
 
   it("deletes them all when no achievement goes to first members", async () => {

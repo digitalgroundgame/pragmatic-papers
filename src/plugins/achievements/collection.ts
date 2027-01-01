@@ -1,5 +1,6 @@
 import {
   type CollectionAfterChangeHook,
+  type CollectionAfterDeleteHook,
   type CollectionBeforeChangeHook,
   type CollectionBeforeDeleteHook,
   type CollectionConfig,
@@ -9,27 +10,29 @@ import {
   ValidationError,
 } from "payload"
 
-import { fillFirstMembers, markFilled } from "./award"
-import { ACHIEVEMENTS_SLUG, AWARDING, AWARDS_SLUG } from "./constants"
+import { fillAchievement, isFilled, markFilled } from "./award"
+import { ACHIEVEMENTS_SLUG, AWARDING, AWARDS_SLUG, DELETING_AWARDS } from "./constants"
 import { mineEndpoint } from "./endpoints/mine"
+import { relationId } from "./evaluate"
 import { findRule, RULES } from "./rules"
-import type { AchievementDoc, ResolvedAchievementsConfig } from "./types"
+import type { AchievementDoc, AchievementRow, ResolvedAchievementsConfig } from "./types"
 
 const invalid = (collection: string, path: string, message: string) =>
   new ValidationError({ collection, errors: [{ path, message }] })
 
 /**
  * A `firstMembers` achievement goes to the members the site already has when it's created, and
- * to more of them when its limit is raised. Lowering the limit takes nothing away.
+ * to more of them when its limit is raised. Lowering the limit takes nothing away. A
+ * `firstArticle` one goes to everyone who has read one.
  */
 export const fillOnSave =
   (config: ResolvedAchievementsConfig): CollectionAfterChangeHook =>
   async ({ doc, previousDoc, operation, req }) => {
     const achievement = doc as AchievementDoc
-    if (achievement.rule !== "firstMembers") return doc
+    if (!isFilled(achievement)) return doc
     const raised =
       operation === "create" || (achievement.limit ?? 0) > ((previousDoc?.limit as number) ?? 0)
-    if (raised) await fillFirstMembers(req.payload, achievement, config, req)
+    if (raised) await fillAchievement(req.payload, achievement, config, req)
     if (operation === "create") await markFilled(req.payload, achievement)
     return doc
   }
@@ -40,6 +43,7 @@ export const deleteAchievementsAwards: CollectionBeforeDeleteHook = async ({ id,
     collection: AWARDS_SLUG as CollectionSlug,
     where: { achievement: { equals: id } },
     overrideAccess: true,
+    context: { [DELETING_AWARDS]: true },
     req,
   })
 }
@@ -108,6 +112,7 @@ export function achievementsCollection(config: ResolvedAchievementsConfig): Coll
             "Raising it awards it to the next members in sign-up order; lowering it takes nothing away.",
         },
       },
+      ...config.achievementFields,
       {
         name: "badge",
         label: "Show as a badge beside their name",
@@ -196,6 +201,29 @@ export const awardChanges: CollectionBeforeChangeHook = async ({
   return data
 }
 
+/** Tells the host when an award starts or stops counting (`onAward`). */
+export const tellOnChange =
+  ({ onAward }: ResolvedAchievementsConfig): CollectionAfterChangeHook =>
+  async ({ doc, previousDoc, operation, req }) => {
+    const row = doc as AchievementRow
+    const [user, achievement] = [relationId(row.user), relationId(row.achievement)]
+    const held = !row.revoked
+    const before = operation === "update" && !previousDoc?.revoked
+    if (user !== null && achievement !== null && held !== before) {
+      await onAward({ req, user, achievement, held, earnedAt: row.earnedAt })
+    }
+    return doc
+  }
+
+export const tellOnDelete =
+  ({ onAward }: ResolvedAchievementsConfig): CollectionAfterDeleteHook =>
+  async ({ doc, req, context }) => {
+    const row = doc as AchievementRow
+    const [user, achievement] = [relationId(row.user), relationId(row.achievement)]
+    if (context[DELETING_AWARDS] || user === null || achievement === null) return
+    if (!row.revoked) await onAward({ req, user, achievement, held: false })
+  }
+
 /**
  * Who holds which achievement, and revocations. Off the sidebar: moderators reach it from a
  * user's record (`awardsJoinField`). An account achievement (Verified) has no row until a
@@ -218,7 +246,11 @@ export function awardsCollection(config: ResolvedAchievementsConfig): Collection
       delete: config.admins,
     },
     indexes: [{ fields: ["user", "achievement"], unique: true }],
-    hooks: { beforeChange: [awardChanges] },
+    hooks: {
+      beforeChange: [awardChanges],
+      afterChange: config.disabled ? [] : [tellOnChange(config)],
+      afterDelete: config.disabled ? [] : [tellOnDelete(config)],
+    },
     fields: [
       {
         name: "user",

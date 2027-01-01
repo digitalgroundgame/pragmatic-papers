@@ -38,6 +38,8 @@ export const resolveAchievementsConfig = (
   earlyMemberLimit: DEFAULT_EARLY_MEMBER_LIMIT,
   adminGroup: "Content",
   reading: {},
+  achievementFields: [],
+  onAward: () => Promise.resolve(),
   ...options,
   disabled: options.disabled === true,
   enabled: async (payload) => !options.disabled && (await isPluginOn(options.enabled, payload)),

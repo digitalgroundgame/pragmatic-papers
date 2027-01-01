@@ -6,9 +6,11 @@ const {
   createMissingStarterPages,
   seedAchievements,
   seedDemoAvatars,
+  setDefaultRewards,
   syncRepoDocs,
 } = vi.hoisted(() => ({
   seedDemoAvatars: vi.fn(),
+  setDefaultRewards: vi.fn(),
   revalidatePath: vi.fn(),
   revalidateTag: vi.fn(),
   createMissingStarterPages: vi.fn(),
@@ -19,6 +21,7 @@ const payload = { logger: { error: vi.fn() } }
 
 vi.mock("next/cache", () => ({ revalidatePath, revalidateTag }))
 vi.mock("@/collections/Pages/starterPages", () => ({ createMissingStarterPages }))
+vi.mock("@/collections/OwnedPieces/defaultRewards", () => ({ setDefaultRewards }))
 vi.mock("@/plugins/readerAchievements", () => ({
   readerAchievements: { seed: seedAchievements },
 }))
@@ -42,6 +45,7 @@ describe("POST /next/revalidate-all", () => {
     createMissingStarterPages.mockResolvedValue(["feeds"])
     seedAchievements.mockResolvedValue(["Early member"])
     seedDemoAvatars.mockResolvedValue("created")
+    setDefaultRewards.mockResolvedValue(undefined)
     syncRepoDocs.mockResolvedValue({ created: ["footnotes"] })
   })
 
@@ -56,6 +60,10 @@ describe("POST /next/revalidate-all", () => {
       docs: { created: ["footnotes"] },
     })
     expect(seedAchievements).toHaveBeenCalledExactlyOnceWith(payload)
+    expect(setDefaultRewards).toHaveBeenCalledExactlyOnceWith(payload)
+    expect(seedAchievements.mock.invocationCallOrder[0]).toBeLessThan(
+      setDefaultRewards.mock.invocationCallOrder[0]!,
+    )
     expect(syncRepoDocs).toHaveBeenCalledExactlyOnceWith(payload)
     expect(syncRepoDocs.mock.invocationCallOrder[0]).toBeLessThan(
       revalidatePath.mock.invocationCallOrder[0]!,
@@ -133,6 +141,13 @@ describe("POST /next/revalidate-all", () => {
     const response = await POST(request("Bearer s3cret"))
 
     await expect(response.json()).resolves.toMatchObject({ achievements: { created: null } })
+    expect(payload.logger.error).toHaveBeenCalled()
+    expect(revalidatePath).toHaveBeenCalledOnce()
+  })
+
+  it("still revalidates when setting what achievements give fails, and logs it", async () => {
+    setDefaultRewards.mockRejectedValue(new Error("down"))
+    expect((await POST(request("Bearer s3cret"))).status).toBe(200)
     expect(payload.logger.error).toHaveBeenCalled()
     expect(revalidatePath).toHaveBeenCalledOnce()
   })

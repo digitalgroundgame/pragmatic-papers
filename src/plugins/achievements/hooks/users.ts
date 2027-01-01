@@ -1,7 +1,7 @@
 import type { CollectionAfterChangeHook, CollectionBeforeDeleteHook, CollectionSlug } from "payload"
 
-import { awardFirstMember, firstMembersAchievements } from "../award"
-import { AWARDS_SLUG } from "../constants"
+import { achievementsWith, awardFirstMember } from "../award"
+import { AWARDS_SLUG, DELETING_AWARDS } from "../constants"
 import type { AchievementUser, ResolvedAchievementsConfig } from "../types"
 
 /**
@@ -20,7 +20,7 @@ export const awardOnMembership =
       return doc
     }
     try {
-      for (const achievement of await firstMembersAchievements(req.payload, req)) {
+      for (const achievement of await achievementsWith(["firstMembers"], req.payload, req)) {
         await awardFirstMember(req.payload, achievement, user.id, req)
       }
     } catch (err) {
@@ -35,7 +35,7 @@ export const awardOnMembership =
  * later moves up.
  */
 export const deleteUsersAwards: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  const kept = (await firstMembersAchievements(req.payload, req)).map(
+  const kept = (await achievementsWith(["firstMembers"], req.payload, req)).map(
     (achievement) => achievement.id,
   )
   await req.payload.delete({
@@ -44,6 +44,7 @@ export const deleteUsersAwards: CollectionBeforeDeleteHook = async ({ id, req })
       ? { and: [{ user: { equals: id } }, { achievement: { not_in: kept } }] }
       : { user: { equals: id } },
     overrideAccess: true,
+    context: { [DELETING_AWARDS]: true },
     req,
   })
   await req.payload.update({

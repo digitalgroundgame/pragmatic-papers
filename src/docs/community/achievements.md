@@ -38,7 +38,7 @@ Click **Create new** to add one. Give it a name and a description (the account p
 
 **Card pieces it gives** are pieces for the reader's library card that come with the achievement. Set a piece to **Given as a reward** in **Content → Cards** if only these readers should have it. A piece you add later goes to everyone who already has the achievement. One you remove stays with the readers who got it. Achievements earned by **Verified email** can't give pieces.
 
-**First article** starts with the embossed seal. It's filled in once, when the site has both, so you can swap it or clear it and it stays that way. Readers can't use the seal until you change it from **Not out yet** in **Content → Cards**.
+Three of them start with a piece: the gold seal for **Verified**, the orange wax seal for **Early member** and the embossed seal for **First article**. Each is filled in once, when the site has both, so you can swap it or clear it and it stays that way. Readers can't use a piece until you change it from **Not out yet** in **Content → Cards**.
 
 Untick **Show as a badge beside their name** for an achievement that should only appear on the account page. A comment shows one badge. **Staff** comes first; otherwise it's the reader's achievement that's highest in the list. Drag achievements in the list to reorder them.
 

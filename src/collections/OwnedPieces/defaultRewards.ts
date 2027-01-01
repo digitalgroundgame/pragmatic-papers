@@ -5,6 +5,8 @@ import { seedOnce } from "@/utilities/seedOnce"
 
 /** What each starter achievement gives until an editor chooses otherwise, by their keys. */
 export const DEFAULT_REWARDS: Readonly<Record<string, string>> = {
+  vouched: "gold-seal",
+  "early-member": "wax-seal-orange",
   "first-article": "embossed-seal",
 }
 

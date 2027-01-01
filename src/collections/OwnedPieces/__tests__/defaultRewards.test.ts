@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { setDefaultRewards, setRewardsOnPublish } from "../defaultRewards"
+import { resolveAchievementsConfig } from "@/plugins/achievements"
+import { findRule, starterAchievements } from "@/plugins/achievements/rules"
+import { achievementsOptions } from "@/plugins/readerAchievements"
+
+import { DEFAULT_REWARDS, setDefaultRewards, setRewardsOnPublish } from "../defaultRewards"
 
 const seeded = new Map<string, unknown>()
 const db = {
@@ -14,9 +18,10 @@ const db = {
 
 /** What the site has: First article, with the pieces it gives, and the embossed seal. */
 const site = ({ gives, seal = true }: { gives?: number[]; seal?: boolean }) =>
-  db.find.mockImplementation(async ({ collection }: { collection: string }) => {
-    if (collection === "achievements") return { docs: gives ? [{ id: 4, gives }] : [] }
-    return { docs: seal ? [{ id: 9 }] : [] }
+  db.find.mockImplementation(async ({ where }: { where: { key: { equals: string } } }) => {
+    const key = where.key.equals
+    if (key === "first-article") return { docs: gives ? [{ id: 4, gives }] : [] }
+    return { docs: seal && key === "embossed-seal" ? [{ id: 9 }] : [] }
   })
 
 const run = () => setDefaultRewards(db as never)
@@ -24,6 +29,13 @@ const run = () => setDefaultRewards(db as never)
 beforeEach(() => {
   vi.resetAllMocks()
   seeded.clear()
+})
+
+it("gives a piece with every starter achievement that can give one", () => {
+  const giving = starterAchievements(resolveAchievementsConfig(achievementsOptions)).filter(
+    ({ rule }) => findRule(rule)?.source !== "account",
+  )
+  expect(Object.keys(DEFAULT_REWARDS)).toEqual(giving.map(({ key }) => key))
 })
 
 describe("setDefaultRewards", () => {
@@ -56,7 +68,7 @@ describe("setRewardsOnPublish", () => {
 
   it("sets it in the publish's transaction when the piece arrives, and only then", async () => {
     site({ gives: [] })
-    await save("gold-seal", "create")
+    await save("silver-seal", "create")
     await save("embossed-seal", "update")
     expect(db.find).not.toHaveBeenCalled()
 

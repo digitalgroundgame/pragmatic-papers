@@ -69,7 +69,7 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
         {
           data: "The card you design",
           purpose:
-            "The paper, foil and stamps you pick, and which totals and pins it shows, so your card looks the way you left it.",
+            "Its background, or the paper, foil and stamps you pick, and which totals and pins it shows, so your card looks the way you left it.",
           stored: "Kept in our database.",
           kept: "Until you change it or delete your account.",
           control: "Change it or remove it on your account page.",

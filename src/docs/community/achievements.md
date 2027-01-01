@@ -14,7 +14,7 @@ Readers earn **achievements** for things like being an early member.
 
 ## Reading
 
-An achievement with a badge shows beside the reader's name on their comments, one badge per comment. A reader's account page, at /account, lists every achievement they hold, with what each one is for. Where cards are switched on ([Signing in](/docs/community/sign-in)), they're pins on the reader's card instead. On a phone, the card's front shows each one as its pin, without the names. **Flip**, in the corner (just its arrow on a phone), turns the card over, to its back, which names them all, with what each one is for and when they earned it.
+An achievement with a badge shows beside the reader's name on their comments, one badge per comment. A reader's account page, at /account, lists every achievement they hold, with what each one is for.
 
 ## Editing
 
@@ -36,13 +36,9 @@ Click **Create new** to add one. Give it a name and a description (the account p
 
 **Earned by** can't be changed once the achievement is saved: make a new one instead.
 
-**Card pieces it gives** are pieces for the reader's card that come with the achievement. Set a piece to **Given as a reward** in **Content → Cards** if only these readers should have it. A piece you add later goes to everyone who already has the achievement. One you remove stays with the readers who got it. Achievements earned by **Verified email** can't give pieces.
-
-Three of them start with a piece: the gold seal for **Verified**, the orange wax seal for **Early member** and the embossed seal for **First article**. Each is filled in once, when the site has both, so you can swap it or clear it and it stays that way. Readers can't use a piece until you change it from **Not out yet** in **Content → Cards**.
-
 Untick **Show as a badge beside their name** for an achievement that should only appear on the account page. A comment shows one badge. **Staff** comes first; otherwise it's the reader's achievement that's highest in the list. Drag achievements in the list to reorder them.
 
-Deleting an achievement takes it away from everyone who held it, but they keep the card pieces it gave them. Only admins can delete one.
+Deleting an achievement takes it away from everyone who held it. Only admins can delete one.
 
 ### Give or revoke one
 
@@ -52,7 +48,7 @@ Open the reader's record in **Users**. **Achievements** lists the ones they were
 - **Revoke one**: open it from the list, tick **Revoked**, write why in **Why it was revoked**, and save.
 - **Revoke Email verified**: it isn't in the list until it's revoked. Click **Add new**, choose **Email verified**, tick **Revoked**, give a reason, and save.
 
-The badge disappears from their comments at once, and any card pieces the achievement gave them are taken back. The row keeps who revoked it and when, as a record. To give one back, open it and untick **Revoked**: its card pieces come back too. Only admins can delete a row, and a reader whose **First article** row is deleted earns it again with the next new article they read, so revoke it instead.
+The badge disappears from their comments at once. The row keeps who revoked it and when, as a record. To give one back, open it and untick **Revoked**. Only admins can delete a row, and a reader whose **First article** row is deleted earns it again with the next new article they read, so revoke it instead.
 
 Achievements are only about the account. Violations and locks on commenting don't touch them.
 

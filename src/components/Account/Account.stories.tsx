@@ -191,8 +191,9 @@ const likes: MyLikes = {
 }
 
 /** Answers the page's requests: signed in as `account`, or a 401 when it's null. */
-function serve(account: AccountSummary | null, { isNew = false } = {}) {
+function serve(account: AccountSummary | null, { isNew = false, cards = true } = {}) {
   return () => {
+    const later = cards ? laterGoals : laterGoals.map((goal) => ({ ...goal, gives: null }))
     let current = account
     const fetchSpy = spyOn(window, "fetch").mockImplementation(async (input, init) => {
       const url = String(input)
@@ -204,7 +205,7 @@ function serve(account: AccountSummary | null, { isNew = false } = {}) {
         return Response.json({ achievements: isNew ? [] : achievements })
       }
       if (url.endsWith("/achievements/next")) {
-        return Response.json({ goals: isNew ? firstGoals : laterGoals })
+        return Response.json({ goals: isNew ? firstGoals : later })
       }
       if (url.endsWith("/reading/mine")) return Response.json(isNew ? nothingRead : reading)
       if (url.endsWith("/likes/mine")) return Response.json(isNew ? { articles: [] } : likes)
@@ -459,11 +460,11 @@ export const Beta: Story = {
 export const WithoutCards: Story = {
   args: { cards: false },
   decorators: [withBetaFeatures()],
-  beforeEach: serve(member),
+  beforeEach: serve(member, { cards: false }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText("Early member")).toBeVisible()
-    await expect(await canvas.findByText("Next in Volume 2")).toBeVisible()
+    await expect(await canvas.findByRole("link", { name: "Read the last one" })).toBeVisible()
     await expect(canvas.queryByRole("region", { name: "Your card" })).not.toBeInTheDocument()
     await expect(canvas.queryByRole("tab", { name: "Design" })).not.toBeInTheDocument()
   },

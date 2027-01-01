@@ -14,6 +14,7 @@ const config: ResolvedReadingConfig = {
   readers: () => false,
   disabled: false,
   enabled: async () => true,
+  onRead: () => Promise.resolve(),
 }
 
 const published = (id: number) => ({ id, _status: "published" })

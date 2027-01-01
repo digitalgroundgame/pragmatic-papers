@@ -55,7 +55,8 @@ export const readingEndpoint = (config: ResolvedReadingConfig): Endpoint => ({
       if (article === null) {
         return Response.json({ message: "No such article." }, { status: 400, headers: noStore })
       }
-      await recordRead(req.payload, user, article, config, req)
+      const isNew = await recordRead(req.payload, user, article, config, req)
+      if (isNew) await config.onRead(req, user.id)
     }
     return new Response(null, { status: 204, headers: noStore })
   },

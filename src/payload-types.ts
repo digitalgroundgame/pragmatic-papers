@@ -847,13 +847,17 @@ export interface Achievement {
    */
   description?: string | null;
   /**
-   * Fixed once it's made. Given by hand: Moderators give it from a user's record. First members: The first readers to make an account, in sign-up order, up to the limit. Verified email: Readers whose sign-in provider verified their email address.
+   * Fixed once it's made. Given by hand: Moderators give it from a user's record. First members: The first readers to make an account, in sign-up order, up to the limit. First article: Readers who have read an article to the end while signed in. Verified email: Readers whose sign-in provider verified their email address.
    */
-  rule: 'manual' | 'firstMembers' | 'verified';
+  rule: 'manual' | 'firstMembers' | 'firstArticle' | 'verified';
   /**
    * Raising it awards it to the next members in sign-up order; lowering it takes nothing away.
    */
   limit?: number | null;
+  /**
+   * Readers who have it can use these on their card, unless a piece is Not out yet. One you add goes to everyone who already has the achievement; one you remove stays with those who got it.
+   */
+  gives?: (number | CardPiece)[] | null;
   badge?: boolean | null;
   /**
    * The site knows this achievement by this, so it can be renamed.
@@ -3250,6 +3254,7 @@ export interface AchievementsSelect<T extends boolean = true> {
   description?: T;
   rule?: T;
   limit?: T;
+  gives?: T;
   badge?: T;
   key?: T;
   updatedAt?: T;

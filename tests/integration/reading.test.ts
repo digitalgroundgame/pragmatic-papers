@@ -2,10 +2,12 @@ import config from "@payload-config"
 import { handleEndpoints, type Payload } from "payload"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { readerAchievements } from "@/plugins/readerAchievements"
 import type { MyReading } from "@/plugins/achievements"
 import { getSiteURL } from "@/utilities/getURL"
 import type { Article, User } from "@/payload-types"
 import { createArticle, createVolume } from "./helpers/content"
+import { testFile } from "./fixtures/media"
 import { createUser, getPayload } from "./helpers/testUsers"
 
 // A reader signs up with Discord (stubbed), reads articles and visits, and sees the totals on
@@ -111,6 +113,14 @@ const setAchievements = (achievements: boolean) =>
     context: { disableRevalidate: true },
   })
 
+const createPiece = (key: string) =>
+  payload.create({
+    collection: "card-pieces",
+    data: { name: key, key, kind: "mark", finish: "foil", size: 100, availability: "reward" },
+    file: testFile(),
+    context: { disableRevalidate: true },
+  })
+
 let first: Article
 let second: Article
 let draft: Article
@@ -174,6 +184,85 @@ describe("reading, for achievements", () => {
       currentStreak: 1,
       longestStreak: 1,
     })
+  })
+
+  it("awards First article for the first one, with the card pieces it gives", async () => {
+    const key = `seal-${crypto.randomUUID()}`
+    const piece = await createPiece(key)
+    const later = await createPiece(`${key}-later`)
+    const before = await signUp()
+    await report(before.cookie, { article: first.id })
+    await readerAchievements.seed(payload)
+    const [achievement] = (
+      await payload.find({
+        collection: "achievements",
+        where: { key: { equals: "first-article" } },
+      })
+    ).docs
+    const give = (gives: number[]) =>
+      payload.update({ collection: "achievements", id: achievement!.id, data: { gives } })
+    const awardOf = async (user: User) =>
+      (
+        await payload.find({
+          collection: "awards",
+          where: {
+            and: [{ user: { equals: user.id } }, { achievement: { equals: achievement!.id } }],
+          },
+        })
+      ).docs[0]
+    const piecesOf = async (user: User) =>
+      (
+        await payload.find({
+          collection: "owned-pieces",
+          where: { and: [{ user: { equals: user.id } }, { revoked: { not_equals: true } }] },
+          sort: "piece",
+          depth: 0,
+        })
+      ).docs.map((row) => row.piece)
+
+    // Someone who read one before it gave anything gets the piece when it's added.
+    expect(await awardOf(before.user)).toBeTruthy()
+    expect(await piecesOf(before.user)).toEqual([])
+    await give([piece.id])
+    expect(await piecesOf(before.user)).toEqual([piece.id])
+
+    const { cookie, user } = await signUp()
+    await report(cookie, {})
+    expect(await awardOf(user)).toBeUndefined()
+    await report(cookie, { article: first.id })
+    await report(cookie, { article: second.id })
+    expect(await piecesOf(user)).toEqual([piece.id])
+
+    const award = (await awardOf(user))!
+    const revoke = (revoked: boolean) =>
+      payload.update({
+        collection: "awards",
+        id: award.id,
+        data: { revoked, revokedReason: "Test" },
+      })
+    await revoke(true)
+    expect(await piecesOf(user)).toEqual([])
+    await give([piece.id, later.id])
+    expect(await piecesOf(user)).toEqual([])
+    await revoke(false)
+    expect(await piecesOf(user)).toEqual([piece.id, later.id])
+
+    // One an admin took back stays taken back.
+    const { docs } = await payload.find({
+      collection: "owned-pieces",
+      where: { and: [{ user: { equals: user.id } }, { piece: { equals: later.id } }] },
+    })
+    await payload.update({
+      collection: "owned-pieces",
+      id: docs[0]!.id,
+      data: { revoked: true, revokedReason: "By mistake" },
+    })
+    await revoke(true)
+    await revoke(false)
+    expect(await piecesOf(user)).toEqual([piece.id])
+
+    await payload.delete({ collection: "achievements", id: achievement!.id })
+    expect(await piecesOf(user)).toEqual([piece.id])
   })
 
   it("leaves drafts out, and turns away readers who aren't signed in", async () => {

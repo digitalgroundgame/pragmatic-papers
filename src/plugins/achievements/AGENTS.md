@@ -11,8 +11,8 @@ the sidebar (`admin.group: false`): moderators reach it from the users collectio
 join field, on each user's record. Only admins delete either.
 
 - **Rules**: `account` ones (`verified`: `isVerified`) are worked out from the user record on
-  each read and have no row until a moderator revokes one; `awarded` ones (`firstMembers`) are a
-  row, written by the plugin; `manual` ones are a row a moderator adds from the user's record.
+  each read and have no row until a moderator revokes one; `awarded` ones (`firstMembers`,
+  `firstArticle`) are a row, written by the plugin; `manual` ones are a row a moderator adds from the user's record.
   A row with `revoked` ticked suppresses any of them and keeps who and when. A row made in the
   admin either gives a `manual` achievement or revokes one (`awardChanges`). An achievement's
   rule is fixed once it's made.
@@ -23,8 +23,14 @@ join field, on each user's record. Only admins delete either.
   (`markFilled`), so an award an admin deletes stays deleted. Revoked rows, and rows whose account
   was deleted (kept with no user), still count, so nobody moves up. They're awarded even while
   the switch is off.
+- **First article** goes to a reader when their read is recorded (`onRead`), and, when the
+  achievement is made, to everyone who has read one (`fillAchievement`). Revoke one to keep it away: a reader whose
+  award is deleted earns it again with their next new read.
+- **What the host adds**: `achievementFields` are its own fields on each achievement, and `onAward`
+  hears when an award starts or stops counting. The site uses them to give card pieces
+  (`src/collections/OwnedPieces/fromAchievements.ts`).
 - **Starter achievements** (`starterAchievements`): Verified (given by hand to someone the
-  editors vouch for, first so its badge wins), Early member (`earlyMemberLimit`, 1000) and Email
+  editors vouch for, first so its badge wins), Early member (`earlyMemberLimit`, 1000), First article and Email
   verified (the `verified` rule, no badge: nearly everyone has it) are created once per site by `/next/revalidate-all` and the seed
   (`readerAchievements.seed`, recorded with `markSeeded`), so one an editor deletes stays deleted.
   Each carries its starter `key` (read-only in the admin), so editors can rename it.

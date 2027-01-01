@@ -1,9 +1,15 @@
 import type { CollectionConfig, Config, Field, PayloadRequest } from "payload"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { achievementsPlugin, type AchievementsPluginConfig, resolveAchievementsConfig } from ".."
-import { awardChanges, deleteAchievementsAwards, fillOnSave } from "../collection"
-import { ACHIEVEMENTS_SLUG, AWARDING, AWARDS_SLUG } from "../constants"
+import {
+  awardChanges,
+  deleteAchievementsAwards,
+  fillOnSave,
+  tellOnChange,
+  tellOnDelete,
+} from "../collection"
+import { ACHIEVEMENTS_SLUG, AWARDING, AWARDS_SLUG, DELETING_AWARDS } from "../constants"
 import { READS_SLUG, VISITS_FIELD } from "../reading/constants"
 import { deleteUsersReads } from "../reading/hooks/deleteReads"
 import { registeredPlugins } from "@/utilities/registerPlugin"
@@ -67,6 +73,7 @@ describe("achievementsPlugin", () => {
     expect((rule.options as { value: string }[]).map(({ value }) => value)).toEqual([
       "manual",
       "firstMembers",
+      "firstArticle",
       "verified",
     ])
 
@@ -198,6 +205,53 @@ describe("fillOnSave", () => {
     const { payload } = fakePayload({ users: members })
     await run(payload, { id: 6, rule: "manual" }, "create", {})
     expect(payload.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("onAward", () => {
+  const onAward = vi.fn(() => Promise.resolve())
+  const config = resolveAchievementsConfig({ ...options, onAward })
+  const row = { user: { id: 7 }, achievement: 4, earnedAt: "2026-12-01" }
+  const req = {}
+  const change = async (doc: object, previousDoc?: object) => {
+    onAward.mockClear()
+    const operation = previousDoc ? "update" : "create"
+    await tellOnChange(config)({ doc, previousDoc, operation, req } as never)
+    return onAward.mock.calls
+  }
+  const remove = async (doc: object, context = {}) => {
+    onAward.mockClear()
+    await tellOnDelete(config)({ doc, req, context } as never)
+    return onAward.mock.calls
+  }
+  const told = (held: boolean) => [[expect.objectContaining({ user: "7", achievement: "4", held })]]
+  const revoked = { ...row, revoked: true }
+
+  it("tells the host when an award starts or stops counting, and only then", async () => {
+    expect(await change(row)).toEqual(told(true))
+    expect(await change(revoked, row)).toEqual(told(false))
+    expect(await change(row, revoked)).toEqual(told(true))
+    expect(await remove(row)).toEqual(told(false))
+
+    expect(await change(revoked)).toEqual([])
+    expect(await change(row, row)).toEqual([])
+    expect(await change({ ...row, user: null }, row)).toEqual([])
+    expect(await remove(revoked)).toEqual([])
+  })
+
+  it("says nothing when the whole achievement is deleted", async () => {
+    expect(await remove(row, { [DELETING_AWARDS]: true })).toEqual([])
+    const { payload } = fakePayload()
+    await deleteAchievementsAwards({ id: 1, req: { payload } } as never)
+    expect(payload.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ context: { [DELETING_AWARDS]: true } }),
+    )
+  })
+
+  it("puts the host's own fields on each achievement", () => {
+    const gives: Field = { name: "gives", type: "text" }
+    const added = apply({ ...options, achievementFields: [gives] })
+    expect(collection(added, ACHIEVEMENTS_SLUG).fields).toContain(gives)
   })
 })
 

@@ -24,6 +24,12 @@ export const RULES: readonly AchievementRule[] = [
     source: "awarded",
   },
   {
+    key: "firstArticle",
+    label: "First article",
+    description: "Readers who have read an article to the end while signed in.",
+    source: "awarded",
+  },
+  {
     key: "verified",
     label: "Verified email",
     description: "Readers whose sign-in provider verified their email address.",
@@ -54,6 +60,14 @@ export const starterAchievements = (config: ResolvedAchievementsConfig): Achieve
     rule: "firstMembers",
     limit: config.earlyMemberLimit,
     badge: true,
+  },
+  {
+    // Most readers who sign in get it, so it shows no badge.
+    key: "first-article",
+    name: "First article",
+    description: "You read your first article to the end.",
+    rule: "firstArticle",
+    badge: false,
   },
   {
     // Nearly every reader has it, so it's listed on their account page but shows no badge.

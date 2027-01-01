@@ -1,4 +1,4 @@
-import type { Access, CollectionSlug, Payload, PayloadRequest } from "payload"
+import type { Access, CollectionSlug, Field, Payload, PayloadRequest } from "payload"
 
 import type { SitePluginOptions } from "@/utilities/registerPlugin"
 
@@ -78,6 +78,15 @@ export interface HeldAchievement {
   earnedAt: string | null
 }
 
+/** What `onAward` is told when someone gets an achievement, loses it, or gets it back. */
+export interface AwardChange {
+  req: PayloadRequest
+  user: string
+  achievement: string
+  held: boolean
+  earnedAt?: string | null
+}
+
 export interface AchievementsPluginConfig extends SitePluginOptions {
   /** The collection holders are in. Default `users`. */
   usersSlug?: CollectionSlug
@@ -105,6 +114,13 @@ export interface AchievementsPluginConfig extends SitePluginOptions {
    * groups of articles (volumes) a reader can finish. Admins (`admins`) see what's kept.
    */
   reading?: ReadingOptions
+  /** Fields of the host's own on each achievement, such as what it gives. */
+  achievementFields?: Field[]
+  /**
+   * Called in the save's transaction when an award starts or stops counting. Not when the
+   * achievement or the account is deleted, and never for an `account` rule, which has no award.
+   */
+  onAward?: (change: AwardChange) => Promise<void>
 }
 
 export type ResolvedAchievementsConfig = Required<

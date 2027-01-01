@@ -75,3 +75,7 @@ open **Request Insights** in its overlay, or run
   matched through the build's `index.json` by story file, `component` file or folder. `/storybook` on staging and on a
   PR's site preview redirects to its Storybook (404 on production). Needs the `CLOUDFLARE_API_TOKEN`
   (Workers Scripts: Edit) and `CLOUDFLARE_ACCOUNT_ID` repo secrets; without them it skips.
+- **Report a bug**: the toolbar button on every page (`.storybook/manager.tsx`,
+  `src/stories/reportBug.ts`) opens GitHub's bug form with a link that reopens the page with the
+  same controls, the width it was seen at and the commit it was built from (`STORYBOOK_COMMIT`,
+  set by CI's build). It fills the form's fields by their ids in `.github/ISSUE_TEMPLATE/bug.yml`.

@@ -3,6 +3,7 @@ import { handleEndpoints, type Payload } from "payload"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { readerAchievements } from "@/plugins/readerAchievements"
+import { setDefaultRewards } from "@/collections/OwnedPieces/defaultRewards"
 import type { MyReading } from "@/plugins/achievements"
 import { getSiteURL } from "@/utilities/getURL"
 import type { Article, User } from "@/payload-types"
@@ -184,6 +185,37 @@ describe("reading, for achievements", () => {
       currentStreak: 1,
       longestStreak: 1,
     })
+  })
+
+  it("gives the embossed seal for First article once it's published, until an editor clears it", async () => {
+    await readerAchievements.seed(payload)
+    const find = async () =>
+      (
+        await payload.find({
+          collection: "achievements",
+          where: { key: { equals: "first-article" } },
+          depth: 0,
+        })
+      ).docs[0]!
+    const { id } = await find()
+    const clear = () => payload.update({ collection: "achievements", id, data: { gives: [] } })
+    await clear()
+    await payload.kv.delete("seeded:achievement-rewards:first-article")
+    const { cookie, user } = await signUp()
+    await report(cookie, { article: first.id })
+
+    const seal = await createPiece("embossed-seal")
+    expect((await find()).gives).toEqual([seal.id])
+    const owned = await payload.find({
+      collection: "owned-pieces",
+      where: { user: { equals: user.id } },
+      depth: 0,
+    })
+    expect(owned.docs).toEqual([expect.objectContaining({ piece: seal.id, source: "earned" })])
+
+    await clear()
+    await setDefaultRewards(payload)
+    expect((await find()).gives).toEqual([])
   })
 
   it("awards First article for the first one, with the card pieces it gives", async () => {

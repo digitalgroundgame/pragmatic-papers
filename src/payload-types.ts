@@ -843,7 +843,7 @@ export interface Achievement {
    */
   description?: string | null;
   /**
-   * Fixed once it's made. Given by hand: Moderators give it from a user's record. First members: The first readers to make an account, in sign-up order, up to the limit. First article: Readers who have read an article to the end while signed in. Verified email: Readers whose sign-in provider verified their email address.
+   * Fixed once it's made. Given by hand: Moderators give it from a user's record. First members: The first readers to make an account, in sign-up order, up to the limit. First article: Readers who have read an article while signed in, by reaching its end or spending two minutes on it. Verified email: Readers whose sign-in provider verified their email address.
    */
   rule: 'manual' | 'firstMembers' | 'firstArticle' | 'verified';
   /**

@@ -27,7 +27,7 @@ export const RULES: readonly AchievementRule[] = [
     key: "firstArticle",
     label: "First article",
     description:
-      "Readers who have read an article while signed in: reached its end, or spent two minutes on it.",
+      "Readers who have read an article while signed in, by reaching its end or spending two minutes on it.",
     source: "awarded",
   },
   {

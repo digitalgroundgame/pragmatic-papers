@@ -2,18 +2,21 @@ import { isSubscribed } from "@/components/NewsletterPopup/memory"
 import type { RunningCampaign } from "@/data/campaigns"
 
 import { isDone, rememberMet } from "./memory"
+import type { CardPreview } from "./CardPreview"
 import type { OwnCard } from "./ownCard"
 import { isFor } from "./timing"
 
 export interface PickedCampaign {
   campaign: RunningCampaign
-  /** For a campaign that shows the reader's card. */
-  card?: OwnCard
+  /** For a campaign that shows the reader's card: what's on it, and what draws it. */
+  card?: { own: OwnCard; Preview: typeof CardPreview }
 }
 
-const loadCard = (): Promise<OwnCard | "designed" | null> =>
-  import("./ownCard").then(
-    ({ getOwnCard }) => getOwnCard(),
+// Loaded together, before anything renders: a chunk that failed while rendering would take the
+// whole page down.
+const loadCard = (): Promise<PickedCampaign["card"] | "designed" | null> =>
+  Promise.all([import("./ownCard").then((m) => m.getOwnCard()), import("./CardPreview")]).then(
+    ([own, { CardPreview: Preview }]) => (own && own !== "designed" ? { own, Preview } : own),
     () => null,
   )
 

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { expect, waitFor, within } from "storybook/test"
 
+import { CardPreview } from "@/components/CampaignPopup/CardPreview"
 import type { RunningCampaign } from "@/data/campaigns"
 import { ownCard } from "@/stories/fixtures/ownCard"
 import { isolatedDocs } from "@/stories/isolatedDocs"
@@ -55,7 +56,7 @@ export const WithCard: Story = {
         button: { label: "Design your card", href: "#account", newTab: false },
       },
     },
-    card: ownCard,
+    card: { own: ownCard, Preview: CardPreview },
   },
   play: async ({ canvasElement }) => {
     const card = await within(canvasElement).findByLabelText("Your card")

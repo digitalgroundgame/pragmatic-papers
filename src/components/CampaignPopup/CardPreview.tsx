@@ -40,7 +40,7 @@ export const SAMPLE_DESIGN: CardDesign = {
 
 /**
  * The reader's name, reading and pins on a sample design, coming together once the reader can see
- * it, and then floating.
+ * it. In the popup it then floats.
  */
 export function CardPreview({
   card,
@@ -55,13 +55,13 @@ export function CardPreview({
     if (!seen) return
     let land = (): void => undefined
     const leave = enterCard(root.current!, () => {
-      land = floatCard(root.current!, shadow.current!, PAPER)
+      land = floatCard(root.current!, shadow.current!, PAPER, where === "popup")
     })
     return () => {
       leave()
       land()
     }
-  }, [seen])
+  }, [seen, where])
 
   return (
     // A picture of the card: nothing on it can be pressed, and the popup's words say what it is.

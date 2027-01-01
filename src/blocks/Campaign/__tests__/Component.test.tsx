@@ -168,6 +168,17 @@ describe("CampaignBlock", () => {
     expect(isDone(3)).toBe(true)
   })
 
+  it("moves on when the card can't be read, to ask again another time", async () => {
+    signIn()
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 500 })),
+    )
+    await renderBlock(card, message)
+    expect(await screen.findByRole("link", { name: "Start" })).toBeVisible()
+    expect(isDone(3)).toBe(false)
+  })
+
   it("leaves the card's campaign out while readers can't design one", async () => {
     switches.cardDesigner = false
     getCampaigns.mockResolvedValue([card])

@@ -3562,7 +3562,7 @@ export interface SiteSetting {
      */
     newsletterPopup?: boolean | null;
     /**
-     * Editors run popups from Site > Campaigns: what each shows, who sees it, where and when. While it's on, every popup comes from there, so the Newsletter popup switch does nothing.
+     * Editors run popups, and the Campaign blocks on pages, from Site > Campaigns: what each shows, who sees it, where and when. While it's on, every popup comes from there, so the Newsletter popup switch does nothing.
      */
     campaigns?: boolean | null;
     /**

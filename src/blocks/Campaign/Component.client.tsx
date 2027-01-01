@@ -12,8 +12,6 @@ import type { RunningCampaign } from "@/data/campaigns"
 import { useInView } from "@/hooks/useInView"
 import { cn } from "@/utilities/utils"
 
-import { CardPreview } from "./CardPreview.lazy"
-
 interface CampaignSlotProps {
   /** In the order editors put them: the reader sees the first that's for them. */
   campaigns: RunningCampaign[]
@@ -80,7 +78,7 @@ export function CampaignBanner({
           {text ? <p className="text-muted-foreground text-balance">{text}</p> : null}
           {card ? <div className="pt-4">{ask}</div> : null}
         </div>
-        {card ? <CardPreview card={card} in="page" seen={inView} /> : ask}
+        {card ? <card.Preview card={card.own} in="page" seen={inView} /> : ask}
       </div>
     </section>
   )

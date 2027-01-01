@@ -156,7 +156,7 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
         {
           name: "pp-campaigns-answers",
           purpose:
-            "Remembers which popups you've closed or answered, so they don't keep coming back.",
+            "Remembers which of our messages you've closed or answered, so they don't keep coming back.",
           lasts: "Until you clear your browser's data",
         },
         {

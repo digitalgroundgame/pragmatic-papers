@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { AudioMediaType } from "@/components/Media"
 import type { User } from "@/payload-types"
+import { NARRATION_HEARD_EVENT } from "../events"
 import { NarrationPlayer } from "../index"
 
 vi.mock("@next/third-parties/google", () => ({ sendGAEvent: vi.fn() }))
@@ -100,6 +101,18 @@ describe("NarrationPlayer", () => {
     render(<NarrationPlayer narration={{ ...narration, narrator: { ...narrator, name: null } }} />)
     openSettings()
     expect(screen.queryByText("Narrated by")).toBeNull()
+  })
+
+  it("says when the narration has been heard", () => {
+    const heard = vi.fn()
+    document.addEventListener(NARRATION_HEARD_EVENT, heard, { once: true })
+    const { container } = render(<NarrationPlayer narration={narration} />)
+    const audio = container.querySelector("audio")!
+    Object.defineProperty(audio, "played", {
+      value: { length: 1, start: () => 0, end: () => 120 },
+    })
+    fireEvent(audio, new Event("timeupdate"))
+    expect(heard).toHaveBeenCalledOnce()
   })
 
   describe("reports plays", () => {

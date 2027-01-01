@@ -5,6 +5,18 @@ import type { DocSummary } from "@/utilities/publishedDocs"
 /** A row of the users collection, as Payload returns it. */
 export type ReadingUser = Record<string, unknown> & { id: number | string }
 
+/** What the page says about a read, beside the article. */
+export interface ReadDetails {
+  /** The reader's calendar day, `YYYY-MM-DD`. */
+  day: string
+  /** The hour on their clock, 0 to 23. Null when the page didn't say. */
+  hour: number | null
+  /** They reached the end of the text. */
+  finished: boolean
+  /** They heard its narration. */
+  listened: boolean
+}
+
 /** Collections that group the articles: a volume is read once every article in it is. */
 export interface ReadingGroups {
   /** The collection, e.g. `volumes`. Only its published documents count. */

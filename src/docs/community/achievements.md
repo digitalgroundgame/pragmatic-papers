@@ -36,7 +36,7 @@ Click **Create new** to add one. Give it a name and a description (the account p
 
 **Earned by** can't be changed once the achievement is saved: make a new one instead.
 
-**Card pieces it gives** are pieces for the reader's library card that come with the achievement. Set a piece to **Given as a reward** in **Content → Cards** if only these readers should have it. A piece you add later goes to everyone who already has the achievement. One you remove stays with the readers who got it. Achievements earned by **Verified email** can't give pieces.
+**Card pieces it gives** are pieces for the reader's card that come with the achievement. Set a piece to **Given as a reward** in **Content → Cards** if only these readers should have it. A piece you add later goes to everyone who already has the achievement. One you remove stays with the readers who got it. Achievements earned by **Verified email** can't give pieces.
 
 Three of them start with a piece: the gold seal for **Verified**, the orange wax seal for **Early member** and the embossed seal for **First article**. Each is filled in once, when the site has both, so you can swap it or clear it and it stays that way. Readers can't use a piece until you change it from **Not out yet** in **Content → Cards**.
 

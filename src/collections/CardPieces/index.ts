@@ -6,6 +6,7 @@ import type { CollectionConfig, Condition, NumberField, TextField } from "payloa
 import { admin } from "@/access/collections"
 import { isEditor } from "@/access/roles"
 
+import { setRewardsOnPublish } from "../OwnedPieces/defaultRewards"
 import { keepOwnedPieces } from "../OwnedPieces/hooks"
 import { editorOrPublisher, readPieces } from "./access"
 import { revalidateCards, revalidateCardsDelete } from "./hooks/revalidateCards"
@@ -100,7 +101,7 @@ export const CardPieces: CollectionConfig = {
   },
   defaultSort: "name",
   hooks: {
-    afterChange: [revalidateCards],
+    afterChange: [revalidateCards, setRewardsOnPublish],
     beforeDelete: [keepOwnedPieces],
     afterDelete: [revalidateCardsDelete],
   },

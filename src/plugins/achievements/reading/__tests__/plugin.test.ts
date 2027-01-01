@@ -19,6 +19,7 @@ const reading = (overrides: Partial<ResolvedReadingConfig> = {}): ResolvedReadin
   readers: () => false,
   disabled: false,
   enabled: async () => true,
+  onRead: () => Promise.resolve(),
   ...overrides,
 })
 
@@ -112,8 +113,10 @@ describe("the endpoints", () => {
   let signedIn: ReadingUser | null
   let on: boolean
   let fake: ReturnType<typeof fakePayload>
+  const onRead = vi.fn(() => Promise.resolve())
 
   beforeEach(() => {
+    onRead.mockClear()
     vi.useFakeTimers({ now, toFake: ["Date"] })
     on = true
     fake = fakePayload({
@@ -127,9 +130,9 @@ describe("the endpoints", () => {
   })
 
   const endpoint = async (method: string, path: string): Promise<Endpoint> =>
-    (await install({ enabled: async () => on, currentUser: async () => signedIn })).endpoints!.find(
-      (e) => e.method === method && e.path === path,
-    )!
+    (
+      await install({ enabled: async () => on, currentUser: async () => signedIn, onRead })
+    ).endpoints!.find((e) => e.method === method && e.path === path)!
 
   const call = async (method: "post" | "get", path: string, body?: unknown) =>
     (await endpoint(method, path)).handler({
@@ -146,6 +149,12 @@ describe("the endpoints", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store")
     expect(fake.store[READS_SLUG]).toEqual([expect.objectContaining({ user: 1, article: 10 })])
     expect(signedIn!.reading).toMatchObject({ daysVisited: 1, lastVisitOn: "2026-11-08" })
+
+    // What a read earns is only worked out for a new one.
+    await call("post", "/reading", { day: "2026-11-08", article: "10" })
+    await call("post", "/reading", { day: "2026-11-08" })
+    expect(onRead).toHaveBeenCalledOnce()
+    expect(onRead).toHaveBeenCalledWith(expect.anything(), 1)
   })
 
   it("records how the article was read, and no hour a clock doesn't have", async () => {

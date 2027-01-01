@@ -526,8 +526,7 @@ export const seed = async (
       name: "Creating achievements...",
       presets: SEED_PRESETS,
       fn: async () => {
-        // The ones a deploy creates once per site: Verified (given by hand), Early member and
-        // Email verified.
+        // The ones a deploy creates once per site.
         await readerAchievements.seed(payload)
       },
     },

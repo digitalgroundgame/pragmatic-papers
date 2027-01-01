@@ -1,5 +1,6 @@
 import type { CollectionConfig, Config } from "payload"
 
+import { awardFirstArticle } from "../award"
 import type { ResolvedAchievementsConfig } from "../types"
 import { readsCollection, visitsField } from "./collection"
 import { mineEndpoint, readingEndpoint } from "./endpoints/reading"
@@ -17,6 +18,7 @@ export const resolveReadingConfig = (
   readers: achievements.admins,
   disabled: achievements.disabled,
   enabled: achievements.enabled,
+  onRead: (req, user) => awardFirstArticle(req.payload, user, req),
 })
 
 /**

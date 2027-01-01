@@ -18,7 +18,7 @@ At /account, a reader has a **card** with their name, their picture, what they'v
 
 ### Design your card
 
-Where the card designer is switched on, a third tab, **Design**, lets you put your card together from its pieces: the paper, edge, corners, perforation and up to three marks. Click a part of the card to change it there, or pick its pieces under the tab. Clicking the card also changes what it says about you: the photo can be your picture or your initials in a color, each total can be swapped for another, such as your longest streak, and you choose which achievement pins are on the front. A stamped mark also comes in several inks. Pieces you've been given are among the ones you can pick. The card shows each change as you make it, but nothing is kept until you click **Save card**. **Undo changes** goes back to the card you saved, and **Use a background instead** takes your design off.
+Where the card designer is switched on, a third tab, **Design**, lets you put your card together from its pieces: the paper, edge, corners, perforation and up to three marks. Click a part of the card to change it there, or pick its pieces under the tab. Clicking the card also changes what it says about you: the photo can be your picture or your initials in a color, each total can be swapped for another, such as your longest streak, and you choose which achievement pins are on the front. A stamped mark also comes in several inks. Pieces you've been given, or got with an achievement, are among the ones you can pick. The card shows each change as you make it, but nothing is kept until you click **Save card**. **Undo changes** goes back to the card you saved, and **Use a background instead** takes your design off.
 
 ## Writing
 
@@ -46,4 +46,4 @@ The card designer is a beta feature. Admins switch it on in **System → Setting
 
 Signing in is the **Single sign-on** plugin. Admins switch it on in **System → Plugins**; staging and the live site each have their own switch. Each provider also needs its keys, which are set where the site is hosted. Comments need it on, since readers sign in to comment ([Comments](/docs/community/comments)).
 
-To give someone a piece, open the person in **System → Users**, find **Card pieces** and click **Add new**. Choose the piece, and say what it's for if you like: only admins and chief editors see that, or who has which piece. To take one back, open it there, tick **Taken back** and give a reason. It comes off their card unless they also got it another way.
+Achievements can give pieces: see [achievements](/docs/community/achievements). To give someone a piece yourself, open the person in **System → Users**, find **Card pieces** and click **Add new**. Choose the piece, and say what it's for if you like: only admins and chief editors see that, or who has which piece. To take one back, open it there, tick **Taken back** and give a reason. It comes off their card unless they also got it another way.

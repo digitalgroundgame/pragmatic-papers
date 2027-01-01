@@ -2,7 +2,7 @@
 
 Tracks upstream `main`, which may describe features newer than our instance; if a setting isn't
 in the UI, check the instance's version. Site: `https://coolify.io/docs/<path without .mdx>`.
-How **our** two applications (development: staging + PR previews; production) are set up is in
+How **our** three applications (staging, preview, production) are set up is in
 `dockerfiles/README.md`; read that first.
 
 | Question                                                                                                | Path under `content/docs/`                                                                           |

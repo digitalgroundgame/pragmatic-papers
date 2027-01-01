@@ -3,8 +3,8 @@
 ## Integrations
 
 `src/integrations/` is where an outside service lives: a GitHub repository we
-sync data from, the Shopify store behind the merch catalogue, and — as they are
-brought across — Listmonk, Google, the rest.
+sync data from, the Shopify store behind the merch catalogue, Listmonk, Google,
+Cloudflare and the rest (`INTEGRATIONS` in `index.ts` lists them).
 
 - An integration is one **connection**, not a vendor. Two GitHub repositories
   read with two tokens are two connections. Each is declared once in

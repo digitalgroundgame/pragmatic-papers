@@ -3,11 +3,11 @@
 ## Edge cache (Cloudflare)
 
 Public pages are cached at Cloudflare's edge (`s-maxage=600`,
-`stale-while-revalidate=86400`, from `next.config.ts`). A hook for content
-readers see calls `revalidateForReaders` (below). One whose save can change every page (the
-header, footer, Settings) calls `purgeEdgeCache(payload.logger, "<reason>")`
-(`src/hooks/purgeEdgeCache.ts`) after its own `revalidatePath` / `revalidateTag`. Either runs
-only when `context.disableRevalidate` is unset. `purgeEdgeCache` purges this deployment's hostname
+`stale-while-revalidate=86400`, from `next.config.ts`). A hook whose save
+can change every page (the header, footer, Settings) calls
+`purgeEdgeCache(payload.logger, "<reason>")` (`src/hooks/purgeEdgeCache.ts`)
+after its own `revalidatePath` / `revalidateTag`. This and `revalidateForReaders`
+(below) run only when `context.disableRevalidate` is unset. `purgeEdgeCache` purges this deployment's hostname
 (production, staging and previews share a zone), batches a burst of saves into
 one request, returns at once, and logs and skips when the `cloudflareCache`
 connection isn't configured. When the `cloudflareWorkerCache` connection is
@@ -22,7 +22,6 @@ tags here, purges them (and any `purgeOnly` paths, for pages that render per req
 the edge, and tells the Worker to revalidate exactly those in its own Next cache, which it
 otherwise empties whole. It then requests the same most-read pages through the Worker's URL in the background
 (`warmWorkerSoon`), since a Worker renders a page on a cold isolate in seconds.
-A new hook for content readers see should call it too.
 On a collection with drafts, a hook decides what a save changed with `readersChange`
 (`src/utilities/readersCopy.ts`, with `rememberReadersCopy` first in the collection's
 `beforeChange`), not `previousDoc`: Payload hands hooks the latest version, which is an

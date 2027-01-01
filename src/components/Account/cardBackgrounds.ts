@@ -1,9 +1,6 @@
-import type { CSSProperties, FC } from "react"
+import type { CSSProperties } from "react"
 
-import { type CardBackground, SPECIAL_CARDS } from "@/collections/Users/cardBackground"
-
-import type { OwnCardDesign } from "./cardDesign"
-import { Postmark, PressedSeal, Seal } from "./cardMarks"
+import type { CardBackground } from "@/collections/Users/cardBackground"
 
 export interface CardBackgroundLook {
   label: string
@@ -12,16 +9,6 @@ export interface CardBackgroundLook {
   tint: string
   /** The pattern, as a mask the ink shows through. */
   pattern?: CSSProperties
-  /** What only a special card has. */
-  special?: {
-    /** The layers it's made of, on the full-size card. The picker's small swatches keep the
-     * drawn versions below. */
-    design: OwnCardDesign
-    /** A line printed inside the card's edge. */
-    frame?: string
-    Mark: FC<{ className?: string }>
-    markColor?: string
-  }
 }
 
 const tile = (size: number, height: number, shapes: string): CSSProperties => ({
@@ -72,35 +59,5 @@ export const CARD_BACKGROUND_LOOKS: Record<CardBackground, CardBackgroundLook> =
     ink: "bg-violet-700/20 dark:bg-violet-300/15",
     tint: "bg-violet-500/8",
     pattern: tile(12, 12, `<path d="M0 0l6 6l6-6M0 6l6 6l6-6" stroke-width="1.2"/>`),
-  },
-  postmarked: {
-    label: SPECIAL_CARDS.postmarked,
-    ink: "",
-    tint: "bg-[#d2aa74]",
-    special: {
-      design: { paper: "kraft", perforation: "pinholes", marks: ["postmark"] },
-      Mark: Postmark,
-      markColor: "text-[#263e60]",
-    },
-  },
-  gilt: {
-    label: SPECIAL_CARDS.gilt,
-    ink: "",
-    tint: "bg-[#18382b]",
-    special: {
-      design: { paper: "cloth", trim: "gold", perforation: "pinholes", marks: ["goldSeal"] },
-      frame: "border-[#c9a75a]",
-      Mark: Seal,
-      markColor: "text-[#d9b768]",
-    },
-  },
-  embossed: {
-    label: SPECIAL_CARDS.embossed,
-    ink: "",
-    tint: "bg-[#f3eee2]",
-    special: {
-      design: { paper: "cream", perforation: "pinholes", marks: ["embossedSeal"] },
-      Mark: PressedSeal,
-    },
   },
 }

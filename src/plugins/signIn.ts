@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
 
 import { isStaff } from "@/access/roles"
-import { CARD_BACKGROUND_FIELD, cardBackgroundsFor } from "@/collections/Users/cardBackground"
+import { CARD_BACKGROUND_FIELD, CARD_BACKGROUNDS } from "@/collections/Users/cardBackground"
 import { CARD_ROLE_FIELD, cardRole, cardRolesFor } from "@/collections/Users/cardRole"
 import { renderAccountEmail } from "@/emails/AccountEmail"
 import { destinySignIn, discordSignIn, googleSignIn } from "@/integrations"
@@ -99,7 +99,10 @@ export const ssoOptions: SsoPluginConfig = {
     return user.profileImage != null
   },
   roleLabel: cardRole,
-  accountFields: { [CARD_BACKGROUND_FIELD]: cardBackgroundsFor, [CARD_ROLE_FIELD]: cardRolesFor },
+  accountFields: {
+    [CARD_BACKGROUND_FIELD]: () => [...CARD_BACKGROUNDS],
+    [CARD_ROLE_FIELD]: cardRolesFor,
+  },
   // Matches the password-reset email (`collections/Users/emails`).
   verificationEmail: async (url) => ({
     subject: "Confirm your email address for The Pragmatic Papers",

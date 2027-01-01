@@ -10,7 +10,7 @@ import {
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
 import { CARD_BACKGROUND_LOOKS } from "./cardBackgrounds"
-import { CardMark, CardPaper } from "./CardPaper"
+import { CardPaper } from "./CardPaper"
 import { SettingsRow } from "./SettingsRow"
 import { useSaveSetting } from "./useSaveSetting"
 
@@ -44,7 +44,6 @@ export const CardBackgroundPicker: React.FC<{
               />
               <span className="border-t-brand bg-card peer-checked:ring-foreground peer-focus-visible:ring-ring ring-offset-background relative block aspect-3/2 overflow-hidden rounded-sm border border-t-4 ring-offset-2 peer-checked:ring-2 peer-focus-visible:ring-3">
                 <CardPaper background={background} />
-                <CardMark background={background} className="top-1/4 right-3 h-1/2 w-auto" />
               </span>
               <span className="text-muted-foreground peer-checked:text-foreground block peer-checked:font-medium">
                 {CARD_BACKGROUND_LOOKS[background].label}

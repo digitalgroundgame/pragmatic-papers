@@ -20,7 +20,7 @@ import { deleteOwnedPieces } from "@/collections/OwnedPieces/hooks"
 import { deleteReadersCard } from "@/collections/ReaderCards/deleteReadersCard"
 import { userExists } from "./hooks/userExists"
 import { gravatarOnCreate, storeProfileImageURL } from "./avatar"
-import { cardBackgroundField, specialCardsField } from "./cardBackground"
+import { cardBackgroundField } from "./cardBackground"
 import { cardRoleField } from "./cardRole"
 
 export const Users: CollectionConfig = {
@@ -179,7 +179,6 @@ export const Users: CollectionConfig = {
       ],
     },
     cardBackgroundField,
-    specialCardsField,
     cardRoleField,
     ownedPiecesField,
     {

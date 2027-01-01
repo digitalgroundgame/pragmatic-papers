@@ -521,15 +521,6 @@ export interface CardDesign {
   pieces?: CardPieces
 }
 
-/** A design written in code, so a misspelled piece fails the type check. */
-export interface OwnCardDesign extends CardDesign {
-  paper: CardPaperName
-  trim?: CardTrimName
-  corners?: CardCornersName
-  perforation?: CardPerforationName
-  marks?: CardMarkName[]
-}
-
 const perforationPicture = (name: string) => `/cards/perforation-${name}.webp`
 
 /** The site's own piece of this name, if it has one. */

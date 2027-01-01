@@ -28,7 +28,7 @@ Staff have a card at /account too, with their role on it, and the same tabs. If 
 
 ## Editing
 
-**Content → Cards** holds the pieces cards are made of: papers, trims, corners, perforations, marks (seals, stamps and stickers) and the pins for achievements. The achievement pins at /account use a pin as soon as it's saved. The special cards use a piece once it's out, with any **Who can use it** but **Not out yet**. Until then, the site shows its own copy of it.
+**Content → Cards** holds the pieces cards are made of: papers, trims, corners, perforations, marks (seals, stamps and stickers) and the pins for achievements. The achievement pins at /account use a pin as soon as it's saved.
 
 **Who can use it** decides whether readers can put a piece on their own card with the card designer. Pins don't have it, since achievements give them out.
 
@@ -47,5 +47,3 @@ The card designer is a beta feature. Admins switch it on in **System → Setting
 Signing in is the **Single sign-on** plugin. Admins switch it on in **System → Plugins**; staging and the live site each have their own switch. Each provider also needs its keys, which are set where the site is hosted. Comments need it on, since readers sign in to comment ([Comments](/docs/community/comments)).
 
 To give someone a piece, open the person in **System → Users**, find **Card pieces** and click **Add new**. Choose the piece, and say what it's for if you like: only admins and chief editors see that, or who has which piece. To take one back, open it there, tick **Taken back** and give a reason. It comes off their card unless they also got it another way.
-
-A few card designs are special: a reader can only pick one an admin has given them. To give one, open the person in **System → Users** and choose it under **Special cards**. It then appears among their backgrounds at /account. Only admins and chief editors see who has one.

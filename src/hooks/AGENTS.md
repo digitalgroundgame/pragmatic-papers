@@ -3,11 +3,11 @@
 ## Edge cache (Cloudflare)
 
 Public pages are cached at Cloudflare's edge (`s-maxage=600`,
-`stale-while-revalidate=86400`, from `next.config.ts`). A `revalidate*` hook
-that changes what anonymous readers see calls
-`purgeEdgeCache(payload.logger, "<reason>")` (`src/hooks/purgeEdgeCache.ts`)
-after its own `revalidatePath` / `revalidateTag`, and only when
-`context.disableRevalidate` is unset. It purges this deployment's hostname
+`stale-while-revalidate=86400`, from `next.config.ts`). A hook for content
+readers see calls `revalidateForReaders` (below). One whose save can change every page (the
+header, footer, Settings) calls `purgeEdgeCache(payload.logger, "<reason>")`
+(`src/hooks/purgeEdgeCache.ts`) after its own `revalidatePath` / `revalidateTag`. Either runs
+only when `context.disableRevalidate` is unset. `purgeEdgeCache` purges this deployment's hostname
 (production, staging and previews share a zone), batches a burst of saves into
 one request, returns at once, and logs and skips when the `cloudflareCache`
 connection isn't configured. When the `cloudflareWorkerCache` connection is

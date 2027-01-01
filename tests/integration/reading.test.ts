@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { readerAchievements } from "@/plugins/readerAchievements"
 import { setDefaultRewards } from "@/collections/OwnedPieces/defaultRewards"
-import type { MyReading } from "@/plugins/achievements"
+import type { MyReading, NextGoals } from "@/plugins/achievements"
 import { getSiteURL } from "@/utilities/getURL"
 import type { Article, User } from "@/payload-types"
 import { createArticle, createVolume } from "./helpers/content"
@@ -172,12 +172,15 @@ describe("reading, for achievements", () => {
 
     const halfway = (await mine(cookie)).body
     expect(halfway).toMatchObject({ articlesRead: 1, volumesRead: 0 })
-    expect(halfway.volumes).toEqual([expect.objectContaining({ articles: 2, read: 1 })])
-    expect(halfway.next).toMatchObject({ title: second.title, href: `/articles/${second.slug}` })
+    const next = expect.objectContaining({
+      title: second.title,
+      href: `/articles/${second.slug}`,
+    })
+    expect(halfway.volumes).toEqual([expect.objectContaining({ articles: 2, read: 1, next })])
     await report(cookie, { article: second.id })
     const { body } = await mine(cookie)
     expect(body.recent.map(({ title }) => title)).toEqual([second.title, first.title])
-    expect(body.next).toBeNull()
+    expect(body.volumes).toEqual([])
     expect(body).toMatchObject({
       articlesRead: 2,
       volumesRead: 1,
@@ -295,6 +298,98 @@ describe("reading, for achievements", () => {
 
     await payload.delete({ collection: "achievements", id: achievement!.id })
     expect(await piecesOf(user)).toEqual([piece.id])
+  })
+
+  it("offers what to earn next, and awards it as they listen, comment and finish a volume", async () => {
+    // Another test deletes it, and a deleted starter isn't made again.
+    await payload.kv.delete("seeded:achievements:first-article")
+    await readerAchievements.seed(payload)
+    const topics = await Promise.all(
+      [1, 2, 3, 4, 5].map((n) =>
+        payload.create({
+          collection: "topics",
+          data: { name: `Topic ${n} ${crypto.randomUUID()}`, slug: `topic-${crypto.randomUUID()}` },
+          context: { disableRevalidate: true },
+        }),
+      ),
+    )
+    const writer = await createUser("writer")
+    const narration = await payload.create({
+      collection: "media",
+      data: { alt: "" },
+      file: testFile(),
+      context: { disableRevalidate: true },
+    })
+    // The article asks for an audio file, and only reads this.
+    await payload.db.updateOne({
+      collection: "media",
+      id: narration.id,
+      data: { mimeType: "audio/mpeg" },
+    })
+    const { id: broadId } = await createArticle({ authors: [writer.id] })
+    const broad = await payload.update({
+      collection: "articles",
+      id: broadId,
+      data: {
+        topics: topics.map(({ id }) => id),
+        narration: narration.id,
+        publishedAt: "2099-01-01T00:00:00.000Z",
+      },
+      context: { disableRevalidate: true },
+    })
+    const { cookie, user } = await signUp()
+    const next = async () => {
+      const response = await api("/achievements/next", { headers: { Cookie: cookie } })
+      return ((await response.json()) as NextGoals).goals
+    }
+    const held = async () =>
+      (
+        await payload.find({
+          collection: "awards",
+          where: { user: { equals: user.id } },
+          depth: 1,
+          pagination: false,
+        })
+      ).docs.map(({ achievement }) => (achievement as { key?: string | null }).key)
+
+    const start = await next()
+    expect(start.map(({ rule }) => rule)).toEqual(["firstArticle", "firstListen", "firstComment"])
+    expect(start[0]!.article.title).toBe(broad.title)
+    expect(start[1]!.article.title).toBe(broad.title)
+
+    await report(cookie, { article: first.id })
+    const [closest] = await next()
+    expect(closest).toMatchObject({
+      rule: "firstVolume",
+      article: { title: second.title },
+      progress: { done: 1, total: 2 },
+    })
+    expect(await held()).not.toContain("cover-to-cover")
+    await report(cookie, { article: second.id })
+    expect(await held()).toEqual(expect.arrayContaining(["first-article", "cover-to-cover"]))
+
+    expect(await held()).not.toContain("explorer")
+    await report(cookie, { article: broad.id })
+    expect(await held()).toContain("explorer")
+    expect(await held()).not.toContain("listener")
+    await report(cookie, { article: broad.id, listened: true })
+    expect(await held()).toContain("listener")
+
+    expect((await next()).map(({ rule }) => rule)).toEqual(["firstComment"])
+    const posted = await api(`/comments/thread/${first.id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ body: "A first comment" }),
+    })
+    expect(posted.status).toBe(201)
+    expect(await held()).toContain("first-comment")
+    expect(await next()).toEqual([])
+
+    await payload.delete({
+      collection: "articles",
+      id: broad.id,
+      context: { disableRevalidate: true },
+    })
   })
 
   it("keeps the reader's own day and hour, and when they finished and heard it", async () => {

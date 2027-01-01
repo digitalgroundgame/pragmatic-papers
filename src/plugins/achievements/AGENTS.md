@@ -12,7 +12,7 @@ join field, on each user's record. Only admins delete either.
 
 - **Rules**: `account` ones (`verified`: `isVerified`) are worked out from the user record on
   each read and have no row until a moderator revokes one; `awarded` ones (`firstMembers`,
-  `firstArticle`) are a row, written by the plugin; `manual` ones are a row a moderator adds from the user's record.
+  `firstArticle`, `firstListen`, `firstComment`, `firstVolume`, `fiveTopics`) are a row, written by the plugin; `manual` ones are a row a moderator adds from the user's record.
   A row with `revoked` ticked suppresses any of them and keeps who and when. A row made in the
   admin either gives a `manual` achievement or revokes one (`awardChanges`). An achievement's
   rule is fixed once it's made.
@@ -23,15 +23,22 @@ join field, on each user's record. Only admins delete either.
   (`markFilled`), so an award an admin deletes stays deleted. Revoked rows, and rows whose account
   was deleted (kept with no user), still count, so nobody moves up. They're awarded even while
   the switch is off.
-- **First article** goes to a reader when their read is recorded (`onRead`), and, when the
-  achievement is made, to everyone who has read one (`fillAchievement`). Revoke one to keep it away: a reader whose
+- **Reading rules** (`reading/earned.ts`) are worked out from a reader's rows each time one is
+  added or they first finish or hear an article (`onRead`), and, when the achievement is made, for everyone who has read one (`fillAchievement`). Revoke one to keep it away: a reader whose
   award is deleted earns it again with their next new read.
+- **First comment** follows the user field the host names (`firstCommentField`), which the
+  comments plugin fills when an account's first comment is published. Hiding the comment doesn't
+  take it away.
+- **Next up** (`next.ts`, `GET /api/achievements/next`) is up to three achievements the reader has
+  no row for, each with an article to open. A rule is offered only if it has a step in `STEPS` and
+  a `how`. The host says which article people are discussing (`discussedArticle`) and what an
+  achievement gives (`rewardsOf`: nothing while readers' cards are off).
 - **What the host adds**: `achievementFields` are its own fields on each achievement, and `onAward`
   hears when an award starts or stops counting. The site uses them to give card pieces
   (`src/collections/OwnedPieces/fromAchievements.ts`).
 - **Starter achievements** (`starterAchievements`): Verified (given by hand to someone the
-  editors vouch for, first so its badge wins), Early member (`earlyMemberLimit`, 1000), First article and Email
-  verified (the `verified` rule, no badge: nearly everyone has it) are created once per site by `/next/revalidate-all` and the seed
+  editors vouch for, first so its badge wins), Early member (`earlyMemberLimit`, 1000), First article, Email
+  verified (the `verified` rule, no badge: nearly everyone has it), First listen, First comment, First volume and Explorer are created once per site by `/next/revalidate-all` and the seed
   (`readerAchievements.seed`, recorded with `markSeeded`), so one an editor deletes stays deleted.
   Each carries its starter `key` (read-only in the admin), so editors can rename it.
 - **Badges on comments**: the comments plugin's `authorBadges` option asks
@@ -60,7 +67,7 @@ join field, on each user's record. Only admins delete either.
     view or hears 90% of the narration (`NARRATION_HEARD_EVENT`). Besides the article's view count (below), it sends nothing unless the `pp-signed-in` cookie is there: sign-in sets it beside the
     session for the page's scripts to read (the session cookie is httpOnly), and it carries no
     identity or authority. `POST /api/reading` takes `{ day, article?, hour?, finished?, listened? }`; `GET
-/api/reading/mine` is the account page's totals, each volume's progress, the next article and the latest reads.
+/api/reading/mine` is the account page's totals, the volumes under way with the next article in each, and the latest reads.
   - Deleting an account, or an article, deletes its reads. Only admins see them in the admin.
   - **Views** are counted for every reader, signed in or not, by the same beacon: on an article
     it sends `POST /api/articles/:id/view` once, a `fetch` that leaves the cookies out (`sendBeacon` always sends them). The host keeps a

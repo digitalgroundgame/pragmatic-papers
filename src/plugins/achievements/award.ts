@@ -4,7 +4,7 @@ import { markSeeded, seedOnce, wasSeeded } from "@/utilities/seedOnce"
 
 import { ACHIEVEMENTS_SLUG, AWARDING, AWARDS_SLUG } from "./constants"
 import { relationId } from "./evaluate"
-import { READS_SLUG } from "./reading/constants"
+import { earnedByReading, loadFacts, loadReads, READING_RULE_KEYS } from "./reading/earned"
 import { starterAchievements } from "./rules"
 import type {
   AchievementDoc,
@@ -79,56 +79,119 @@ export async function awardFirstMember(
   return true
 }
 
+const awardsOf = async (
+  payload: Payload,
+  where: Where,
+  req?: PayloadRequest,
+): Promise<AchievementRow[]> =>
+  (
+    await payload.find({
+      collection: AWARDS_SLUG as CollectionSlug,
+      where,
+      select: { user: true, achievement: true },
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+      req,
+    })
+  ).docs as unknown as AchievementRow[]
+
 /**
- * Awards the `firstArticle` achievements to a reader who just read one, unless they have a row
- * for it. Two tabs finishing at once both try: the unique index keeps one.
+ * Awards what a reader has just earned by reading, unless they have a row for it. Two tabs
+ * finishing at once both try: the unique index keeps one.
  */
-export async function awardFirstArticle(
+export async function awardReading(
+  payload: Payload,
+  userId: number | string,
+  config: ResolvedAchievementsConfig,
+  req?: PayloadRequest,
+): Promise<void> {
+  try {
+    const rows = await awardsOf(payload, { user: { equals: userId } }, req)
+    const had = new Set(rows.map((row) => relationId(row.achievement)))
+    const open = (await achievementsWith(READING_RULE_KEYS, payload, req)).filter(
+      ({ id }) => !had.has(String(id)),
+    )
+    if (open.length === 0) return
+    const reads = (await loadReads(payload, userId, req)).get(String(userId)) ?? []
+    const rules = open.map(({ rule }) => rule)
+    const facts = await loadFacts(payload, config.reading, rules, reads, req)
+    for (const { id, rule } of open) {
+      if (earnedByReading(rule, reads, facts) === null) continue
+      try {
+        await createAward(payload, id, userId, req)
+      } catch (err) {
+        payload.logger.error({ err, userId, achievement: id }, "Awarding for reading failed")
+      }
+    }
+  } catch (err) {
+    payload.logger.error({ err, userId }, "Awarding for reading failed")
+  }
+}
+
+/** Awards a `firstComment` achievement to someone whose first comment was just published. */
+export async function awardFirstComment(
   payload: Payload,
   userId: number | string,
   req?: PayloadRequest,
 ): Promise<void> {
-  for (const { id } of await achievementsWith(["firstArticle"], payload, req)) {
-    try {
-      const where: Where = { and: [{ user: { equals: userId } }, { achievement: { equals: id } }] }
-      if ((await countRows(payload, where, req)) === 0) await createAward(payload, id, userId, req)
-    } catch (err) {
-      payload.logger.error({ err, userId, achievement: id }, "Awarding a first article failed")
-    }
+  for (const { id } of await achievementsWith(["firstComment"], payload, req)) {
+    const where: Where = { and: [{ user: { equals: userId } }, { achievement: { equals: id } }] }
+    if ((await countRows(payload, where, req)) === 0) await createAward(payload, id, userId, req)
   }
 }
 
-/** Awards a `firstArticle` achievement to everyone who has read one, dated by their first. */
-async function fillFirstArticle(
+/** When each reader earned an achievement about reading, by user ID, for those who have. */
+async function earnedReading(
+  payload: Payload,
+  { rule }: AchievementDoc,
+  config: ResolvedAchievementsConfig,
+  req?: PayloadRequest,
+): Promise<[user: string, earnedAt: string][]> {
+  const readers = await loadReads(payload, null, req)
+  const facts = await loadFacts(payload, config.reading, [rule], [...readers.values()].flat(), req)
+  return [...readers].flatMap(([user, reads]) => {
+    const earnedAt = earnedByReading(rule, reads, facts)
+    return earnedAt ? [[user, earnedAt]] : []
+  })
+}
+
+/** When each account first commented, by user ID, for those who have. */
+async function firstComments(
+  payload: Payload,
+  { usersSlug, firstCommentField }: ResolvedAchievementsConfig,
+  req?: PayloadRequest,
+): Promise<[user: string, earnedAt: string][]> {
+  if (!firstCommentField) return []
+  const { docs } = await payload.find({
+    collection: usersSlug,
+    where: { [firstCommentField]: { exists: true } },
+    select: { [firstCommentField]: true } as never,
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  })
+  return (docs as unknown as AchievementUser[]).flatMap((user) => {
+    const at = user[firstCommentField]
+    return typeof at === "string" ? [[String(user.id), at]] : []
+  })
+}
+
+/** Awards an achievement to everyone who earned it before it was made, dated by when they did. */
+async function fillEarned(
   payload: Payload,
   achievement: AchievementDoc,
+  earned: [user: string, earnedAt: string][],
   req?: PayloadRequest,
 ): Promise<number> {
-  const all = { depth: 0, pagination: false, overrideAccess: true, req } as const
-  const [{ docs: rows }, { docs: reads }] = await Promise.all([
-    payload.find({
-      collection: AWARDS_SLUG as CollectionSlug,
-      where: { achievement: { equals: achievement.id } },
-      select: { user: true },
-      ...all,
-    }),
-    payload.find({
-      collection: READS_SLUG as CollectionSlug,
-      sort: "readAt",
-      select: { user: true, readAt: true } as never,
-      ...all,
-    }),
-  ])
-  const holders = new Set((rows as unknown as AchievementRow[]).map((row) => relationId(row.user)))
-  let awarded = 0
-  for (const read of reads as unknown as (Pick<AchievementRow, "user"> & { readAt: string })[]) {
-    const user = relationId(read.user)
-    if (user === null || holders.has(user)) continue
-    holders.add(user)
-    await createAward(payload, achievement.id, Number(user), req, read.readAt)
-    awarded++
+  const rows = await awardsOf(payload, { achievement: { equals: achievement.id } }, req)
+  const holders = new Set(rows.map((row) => relationId(row.user)))
+  const due = earned.filter(([user]) => !holders.has(user))
+  for (const [user, earnedAt] of due) {
+    await createAward(payload, achievement.id, Number(user), req, earnedAt)
   }
-  return awarded
+  return due.length
 }
 
 const PAGE = 500
@@ -181,7 +244,7 @@ export async function fillFirstMembers(
   return awarded
 }
 
-const FILLED_RULES = ["firstMembers", "firstArticle"]
+const FILLED_RULES = ["firstMembers", "firstComment", ...READING_RULE_KEYS]
 
 /** Whether an achievement goes to accounts a site already has when it's made. */
 export const isFilled = ({ rule }: AchievementDoc): boolean => FILLED_RULES.includes(rule)
@@ -194,9 +257,16 @@ export async function fillAchievement(
   req?: PayloadRequest,
 ): Promise<void> {
   const awarded =
-    achievement.rule === "firstArticle"
-      ? await fillFirstArticle(payload, achievement, req)
-      : await fillFirstMembers(payload, achievement, config, req)
+    achievement.rule === "firstMembers"
+      ? await fillFirstMembers(payload, achievement, config, req)
+      : await fillEarned(
+          payload,
+          achievement,
+          achievement.rule === "firstComment"
+            ? await firstComments(payload, config, req)
+            : await earnedReading(payload, achievement, config, req),
+          req,
+        )
   if (awarded) {
     payload.logger.info({ achievement: achievement.name, awarded }, "Awarded to existing members")
   }

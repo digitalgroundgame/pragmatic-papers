@@ -59,7 +59,6 @@ const reading: MyReading = {
   currentStreak: 4,
   longestStreak: 9,
   volumes: [],
-  next: null,
   recent: [],
 }
 const held = (key: string, label: string): HeldAchievement => ({

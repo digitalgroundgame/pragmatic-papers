@@ -1,6 +1,6 @@
 import type { CollectionAfterChangeHook, CollectionBeforeDeleteHook, CollectionSlug } from "payload"
 
-import { achievementsWith, awardFirstMember } from "../award"
+import { achievementsWith, awardFirstComment, awardFirstMember } from "../award"
 import { AWARDS_SLUG, DELETING_AWARDS } from "../constants"
 import type { AchievementUser, ResolvedAchievementsConfig } from "../types"
 
@@ -25,6 +25,24 @@ export const awardOnMembership =
       }
     } catch (err) {
       req.payload.logger.error({ err, userId: user.id }, "Awarding achievements failed")
+    }
+    return doc
+  }
+
+/**
+ * Awards `firstComment` achievements when the host fills the account's `firstCommentField`. Hiding
+ * or deleting the comment later takes nothing away: a moderator can revoke the award.
+ */
+export const awardOnFirstComment =
+  ({ firstCommentField }: ResolvedAchievementsConfig): CollectionAfterChangeHook =>
+  async ({ doc, previousDoc, req }) => {
+    if (!firstCommentField || !doc[firstCommentField] || previousDoc?.[firstCommentField]) {
+      return doc
+    }
+    try {
+      await awardFirstComment(req.payload, doc.id, req)
+    } catch (err) {
+      req.payload.logger.error({ err, userId: doc.id }, "Awarding a first comment failed")
     }
     return doc
   }

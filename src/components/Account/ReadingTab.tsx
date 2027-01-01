@@ -1,17 +1,19 @@
 "use client"
 
-import { ArrowRightIcon } from "lucide-react"
 import React from "react"
 
 import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Tile, TileList } from "@/components/Tile"
-import { LinkButton } from "@/components/ui/link-button"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { MyReading } from "@/plugins/achievements"
+import type { MyReading, NextGoal } from "@/plugins/achievements"
 import type { GroupProgress } from "@/plugins/achievements/reading/types"
 import type { MyLikes } from "@/plugins/likes"
 import type { DocSummary } from "@/utilities/publishedDocs"
-import { cn } from "@/utilities/utils"
+
+import type { CardPieces } from "./cardPieces"
+import { NextUp } from "./NextUp"
+import { ProgressBars } from "./ProgressBars"
+import { volumeName } from "./volumeName"
 
 /** "today", "yesterday" or "December 20", in the reader's own time zone. */
 function dayOf(timestamp: string): string {
@@ -28,9 +30,6 @@ function dayOf(timestamp: string): string {
   })
 }
 
-const volumeName = ({ title, number }: Pick<GroupProgress, "title" | "number">) =>
-  number === null ? title : `Volume ${number}`
-
 /** The title without a "Volume 3:" of its own, which the line above it says. */
 const shortTitle = ({ title, number }: GroupProgress) =>
   (number !== null && title.replace(new RegExp(`^volume ${number}\\b[:\\s–-]*`, "i"), "")) || title
@@ -42,20 +41,8 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
   </section>
 )
 
-/** One bar per article, the read ones filled. */
-const Progress: React.FC<Pick<GroupProgress, "articles" | "read">> = ({ articles, read }) => (
-  <div role="img" aria-label={`${read} of ${articles} articles read`} className="flex gap-1">
-    {Array.from({ length: articles }, (_, i) => (
-      <span
-        key={i}
-        className={cn("h-2 flex-1 rounded-xs", i < read ? "bg-foreground" : "bg-foreground/15")}
-      />
-    ))}
-  </div>
-)
-
 const Volume: React.FC<{ volume: GroupProgress }> = ({ volume }) => {
-  const { href, number, articles, read } = volume
+  const { href, number, articles, read, next } = volume
   return (
     <li className="space-y-2">
       <div className="flex items-end justify-between gap-4">
@@ -71,10 +58,21 @@ const Volume: React.FC<{ volume: GroupProgress }> = ({ volume }) => {
           </PrefetchLink>
         </div>
         <p className="text-muted-foreground shrink-0 text-sm">
-          {read === articles ? "Finished" : `${read} of ${articles} read`}
+          {read} of {articles} read
         </p>
       </div>
-      <Progress articles={articles} read={read} />
+      <ProgressBars done={read} total={articles} />
+      {next ? (
+        <p className="text-sm">
+          Next:{" "}
+          <PrefetchLink
+            href={next.href}
+            className="font-serif text-base font-bold underline underline-offset-4"
+          >
+            {next.title}
+          </PrefetchLink>
+        </p>
+      ) : null}
     </li>
   )
 }
@@ -87,13 +85,16 @@ const Articles: React.FC<{ articles: (DocSummary & { meta: string })[] }> = ({ a
   </TileList>
 )
 
-/** What the reader has under way, read and liked. */
+/** What the reader can earn next, and what they have under way, read and liked. */
 export const ReadingTab: React.FC<{
   /** Undefined while they load, null while their feature is switched off. */
   reading: MyReading | null | undefined
+  goals: NextGoal[] | null | undefined
   likes: MyLikes | null | undefined
-}> = ({ reading, likes }) => {
-  if (reading === undefined) {
+  /** The published pieces, for the pins. */
+  pieces?: CardPieces
+}> = ({ reading, goals, likes, pieces }) => {
+  if (reading === undefined || goals === undefined) {
     return (
       <div className="space-y-6" role="status" aria-label="Loading your reading">
         <Skeleton className="h-8 w-48" />
@@ -103,26 +104,19 @@ export const ReadingTab: React.FC<{
     )
   }
 
-  const { next, volumes, recent = [] } = reading ?? {}
+  const { volumes, recent = [] } = reading ?? {}
   const liked = likes?.articles ?? []
-  const started = volumes?.some(({ read }) => read > 0)
+  // A volume in Next up isn't said twice.
+  const underWay = (volumes ?? []).filter(
+    ({ href }) => !goals?.some(({ volume }) => volume?.href === href),
+  )
   return (
     <div className="space-y-12">
-      {next ? (
-        <section className="space-y-3">
-          <p className="text-brand-text font-serif text-xs font-bold tracking-widest uppercase">
-            Next in {volumeName(next.volume)}
-          </p>
-          <h2 className="leading-tight md:text-3xl">{next.title}</h2>
-          <LinkButton variant="branded" href={next.href}>
-            Finish the volume <ArrowRightIcon />
-          </LinkButton>
-        </section>
-      ) : null}
-      {volumes?.length ? (
-        <Section title={started ? "Your volumes" : "Start with a volume"}>
+      <NextUp goals={goals ?? []} pieces={pieces} />
+      {underWay.length ? (
+        <Section title="Keep reading">
           <ul className="space-y-6">
-            {volumes.map((volume) => (
+            {underWay.map((volume) => (
               <Volume key={volume.href} volume={volume} />
             ))}
           </ul>

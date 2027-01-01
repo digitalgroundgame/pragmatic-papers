@@ -3,8 +3,9 @@ import { expect, spyOn, userEvent, waitFor, within } from "storybook/test"
 
 import { cardRoleLabel } from "@/collections/Users/cardRole"
 import { CARD_BACKGROUNDS } from "@/collections/Users/cardBackground"
-import type { HeldAchievement, MyReading } from "@/plugins/achievements"
+import type { HeldAchievement, MyReading, NextGoal } from "@/plugins/achievements"
 import type { MyLikes } from "@/plugins/likes"
+import { RULES } from "@/plugins/achievements/rules"
 import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
 import type { LinkedProvider } from "@/plugins/sso/types"
 import { withBetaFeatures } from "@/stories/fixtures/betaFeatures"
@@ -108,15 +109,23 @@ const reading: MyReading = {
   currentStreak: 4,
   longestStreak: 9,
   volumes: [
-    { title: "Advanced Studies in Memes", href: "/volumes/2", number: 2, articles: 6, read: 5 },
-    { title: "Floor Time", href: "/volumes/3", number: 3, articles: 8, read: 8 },
+    {
+      title: "Advanced Studies in Memes",
+      href: "/volumes/2",
+      number: 2,
+      articles: 6,
+      read: 5,
+      next: null,
+    },
+    {
+      title: "Floor Time",
+      href: "/volumes/3",
+      number: 3,
+      articles: 8,
+      read: 2,
+      next: { title: "Who Holds the Floor", href: "/articles/who-holds-the-floor", image: null },
+    },
   ],
-  next: {
-    title: "The Online Persona: Performance and Authenticity",
-    href: "/articles/the-online-persona",
-    image: landscapeImage,
-    volume: { title: "Advanced Studies in Memes", number: 2 },
-  },
   recent: [
     {
       title: "How a Judicial Nomination Reaches the Floor",
@@ -132,10 +141,42 @@ const nothingRead: MyReading = {
   daysVisited: 1,
   currentStreak: 1,
   longestStreak: 1,
-  volumes: reading.volumes!.map((volume) => ({ ...volume, read: 0 })),
-  next: null,
+  volumes: [],
   recent: [],
 }
+
+const goal = (rule: string, starter: string, label: string, title: string): NextGoal => ({
+  key: starter,
+  rule,
+  starter,
+  label,
+  how: RULES.find(({ key }) => key === rule)?.how ?? "",
+  article: { title, href: `/articles/${starter}`, image: null },
+  volume: null,
+  topic: null,
+  progress: null,
+  gives: null,
+})
+const firstListen = goal("firstListen", "listener", "First listen", "The Courts After November")
+const firstGoals: NextGoal[] = [
+  goal("firstArticle", "first-article", "First article", "What the Blue Wave Actually Bought"),
+  firstListen,
+  goal("firstComment", "first-comment", "First comment", "How We Weight the Poll Average"),
+]
+const laterGoals: NextGoal[] = [
+  {
+    ...goal("firstVolume", "cover-to-cover", "First volume", "The Online Persona"),
+    volume: { title: "Advanced Studies in Memes", href: "/volumes/2", number: 2 },
+    progress: { done: 5, total: 6 },
+    gives: { name: "First edition stamp", image: "/cards/stamp-first-edition.webp" },
+  },
+  {
+    ...goal("fiveTopics", "explorer", "Explorer", "Who Pays for a Tariff"),
+    topic: "Economy",
+    progress: { done: 2, total: 5 },
+  },
+  firstListen,
+]
 
 const likes: MyLikes = {
   articles: [
@@ -160,6 +201,9 @@ function serve(account: AccountSummary | null, { isNew = false } = {}) {
       if (url.endsWith("/auth-links")) return Response.json({ providers: links })
       if (url.endsWith("/achievements/mine")) {
         return Response.json({ achievements: isNew ? [] : achievements })
+      }
+      if (url.endsWith("/achievements/next")) {
+        return Response.json({ goals: isNew ? firstGoals : laterGoals })
       }
       if (url.endsWith("/reading/mine")) return Response.json(isNew ? nothingRead : reading)
       if (url.endsWith("/likes/mine")) return Response.json(isNew ? { articles: [] } : likes)
@@ -208,7 +252,13 @@ export const Member: Story = {
     const canvas = within(canvasElement)
     const card = await canvas.findByRole("region", { name: "Your card" })
     await expect(await within(card).findByText("Early member")).toBeInTheDocument()
-    await expect(await canvas.findByText("Next in Volume 2")).toBeInTheDocument()
+    await expect(await canvas.findByRole("link", { name: "Read the last one" })).toHaveAttribute(
+      "href",
+      "/articles/cover-to-cover",
+    )
+    await expect(canvas.getByText("5 of 6 articles read in Volume 2")).toBeInTheDocument()
+    const keepReading = canvas.getByRole("heading", { name: "Keep reading" }).parentElement!
+    await expect(within(keepReading).getAllByRole("listitem")).toHaveLength(1)
     await expect(
       canvas.getByRole("link", { name: "How a Judicial Nomination Reaches the Floor" }),
     ).toHaveAttribute("href", "/articles/nomination")
@@ -335,9 +385,8 @@ export const NewReader: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText(/Verify your email to earn your first/)).toBeVisible()
-    await expect(
-      await canvas.findByRole("heading", { name: "Start with a volume" }),
-    ).toBeInTheDocument()
+    await expect(await canvas.findByRole("link", { name: "Read it" })).toBeInTheDocument()
+    await expect(canvas.queryByRole("heading", { name: "Keep reading" })).not.toBeInTheDocument()
     await userEvent.click(canvas.getByRole("button", { name: "Settings" }))
     await expect(await canvas.findByRole("region", { name: "Sign-ins" })).toHaveFocus()
     await expect(canvas.queryByText(/@/)).not.toBeInTheDocument()

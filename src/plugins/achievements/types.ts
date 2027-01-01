@@ -20,6 +20,8 @@ export interface AchievementRule {
    * `manual`: given by a moderator from the user's record.
    */
   source: "account" | "awarded" | "manual"
+  /** What a reader does to earn it, for one they're shown as a goal (`nextGoals`). */
+  how?: string
   /** For an `account` rule: whether this user has it, before any revocation. */
   holds?: (user: AchievementUser, config: ResolvedAchievementsConfig) => boolean
 }
@@ -78,6 +80,13 @@ export interface HeldAchievement {
   earnedAt: string | null
 }
 
+/** Something the host gives with an achievement, as a goal shows it. */
+export interface AchievementReward {
+  name: string
+  /** Its picture's address. */
+  image: string
+}
+
 /** What `onAward` is told when someone gets an achievement, loses it, or gets it back. */
 export interface AwardChange {
   req: PayloadRequest
@@ -114,6 +123,15 @@ export interface AchievementsPluginConfig extends SitePluginOptions {
    * groups of articles (volumes) a reader can finish. Admins (`admins`) see what's kept.
    */
   reading?: ReadingOptions
+  /** The user field with when they first commented, for `firstComment`. None without comments. */
+  firstCommentField?: string
+  /** An article to send someone to for their first comment, or null when they can't comment. */
+  discussedArticle?: (req: PayloadRequest) => Promise<number | string | null>
+  /** What each of these achievements gives, by its ID, for those with something to show. */
+  rewardsOf?: (
+    achievements: (number | string)[],
+    req: PayloadRequest,
+  ) => Promise<Map<string, AchievementReward>>
   /** Fields of the host's own on each achievement, such as what it gives. */
   achievementFields?: Field[]
   /**

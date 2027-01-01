@@ -202,7 +202,11 @@ describe("achievements", () => {
     expect(await badgeOnComment(cookie)).toEqual(EARLY_MEMBER_BADGE)
     const { status, body } = await mine(cookie)
     expect(status).toBe(200)
-    expect(body.achievements.map((a) => a.label)).toEqual(["Early member", "Email verified"])
+    expect(body.achievements.map((a) => a.label)).toEqual([
+      "Early member",
+      "Email verified",
+      "First comment",
+    ])
   })
 
   it("keeps a starter's key when editors rename it, and won't let anyone change it", async () => {
@@ -262,7 +266,10 @@ describe("achievements", () => {
     )
     // Email verified is still held, but shows no badge.
     expect(await badgeOnComment(cookie)).toBeNull()
-    expect((await mine(cookie)).body.achievements.map((a) => a.label)).toEqual(["Email verified"])
+    expect((await mine(cookie)).body.achievements.map((a) => a.label)).toEqual([
+      "Email verified",
+      "First comment",
+    ])
 
     // Email verified has no row: revoking it is a new one.
     await payload.create({
@@ -272,7 +279,7 @@ describe("achievements", () => {
       overrideAccess: false,
     })
     expect(await badgeOnComment(cookie)).toBeNull()
-    expect((await mine(cookie)).body.achievements).toEqual([])
+    expect((await mine(cookie)).body.achievements.map((a) => a.label)).toEqual(["First comment"])
 
     await payload.update({
       collection: "awards",

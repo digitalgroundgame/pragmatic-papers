@@ -5,7 +5,7 @@ import { isPluginOn, registerPlugin } from "@/utilities/registerPlugin"
 import { seedAchievements } from "./award"
 import { achievementsCollection, awardsCollection, awardsJoinField } from "./collection"
 import { DEFAULT_EARLY_MEMBER_LIMIT } from "./constants"
-import { awardOnMembership, deleteUsersAwards } from "./hooks/users"
+import { awardOnFirstComment, awardOnMembership, deleteUsersAwards } from "./hooks/users"
 import { achievementsFor, badgesFor } from "./read"
 import { resolveReadingConfig, withReading } from "./reading"
 import type {
@@ -19,9 +19,11 @@ import type {
 export { RULES } from "./rules"
 export type { MyReading, ReadingGroups, ReadingOptions } from "./reading/types"
 export type { MyAchievements } from "./endpoints/mine"
+export type { NextGoal, NextGoals } from "./next"
 export type {
   AchievementBadge,
   AchievementDoc,
+  AchievementReward,
   AchievementRule,
   AchievementUser,
   AchievementsPluginConfig,
@@ -38,6 +40,9 @@ export const resolveAchievementsConfig = (
   earlyMemberLimit: DEFAULT_EARLY_MEMBER_LIMIT,
   adminGroup: "Content",
   reading: {},
+  firstCommentField: "",
+  discussedArticle: () => Promise.resolve(null),
+  rewardsOf: () => Promise.resolve(new Map()),
   achievementFields: [],
   onAward: () => Promise.resolve(),
   ...options,
@@ -121,7 +126,11 @@ export const achievementsPlugin = registerPlugin<AchievementsPluginConfig>({
         fields: [...existing.fields, awardsJoinField(achievements)],
         hooks: {
           ...existing.hooks,
-          afterChange: [...(existing.hooks?.afterChange ?? []), awardOnMembership(achievements)],
+          afterChange: [
+            ...(existing.hooks?.afterChange ?? []),
+            awardOnMembership(achievements),
+            awardOnFirstComment(achievements),
+          ],
           beforeDelete: [...(existing.hooks?.beforeDelete ?? []), deleteUsersAwards],
         },
       }

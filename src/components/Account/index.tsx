@@ -9,7 +9,7 @@ import { LinkButton } from "@/components/ui/link-button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { MyCard } from "@/endpoints/readerCard"
-import type { MyAchievements, MyReading } from "@/plugins/achievements"
+import type { MyAchievements, MyReading, NextGoals } from "@/plugins/achievements"
 import type { MyLikes } from "@/plugins/likes"
 import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
 import type { SignInProvider } from "@/plugins/sso/types"
@@ -62,6 +62,7 @@ const SignedIn: React.FC<{
 }> = ({ account, apiPath, url, pieces, designer, onChange, onSignOut }) => {
   const reading = useOwn<MyReading>(`${apiPath}/reading/mine`)
   const achievements = useOwn<MyAchievements>(`${apiPath}/achievements/mine`)
+  const next = useOwn<NextGoals>(`${apiPath}/achievements/next`)
   const likes = useOwn<MyLikes>(`${apiPath}/likes/mine`)
   const cardUrl = `${apiPath}/card/mine`
   const loadedCard = useOwn<MyCard>(designer ? cardUrl : null)
@@ -142,7 +143,7 @@ const SignedIn: React.FC<{
           </Button>
         </div>
         <TabsContent value="reading">
-          <ReadingTab reading={reading} likes={likes} />
+          <ReadingTab reading={reading} goals={next && next.goals} likes={likes} pieces={pieces} />
         </TabsContent>
         {card ? (
           <TabsContent value="design">

@@ -1,7 +1,7 @@
 import type { CollectionSlug, Payload, PayloadRequest } from "payload"
 
 import { ACHIEVEMENTS_SLUG, AWARDS_SLUG } from "./constants"
-import { heldAchievements, rowUserId, topBadge } from "./evaluate"
+import { heldAchievements, relationId, rowUserId, topBadge } from "./evaluate"
 import type {
   AchievementBadge,
   AchievementDoc,
@@ -78,6 +78,23 @@ export async function achievementsFor(
     result.set(String(user.id), held)
   }
   return result
+}
+
+/** Every achievement, and the IDs of those this user has a row for, held or revoked. */
+export async function achievementsAndRows(
+  payload: Payload,
+  user: AchievementUser,
+  req?: PayloadRequest,
+): Promise<{ achievements: AchievementDoc[]; rows: Set<string | null> }> {
+  const id = String(user.id)
+  const [achievements, rows] = await Promise.all([
+    loadAchievements(payload, req),
+    rowsByUser(payload, [id], req),
+  ])
+  return {
+    achievements,
+    rows: new Set((rows.get(id) ?? []).map((row) => relationId(row.achievement))),
+  }
 }
 
 /** The one badge to show beside each user's name, for those who hold any. */

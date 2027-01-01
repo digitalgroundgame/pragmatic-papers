@@ -24,14 +24,14 @@ Open **Content → Achievements**. Every site starts with a few, which you can r
 
 - **Verified**: a moderator gives it to someone the editors know is who they say they are.
 - **Early member**: one of the first 1,000 accounts, readers and staff, in the order they were made.
-- **First article**: the reader has read an article to the end while signed in.
+- **First article**: the reader has read an article while signed in.
 - **Email verified**: Google or Discord verified the reader's email address. It follows the address: a reader who connects Google or Discord gets it, and it goes if the address stops being verified.
 
 Click **Create new** to add one. Give it a name and a description (the account page shows both), then choose how it's earned in **Earned by**:
 
 - **Given by hand**: a moderator gives it to a reader from their record (see below).
 - **First members**: the first accounts made, readers and staff, up to **How many members**. Saving it awards it at once to the accounts that already qualify, in sign-up order. Raising the number later awards it to the next ones; lowering it takes nothing away. It's kept from then on, and deleting an account never moves anyone else up.
-- **First article**: readers who have read an article to the end while signed in. Saving it awards it at once to those who already have, dated by their first.
+- **First article**: readers who have read an article while signed in, which means reaching its end or spending two minutes on it. Saving it awards it at once to those who already have, dated by their first.
 - **Verified email**: worked out from the reader's account each time.
 
 **Earned by** can't be changed once the achievement is saved: make a new one instead.

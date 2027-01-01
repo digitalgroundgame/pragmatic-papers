@@ -26,7 +26,8 @@ export const RULES: readonly AchievementRule[] = [
   {
     key: "firstArticle",
     label: "First article",
-    description: "Readers who have read an article to the end while signed in.",
+    description:
+      "Readers who have read an article while signed in: reached its end, or spent two minutes on it.",
     source: "awarded",
   },
   {
@@ -65,7 +66,7 @@ export const starterAchievements = (config: ResolvedAchievementsConfig): Achieve
     // Most readers who sign in get it, so it shows no badge.
     key: "first-article",
     name: "First article",
-    description: "You read your first article to the end.",
+    description: "You read your first article.",
     rule: "firstArticle",
     badge: false,
   },

@@ -34,7 +34,7 @@ describe("Dot", () => {
     const { container } = render(<Dot tone="none" style={{ background: "rgb(1, 2, 3)" }} />)
 
     expect(container.firstElementChild).not.toHaveClass("bg-brand")
-    expect(container.firstElementChild).toHaveStyle({ background: "rgb(1, 2, 3)" })
+    expect(container.firstElementChild).toHaveStyle({ backgroundColor: "rgb(1, 2, 3)" })
   })
 
   it("lets a caller's classes win over the variant's", () => {

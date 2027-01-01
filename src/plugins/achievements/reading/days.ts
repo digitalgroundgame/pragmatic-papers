@@ -34,6 +34,12 @@ export function isCurrentDay(day: unknown, now: number): day is string {
   return day >= utcDay(now - BEHIND_MS) && day <= utcDay(now + AHEAD_MS)
 }
 
+/** `value` as an hour on a 24-hour clock, or null. */
+export const clockHour = (value: unknown): number | null =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) < 24
+    ? (value as number)
+    : null
+
 /** A reader's visits, as the fields on their account keep them. */
 export interface Visits {
   daysVisited: number

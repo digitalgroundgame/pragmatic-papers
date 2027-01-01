@@ -48,6 +48,31 @@ export function readsCollection(config: ResolvedReadingConfig): CollectionConfig
         required: true,
         admin: { date: { pickerAppearance: "dayAndTime" } },
       },
+      {
+        name: "readOn",
+        label: "Day, where they were",
+        type: "text",
+        admin: { description: "YYYY-MM-DD on the reader's own calendar." },
+      },
+      {
+        name: "readHour",
+        label: "Hour, where they were",
+        type: "number",
+        min: 0,
+        max: 23,
+      },
+      {
+        name: "finishedAt",
+        label: "Reached the end",
+        type: "date",
+        admin: { date: { pickerAppearance: "dayAndTime" } },
+      },
+      {
+        name: "listenedAt",
+        label: "Heard the narration",
+        type: "date",
+        admin: { date: { pickerAppearance: "dayAndTime" } },
+      },
     ],
     timestamps: false,
   }

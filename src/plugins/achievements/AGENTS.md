@@ -40,17 +40,20 @@ join field, on each user's record. Only admins delete either.
   while it's off.
   - **Articles read** are rows (`articles-read`, one per reader per published article, unique on
     the pair), so a rule can ask which articles someone read: a volume counts as read once every
-    article in it is (the `reading.groups` option).
+    article in it is (the `reading.groups` option). A row also keeps the day and hour of that
+    first read on the reader's own clock (`readOn`, `readHour`; never their time zone), and when
+    they first reached the end (`finishedAt`) and heard the narration (`listenedAt`). Rows from
+    before those fields have them empty.
   - **Visits** are fields on the user (the `reading` group: days visited, last visit day, current
     and longest streak), written at most once a day with `payload.db.updateOne`, past the users
     collection's revalidation hooks. A day is the reader's own calendar day, which the browser
     sends; the server accepts any day some time zone is on (`isCurrentDay`).
   - Pages are one cached copy for everyone, so the browser reports: `ReadingBeacon`
     (`src/components/ReadingBeacon`) in the frontend layout sends the day's visit, and after an
-    article's text it sends the read once the reader reaches the end or stays two minutes in
-    view. Besides the article's view count (below), it sends nothing unless the `pp-signed-in` cookie is there: sign-in sets it beside the
+    article's text it sends the read once the reader reaches the end, stays two minutes in
+    view or hears 90% of the narration (`NARRATION_HEARD_EVENT`). Besides the article's view count (below), it sends nothing unless the `pp-signed-in` cookie is there: sign-in sets it beside the
     session for the page's scripts to read (the session cookie is httpOnly), and it carries no
-    identity or authority. `POST /api/reading` takes `{ day, article? }`; `GET
+    identity or authority. `POST /api/reading` takes `{ day, article?, hour?, finished?, listened? }`; `GET
 /api/reading/mine` is the account page's totals, each volume's progress, the next article and the latest reads.
   - Deleting an account, or an article, deletes its reads. Only admins see them in the admin.
   - **Views** are counted for every reader, signed in or not, by the same beacon: on an article

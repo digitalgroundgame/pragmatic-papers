@@ -1,5 +1,7 @@
-import { readFileSync } from "node:fs"
-import { join, resolve } from "node:path"
+import { spawnSync } from "node:child_process"
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { SEED_LOGINS } from "@/endpoints/seed/configurations"
@@ -92,10 +94,23 @@ describe("the verify skill", () => {
     expect(skill).not.toMatch(/DATABASE_URI=\S+pp_test/)
   })
 
+  it("refuses to run a command on a developer's machine before its own database is up", () => {
+    const dir = mkdtempSync(join(tmpdir(), "verify-skill-"))
+    const script = join(dir, ".claude/skills/verify/local.sh")
+    mkdirSync(dirname(script), { recursive: true })
+    copyFileSync(join(ROOT, ".claude/skills/verify/local.sh"), script)
+    const { status, stdout } = spawnSync("bash", [script, "run", "echo", "ran"], {
+      encoding: "utf8",
+    })
+    rmSync(dir, { recursive: true })
+    expect(status).toBe(1)
+    expect(stdout).toBe("")
+  })
+
   it("never runs the seed that empties a developer's own database", () => {
     const commands = [...skill.matchAll(/^```bash\n([\s\S]+?)^```/gm)].map(([, block]) => block)
     expect(commands.length).toBeGreaterThan(0)
     expect(commands.join("\n")).not.toMatch(/dev:db-seed|:9000\b/)
-    expect(commands.join("\n")).toContain("127.0.0.1:9001/pp_verify")
+    expect(commands.join("\n")).toContain(".claude/skills/verify/local.sh start")
   })
 })

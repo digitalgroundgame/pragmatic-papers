@@ -1,6 +1,6 @@
 ---
 name: github-issues
-description: File, triage, or label a GitHub issue in this repo the way we do it — apply an issue TYPE (Bug/Feature/Task), the right LABELS, and the Project board fields (Status/Priority/Size/Estimate). Use whenever creating, editing, triaging, prioritizing, sizing, or bulk-labeling issues, starting work on (picking up) an issue, moving an issue on the board, or adding/renaming/removing a label. Covers the "Bug is a type not a label" gotcha, the gh-can't-set-type gotcha, the version-controlled label taxonomy in .github/labels.yml, and a helper that sets board fields by name.
+description: File, triage, or label a GitHub issue in this repo the way we do it — apply an issue TYPE (Bug/Feature/Task), the right LABELS, and the Project board fields (Status/Priority/Size/Estimate). Use whenever creating, editing, triaging, prioritizing, sizing, or bulk-labeling issues, starting work on (picking up) an issue, moving an issue on the board, or adding/renaming/removing a label. Covers the "Bug is a type not a label" gotcha, the version-controlled label taxonomy in .github/labels.yml, and a helper that sets board fields by name.
 ---
 
 # Filing & triaging GitHub issues

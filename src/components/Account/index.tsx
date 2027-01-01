@@ -150,7 +150,14 @@ const SignedIn: React.FC<{
           </Button>
         </div>
         <TabsContent value="reading">
-          <ReadingTab reading={reading} goals={next && next.goals} likes={likes} pieces={pieces} />
+          <ReadingTab
+            reading={reading}
+            goals={next && next.goals}
+            likes={likes}
+            achievements={achievements}
+            cards={cards}
+            pieces={pieces}
+          />
         </TabsContent>
         {card ? (
           <TabsContent value="design">

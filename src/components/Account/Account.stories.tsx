@@ -465,6 +465,7 @@ export const WithoutCards: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText("Early member")).toBeVisible()
     await expect(await canvas.findByRole("link", { name: "Read the last one" })).toBeVisible()
+    await expect(canvas.getAllByRole("heading", { name: "Achievements" })).toHaveLength(1)
     await expect(canvas.queryByRole("region", { name: "Your card" })).not.toBeInTheDocument()
     await expect(canvas.queryByRole("tab", { name: "Design" })).not.toBeInTheDocument()
   },

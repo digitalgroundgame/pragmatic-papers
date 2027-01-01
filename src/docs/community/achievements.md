@@ -14,9 +14,9 @@ Readers earn **achievements** for things like being an early member.
 
 ## Reading
 
-An achievement with a badge shows beside the reader's name on their comments, one badge per comment. A reader's account page, at /account, lists every achievement they hold, with what each one is for.
+An achievement with a badge shows beside the reader's name on their comments, one badge per comment. A reader's account page, at /account, lists every achievement they hold under **Achievements**, each with its icon and what it's for.
 
-The account page's **Reading** tab starts with **Next up**: up to three achievements the reader doesn't have yet, each with an article to open for it. The one they're closest to comes first. Once they have them all, it's gone. Achievements given by hand, Early member and Email verified are never in it.
+Below those is **Next up**: up to three achievements the reader doesn't have yet, each with an article to open for it. The one they're closest to comes first. Once they have them all, it's gone. Achievements given by hand, Early member and Email verified are never in it.
 
 ## Editing
 

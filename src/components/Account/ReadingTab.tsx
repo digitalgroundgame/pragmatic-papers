@@ -5,11 +5,12 @@ import React from "react"
 import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { Tile, TileList } from "@/components/Tile"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { MyReading, NextGoal } from "@/plugins/achievements"
+import type { MyAchievements, MyReading, NextGoal } from "@/plugins/achievements"
 import type { GroupProgress } from "@/plugins/achievements/reading/types"
 import type { MyLikes } from "@/plugins/likes"
 import type { DocSummary } from "@/utilities/publishedDocs"
 
+import { Achievements } from "./Achievements"
 import type { CardPieces } from "./cardPieces"
 import { NextUp } from "./NextUp"
 import { ProgressBars } from "./ProgressBars"
@@ -91,10 +92,13 @@ export const ReadingTab: React.FC<{
   reading: MyReading | null | undefined
   goals: NextGoal[] | null | undefined
   likes: MyLikes | null | undefined
+  achievements: MyAchievements | null | undefined
+  /** Whether a card above shows what they've earned. */
+  cards: boolean
   /** The published pieces, for the pins. */
   pieces?: CardPieces
-}> = ({ reading, goals, likes, pieces }) => {
-  if (reading === undefined || goals === undefined) {
+}> = ({ reading, goals, likes, achievements, cards, pieces }) => {
+  if (reading === undefined || goals === undefined || (!cards && achievements === undefined)) {
     return (
       <div className="space-y-6" role="status" aria-label="Loading your reading">
         <Skeleton className="h-8 w-48" />
@@ -112,7 +116,11 @@ export const ReadingTab: React.FC<{
   )
   return (
     <div className="space-y-12">
-      <NextUp goals={goals ?? []} pieces={pieces} />
+      {cards ? (
+        <NextUp goals={goals ?? []} pieces={pieces} />
+      ) : achievements ? (
+        <Achievements held={achievements.achievements} goals={goals ?? []} />
+      ) : null}
       {underWay.length ? (
         <Section title="Keep reading">
           <ul className="space-y-6">
@@ -123,7 +131,7 @@ export const ReadingTab: React.FC<{
         </Section>
       ) : null}
       {recent.length ? (
-        <Section title="Lately">
+        <Section title="History">
           <Articles
             articles={recent.map((article) => ({
               ...article,

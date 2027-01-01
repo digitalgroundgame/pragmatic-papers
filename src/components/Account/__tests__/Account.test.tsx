@@ -546,7 +546,7 @@ describe("Account", () => {
       "GET /api/reading/mine": () => Response.json(reading),
       "GET /api/achievements/next": () => Response.json({ goals }),
     })
-    render(<Account />)
+    render(<Account cards />)
     return within((await screen.findByRole("heading", { name: "Next up" })).parentElement!)
   }
 
@@ -625,8 +625,9 @@ describe("Account", () => {
     })
 
     render(<Account cards />)
-    expect(await screen.findByText("Read today")).toBeInTheDocument()
-    expect(screen.getByText("Read yesterday")).toBeInTheDocument()
+    const history = (await screen.findByRole("heading", { name: "History" })).parentElement!
+    expect(within(history).getByText("Read today")).toBeInTheDocument()
+    expect(within(history).getByText("Read yesterday")).toBeInTheDocument()
     expect(await screen.findByText("Liked June 15, 2020")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "three" })).toHaveAttribute("href", "/articles/three")
   })
@@ -641,6 +642,8 @@ describe("Account", () => {
       "GET /api/auth-links": () => Response.json({ providers: [] }),
       "GET /api/reading/mine": () => Response.json(reading),
       "GET /api/achievements/mine": () => Response.json({ achievements: [verified] }),
+      "GET /api/achievements/next": () =>
+        Response.json({ goals: [goal("firstListen", { starter: "listener" })] }),
     })
 
     render(<Account />)
@@ -649,7 +652,13 @@ describe("Account", () => {
     )
     expect(screen.getByRole("heading", { name: "Your account" })).not.toHaveClass("sr-only")
     expect((await screen.findByText("Articles read")).nextElementSibling).toHaveTextContent("12")
-    expect(await screen.findByText(verified.description)).toBeInTheDocument()
+    // One section has both what they've earned and what's next, with the icons comments show.
+    const section = (await screen.findByRole("heading", { name: "Achievements" })).parentElement!
+    expect(within(section).getByText(verified.description)).toBeInTheDocument()
+    expect(section.querySelector(".lucide-mail-check")).toBeInTheDocument()
+    expect(within(section).getByRole("heading", { name: "Next up" })).toBeInTheDocument()
+    expect(section.querySelector(".lucide-headphones")).toBeInTheDocument()
+    expect(section.querySelector("img")).not.toBeInTheDocument()
 
     await openSettings()
     expect(await screen.findByRole("textbox", { name: "Display name" })).toBeInTheDocument()

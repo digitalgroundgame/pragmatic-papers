@@ -2,6 +2,7 @@ import { ArrowRightIcon } from "lucide-react"
 import Image from "next/image"
 import React from "react"
 
+import { achievementIcon } from "@/components/achievementIcons"
 import { PrefetchLink } from "@/components/Link/PrefetchLink"
 import { LinkButton } from "@/components/ui/link-button"
 import type { NextGoal } from "@/plugins/achievements"
@@ -70,6 +71,22 @@ const Pin: React.FC<{ goal: NextGoal; pieces?: CardPieces; className: string }> 
   />
 )
 
+/** The icon comments show for it, for a site with cards switched off. */
+const GoalIcon: React.FC<{ goal: NextGoal; className: string }> = ({ goal, className }) => {
+  const { icon: Icon, className: color } = achievementIcon(goal.starter)
+  return (
+    <span
+      className={cn(
+        "bg-muted flex shrink-0 items-center justify-center rounded-full",
+        color,
+        className,
+      )}
+    >
+      <Icon aria-hidden="true" className="size-1/2" />
+    </span>
+  )
+}
+
 const Gives: React.FC<{ goal: NextGoal; className: string }> = ({ goal: { gives }, className }) =>
   gives ? (
     <p className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -81,17 +98,31 @@ const Gives: React.FC<{ goal: NextGoal; className: string }> = ({ goal: { gives 
   ) : null
 
 /** The achievements a reader can earn next: the closest one large, the others under it. */
-export const NextUp: React.FC<{ goals: NextGoal[]; pieces?: CardPieces }> = ({ goals, pieces }) => {
+export const NextUp: React.FC<{
+  goals: NextGoal[]
+  /** The published pieces, for the pins. */
+  pieces?: CardPieces
+  /** Under the Achievements heading of a site without cards, so with icons instead of pins. */
+  nested?: boolean
+}> = ({ goals, pieces, nested = false }) => {
   const [top, ...others] = goals
   if (!top) return null
+  const Heading = nested ? "h3" : "h2"
+  const Label = nested ? "h4" : "h3"
+  const look = (goal: NextGoal, className: string) =>
+    nested ? (
+      <GoalIcon goal={goal} className={className} />
+    ) : (
+      <Pin goal={goal} pieces={pieces} className={className} />
+    )
   return (
     <section className="space-y-6">
-      <h2 className="md:text-3xl">Next up</h2>
+      <Heading className={nested ? "text-xl" : "md:text-3xl"}>Next up</Heading>
       <div className="space-y-4">
         <div className="flex items-start gap-4">
-          <Pin goal={top} pieces={pieces} className="size-14" />
+          {look(top, "size-14")}
           <div className="space-y-1">
-            <h3 className="mt-0! leading-tight">{top.label}</h3>
+            <Label className="mt-0! text-lg leading-tight">{top.label}</Label>
             <p className="text-muted-foreground text-sm">{top.how}</p>
           </div>
         </div>
@@ -110,7 +141,7 @@ export const NextUp: React.FC<{ goals: NextGoal[]; pieces?: CardPieces }> = ({ g
         <ul className="space-y-5">
           {others.map((goal) => (
             <li key={goal.key} className="flex items-start gap-4 border-t pt-5">
-              <Pin goal={goal} pieces={pieces} className="size-11" />
+              {look(goal, "size-11")}
               <div className="min-w-0 grow space-y-1.5">
                 <p className="font-semibold">{goal.label}</p>
                 <p className="text-muted-foreground text-sm">{goal.how}</p>

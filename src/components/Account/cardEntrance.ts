@@ -4,7 +4,7 @@
  */
 
 /** How long the paper takes to land. Nothing lands on it before then. */
-const PAPER = 950
+export const PAPER = 950
 /** Between one piece's start and the next. They overlap, so the card comes together at once. */
 const STAGGER = 70
 /** How long to wait for pictures. Past this, a piece may appear after its place does. */
@@ -355,9 +355,10 @@ export function play(root: HTMLElement, front: HTMLElement): () => void {
 
 /**
  * Hides a card until its pictures are ready and the dialog it's in has opened, then plays it. A
- * reader who asked for less motion gets the finished card. Returns what stops it.
+ * reader who asked for less motion gets the finished card, and `onStart` is never called. Returns
+ * what stops it.
  */
-export function enterCard(root: HTMLElement): () => void {
+export function enterCard(root: HTMLElement, onStart?: () => void): () => void {
   const front = root.querySelector<HTMLElement>("section")
   const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
   if (!front || still || typeof front.animate !== "function") return () => undefined
@@ -372,6 +373,7 @@ export function enterCard(root: HTMLElement): () => void {
     if (stopped) return
     root.style.visibility = ""
     stop = play(root, front)
+    onStart?.()
   })
   return () => {
     stopped = true

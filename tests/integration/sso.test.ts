@@ -681,38 +681,6 @@ describe("members", () => {
     expect((await account(cookie, { method: "DELETE" })).status).toBe(403)
   })
 
-  it("lets a special card be used only by those an admin gave it to", async () => {
-    const editor = await createUser("editor")
-    const cookie = await passwordLogin(editor)
-    const pick = () =>
-      account(cookie, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cardBackground: "gilt", specialCards: ["gilt"] }),
-      })
-    expect((await pick()).status).toBe(400)
-
-    const give = (user: User) =>
-      payload.update({
-        collection: "users",
-        id: editor.id,
-        data: { specialCards: ["gilt"] },
-        overrideAccess: false,
-        user: { ...user, collection: "users" },
-        context: { disableRevalidate: true },
-      })
-    const byThemselves = await give(editor)
-    expect(byThemselves).not.toHaveProperty("specialCards")
-    expect((await pick()).status).toBe(400)
-
-    expect((await give(await createUser("admin"))).specialCards).toEqual(["gilt"])
-    const picked = await pick()
-    expect(picked.status).toBe(200)
-    expect(((await picked.json()) as AccountSummary).settings).toMatchObject({
-      cardBackground: "gilt",
-    })
-  })
-
   it("lets staff with several roles pick one of their own for the card", async () => {
     const editor = await createUser("editor")
     const cookie = await passwordLogin(editor)

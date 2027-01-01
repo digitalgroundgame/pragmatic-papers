@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { OPEN_CARD_BACKGROUNDS } from "@/collections/Users/cardBackground"
+import { CARD_BACKGROUNDS } from "@/collections/Users/cardBackground"
 import type { MyCard } from "@/endpoints/readerCard"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
@@ -21,7 +21,7 @@ const member: AccountSummary = {
   joinedAt: null,
   role: null,
   settings: { cardBackground: null },
-  choices: { cardBackground: OPEN_CARD_BACKGROUNDS },
+  choices: { cardBackground: CARD_BACKGROUNDS },
   managedInAdmin: false,
 }
 const piece = (

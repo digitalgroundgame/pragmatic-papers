@@ -36,7 +36,6 @@ import {
   paperOf,
   placeMarks,
 } from "../cardDesign"
-import { CardMark, CardPaper } from "../CardPaper"
 import { CardPhoto } from "../CardPhoto"
 import { CardShell } from "../CardShell"
 import { ReaderCard } from "../ReaderCard"
@@ -661,23 +660,10 @@ const card = (background: CardBackground | null, design?: CardDesign) =>
   ).container
 
 describe("ReaderCard", () => {
-  it.each([
-    ["postmarked", "kraft", "/cards/postmark.webp"],
-    ["gilt", "cloth", "/cards/gold-seal.webp"],
-    ["embossed", "cream", "/cards/embossed-seal.webp"],
-  ] as const)("makes %s from its layers, and its swatch from the drawing", (name, paper, src) => {
-    const container = card(name)
-    expect(container.querySelector(`[data-paper=${paper}]`)).toBeInTheDocument()
-    expect(pictures(container)).toEqual([src])
-
-    const swatch = render(
-      <>
-        <CardPaper background={name} />
-        <CardMark background={name} />
-      </>,
-    ).container
-    expect(swatch.innerHTML).not.toContain("/cards/")
-    expect(swatch.querySelector("svg")).toBeInTheDocument()
+  it("is plain for a background the site no longer has", () => {
+    const container = card("gone" as CardBackground)
+    expect(container.querySelector("section")).toHaveClass("border-t-brand")
+    expect(container.querySelector("[data-background]")).not.toBeInTheDocument()
   })
 
   it("keeps a plain background free of a design's art", () => {
@@ -728,12 +714,17 @@ describe("ReaderCard", () => {
 
   it("puts the same orange stripe on a design as on a plain card", () => {
     expect(card("plain").querySelector("section")).toHaveClass("border-t-8", "border-t-brand")
-    expect(card("gilt").querySelector("[data-stripe]")).toHaveClass("h-2", "bg-brand", "top-0")
+    expect(card(null, { paper: "cloth" }).querySelector("[data-stripe]")).toHaveClass(
+      "h-2",
+      "bg-brand",
+      "top-0",
+    )
   })
 
   it("shows a design over the background they picked", () => {
-    const container = card("gilt", { paper: "plastic", marks: ["barcode"] })
+    const container = card("graph", { paper: "plastic", marks: ["barcode"] })
     expect(container.querySelector("[data-paper=plastic]")).toBeInTheDocument()
+    expect(container.querySelector("[data-background]")).not.toBeInTheDocument()
     expect(pictures(container)).toEqual(["/cards/label-barcode.webp"])
   })
 

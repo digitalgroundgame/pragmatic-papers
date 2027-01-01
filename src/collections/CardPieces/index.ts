@@ -6,6 +6,7 @@ import type { CollectionConfig, Condition, NumberField, TextField } from "payloa
 import { admin } from "@/access/collections"
 import { isEditor } from "@/access/roles"
 
+import { keepOwnedPieces } from "../OwnedPieces/hooks"
 import { editorOrPublisher, readPieces } from "./access"
 import { revalidateCards, revalidateCardsDelete } from "./hooks/revalidateCards"
 
@@ -100,6 +101,7 @@ export const CardPieces: CollectionConfig = {
   defaultSort: "name",
   hooks: {
     afterChange: [revalidateCards],
+    beforeDelete: [keepOwnedPieces],
     afterDelete: [revalidateCardsDelete],
   },
   fields: [
@@ -158,7 +160,7 @@ export const CardPieces: CollectionConfig = {
         // Not `isKind`: editing several at once has no kind, and this is how they're put out together.
         condition: (data) => data?.kind !== "pin",
         description:
-          "Everyone can pick it when they design their card. Nobody can pick a reward or one for sale yet, but anyone can find its picture. Only editors can see one that isn't out. Taking a piece back takes it off the cards that have it.",
+          "Everyone can pick it when they design their card. A reward, or one for sale, is only for readers who have it, but anyone can find its picture. Only editors can see one that isn't out, and it comes off the cards that have it.",
       },
     },
     {

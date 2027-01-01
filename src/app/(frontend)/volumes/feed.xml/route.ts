@@ -3,6 +3,7 @@ import { generateVolumeFeed } from "@/app/(frontend)/feeds/generateRssFeed"
 import { cache } from "react"
 import { getPayloadClient } from "@/data/payload"
 import { FEED_CACHE_CONTROL } from "@/utilities/cacheControl"
+import { getSiteName } from "@/data/siteName"
 
 const queryVolumes = cache(async () => {
   const payload = await getPayloadClient()
@@ -30,7 +31,7 @@ const queryVolumes = cache(async () => {
 
 export async function GET(_request: NextRequest): Promise<Response> {
   const volumes = await queryVolumes()
-  const feed = generateVolumeFeed(volumes)
+  const feed = generateVolumeFeed(volumes, await getSiteName())
 
   return new Response(feed, {
     headers: {

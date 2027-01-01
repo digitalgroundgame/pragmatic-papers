@@ -43,7 +43,10 @@ const makeArticle = (children: unknown[], overrides: Partial<Article> = {}): Art
 
 describe("substackArticleHTML", () => {
   it("ends with a link back to the original article", () => {
-    const html = substackArticleHTML(makeArticle([paragraph(text("Hello"))]))
+    const html = substackArticleHTML(
+      makeArticle([paragraph(text("Hello"))]),
+      "The Pragmatic Papers",
+    )
 
     expect(html).toContain("<p>Hello</p>")
     expect(html).toMatch(
@@ -52,12 +55,18 @@ describe("substackArticleHTML", () => {
   })
 
   it("does not wrap the body in a payload-richtext container", () => {
-    const html = substackArticleHTML(makeArticle([paragraph(text("Hello"))]))
+    const html = substackArticleHTML(
+      makeArticle([paragraph(text("Hello"))]),
+      "The Pragmatic Papers",
+    )
     expect(html).not.toContain("payload-richtext")
   })
 
   it("puts the hero image first with an absolute, escaped src and alt", () => {
-    const html = substackArticleHTML(makeArticle([paragraph(text("Body"))], { heroImage: media() }))
+    const html = substackArticleHTML(
+      makeArticle([paragraph(text("Body"))], { heroImage: media() }),
+      "The Pragmatic Papers",
+    )
 
     expect(html.startsWith("<figure>")).toBe(true)
     expect(html).toContain('src="https://example.org/api/media/file/photo.jpg"')
@@ -69,6 +78,7 @@ describe("substackArticleHTML", () => {
       makeArticle([
         block({ blockType: "mediaBlock", media: media({ url: "https://cdn.test/a.png" }) }),
       ]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain('src="https://cdn.test/a.png"')
   })
@@ -88,6 +98,7 @@ describe("substackArticleHTML", () => {
           ],
         },
       ),
+      "The Pragmatic Papers",
     )
 
     expect(html).toContain("Claim<sup>[1]</sup>")
@@ -104,6 +115,7 @@ describe("substackArticleHTML", () => {
         paragraph(inlineBlock({ blockType: "inlineMathBlock", math: "a<b" })),
         block({ blockType: "displayMathBlock", math: "x^2" }),
       ]),
+      "The Pragmatic Papers",
     )
 
     expect(html).toContain("<code>a&lt;b</code>")
@@ -124,6 +136,7 @@ describe("substackArticleHTML", () => {
           },
         }),
       ]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain(
       '<figure><img src="https://example.org/media/interactive-map-0123456789abcdef.webp" alt="Map: Turnout" width="1360" height="900" /><figcaption><a href="https://example.org/articles/test-article">View the interactive version on The Pragmatic Papers</a></figcaption></figure>',
@@ -133,6 +146,7 @@ describe("substackArticleHTML", () => {
   it("links an interactive map with no picture back to the article", () => {
     const html = substackArticleHTML(
       makeArticle([block({ blockType: "interactiveMap", widgetTitle: "Turnout" })]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain(
       '<a href="https://example.org/articles/test-article">View the interactive map “Turnout” on The Pragmatic Papers →</a>',
@@ -150,6 +164,7 @@ describe("substackArticleHTML", () => {
         block({ blockType: "code", code: "<div>" }),
         block({ blockType: "squiggleRule" }),
       ]),
+      "The Pragmatic Papers",
     )
 
     expect(html).toContain("<blockquote><p>Heads up</p></blockquote>")
@@ -158,7 +173,10 @@ describe("substackArticleHTML", () => {
   })
 
   it("drops blocks it has no converter for instead of printing 'unknown node'", () => {
-    const html = substackArticleHTML(makeArticle([block({ blockType: "somethingNew" })]))
+    const html = substackArticleHTML(
+      makeArticle([block({ blockType: "somethingNew" })]),
+      "The Pragmatic Papers",
+    )
     expect(html).not.toContain("unknown node")
   })
 
@@ -175,6 +193,7 @@ describe("substackArticleHTML", () => {
           children: [text("other piece")],
         }),
       ]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain('href="https://example.org/articles/other"')
   })
@@ -187,6 +206,7 @@ describe("substackArticleHTML", () => {
           footnotes: [{ index: 1, note: "n", attributionEnabled: false }],
         },
       ),
+      "The Pragmatic Papers",
     )
     expect(html).not.toContain("style=")
   })
@@ -224,6 +244,7 @@ describe("substackArticleHTML block and node coverage", () => {
           ],
         }),
       ]),
+      "The Pragmatic Papers",
     )
 
     expect(html).toContain("<h3>Key &lt;dates&gt;</h3>")
@@ -235,7 +256,10 @@ describe("substackArticleHTML block and node coverage", () => {
   })
 
   it("renders nothing for a timeline without events", () => {
-    const html = substackArticleHTML(makeArticle([block({ blockType: "timeline", events: [] })]))
+    const html = substackArticleHTML(
+      makeArticle([block({ blockType: "timeline", events: [] })]),
+      "The Pragmatic Papers",
+    )
     expect(html).not.toContain("<ul>")
   })
 
@@ -252,6 +276,7 @@ describe("substackArticleHTML block and node coverage", () => {
         upload({ mimeType: "image/png", url: "/api/media/file/chart.png", alt: "Chart" }),
         upload({ mimeType: "application/pdf", url: "/api/media/file/report.pdf" }),
       ]),
+      "The Pragmatic Papers",
     )
 
     expect(html).toContain(
@@ -268,6 +293,7 @@ describe("substackArticleHTML block and node coverage", () => {
           media: media({ caption: richText(paragraph(text("Photo: AP"))) as Media["caption"] }),
         }),
       ]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain("<figcaption><p>Photo: AP</p></figcaption>")
   })
@@ -281,6 +307,7 @@ describe("substackArticleHTML block and node coverage", () => {
           platform: "bluesky",
         }),
       ]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain('href="https://bsky.app/profile/x/post/1"')
   })
@@ -295,6 +322,7 @@ describe("substackArticleHTML block and node coverage", () => {
           children: [text("unresolved")],
         }),
       ]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain('href="https://example.org/articles/test-article"')
   })
@@ -312,6 +340,7 @@ describe("substackArticleHTML block and node coverage", () => {
         ],
         { footnotes: [{ index: 1, note: "Shared", attributionEnabled: false }] },
       ),
+      "The Pragmatic Papers",
     )
 
     expect(html).toContain("First claim.<sup>[1]</sup> Second claim.<sup>[1]</sup>")
@@ -326,6 +355,7 @@ describe("substackArticleHTML block and node coverage", () => {
           { index: 1, note: "First", attributionEnabled: false },
         ],
       }),
+      "The Pragmatic Papers",
     )
     expect(html.indexOf("[1] First")).toBeLessThan(html.indexOf("[2] Second"))
   })
@@ -372,6 +402,7 @@ describe("substackArticleHTML formatting, lists and tables", () => {
           formatted("both <&>", 1 | 2),
         ),
       ]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain(
       "<p><strong>b</strong><em>i</em><s>s</s><u>u</u><code>c</code><sub>sub</sub><sup>sup</sup><em><strong>both &lt;&amp;&gt;</strong></em></p>",
@@ -384,6 +415,7 @@ describe("substackArticleHTML formatting, lists and tables", () => {
         list("number", [item([text("Three")]), item([text("Four")])], { start: 3 }),
         list("bullet", [item([text("Dot")])]),
       ]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain('<ol start="3"><li>Three</li><li>Four</li></ol>')
     expect(html).toContain("<ul><li>Dot</li></ul>")
@@ -398,6 +430,7 @@ describe("substackArticleHTML formatting, lists and tables", () => {
           item([text("Sibling")]),
         ]),
       ]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain("<ul><li>Parent<ul><li>Child</li></ul></li><li>Sibling</li></ul>")
   })
@@ -410,6 +443,7 @@ describe("substackArticleHTML formatting, lists and tables", () => {
           item([text("To do")], { checked: false }),
         ]),
       ]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain("<ul><li>☑ Done</li><li>☐ To do</li></ul>")
   })
@@ -427,6 +461,7 @@ describe("substackArticleHTML formatting, lists and tables", () => {
           ],
         },
       ]),
+      "The Pragmatic Papers",
     )
     expect(html).toContain(
       "<table><tr><th><p>Format</p></th><th><p>Use</p></th></tr>" +
@@ -450,7 +485,10 @@ describe("generateSubstackFeed", () => {
       },
     })
 
-    const xml = generateSubstackFeed([broken, makeArticle([paragraph(text("Fine"))])])
+    const xml = generateSubstackFeed(
+      [broken, makeArticle([paragraph(text("Fine"))])],
+      "The Pragmatic Papers",
+    )
 
     expect(xml).not.toContain("/articles/broken")
     expect(xml).toContain("<p>Fine</p>")
@@ -461,12 +499,15 @@ describe("generateSubstackFeed", () => {
   })
 
   it("emits RSS 2.0 with the full post in content:encoded", () => {
-    const xml = generateSubstackFeed([
-      makeArticle([paragraph(text("Body text"))], {
-        meta: { description: "The subtitle" },
-        authors: [{ id: 7, name: "Ada Lovelace" } as never],
-      }),
-    ])
+    const xml = generateSubstackFeed(
+      [
+        makeArticle([paragraph(text("Body text"))], {
+          meta: { description: "The subtitle" },
+          authors: [{ id: 7, name: "Ada Lovelace" } as never],
+        }),
+      ],
+      "The Pragmatic Papers",
+    )
 
     expect(xml).toContain('<rss version="2.0"')
     expect(xml).toContain("<title><![CDATA[Test Article]]></title>")
@@ -477,10 +518,13 @@ describe("generateSubstackFeed", () => {
   })
 
   it("skips drafts and articles without a publish date", () => {
-    const xml = generateSubstackFeed([
-      makeArticle([paragraph(text("draft"))], { _status: "draft", slug: "draft" }),
-      makeArticle([paragraph(text("undated"))], { publishedAt: null, slug: "undated" }),
-    ])
+    const xml = generateSubstackFeed(
+      [
+        makeArticle([paragraph(text("draft"))], { _status: "draft", slug: "draft" }),
+        makeArticle([paragraph(text("undated"))], { publishedAt: null, slug: "undated" }),
+      ],
+      "The Pragmatic Papers",
+    )
 
     expect(xml).not.toContain("<item>")
   })

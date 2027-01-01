@@ -36,7 +36,7 @@ describe("sendVerificationEmail", () => {
       { email: "ada@example.com", url: "https://example.com/v" },
       write,
     )
-    expect(write).toHaveBeenCalledWith("https://example.com/v")
+    expect(write).toHaveBeenCalledWith("https://example.com/v", { payload })
     expect(payload.sendEmail).toHaveBeenCalledWith({
       to: "ada@example.com",
       subject: "Ours",

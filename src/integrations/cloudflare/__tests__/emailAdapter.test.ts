@@ -4,14 +4,17 @@ import { describe, expect, it, vi } from "vitest"
 import type { CloudflareEmailIntegration } from "../email"
 import { canReceive, cloudflareEmailAdapter, toAddresses } from "../emailAdapter"
 
-function setup() {
+function setup(name: string | undefined = "Example Site") {
   const send = vi.fn(async () => "<id@example.com>")
   const connection = {
-    sender: () => ({ address: "no-reply@example.com", name: "Example Site" }),
+    sender: () => ({ address: "no-reply@example.com", name }),
     send,
   } as unknown as CloudflareEmailIntegration
   const logger = { info: vi.fn() }
-  const adapter = cloudflareEmailAdapter(connection)({
+  const adapter = cloudflareEmailAdapter(
+    connection,
+    async () => "The Daily Pragmatist",
+  )({
     payload: { logger } as unknown as Payload,
   })
   return { adapter, send, logger }
@@ -82,6 +85,25 @@ describe("cloudflareEmailAdapter", () => {
       html: "<p>Link</p>",
       text: undefined,
     })
+  })
+
+  it.each([
+    ["Payload's nameless default", '"" <no-reply@example.com>', "The Daily Pragmatist"],
+    ["no sender", undefined, "The Daily Pragmatist"],
+    ["a sender with its own name", "Forms <no-reply@example.com>", "Forms"],
+  ])("signs %s with the right name when the connection has none", async (_, from, name) => {
+    const { adapter, send } = setup("")
+    await adapter.sendEmail({ from, to: "ada@example.com", subject: "Hi", text: "Hi" })
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ from: { address: "no-reply@example.com", name } }),
+    )
+  })
+
+  it("leaves another address without a name as it is", async () => {
+    const { adapter, send } = setup("")
+    const from = "someone@example.org"
+    await adapter.sendEmail({ from, to: "ada@example.com", subject: "Hi", text: "Hi" })
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ from }))
   })
 
   it("never sends to a placeholder address", async () => {

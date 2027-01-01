@@ -37,6 +37,7 @@ describe("buildArticleJsonLd", () => {
     const result = buildArticleJsonLd(
       makeArticle({ heroImage: image("/api/media/file/hero.jpg") }),
       "/articles/x",
+      "The Pragmatic Papers",
     )
 
     expect(result.image).toBe(`${SERVER_URL}/api/media/file/hero.jpg`)
@@ -61,6 +62,7 @@ describe("buildArticleJsonLd", () => {
         ] as Article["topics"],
       }),
       "/articles/my-post",
+      "The Pragmatic Papers",
       makeVolume({ id: 7, slug: "vol-7", title: "Volume Seven", volumeNumber: 7 }),
     )
 
@@ -93,6 +95,16 @@ describe("buildArticleJsonLd", () => {
     })
   })
 
+  it("moves a headline saved under the default site name to the current one", () => {
+    const result = buildArticleJsonLd(
+      makeArticle({ title: "T", meta: { title: "T | The Pragmatic Papers" } }),
+      "/articles/t",
+      "The Daily Pragmatist",
+    )
+
+    expect(result.headline).toBe("T | The Daily Pragmatist")
+  })
+
   it("dates the modification from the content, not the last save", () => {
     const result = buildArticleJsonLd(
       makeArticle({
@@ -100,6 +112,7 @@ describe("buildArticleJsonLd", () => {
         contentUpdatedAt: "2024-02-01T00:00:00.000Z",
       }),
       "/articles/my-post",
+      "The Pragmatic Papers",
     )
 
     expect(result.dateModified).toBe("2024-02-01T00:00:00.000Z")
@@ -113,6 +126,7 @@ describe("buildArticleJsonLd", () => {
         updatedAt: "2024-02-01T00:00:00.000Z",
       }),
       "/articles/bare",
+      "The Pragmatic Papers",
     )
 
     expect(result.headline).toBe("Only title")
@@ -133,6 +147,7 @@ describe("buildArticleJsonLd", () => {
         topics: [5, { id: 1, name: "Economics" }] as Article["topics"],
       }),
       "/articles/t",
+      "The Pragmatic Papers",
     )
 
     expect(result.keywords).toBe("Economics")
@@ -146,6 +161,7 @@ describe("buildArticleJsonLd", () => {
         updatedAt: "2024-02-01T00:00:00.000Z",
       }),
       "/articles/t",
+      "The Pragmatic Papers",
       makeVolume({ id: 7, volumeNumber: 7 }),
     )
 
@@ -159,20 +175,20 @@ describe("buildArticleJsonLd", () => {
 
 describe("buildOrganizationJsonLd", () => {
   it("includes sameAs when links are provided", () => {
-    const result = buildOrganizationJsonLd(["https://x.com/pp"])
+    const result = buildOrganizationJsonLd("The Pragmatic Papers", ["https://x.com/pp"])
     expect(result.sameAs).toEqual(["https://x.com/pp"])
     expect(result["@id"]).toBe(`${SERVER_URL}/#organization`)
   })
 
   it("omits sameAs when no links are provided", () => {
-    expect(buildOrganizationJsonLd().sameAs).toBeUndefined()
-    expect(buildOrganizationJsonLd([]).sameAs).toBeUndefined()
+    expect(buildOrganizationJsonLd("The Pragmatic Papers").sameAs).toBeUndefined()
+    expect(buildOrganizationJsonLd("The Pragmatic Papers", []).sameAs).toBeUndefined()
   })
 })
 
 describe("buildWebSiteJsonLd", () => {
   it("emits stable website identity", () => {
-    expect(buildWebSiteJsonLd()).toEqual({
+    expect(buildWebSiteJsonLd("The Pragmatic Papers")).toEqual({
       "@type": "WebSite",
       "@id": `${SERVER_URL}/#website`,
       name: "The Pragmatic Papers",
@@ -183,7 +199,7 @@ describe("buildWebSiteJsonLd", () => {
 
 describe("buildPeriodicalJsonLd", () => {
   it("references the organization as publisher", () => {
-    const result = buildPeriodicalJsonLd()
+    const result = buildPeriodicalJsonLd("The Pragmatic Papers")
     expect(result["@id"]).toBe(`${SERVER_URL}/#periodical`)
     expect(result.publisher).toEqual({
       "@type": "Organization",
@@ -275,7 +291,7 @@ describe("buildCollectionPageJsonLd", () => {
 
 describe("buildHomeJsonLd", () => {
   it("returns website, organization, periodical, and breadcrumb nodes in order", () => {
-    const nodes = buildHomeJsonLd()
+    const nodes = buildHomeJsonLd("The Pragmatic Papers")
     expect(nodes.map((n) => (n as { "@type": string })["@type"])).toEqual([
       "WebSite",
       "Organization",
@@ -284,14 +300,23 @@ describe("buildHomeJsonLd", () => {
     ])
   })
 
+  it("names the site, organization and periodical as Settings does", () => {
+    const nodes = buildHomeJsonLd("The Daily Pragmatist").slice(0, 3)
+    expect(nodes.map((n) => (n as { name?: unknown }).name)).toEqual(
+      Array(3).fill("The Daily Pragmatist"),
+    )
+  })
+
   it("threads social links into the organization's sameAs", () => {
-    const nodes = buildHomeJsonLd([customSocial("https://x.com/pp")] as MenuField)
+    const nodes = buildHomeJsonLd("The Pragmatic Papers", [
+      customSocial("https://x.com/pp"),
+    ] as MenuField)
     const org = nodes[1] as { sameAs?: string[] }
     expect(org.sameAs).toEqual(["https://x.com/pp"])
   })
 
   it("leaves sameAs unset when there are no social links", () => {
-    const org = buildHomeJsonLd()[1] as { sameAs?: string[] }
+    const org = buildHomeJsonLd("The Pragmatic Papers")[1] as { sameAs?: string[] }
     expect(org.sameAs).toBeUndefined()
   })
 })

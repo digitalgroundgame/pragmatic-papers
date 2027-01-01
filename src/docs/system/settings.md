@@ -1,9 +1,9 @@
 ---
 title: Settings, experiments and integrations
 navTitle: Settings
-summary: Settings switches beta features on per site, Integrations picks the accounts the ticker shows, and a few read-only pages report on the site. All under System.
+summary: Settings names the site and switches beta features on, Integrations picks the accounts the ticker shows, and a few read-only pages report on the site. All under System.
 publishedAt: 2026-10-18
-revisedAt: 2026-12-30
+revisedAt: 2026-12-31
 heroImage: settings-hero.webp
 heroAlt: "Experiments in Settings: Newsreel, Page transitions and Staff dashboard, each with its switch on"
 heroFocus: 0 50
@@ -14,11 +14,17 @@ The pages under **System** run the site rather than fill it. Most are for admins
 
 ## Admin
 
+### The site's name
+
+**System → Settings → General** holds the site's name. It's what search engines and link previews show, and what page titles, feeds, newsletters, account emails (their sender too), staff badges on comments and Discord posts call the site. A page title saved with an earlier name still shows it, unless that name was _The Pragmatic Papers_, which updates by itself.
+
+The logo doesn't change with it, nor does the newsletter's sender, which is set where the site is hosted. Text an editor wrote stays too, such as a newsletter signup's heading or the privacy policy. Google News lists the site under this name too, so if you change it, change it in Google's Publisher Center as well.
+
 ### Experiments
 
 Some new features arrive switched off. They're **experiments**: finished enough to try, but we want to see them working on staging before readers on the live site get them.
 
-Open **System → Settings**, which only admins see. The **Experiments** tab has one checkbox per feature, with a line saying what it covers:
+Open **System → Settings**, which only admins see. Its **Experiments** tab has one checkbox per feature, with a line saying what it covers:
 
 - **Newsreel**: a reel of other articles at the end of every article.
 - **Page transitions**: opening an article or volume fades the page in.

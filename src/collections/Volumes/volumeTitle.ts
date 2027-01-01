@@ -1,7 +1,6 @@
 import type { Volume } from "@/payload-types"
+import { DEFAULT_SITE_NAME, pageTitle, renamedTitle } from "@/utilities/siteName"
 import { toRoman } from "@/utilities/toRoman"
-
-const SITE_NAME = "The Pragmatic Papers"
 
 type VolumeTitleFields = Partial<Pick<Volume, "title" | "volumeNumber" | "slug">>
 
@@ -69,8 +68,8 @@ export function volumeTitles({ title, volumeNumber, slug }: VolumeTitleFields): 
 }
 
 /** The title an empty SEO title is filled with, and the Auto-generate button writes. */
-export function defaultVolumeMetaTitle(volume: VolumeTitleFields): string {
-  return `${volumeTitles(volume).full} | ${SITE_NAME}`
+export function defaultVolumeMetaTitle(volume: VolumeTitleFields, siteName: string): string {
+  return pageTitle(volumeTitles(volume).full, siteName)
 }
 
 /**
@@ -78,13 +77,19 @@ export function defaultVolumeMetaTitle(volume: VolumeTitleFields): string {
  * "Volume LVI | The Pragmatic Papers" (the default before titles were shown, which every older
  * volume has stored), or "Volume LVI: <any title> | The Pragmatic Papers". The title in it may
  * be an earlier one: an autosaved draft or the edit form can hold a default written for the
- * title before a rename.
+ * title before a rename. A title under the site's default name counts too, from before the site
+ * was given another.
  */
-export function isDefaultVolumeMetaTitle(stored: string, volume: VolumeTitleFields): boolean {
+export function isDefaultVolumeMetaTitle(
+  stored: string,
+  volume: VolumeTitleFields,
+  siteName: string,
+): boolean {
   const { label } = volumeTitles(volume)
-  return (
-    stored === `${label} | ${SITE_NAME}` ||
-    (stored.startsWith(`${label}: `) && stored.endsWith(` | ${SITE_NAME}`))
+  return [siteName, DEFAULT_SITE_NAME].some(
+    (name) =>
+      stored === pageTitle(label, name) ||
+      (stored.startsWith(`${label}: `) && stored.endsWith(pageTitle("", name))),
   )
 }
 
@@ -92,9 +97,12 @@ export function isDefaultVolumeMetaTitle(stored: string, volume: VolumeTitleFiel
  * The page's <title>. A stored old default is read as unset, so it gains the volume's title.
  * An SEO title an editor wrote is kept.
  */
-export function volumeMetaTitle(volume: VolumeTitleFields & Partial<Pick<Volume, "meta">>): string {
+export function volumeMetaTitle(
+  volume: VolumeTitleFields & Partial<Pick<Volume, "meta">>,
+  siteName: string,
+): string {
   const stored = volume.meta?.title?.trim()
-  return stored && !isDefaultVolumeMetaTitle(stored, volume)
-    ? stored
-    : defaultVolumeMetaTitle(volume)
+  return stored && !isDefaultVolumeMetaTitle(stored, volume, siteName)
+    ? renamedTitle(stored, siteName)
+    : defaultVolumeMetaTitle(volume, siteName)
 }

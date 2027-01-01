@@ -37,7 +37,7 @@ export async function invitePageProps(
   const config = invitesConfigOf(req.payload.config)
   const [, roleSegment, token] = segments
   const base = {
-    siteName: config?.siteName ?? "",
+    siteName: config ? await config.siteName({ payload: req.payload, req }) : "",
     action: `${routes.api}/${INVITES_SLUG}/accept`,
     loginHref: `${routes.admin === "/" ? "" : routes.admin}/login`,
   }

@@ -19,7 +19,7 @@ const now = new Date("2026-11-14T17:00:00Z")
 describe("whipCountMeta", () => {
   it("puts the count in the title and the generated card in the link preview", async () => {
     loadWhipCount.mockResolvedValue(success(whipCountData))
-    const meta = await whipCountMeta(page, interactive, "leader", now)
+    const meta = await whipCountMeta(page, interactive, "leader", "The Pragmatic Papers", now)
     expect(meta.title).toBe("Marion Hale 3, Daniel Ortiz 2: Who leads?")
     expect(meta.openGraph).toMatchObject({
       title: meta.title,
@@ -42,6 +42,7 @@ describe("whipCountMeta", () => {
       page,
       { ...interactive, meta: { title: "The caucus vote" } },
       "leader",
+      "The Pragmatic Papers",
       now,
     )
     expect(meta.title).toBe("Marion Hale 3, Daniel Ortiz 2: The caucus vote")
@@ -58,6 +59,7 @@ describe("whipCountMeta", () => {
       },
       { ...interactive, meta: { image: 88 } },
       "leader",
+      "The Pragmatic Papers",
       now,
     )
     expect(meta.openGraph?.images).toEqual([
@@ -70,6 +72,6 @@ describe("whipCountMeta", () => {
 
   it("leaves the page's metadata alone with no count to read", async () => {
     loadWhipCount.mockResolvedValue(failure("no count"))
-    expect(await whipCountMeta(page, interactive, "leader", now)).toBe(page)
+    expect(await whipCountMeta(page, interactive, "leader", "The Pragmatic Papers", now)).toBe(page)
   })
 })

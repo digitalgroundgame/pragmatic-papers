@@ -3,6 +3,7 @@ import { generateArticleFeed } from "@/app/(frontend)/feeds/generateRssFeed"
 import { cache } from "react"
 import { getPayloadClient } from "@/data/payload"
 import { FEED_CACHE_CONTROL } from "@/utilities/cacheControl"
+import { getSiteName } from "@/data/siteName"
 
 const queryArticles = cache(async () => {
   const payload = await getPayloadClient()
@@ -26,7 +27,7 @@ const queryArticles = cache(async () => {
 
 export async function GET(_request: NextRequest): Promise<Response> {
   const articles = await queryArticles()
-  const feed = generateArticleFeed(articles)
+  const feed = generateArticleFeed(articles, await getSiteName())
 
   return new Response(feed, {
     headers: {

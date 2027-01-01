@@ -6,11 +6,15 @@ import { Account } from "@/components/Account"
 import { getCardPieces } from "@/components/Account/getCardPieces"
 import { PageShell } from "@/components/PageShell"
 import { isPluginEnabled } from "@/globals/Plugins/isPluginEnabled"
+import { getSiteName } from "@/data/siteName"
 import { isExperimentEnabled } from "@/globals/SiteSettings/isExperimentEnabled"
+import { pageTitle } from "@/utilities/siteName"
 
-export const metadata: Metadata = {
-  title: "Your account — Pragmatic Papers",
-  robots: { index: false },
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: pageTitle("Your account", await getSiteName()),
+    robots: { index: false },
+  }
 }
 
 /**

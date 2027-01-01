@@ -3,6 +3,7 @@ import type React from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { switches } = vi.hoisted(() => ({ switches: { sso: true, cardDesigner: false } }))
+vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("@/globals/Plugins/isPluginEnabled", () => ({
   isPluginEnabled: async (name: keyof typeof switches) => switches[name],
 }))
@@ -26,7 +27,7 @@ vi.mock("next/navigation", () => ({
   },
 }))
 
-import AccountPage from "../page"
+import AccountPage, { generateMetadata } from "../page"
 
 describe("AccountPage", () => {
   beforeEach(() => {
@@ -51,5 +52,14 @@ describe("AccountPage", () => {
   it("is not found while single sign-on is off", async () => {
     switches.sso = false
     await expect(AccountPage()).rejects.toThrow("notFound")
+  })
+})
+
+describe("generateMetadata", () => {
+  it("names the site as Settings does, and keeps the page out of search", async () => {
+    expect(await generateMetadata()).toEqual({
+      title: "Your account | The Daily Pragmatist",
+      robots: { index: false },
+    })
   })
 })

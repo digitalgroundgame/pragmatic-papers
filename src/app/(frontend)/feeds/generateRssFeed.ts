@@ -34,9 +34,9 @@ const getMediaUrl = (url: string) => {
  * whose document can't be resolved falls back to.
  */
 export const createHtmlConverters =
-  (pageUrl: string): HTMLConvertersFunction =>
+  (pageUrl: string, siteName: string): HTMLConvertersFunction =>
   ({ defaultConverters }) => {
-    const context = { siteUrl: getSiteURL(), pageUrl }
+    const context = { siteUrl: getSiteURL(), siteName, pageUrl }
     const { blocks, inlineBlocks } = feedBlockConverters("html", context)
     return {
       ...defaultConverters,
@@ -72,12 +72,12 @@ const articleLinkHTML = (article: Article): string => {
   return `<li><a href="${href}">${escapeHTML(article.title)}</a>${description}</li>`
 }
 
-const volumeContentHTML = (volume: Volume): string => {
+const volumeContentHTML = (volume: Volume, siteName: string): string => {
   const description = volume.description ? `<p>${escapeHTML(volume.description)}</p>` : ""
   const editorsNote = volume.editorsNote
     ? convertLexicalToHTML({
         data: volume.editorsNote,
-        converters: createHtmlConverters(`${getSiteURL()}/volumes/${volume.slug}`),
+        converters: createHtmlConverters(`${getSiteURL()}/volumes/${volume.slug}`, siteName),
       })
     : ""
   // An article not loaded at this depth is a bare numeric ID: leave it out
@@ -91,12 +91,12 @@ const volumeContentHTML = (volume: Volume): string => {
   return description + editorsNote + articleList
 }
 
-const articleContentHTML = (article: Article): string => {
+const articleContentHTML = (article: Article, siteName: string): string => {
   try {
     const content = article.content
       ? convertLexicalToHTML({
           data: article.content,
-          converters: createHtmlConverters(`${getSiteURL()}/articles/${article.slug}`),
+          converters: createHtmlConverters(`${getSiteURL()}/articles/${article.slug}`, siteName),
         })
       : ""
     return content + footnotesToHTML(article.footnotes, { siteUrl: getSiteURL() })
@@ -106,15 +106,15 @@ const articleContentHTML = (article: Article): string => {
   }
 }
 
-const createBaseFeedConfig = (type: "Articles" | "Volumes") => ({
-  title: `The Pragmatic Papers - ${type}`,
-  description: `Latest ${type.toLowerCase()} from The Pragmatic Papers`,
+const createBaseFeedConfig = (type: "Articles" | "Volumes", siteName: string) => ({
+  title: `${siteName} - ${type}`,
+  description: `Latest ${type.toLowerCase()} from ${siteName}`,
   id: getSiteURL(),
   link: getSiteURL(),
   language: "en",
   favicon: `${getSiteURL()}/favicon.ico`,
   copyright: `All rights reserved ${new Date().getFullYear()}`,
-  generator: "The Pragmatic Papers",
+  generator: siteName,
   updated: new Date(),
   feedLinks: {
     atom: `${getSiteURL()}/${type.toLowerCase()}/feed.xml`,
@@ -127,8 +127,8 @@ const imageUrl = (image: number | Media | null | undefined): string | undefined 
 const authorsOf = (article: Article) =>
   (article.authors || []).filter(isResolved<User>).map((author) => ({ name: author.name || "" }))
 
-export const generateArticleFeed = (articles: Article[]): string => {
-  const feed = new Feed(createBaseFeedConfig("Articles"))
+export const generateArticleFeed = (articles: Article[], siteName: string): string => {
+  const feed = new Feed(createBaseFeedConfig("Articles", siteName))
 
   articles.forEach((article) => {
     if (article._status === "published" && article.publishedAt) {
@@ -142,7 +142,7 @@ export const generateArticleFeed = (articles: Article[]): string => {
         date: new Date(article.contentUpdatedAt ?? article.publishedAt),
         image: imageUrl(article.meta?.image),
         author: authorsOf(article),
-        content: articleContentHTML(article),
+        content: articleContentHTML(article, siteName),
       })
     }
   })
@@ -150,8 +150,8 @@ export const generateArticleFeed = (articles: Article[]): string => {
   return feed.atom1()
 }
 
-export const generateVolumeFeed = (volumes: Volume[]): string => {
-  const feed = new Feed(createBaseFeedConfig("Volumes"))
+export const generateVolumeFeed = (volumes: Volume[], siteName: string): string => {
+  const feed = new Feed(createBaseFeedConfig("Volumes", siteName))
 
   volumes.forEach((volume) => {
     if (volume._status === "published" && volume.publishedAt) {
@@ -162,7 +162,7 @@ export const generateVolumeFeed = (volumes: Volume[]): string => {
         description: volume.meta?.description || "",
         date: new Date(volume.publishedAt),
         image: imageUrl(volume.meta?.image),
-        content: volumeContentHTML(volume),
+        content: volumeContentHTML(volume, siteName),
         extensions: [
           {
             name: "updated",

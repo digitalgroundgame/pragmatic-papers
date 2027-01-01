@@ -1906,6 +1906,13 @@ export interface ArticlesRead {
   user: number | User;
   article: number | Article;
   readAt: string;
+  /**
+   * YYYY-MM-DD on the reader's own calendar.
+   */
+  readOn?: string | null;
+  readHour?: number | null;
+  finishedAt?: string | null;
+  listenedAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3211,6 +3218,10 @@ export interface ArticlesReadSelect<T extends boolean = true> {
   user?: T;
   article?: T;
   readAt?: T;
+  readOn?: T;
+  readHour?: T;
+  finishedAt?: T;
+  listenedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

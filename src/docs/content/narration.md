@@ -3,7 +3,7 @@ title: Add a narration to an article
 navTitle: Narration
 summary: Upload a recording to Media, credit its narrator, then attach it on the article's Narration tab. Readers get a player in the article header.
 publishedAt: 2026-05-04
-revisedAt: 2026-12-27
+revisedAt: 2026-12-31
 heroImage: narration-hero.webp
 heroAlt: An article's title, byline and narration audio player
 heroFocus: 0 50
@@ -15,6 +15,8 @@ An article can carry a recording of itself read aloud.
 ## Reading
 
 An article with a narration has an audio player at the top, beside its dates. The player credits whoever narrated it.
+
+If you're signed in, listening to nearly all of a narration counts the article as read on your [account page](/account), as reaching its end or spending two minutes on it does. Skipping ahead doesn't count.
 
 ## Writing
 

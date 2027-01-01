@@ -4,7 +4,7 @@ import React from "react"
 import { isAudioMedia, Media } from "@/components/Media"
 import { isResolved, type Relationship } from "@/utilities/relationships"
 
-import { NARRATION_PLAY_EVENT } from "./events"
+import { NARRATION_HEARD_EVENT, NARRATION_PLAY_EVENT } from "./events"
 
 /**
  * The narrator credit lives in the player's settings panel rather than on its own
@@ -56,6 +56,7 @@ export function NarrationPlayer({
         name: NARRATION_PLAY_EVENT,
         params: { content_type: "article", ...(articleSlug && { item_id: articleSlug }) },
       }}
+      heardEvent={NARRATION_HEARD_EVENT}
       className={className}
     />
   )

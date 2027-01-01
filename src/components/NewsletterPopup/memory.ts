@@ -2,7 +2,7 @@
 export const POPUP_KEY = "pp-newsletter-popup"
 
 const SUBSCRIBED = "subscribed"
-export const COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
 
 function write(value: string): void {
   try {
@@ -22,13 +22,13 @@ export const rememberDismissed = (now: number = Date.now()): void => write(Strin
  * Whether to leave this reader alone. Without storage we could never remember that they closed
  * it, and would ask on every page, so then the answer is yes.
  */
-export function isAnswered(now: number = Date.now()): boolean {
+export function isAnswered(cooldownDays: number, now: number = Date.now()): boolean {
   try {
     const answer = localStorage.getItem(POPUP_KEY)
     if (answer === null) return false
     if (answer === SUBSCRIBED) return true
     const dismissedAt = Number(answer)
-    return Number.isFinite(dismissedAt) && now - dismissedAt < COOLDOWN_MS
+    return Number.isFinite(dismissedAt) && now - dismissedAt < cooldownDays * DAY_MS
   } catch {
     return true
   }

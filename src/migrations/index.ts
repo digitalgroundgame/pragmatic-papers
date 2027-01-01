@@ -111,6 +111,7 @@ import * as migration_20270101_033101_read_details from "./20270101_033101_read_
 import * as migration_20270101_061500_owned_pieces from "./20270101_061500_owned_pieces"
 import * as migration_20270101_061600_remove_special_cards from "./20270101_061600_remove_special_cards"
 import * as migration_20270101_061700_achievements_give_pieces from "./20270101_061700_achievements_give_pieces"
+import * as migration_20270101_070323_campaigns from "./20270101_070323_campaigns"
 
 export const migrations = [
   {
@@ -677,5 +678,10 @@ export const migrations = [
     up: migration_20270101_061700_achievements_give_pieces.up,
     down: migration_20270101_061700_achievements_give_pieces.down,
     name: "20270101_061700_achievements_give_pieces",
+  },
+  {
+    up: migration_20270101_070323_campaigns.up,
+    down: migration_20270101_070323_campaigns.down,
+    name: "20270101_070323_campaigns",
   },
 ]

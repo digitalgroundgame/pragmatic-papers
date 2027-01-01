@@ -45,17 +45,18 @@ describe("revalidateNavLinks", () => {
     expect(revalidateTag.mock.calls).toEqual([
       ["global_header", { expire: 0 }],
       ["global_footer", { expire: 0 }],
+      ["campaigns", { expire: 0 }],
     ])
     expect(purgeEdgeCache).toHaveBeenCalledWith(logger, "articles original changed")
   })
 
   it("drops the navs when a linked document is unpublished or first published", async () => {
     await change({ id: 1, slug: "a", _status: "draft" }, { id: 1, slug: "a", _status: "published" })
-    expect(navTags()).toEqual(["global_header", "global_footer"])
+    expect(navTags()).toEqual(["global_header", "global_footer", "campaigns"])
 
     revalidateTag.mockClear()
     await change({ id: 1, slug: "a", _status: "published" }, { id: 1, slug: "a", _status: "draft" })
-    expect(navTags()).toEqual(["global_header", "global_footer"])
+    expect(navTags()).toEqual(["global_header", "global_footer", "campaigns"])
   })
 
   it("leaves the navs alone when an editor autosaves a published document, then publishes it", async () => {
@@ -79,7 +80,7 @@ describe("revalidateNavLinks", () => {
 
   it("follows a topic's slug, which has no drafts", async () => {
     await change({ id: 2, slug: "econ" }, { id: 2, slug: "economics" }, { collection: "topics" })
-    expect(navTags()).toEqual(["global_header", "global_footer"])
+    expect(navTags()).toEqual(["global_header", "global_footer", "campaigns"])
   })
 
   it("leaves the navs alone when nothing a link shows changed", async () => {
@@ -129,7 +130,7 @@ describe("revalidateNavLinksDelete", () => {
 
   it("drops both navs when a document a link may point at is deleted", () => {
     remove(false)
-    expect(navTags()).toEqual(["global_header", "global_footer"])
+    expect(navTags()).toEqual(["global_header", "global_footer", "campaigns"])
     expect(purgeEdgeCache).toHaveBeenCalledWith(logger, "pages about deleted")
   })
 

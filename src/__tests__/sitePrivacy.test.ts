@@ -2,6 +2,7 @@ import type { Config, Payload } from "payload"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { storageName } from "@/charts/whip-count/WhipCount"
+import { CAMPAIGNS_KEY } from "@/components/CampaignPopup/memory"
 import { POPUP_KEY } from "@/components/NewsletterPopup/memory"
 import { VISIT_KEY } from "@/components/ReadingBeacon"
 import { STOPPED_KEY } from "@/components/Snowfall/snow"
@@ -65,6 +66,7 @@ describe("sitePrivacy", () => {
         `${SEEN_KEY_PREFIX}*`,
         ADMIN_BAR_HINT_KEY,
         POPUP_KEY,
+        CAMPAIGNS_KEY,
         STOPPED_KEY,
         VISIT_KEY,
         storageName("*"),

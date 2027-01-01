@@ -130,7 +130,16 @@ export const SiteSettings: GlobalConfig = {
                   defaultValue: false,
                   admin: {
                     description:
-                      "Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It shows after five seconds or a full screen of scrolling, whichever comes first, but not on the first page of a visit from a search engine. Closing it hides it for 30 days.",
+                      "Asks readers who aren't signed in to subscribe, in a panel over the bottom of the page that stops scrolling until they answer. It shows after five seconds or a full screen of scrolling, whichever comes first, but not on the first page of a visit from a search engine. Closing it hides it for 30 days. While Campaigns is on, add a newsletter campaign there instead.",
+                  },
+                }),
+                experimentField({
+                  name: "campaigns",
+                  label: "Campaigns",
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      "Editors run popups from Site > Campaigns: what each shows, who sees it, where and when. While it's on, every popup comes from there, so the Newsletter popup switch does nothing.",
                   },
                 }),
                 experimentField({

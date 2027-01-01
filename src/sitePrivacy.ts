@@ -154,6 +154,12 @@ export const SITE_PRIVACY: readonly DeclaredPrivacy[] = [
           lasts: "Until you clear your browser's data",
         },
         {
+          name: "pp-campaigns-answers",
+          purpose:
+            "Remembers which popups you've closed or answered, so they don't keep coming back.",
+          lasts: "Until you clear your browser's data",
+        },
+        {
           name: "pp-snow-stopped",
           purpose: "Keeps the holiday snow off once you turn it off.",
           lasts: "Until you turn it back on or clear your browser's data",

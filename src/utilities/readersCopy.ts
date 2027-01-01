@@ -21,7 +21,8 @@ export const isVisible = (doc?: Omit<ReadersCopy, "id"> | null): boolean =>
 const contextKey = (collection: string, id: number | string): string =>
   `readersCopy:${collection}:${id}`
 
-async function readersCopyOf(
+/** The copy readers are served, or null when it's gone or in the trash. A draft comes back too. */
+export async function readersCopyOf(
   req: PayloadRequest,
   collection: CollectionSlug,
   id: number | string,

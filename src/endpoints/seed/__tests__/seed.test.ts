@@ -170,6 +170,7 @@ describe("seed", () => {
         pageTransitions: true,
         staffDashboard: true,
         newsletterPopup: true,
+        campaigns: true,
         suggestions: true,
         interactives: true,
         tableOfContents: true,
@@ -208,6 +209,7 @@ describe("seed", () => {
         pageTransitions: true,
         staffDashboard: true,
         newsletterPopup: true,
+        campaigns: true,
         suggestions: true,
         interactives: false,
         tableOfContents: true,
@@ -252,8 +254,8 @@ describe("seed", () => {
 
     await seed(payload, onProgress, { disableRevalidate: true })
 
-    expect(onProgress).toHaveBeenCalledWith("Clearing existing data...", 1, 17)
-    expect(onProgress).toHaveBeenLastCalledWith("Seeding article recommendations...", 17, 17)
+    expect(onProgress).toHaveBeenCalledWith("Clearing existing data...", 1, 18)
+    expect(onProgress).toHaveBeenLastCalledWith("Seeding article recommendations...", 18, 18)
   })
 
   it("names the step that failed", async () => {

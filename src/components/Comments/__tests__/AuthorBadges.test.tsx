@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import type { BadgeInfo } from "@/plugins/comments"
 
 import { AuthorBadges } from "../AuthorBadges"
+import { SiteNameContext } from "../siteName"
 
 const editor: BadgeInfo = { key: "editor", label: "Editor" }
 const verified: BadgeInfo = { key: "vouched", label: "Verified" }
@@ -71,6 +72,23 @@ describe("AuthorBadges", () => {
     const badge = screen.getByRole("img", { name: "Chief editor" })
     expect(badge).toHaveClass("text-brand-text")
     expect(badge.querySelector("svg")).toHaveClass("lucide-crown")
+  })
+
+  it.each([
+    ["chief-editor", "Chief editor of The Daily Pragmatist"],
+    ["editor", "Edits The Daily Pragmatist"],
+    ["writer", "Writes for The Daily Pragmatist"],
+    ["narrator", "Narrates articles for The Daily Pragmatist"],
+  ])("says whom a %s works for by the site's name", async (key, says) => {
+    render(
+      <SiteNameContext.Provider value="The Daily Pragmatist">
+        <TooltipProvider delay={0}>
+          <AuthorBadges author={{ badge: { key, label: "Staff" } }} />
+        </TooltipProvider>
+      </SiteNameContext.Provider>,
+    )
+    fireEvent.focus(screen.getByRole("img", { name: "Staff" }))
+    expect(await screen.findByText(`Staff: ${says}`)).toBeInTheDocument()
   })
 
   it("colors each known badge its own way", () => {

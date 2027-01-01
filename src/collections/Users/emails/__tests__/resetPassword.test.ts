@@ -5,7 +5,10 @@ import { Users } from "../../index"
 import { resetPasswordHTML, resetPasswordSubject, resetPasswordURL } from "../resetPassword"
 
 const req = {
-  payload: { config: { routes: { admin: "/admin" }, admin: { routes: { reset: "/reset" } } } },
+  payload: {
+    config: { routes: { admin: "/admin" }, admin: { routes: { reset: "/reset" } } },
+    findGlobal: async () => ({ general: { siteName: "The Daily Pragmatist" } }),
+  },
 } as unknown as PayloadRequest
 
 afterEach(() => {
@@ -24,7 +27,8 @@ describe("the password-reset email", () => {
     const url = "https://staging.pragmaticpapers.com/admin/reset/abc123"
     expect(html.split(`href="${url}"`)).toHaveLength(3)
     expect(html).toContain("Choose a new password")
-    expect(resetPasswordSubject()).toBe("Reset your password for The Pragmatic Papers")
+    expect(html).toContain("your account on The Daily Pragmatist")
+    expect(await resetPasswordSubject({ req })).toBe("Reset your password for The Daily Pragmatist")
   })
 
   it("refuses to write one without a token", async () => {

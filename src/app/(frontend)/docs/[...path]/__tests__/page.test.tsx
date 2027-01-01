@@ -14,6 +14,7 @@ const { queries, draft, experiments } = vi.hoisted(() => ({
   experiments: {} as Record<string, boolean>,
 }))
 
+vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("server-only", () => ({}))
 vi.mock("@/plugins/docs/queries", () => queries)
 vi.mock("next/headers", () => ({ draftMode: async () => draft }))
@@ -394,7 +395,7 @@ describe("DocPage", () => {
 describe("generateMetadata", () => {
   it("uses the doc's title, summary and canonical URL", async () => {
     const meta = await generateMetadata(args())
-    expect(meta.title).toBe("Switch beta features on — Pragmatic Papers")
+    expect(meta.title).toBe("Switch beta features on | The Daily Pragmatist")
     expect(meta.description).toBe("Experiments, per site.")
     expect(meta.alternates?.canonical).toMatch(/\/docs\/editing\/site-settings\/experiments$/)
   })

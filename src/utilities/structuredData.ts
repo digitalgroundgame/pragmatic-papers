@@ -1,4 +1,5 @@
 import type { Article, Media, MenuField, Topic, User, Volume } from "@/payload-types"
+import { renamedTitle } from "@/utilities/siteName"
 import { mediaVariant } from "@/utilities/mediaVariant"
 import { getMediaUrl } from "@/utilities/getMediaUrl"
 import { isResolved } from "@/utilities/relationships"
@@ -17,7 +18,6 @@ import type {
 } from "schema-dts"
 
 const SERVER_URL = getSiteURL()
-export const SITE_NAME = "The Pragmatic Papers"
 const SITE_DESCRIPTION =
   "Pragmatic, community-driven articles focusing on news, politics, economics, and more."
 
@@ -39,6 +39,7 @@ function getImageUrl(media: Media | number | null | undefined): string | undefin
 export function buildArticleJsonLd(
   article: Article,
   path: string,
+  siteName: string,
   volume?: Pick<Volume, "id" | "slug" | "title" | "volumeNumber" | "publishedAt"> | null,
 ): NewsArticleLeaf {
   const fullUrl = `${SERVER_URL}${path}`
@@ -57,7 +58,7 @@ export function buildArticleJsonLd(
   return {
     "@type": "NewsArticle",
     "@id": `${fullUrl}#article`,
-    headline: article.meta?.title || article.title || undefined,
+    headline: renamedTitle(article.meta?.title || article.title || "", siteName) || undefined,
     description: article.meta?.description || undefined,
     datePublished: article.publishedAt ?? article.createdAt,
     dateModified: article.contentUpdatedAt ?? undefined,
@@ -80,11 +81,11 @@ export function buildArticleJsonLd(
   }
 }
 
-export function buildOrganizationJsonLd(sameAs?: string[]): OrganizationLeaf {
+export function buildOrganizationJsonLd(siteName: string, sameAs?: string[]): OrganizationLeaf {
   return {
     "@type": "Organization",
     "@id": ORG_ID,
-    name: SITE_NAME,
+    name: siteName,
     url: SERVER_URL,
     logo: {
       "@type": "ImageObject",
@@ -95,20 +96,20 @@ export function buildOrganizationJsonLd(sameAs?: string[]): OrganizationLeaf {
   }
 }
 
-export function buildWebSiteJsonLd(): WebSiteLeaf {
+export function buildWebSiteJsonLd(siteName: string): WebSiteLeaf {
   return {
     "@type": "WebSite",
     "@id": SITE_ID,
-    name: SITE_NAME,
+    name: siteName,
     url: SERVER_URL,
   }
 }
 
-export function buildPeriodicalJsonLd(): PeriodicalLeaf {
+export function buildPeriodicalJsonLd(siteName: string): PeriodicalLeaf {
   return {
     "@type": "Periodical",
     "@id": PERIODICAL_ID,
-    name: SITE_NAME,
+    name: siteName,
     description: SITE_DESCRIPTION,
     url: SERVER_URL,
     publisher: { "@type": "Organization", "@id": ORG_ID } satisfies OrganizationLeaf,
@@ -167,14 +168,14 @@ export function buildCollectionPageJsonLd(
   }
 }
 
-export function buildHomeJsonLd(socials?: MenuField): Thing[] {
+export function buildHomeJsonLd(siteName: string, socials?: MenuField): Thing[] {
   const sameAs = (socials || [])
     .map((s) => (s.link?.type === "custom" ? s.link.url : null))
     .filter((s): s is string => Boolean(s))
   return [
-    buildWebSiteJsonLd(),
-    buildOrganizationJsonLd(sameAs.length > 0 ? sameAs : undefined),
-    buildPeriodicalJsonLd(),
+    buildWebSiteJsonLd(siteName),
+    buildOrganizationJsonLd(siteName, sameAs.length > 0 ? sameAs : undefined),
+    buildPeriodicalJsonLd(siteName),
     buildBreadcrumbJsonLd(),
   ]
 }

@@ -71,7 +71,7 @@ describe("NewsletterSignupBlock (no Turnstile)", () => {
   it("renders the default heading and button label when no props are given", () => {
     render(<NewsletterSignupBlock />)
 
-    expect(screen.getByRole("heading").textContent).toBe("Get Daily Pragmatic Papers")
+    expect(screen.getByRole("heading").textContent).toBe("Get The Pragmatic Papers daily")
     expect(screen.getByRole("button", { name: "Sign Up" })).toBeInTheDocument()
   })
 

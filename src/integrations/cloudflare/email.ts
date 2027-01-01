@@ -17,7 +17,7 @@ export interface EmailMessage {
 
 export interface CloudflareEmailIntegration extends Integration {
   /** The sender every message goes out as unless it names its own, or null when unset. */
-  sender(): { address: string; name: string } | null
+  sender(): { address: string; name?: string } | null
   /**
    * Send one message through Cloudflare Email Sending's REST API. Resolves with the message
    * ID once Cloudflare has accepted it; throws when the connection is not configured or
@@ -35,9 +35,8 @@ export interface CloudflareEmailOptions {
   tokenEnv: string
   /** Environment variable holding the sender address, on a domain onboarded to Email Sending. */
   fromEnv: string
-  /** Environment variable holding the sender's display name. */
+  /** Environment variable holding the sender's display name, optional. */
   fromNameEnv: string
-  defaultFromName: string
 }
 
 const API = "https://api.cloudflare.com/client/v4"
@@ -81,11 +80,10 @@ export function cloudflareEmail({
   tokenEnv,
   fromEnv,
   fromNameEnv,
-  defaultFromName,
 }: CloudflareEmailOptions): CloudflareEmailIntegration {
   const sender = () => {
     const from = env(fromEnv)
-    return from ? { address: from, name: env(fromNameEnv) ?? defaultFromName } : null
+    return from ? { address: from, name: env(fromNameEnv) ?? undefined } : null
   }
   const required = [accountEnv, tokenEnv, fromEnv]
 

@@ -110,7 +110,7 @@ export const createMenus = async (
               size: "half",
               richText: createRichText([
                 createNewsletterSignupBlockNode({
-                  heading: "Get Daily Pragmatic Papers",
+                  heading: "Get The Pragmatic Papers daily",
                   description:
                     "When a new Volume drops, we send one article per weekday so you can actually read every piece. No spam, unsubscribe any time.",
                   buttonLabel: "Sign Up",

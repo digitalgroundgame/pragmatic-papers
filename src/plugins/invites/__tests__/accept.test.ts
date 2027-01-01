@@ -22,7 +22,7 @@ const config = {
   baseURL: () => site,
   expiryDays: 7,
   adminGroup: "System",
-  siteName: "The Site",
+  siteName: async () => "The Site",
   disabled: false,
   enabled,
 } as unknown as ResolvedInvitesConfig

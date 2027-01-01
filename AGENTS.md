@@ -131,14 +131,14 @@ loads when you work under `src/hooks/`.
 ### Data Fetching Patterns
 
 - Code with a request (hooks, endpoints, access functions, validation, jobs) reads Payload from `req.payload`, inside the request's transaction. Code without one (pages, layouts, route handlers, `generateMetadata`) uses `getPayloadClient` from `@/data/payload`, never `getPayload({ config })`
-- Wrap data queries in `React.cache()` for per-request deduplication
-- Use `unstable_cache` with cache tags for long-lived caching (globals, redirects, sitemaps)
+- Wrap data queries in `React.cache()` to dedupe per request
+- `unstable_cache` with cache tags for long-lived caching (globals, redirects, sitemaps)
 - Sitemaps: each is a `sitemap.ts` in the folder of the section it lists (served at `/<route>/sitemap.xml`), added to `SITEMAPS` in `src/data/feeds.ts`, which `/sitemap_index.xml` and robots.txt read. Google News reads `articles/news-sitemap.xml/route.ts`, a route handler, because `sitemap.ts` can't write `news:` tags
-- Always respect `draftMode()` — pass `draft` and `overrideAccess: draft` into Payload queries
+- Respect `draftMode()`: pass `draft` and `overrideAccess: draft` into Payload queries
 - Paginated listings keep the page number in the path, never the query: page 2 of `/topics` is `/topics/page/2` (`paginatedPath`, `parsePageParam` in `@/utilities/pagination`), served by a `page/[page]/page.tsx` that re-exports the listing's own page. A page that reads `searchParams` renders per request, so only `/search` does. A new listing route also goes in `LISTING_ROUTES` (`src/hooks/revalidateForReaders.ts`), which a `shared` save revalidates by route pattern
-- Next.js 16: `params` and `searchParams` are `Promise`s (must be `await`ed)
-- Metadata: use `generateMeta({ doc, canonicalPath })` from `@/utilities/generateMeta`
-- Static generation: implement `generateStaticParams()` with `overrideAccess: false` and `draft: false`
+- `params` and `searchParams` are `Promise`s: `await` them
+- Metadata: `generateMeta({ doc, canonicalPath, siteName })`. The site's name is always `getSiteName()`, or `siteNameOf` in the config
+- Static generation: `generateStaticParams()` with `overrideAccess: false` and `draft: false`
 
 ### Key Patterns
 
@@ -207,8 +207,8 @@ Coverage reporting is informational only — chore/docs PRs don't need special h
 
 - before pushing, run `pnpm check` (while fixing, rerun only what failed: `pnpm check --only lint,types`)
 - run integration tests as needed, _skip running e2e_.
-- before a branch's first push, have a subagent that hasn't seen your chat run
-  **`code-review`** on the diff, and fix what holds up. Skip docs and tiny changes.
+- before a branch's first push, have a subagent that hasn't seen your chat review the
+  diff by `.claude/skills/code-review/SKILL.md` (other repos' skills share its name), and fix what holds up. Skip docs and tiny changes.
 - before pushing a new test, break the line it covers and watch it fail; a test that relies on data another test made checks that data itself first.
 - touched a block or component? run `pnpm test:storybook`, and add or update its story.
 - does the change, or what you tell someone, depend on how Payload, Coolify, GitHub, Cloudflare or

@@ -20,6 +20,7 @@ export interface NewsletterPanelProps {
   turnstileSiteKey?: string
   /** Whether readers can make accounts here, so signing in is another way past the popup. */
   accounts: boolean
+  siteName: string
 }
 
 /**
@@ -32,6 +33,7 @@ export function NewsletterPanel({
   onClose,
   turnstileSiteKey,
   accounts,
+  siteName,
 }: NewsletterPanelProps): React.ReactNode {
   const [subscribed, setSubscribed] = useState(false)
   const popup = useRef<HTMLDivElement>(null)
@@ -66,7 +68,7 @@ export function NewsletterPanel({
         <div className="container grid max-w-5xl items-center gap-6 py-8 md:grid-cols-2 md:gap-12">
           <div className="space-y-2 pr-8 md:pr-0">
             <SheetTitle className="font-display text-4xl leading-none font-bold md:text-5xl">
-              Get Daily Pragmatic Papers
+              Get {siteName} daily
             </SheetTitle>
             <SheetDescription className="text-base text-balance">
               One article a day, straight to your inbox. Unsubscribe any time.

@@ -10,7 +10,6 @@ const email = cloudflareEmail({
   tokenEnv: "EXAMPLE_EMAIL_TOKEN",
   fromEnv: "EXAMPLE_FROM",
   fromNameEnv: "EXAMPLE_FROM_NAME",
-  defaultFromName: "Example Site",
 })
 
 const reply = (status: number, body: unknown): Response =>
@@ -52,9 +51,9 @@ describe("cloudflareEmail", () => {
     expect(JSON.stringify(status)).not.toContain("secret-token")
   })
 
-  it("sends as the default name unless one is set", () => {
+  it("has a name only when one is set", () => {
     configure()
-    expect(email.sender()).toEqual({ address: "no-reply@example.com", name: "Example Site" })
+    expect(email.sender()).toEqual({ address: "no-reply@example.com" })
     vi.stubEnv("EXAMPLE_FROM_NAME", "Someone Else")
     expect(email.sender()).toEqual({ address: "no-reply@example.com", name: "Someone Else" })
   })
@@ -88,7 +87,7 @@ describe("cloudflareEmail", () => {
     const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
     expect(JSON.parse(init.body as string)).toEqual({
       to: ["ada@example.com", { address: "bob@example.com", name: "Bob" }],
-      from: { address: "no-reply@example.com", name: "Example Site" },
+      from: "no-reply@example.com",
       reply_to: "help@example.com",
       subject: "Hello",
       html: "<p>Hi</p>",

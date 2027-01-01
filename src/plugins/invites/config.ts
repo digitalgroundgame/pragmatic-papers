@@ -14,7 +14,7 @@ export const resolveInvitesConfig = (options: InvitesPluginConfig): ResolvedInvi
   expiryDays: 7,
   maxExpiryDays: 30,
   adminGroup: "System",
-  siteName: "the site",
+  siteName: async () => "the site",
   currentUser: async (req) => (req.user as never) ?? null,
   ...options,
   disabled: options.disabled === true,

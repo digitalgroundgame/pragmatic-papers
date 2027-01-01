@@ -33,8 +33,6 @@ import type { SerializedLexicalNode } from "@/utilities/lexical"
  * the original on the site.
  */
 
-const SITE_NAME = "The Pragmatic Papers"
-
 export const articleURL = (article: Pick<Article, "slug">): string =>
   absoluteURL(`/articles/${article.slug}`)
 
@@ -118,9 +116,9 @@ const tableCellToHTML = ({
  * `src/utilities/__tests__/generateRssFeed.converters.test.ts`, which fails
  * when a block or node type the article editor allows has no converter here.
  */
-export const createSubstackConverters = (url: string): HTMLConvertersFunction => {
+export const createSubstackConverters = (url: string, siteName: string): HTMLConvertersFunction => {
   return ({ defaultConverters }) => {
-    const context = { siteUrl: getSiteURL(), pageUrl: url }
+    const context = { siteUrl: getSiteURL(), siteName, pageUrl: url }
     const { blocks, inlineBlocks } = feedBlockConverters("substack", context)
     return {
       ...defaultConverters,
@@ -160,7 +158,7 @@ export const createSubstackConverters = (url: string): HTMLConvertersFunction =>
   }
 }
 
-export const substackArticleHTML = (article: Article): string => {
+export const substackArticleHTML = (article: Article, siteName: string): string => {
   const url = articleURL(article)
   const options = { disableContainer: true, disableIndent: true, disableTextAlign: true }
   const hero = mediaToFigure(article.heroImage, {
@@ -168,32 +166,32 @@ export const substackArticleHTML = (article: Article): string => {
     richTextToHTML: (data) =>
       convertLexicalToHTML({
         data: data as Article["content"],
-        converters: createSubstackConverters(url),
+        converters: createSubstackConverters(url, siteName),
         ...options,
       }),
   })
   const body = convertLexicalToHTML({
     data: article.content,
-    converters: createSubstackConverters(url),
+    converters: createSubstackConverters(url, siteName),
     ...options,
   })
   const notes = footnotesToHTML(article.footnotes, { siteUrl: getSiteURL() })
-  const footer = `<hr /><p><em>Originally published at <a href="${escapeHTML(url)}">${SITE_NAME}</a>.</em></p>`
+  const footer = `<hr /><p><em>Originally published at <a href="${escapeHTML(url)}">${escapeHTML(siteName)}</a>.</em></p>`
 
   return hero + body + notes + footer
 }
 
-export const generateSubstackFeed = (articles: Article[]): string => {
+export const generateSubstackFeed = (articles: Article[], siteName: string): string => {
   const siteURL = getSiteURL()
   const feed = new Feed({
-    title: SITE_NAME,
-    description: `Articles from ${SITE_NAME}, formatted for import into Substack`,
+    title: siteName,
+    description: `Articles from ${siteName}, formatted for import into Substack`,
     id: siteURL,
     link: siteURL,
     language: "en",
     favicon: `${siteURL}/favicon.ico`,
     copyright: `All rights reserved ${new Date().getFullYear()}`,
-    generator: SITE_NAME,
+    generator: siteName,
     updated: new Date(),
     feedLinks: { rss: `${siteURL}/articles/substack.xml` },
   })
@@ -204,7 +202,7 @@ export const generateSubstackFeed = (articles: Article[]): string => {
     const url = articleURL(article)
     let content = ""
     try {
-      content = substackArticleHTML(article)
+      content = substackArticleHTML(article, siteName)
     } catch (error) {
       console.error(`Error converting article ${article.slug} for Substack:`, error)
       continue

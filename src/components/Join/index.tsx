@@ -34,7 +34,8 @@ export const Join: React.FC<{
   accounts: boolean
   /** The site footer, for its copyright and its links to the policies. */
   footer: Pick<Footer, "copyright" | "navItems">
-}> = ({ accounts, footer }) => (
+  siteName: string
+}> = ({ accounts, footer, siteName }) => (
   <div data-fill-main className="grid lg:grid-cols-2">
     <div className="border-brand flex flex-col items-center border-t-8 px-4 py-6">
       <PrefetchLink href="/" aria-label="Link to Home" className="inline-flex">
@@ -70,6 +71,6 @@ export const Join: React.FC<{
         <PolicyLinks menu={footer.navItems} />
       </div>
     </div>
-    <DigitalGroundGamePanel />
+    <DigitalGroundGamePanel siteName={siteName} />
   </div>
 )

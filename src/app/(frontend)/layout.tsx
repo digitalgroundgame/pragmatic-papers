@@ -17,6 +17,7 @@ import type { Metadata } from "next"
 import React from "react"
 import { FEEDS } from "@/data/feeds"
 import { fontVariables } from "./fonts"
+import { getSiteName } from "@/data/siteName"
 import "./globals.css"
 
 export default async function RootLayout({
@@ -69,16 +70,22 @@ export default async function RootLayout({
   )
 }
 
-export const metadata: Metadata = {
-  metadataBase: new URL(getSiteURL()),
-  description: DEFAULT_DESCRIPTION,
-  openGraph: mergeOpenGraph(),
-  twitter: {
-    card: "summary_large_image",
-  },
-  alternates: {
-    types: {
-      "application/rss+xml": FEEDS.map((feed) => ({ url: feed.path, title: feed.title })),
+export async function generateMetadata(): Promise<Metadata> {
+  const siteName = await getSiteName()
+  return {
+    metadataBase: new URL(getSiteURL()),
+    description: DEFAULT_DESCRIPTION,
+    openGraph: mergeOpenGraph(siteName),
+    twitter: {
+      card: "summary_large_image",
     },
-  },
+    alternates: {
+      types: {
+        "application/rss+xml": FEEDS.map((feed) => ({
+          url: feed.path,
+          title: `${siteName} - ${feed.title}`,
+        })),
+      },
+    },
+  }
 }

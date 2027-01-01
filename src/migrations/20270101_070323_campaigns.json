@@ -18391,6 +18391,129 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.achievements_rels": {
+      "name": "achievements_rels",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "path": {
+          "name": "path",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "card_pieces_id": {
+          "name": "card_pieces_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "achievements_rels_order_idx": {
+          "name": "achievements_rels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "achievements_rels_parent_idx": {
+          "name": "achievements_rels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "achievements_rels_path_idx": {
+          "name": "achievements_rels_path_idx",
+          "columns": [
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "achievements_rels_card_pieces_id_idx": {
+          "name": "achievements_rels_card_pieces_id_idx",
+          "columns": [
+            {
+              "expression": "card_pieces_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "achievements_rels_parent_fk": {
+          "name": "achievements_rels_parent_fk",
+          "tableFrom": "achievements_rels",
+          "tableTo": "achievements",
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "achievements_rels_card_pieces_fk": {
+          "name": "achievements_rels_card_pieces_fk",
+          "tableFrom": "achievements_rels",
+          "tableTo": "card_pieces",
+          "columnsFrom": ["card_pieces_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.awards": {
       "name": "awards",
       "schema": "",
@@ -23958,7 +24081,7 @@
     "public.enum_achievements_rule": {
       "name": "enum_achievements_rule",
       "schema": "public",
-      "values": ["manual", "firstMembers", "verified"]
+      "values": ["manual", "firstMembers", "firstArticle", "verified"]
     },
     "public.enum_invites_role": {
       "name": "enum_invites_role",
@@ -24068,6 +24191,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "ffd1a66a-3981-42e6-ac08-6d3367c676c6",
+  "id": "562e3f70-7413-483d-9a2b-2e37171deec1",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

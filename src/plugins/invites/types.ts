@@ -1,4 +1,4 @@
-import type { CollectionSlug, PayloadRequest } from "payload"
+import type { CollectionSlug, Payload, PayloadRequest } from "payload"
 
 import type { SitePluginOptions } from "@/utilities/registerPlugin"
 
@@ -43,8 +43,8 @@ export interface InvitesPluginConfig extends SitePluginOptions {
   maxExpiryDays?: number
   /** The admin sidebar group. Default `System`. */
   adminGroup?: string
-  /** The site's name, in the invite page's heading. */
-  siteName?: string
+  /** Reads the site's name, for the invite page's heading. Default "the site". */
+  siteName?: (args: { payload: Payload; req: PayloadRequest }) => Promise<string>
 }
 
 export type ResolvedInvitesConfig = Required<Omit<InvitesPluginConfig, "enabled" | "disabled">> & {

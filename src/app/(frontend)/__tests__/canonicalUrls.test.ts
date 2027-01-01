@@ -154,8 +154,8 @@ describe("pages past the last one", () => {
 
 describe("search results", () => {
   it("keeps results pages out of the index, but lets crawlers follow their links", async () => {
-    const { metadata } = await import("../search/page")
+    const { generateMetadata } = await import("../search/page")
 
-    expect(metadata.robots).toEqual({ index: false, follow: true })
+    expect((await generateMetadata()).robots).toEqual({ index: false, follow: true })
   })
 })

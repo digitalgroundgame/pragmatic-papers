@@ -6,6 +6,7 @@ import { authors } from "@/stories/fixtures/docs"
 
 const { find } = vi.hoisted(() => ({ find: vi.fn() }))
 
+vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }) }))
 vi.mock("@payload-config", () => ({ default: {} }))
 vi.mock("payload", () => ({ getPayload: async () => ({ find }) }))

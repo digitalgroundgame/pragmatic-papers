@@ -23,6 +23,7 @@ import {
   parseArticleIdFromTag,
   volumeTag,
 } from "./helpers"
+import { siteNameOf } from "@/globals/SiteSettings/siteNameOf"
 
 export interface ScheduleResult {
   created: number
@@ -126,6 +127,7 @@ export async function scheduleVolumeNewsletter(
   )
 
   const siteUrl = getSiteURL()
+  const siteName = await siteNameOf({ payload })
   let cursor = baseline
   let created = 0
   let updated = 0
@@ -148,6 +150,7 @@ export async function scheduleVolumeNewsletter(
         dayIndex: i + 1,
         totalDays: articles.length,
         siteUrl,
+        siteName,
       }),
     )
     const tags = [marker, thisVolumeTag, articleTag(article.id)]

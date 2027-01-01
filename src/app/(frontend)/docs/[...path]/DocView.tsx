@@ -47,6 +47,8 @@ import React from "react"
 
 import { DocByline } from "./DocByline"
 import { DocDates } from "./DocDates"
+import { getSiteName } from "@/data/siteName"
+import { pageTitle } from "@/utilities/siteName"
 
 type PublishedDoc = Awaited<ReturnType<typeof queryPublishedDocs>>[number]
 type ViewedDoc = NonNullable<Awaited<ReturnType<typeof queryDocBySlug>>>
@@ -64,7 +66,8 @@ export async function docMetadata(slug: string): Promise<Metadata | null> {
   const [doc, docs] = await Promise.all([queryDocBySlug(slug), queryPublishedDocs()])
   if (!doc) return null
 
-  const title = `${doc.title} — Pragmatic Papers`
+  const siteName = await getSiteName()
+  const title = pageTitle(doc.title, siteName)
   const canonicalUrl = `${getSiteURL()}${pathOf(doc, docPaths(docsTree(docs)))}`
   const ogImage =
     typeof doc.heroImage === "object"
@@ -74,7 +77,7 @@ export async function docMetadata(slug: string): Promise<Metadata | null> {
     title,
     description: doc.summary,
     alternates: { canonical: canonicalUrl },
-    openGraph: mergeOpenGraph({
+    openGraph: mergeOpenGraph(siteName, {
       title,
       description: doc.summary,
       url: canonicalUrl,

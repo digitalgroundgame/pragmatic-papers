@@ -6,6 +6,8 @@ import React from "react"
 
 import { DocView, docMetadata } from "./[...path]/DocView"
 import { WhatsNew } from "./whats-new/WhatsNew"
+import { getSiteName } from "@/data/siteName"
+import { pageTitle } from "@/utilities/siteName"
 
 // Prerendered. Saving a doc revalidates it, and a deploy throws away the build's copy once it has
 // synced the docs (/next/revalidate-all). The hour is a backstop for what changes without either.
@@ -13,7 +15,7 @@ export const revalidate = 3600
 
 export async function generateMetadata(): Promise<Metadata> {
   if (!(await isPluginEnabled("docs"))) return {}
-  return (await docMetadata(HOME_DOC_SLUG)) ?? { title: "Docs — Pragmatic Papers" }
+  return (await docMetadata(HOME_DOC_SLUG)) ?? { title: pageTitle("Docs", await getSiteName()) }
 }
 
 /** The docs' home: the home doc, or What's new on a site whose docs haven't synced it yet. */

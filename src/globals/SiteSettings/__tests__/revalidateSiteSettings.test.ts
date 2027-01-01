@@ -43,6 +43,12 @@ describe("revalidateSiteSettings", () => {
     expect(mockPurgeEdgeCache).not.toHaveBeenCalled()
   })
 
+  it("clears them when the site is renamed", () => {
+    revalidateSiteSettings(args(false, { ...doc, general: { siteName: "Old" }, updatedAt: "1" }))
+    expect(mockRevalidateTag).toHaveBeenCalledWith("global_site-settings", "max")
+    expect(mockPurgeEdgeCache).toHaveBeenCalledOnce()
+  })
+
   it("clears the cache on the first save", () => {
     revalidateSiteSettings(args(false, {}))
     expect(mockPurgeEdgeCache).toHaveBeenCalledOnce()

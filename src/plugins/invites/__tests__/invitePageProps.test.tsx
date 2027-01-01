@@ -29,7 +29,7 @@ const invitesConfig = {
     { value: "writer", label: "Writer", description: "Write articles." },
     { value: "editor", label: "Editor", description: "Edit articles." },
   ],
-  siteName: "The Site",
+  siteName: async () => "The Site",
   enabled,
   currentUser,
 } as unknown as ResolvedInvitesConfig

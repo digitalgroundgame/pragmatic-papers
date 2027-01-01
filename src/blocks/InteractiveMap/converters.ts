@@ -7,18 +7,16 @@ import { choroplethPicture } from "@/charts/choropleth/data"
 
 import { type MapFields, toChoroplethData } from "./data"
 
-const SITE_NAME = "The Pragmatic Papers"
-
 /**
  * A link back to the page the map sits on: the map needs the site's script to
  * draw and its tooltips to read, which no feed reader runs.
  */
 export const interactiveMapToHTML = (
   { widgetTitle }: Pick<InteractiveMapBlock, "widgetTitle">,
-  { pageUrl }: Pick<FeedContext, "pageUrl">,
+  { pageUrl, siteName }: Pick<FeedContext, "pageUrl" | "siteName">,
 ): string => {
   const title = widgetTitle ? `“${escapeHTML(widgetTitle)}” ` : ""
-  return `<p><a href="${escapeHTML(pageUrl)}">View the interactive map ${title}on ${SITE_NAME} →</a></p>`
+  return `<p><a href="${escapeHTML(pageUrl)}">View the interactive map ${title}on ${escapeHTML(siteName)} →</a></p>`
 }
 
 /** What the image says in words: the widget's title, or else its maps' titles. */
@@ -38,7 +36,7 @@ export type InteractiveMapWithImage = InteractiveMapBlock & { feedImage?: Media 
  */
 export const interactiveMapToImage = (
   fields: InteractiveMapWithImage,
-  context: Pick<FeedContext, "pageUrl" | "siteUrl">,
+  context: Pick<FeedContext, "pageUrl" | "siteUrl" | "siteName">,
 ): string => {
   const image = fields.feedImage
   if (!isResolved(image) || !image.url) return interactiveMapToHTML(fields, context)
@@ -46,7 +44,7 @@ export const interactiveMapToImage = (
   const src = escapeHTML(absoluteURL(image.url, context.siteUrl))
   const alt = escapeHTML(image.alt || interactiveMapAlt(fields))
   const size = image.width && image.height ? ` width="${image.width}" height="${image.height}"` : ""
-  const caption = `<a href="${escapeHTML(context.pageUrl)}">View the interactive version on ${SITE_NAME}</a>`
+  const caption = `<a href="${escapeHTML(context.pageUrl)}">View the interactive version on ${escapeHTML(context.siteName)}</a>`
   return `<figure><img src="${src}" alt="${alt}"${size} /><figcaption>${caption}</figcaption></figure>`
 }
 

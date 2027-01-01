@@ -8,6 +8,7 @@ const { switches, navItems } = vi.hoisted(() => ({
   switches: { sso: true, comments: true },
   navItems: [] as MenuField & object,
 }))
+vi.mock("@/data/siteName", () => ({ getSiteName: async () => "The Daily Pragmatist" }))
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   usePathname: () => "/join",
@@ -26,7 +27,7 @@ vi.mock("@/components/Join/JoinSignIn", async (importOriginal) => ({
   JoinSignIn: () => <button>Sign in</button>,
 }))
 
-import JoinPage from "../page"
+import JoinPage, { generateMetadata } from "../page"
 
 const renderPage = async () => render((await JoinPage()) as React.ReactElement)
 
@@ -94,4 +95,18 @@ describe("JoinPage", () => {
       expect(screen.getByRole("link", { name: "Join our Discord" })).toBeInTheDocument()
     },
   )
+})
+
+it("says whom the community is behind by the site's name", async () => {
+  await renderPage()
+  expect(screen.getByText(/volunteer community behind The Daily Pragmatist/)).toBeInTheDocument()
+})
+
+describe("generateMetadata", () => {
+  it("names the site as Settings does", async () => {
+    expect(await generateMetadata()).toMatchObject({
+      title: "Join us | The Daily Pragmatist",
+      description: expect.stringContaining("Sign in to The Daily Pragmatist"),
+    })
+  })
 })

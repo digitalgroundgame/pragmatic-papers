@@ -19,6 +19,7 @@ import { isResolved } from "@/utilities/relationships"
 import { Byline } from "@/components/Authors/Byline"
 import { toBylineAuthor } from "@/components/Authors/BylineAuthor"
 import { getPayloadClient } from "@/data/payload"
+import { getSiteName } from "@/data/siteName"
 
 interface Args {
   params: Promise<{
@@ -64,6 +65,7 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   return generateMeta({
     doc: topic,
     canonicalPath: paginatedPath(`/topics/${slug}`, parsePageParam(page) ?? 1),
+    siteName: await getSiteName(),
   })
 }
 

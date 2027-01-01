@@ -12,12 +12,14 @@ import {
   SparklesIcon,
   SproutIcon,
 } from "lucide-react"
-import React from "react"
+import React, { useContext } from "react"
 
 import { ROLE_ICONS } from "@/components/roleIcons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { AuthorDisplay, BadgeInfo } from "@/plugins/comments"
 import { cn } from "@/utilities/utils"
+
+import { SiteNameContext } from "./siteName"
 
 interface BadgeLook {
   /** What the badge is called: its accessible name, and the tooltip's first words. */
@@ -25,7 +27,7 @@ interface BadgeLook {
   icon: LucideIcon
   className: string
   /** Said in the tooltip, after the badge's name. */
-  description?: string
+  description?: string | ((siteName: string) => string)
 }
 
 // The markers the site works out for each comment, in the order they show.
@@ -72,22 +74,22 @@ const BADGES: Record<string, Omit<BadgeLook, "name">> = {
   "chief-editor": {
     icon: ROLE_ICONS["chief-editor"],
     className: "text-brand-text",
-    description: "Pragmatic Papers' chief editor",
+    description: (siteName) => `Chief editor of ${siteName}`,
   },
   editor: {
     icon: ROLE_ICONS.editor,
     className: "text-brand-text",
-    description: "Pragmatic Papers editor",
+    description: (siteName) => `Edits ${siteName}`,
   },
   writer: {
     icon: ROLE_ICONS.writer,
     className: "text-brand-text",
-    description: "Writes for Pragmatic Papers",
+    description: (siteName) => `Writes for ${siteName}`,
   },
   narrator: {
     icon: ROLE_ICONS.narrator,
     className: "text-brand-text",
-    description: "Narrates Pragmatic Papers articles",
+    description: (siteName) => `Narrates articles for ${siteName}`,
   },
   vouched: {
     icon: BadgeCheckIcon,
@@ -120,20 +122,24 @@ export const badgeLook = ({ key, label }: BadgeInfo): BadgeLook => {
 /** One badge: a colored icon, named for screen readers, with its name in a tooltip. */
 const AuthorBadge: React.FC<{ look: BadgeLook }> = ({
   look: { name, icon: Icon, className, description },
-}) => (
-  <Tooltip>
-    <TooltipTrigger
-      render={<span />}
-      role="img"
-      aria-label={name}
-      tabIndex={0}
-      className={cn("inline-flex size-4 shrink-0 cursor-default rounded-sm", className)}
-    >
-      <Icon aria-hidden="true" className="size-full" strokeWidth={2.25} />
-    </TooltipTrigger>
-    <TooltipContent side="top">{description ? `${name}: ${description}` : name}</TooltipContent>
-  </Tooltip>
-)
+}) => {
+  const siteName = useContext(SiteNameContext)
+  const says = typeof description === "function" ? description(siteName) : description
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<span />}
+        role="img"
+        aria-label={name}
+        tabIndex={0}
+        className={cn("inline-flex size-4 shrink-0 cursor-default rounded-sm", className)}
+      >
+        <Icon aria-hidden="true" className="size-full" strokeWidth={2.25} />
+      </TooltipTrigger>
+      <TooltipContent side="top">{says ? `${name}: ${says}` : name}</TooltipContent>
+    </Tooltip>
+  )
+}
 
 /**
  * The badges beside a commenter's name: Writer, then the markers that come and go (Cake day on an

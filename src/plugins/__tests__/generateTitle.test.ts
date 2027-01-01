@@ -5,7 +5,11 @@ import { generateTitle } from "../index"
 type Args = Parameters<typeof generateTitle>[0]
 type Doc = Volume | Article | Page | Topic | Interactive
 
-const titleOf = (doc: Partial<Doc>) => generateTitle({ doc } as Args)
+const titleOf = (doc: Partial<Doc>, siteName?: string) =>
+  generateTitle({
+    doc,
+    req: { payload: { findGlobal: async () => ({ general: { siteName } }) } },
+  } as unknown as Args)
 
 describe("generateTitle for volumes", () => {
   it("titles a numbered volume by its number and title", async () => {
@@ -28,5 +32,19 @@ describe("generateTitle for volumes", () => {
     expect(await titleOf({ volumeNumber: null, slug: "1", title: "x" })).toBe(
       "The Pragmatic Papers",
     )
+  })
+})
+
+describe("generateTitle on a renamed site", () => {
+  it.each([
+    [{ title: "The Case", slug: "the-case" }, "The Case | The Daily Pragmatist"],
+    [{ name: "Economics" }, "Economics | The Daily Pragmatist"],
+    [
+      { volumeNumber: 56, title: "Blue Tsunami" },
+      "Volume LVI: Blue Tsunami | The Daily Pragmatist",
+    ],
+    [{}, "The Daily Pragmatist"],
+  ])("%o", async (doc, expected) => {
+    expect(await titleOf(doc, "The Daily Pragmatist")).toBe(expected)
   })
 })

@@ -10,6 +10,7 @@ import { getSiteURL } from "@/utilities/getURL"
 import type { Payload } from "payload"
 
 import { SSO_PROVIDER_LABELS, type SignInProvider, type SsoPluginConfig } from "./sso"
+import { siteNameOf } from "@/globals/SiteSettings/siteNameOf"
 
 /**
  * A plugin's switch on System → Plugins, read from the database on each request rather than
@@ -101,18 +102,20 @@ export const ssoOptions: SsoPluginConfig = {
   roleLabel: cardRole,
   accountFields: { [CARD_BACKGROUND_FIELD]: cardBackgroundsFor, [CARD_ROLE_FIELD]: cardRolesFor },
   // Matches the password-reset email (`collections/Users/emails`).
-  verificationEmail: async (url) => ({
-    subject: "Confirm your email address for The Pragmatic Papers",
-    ...(await renderAccountEmail({
-      preview: "Confirm this address. The link works for an hour.",
-      heading: "Confirm your email address",
-      intro:
-        "To confirm this is your email address for your account on The Pragmatic Papers, use this button within the hour.",
-      action: { label: "Confirm my address", url },
-      outro: "If you didn't ask for this, you can ignore this email.",
-      siteUrl: getSiteURL(),
-    })),
-  }),
+  verificationEmail: async (url, { payload }) => {
+    const siteName = await siteNameOf({ payload })
+    return {
+      subject: `Confirm your email address for ${siteName}`,
+      ...(await renderAccountEmail({
+        preview: "Confirm this address. The link works for an hour.",
+        heading: "Confirm your email address",
+        intro: `To confirm this is your email address for your account on ${siteName}, use this button within the hour.`,
+        action: { label: "Confirm my address", url },
+        outro: "If you didn't ask for this, you can ignore this email.",
+        siteUrl: getSiteURL(),
+      })),
+    }
+  },
   // A provider sign-in lasts a month.
   sessionSeconds: 60 * 60 * 24 * 30,
 }

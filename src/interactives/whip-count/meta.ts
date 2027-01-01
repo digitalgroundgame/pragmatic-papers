@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 
 import type { Interactive } from "@/payload-types"
 import { getSiteURL } from "@/utilities/getURL"
+import { renamedTitle } from "@/utilities/siteName"
 
 import { CARD_SIZE } from "@/charts/picture/CardFrame"
 import { loadWhipCount } from "./load"
@@ -17,12 +18,16 @@ export async function whipCountMeta(
   meta: Metadata,
   interactive: Pick<Interactive, "id" | "title" | "meta">,
   slug: string,
+  siteName: string,
   now = new Date(),
 ): Promise<Metadata> {
   const count = await loadWhipCount(interactive)
   if (!count.success) return meta
 
-  const title = whipCountTitle(interactive.meta?.title || interactive.title, count.value)
+  const title = whipCountTitle(
+    renamedTitle(interactive.meta?.title || interactive.title, siteName),
+    count.value,
+  )
   const url = `${getSiteURL()}${whipCountImagePath(slug, count.value, now)}`
   const alt = `The whip count: ${headToHead(count.value)
     .map((c) => `${c.backs} publicly back ${c.candidate.name}`)

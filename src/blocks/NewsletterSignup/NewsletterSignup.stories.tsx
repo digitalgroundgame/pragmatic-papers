@@ -32,7 +32,7 @@ const meta = {
   parameters: isolatedDocs("360px"),
   args: {
     blockType: "newsletterSignup",
-    heading: "Get Daily Pragmatic Papers",
+    heading: "Get The Pragmatic Papers daily",
     description: "One article a day, straight to your inbox.",
     notice: richText(
       createParagraph([

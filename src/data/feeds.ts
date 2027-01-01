@@ -6,8 +6,8 @@
  * (/articles/substack.xml) isn't one: it's only for Substack's importer.
  */
 export const FEEDS = [
-  { path: "/articles/feed.xml", title: "Pragmatic Papers - Articles RSS Feed" },
-  { path: "/volumes/feed.xml", title: "Pragmatic Papers - Volumes RSS Feed" },
+  { path: "/articles/feed.xml", title: "Articles RSS Feed" },
+  { path: "/volumes/feed.xml", title: "Volumes RSS Feed" },
 ] as const
 
 // The sitemaps /sitemap_index.xml and robots.txt point crawlers at: each a `sitemap.ts` in the

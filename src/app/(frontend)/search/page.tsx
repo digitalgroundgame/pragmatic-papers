@@ -20,6 +20,8 @@ import { Byline } from "@/components/Authors/Byline"
 import { toBylineAuthor, type BylineAuthor } from "@/components/Authors/BylineAuthor"
 import type { User } from "@/payload-types"
 import { isResolved, relationshipId } from "@/utilities/relationships"
+import { getSiteName } from "@/data/siteName"
+import { pageTitle } from "@/utilities/siteName"
 
 interface SearchResult {
   id: number
@@ -143,9 +145,11 @@ const queryResultAuthors = cache(
 
 // Results pages are endless variations of pages that are already indexed, and Google asks sites
 // not to let them into its index. Links on them are still followed.
-export const metadata: Metadata = {
-  title: "Search | The Pragmatic Papers",
-  robots: { index: false, follow: true },
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: pageTitle("Search", await getSiteName()),
+    robots: { index: false, follow: true },
+  }
 }
 
 interface Args {

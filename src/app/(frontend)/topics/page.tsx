@@ -18,6 +18,7 @@ import { querySitePage } from "@/data/queries"
 import { generateMeta } from "@/utilities/generateMeta"
 import { paginatedPath, parsePageParam } from "@/utilities/pagination"
 import { notFound, permanentRedirect } from "next/navigation"
+import { getSiteName } from "@/data/siteName"
 
 interface Args {
   /** `page` is the `[page]` segment, on a later page of the list (`page/[page]/page.tsx`). */
@@ -33,6 +34,7 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
   return generateMeta({
     doc: page ?? topicsPage,
     canonicalPath: paginatedPath("/topics", parsePageParam(pageParam) ?? 1),
+    siteName: await getSiteName(),
   })
 }
 

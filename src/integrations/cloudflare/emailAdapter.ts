@@ -1,4 +1,4 @@
-import type { EmailAdapter, SendEmailOptions } from "payload"
+import type { EmailAdapter, Payload, SendEmailOptions } from "payload"
 
 import type { CloudflareEmailIntegration, EmailAddress } from "./email"
 
@@ -80,8 +80,14 @@ const body = (value: SendEmailOptions["html"]): string | undefined =>
  * Payload's email adapter over a Cloudflare Email Sending connection: password resets and
  * anything else that calls `payload.sendEmail`. Payload logs mail to the console instead
  * when the config has no adapter, which is what an unconfigured deployment keeps.
+ *
+ * `siteName` names the sender when the connection doesn't. It's read as each email goes out:
+ * Payload's own `defaultFromName` is fixed when the server starts.
  */
-export function cloudflareEmailAdapter(connection: CloudflareEmailIntegration): EmailAdapter {
+export function cloudflareEmailAdapter(
+  connection: CloudflareEmailIntegration,
+  siteName: (args: { payload: Payload }) => Promise<string>,
+): EmailAdapter {
   return ({ payload }) => {
     const sender = connection.sender()
     return {
@@ -95,13 +101,17 @@ export function cloudflareEmailAdapter(connection: CloudflareEmailIntegration): 
           payload.logger.info(`Not sending "${message.subject}": no recipient can receive it`)
           return null
         }
-        const [from] = toAddresses(message.from)
+        const from = toAddresses(message.from)[0] ?? sender ?? undefined
+        const named = typeof from === "object" && from.name
         const [replyTo] = toAddresses(message.replyTo)
         const messageId = await connection.send({
           to,
           cc: toAddresses(message.cc).filter(canReceive),
           bcc: toAddresses(message.bcc).filter(canReceive),
-          from,
+          from:
+            sender && !named && from && addressOf(from) === sender.address
+              ? { address: sender.address, name: await siteName({ payload }) }
+              : from,
           replyTo,
           subject: typeof message.subject === "string" ? message.subject : "",
           html: body(message.html),

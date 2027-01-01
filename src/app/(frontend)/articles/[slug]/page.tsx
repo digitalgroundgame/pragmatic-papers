@@ -41,6 +41,8 @@ import { isResolved } from "@/utilities/relationships"
 import { buildArticleJsonLd, buildBreadcrumbJsonLd } from "@/utilities/structuredData"
 
 import { isArticlePublished } from "./isArticlePublished"
+import { getSiteName } from "@/data/siteName"
+import { renamedTitle } from "@/utilities/siteName"
 
 // Prerendered from generateStaticParams; a slug published since the build is rendered on its
 // first request and cached the same way. Saving the article or one of its authors revalidates it.
@@ -78,7 +80,11 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const { slug = "" } = await paramsPromise
   const article = await queryArticleBySlug(slug)
 
-  return generateMeta({ doc: article, canonicalPath: `/articles/${slug}` })
+  return generateMeta({
+    doc: article,
+    canonicalPath: `/articles/${slug}`,
+    siteName: await getSiteName(),
+  })
 }
 
 export default async function Article({ params: paramsPromise }: Args): Promise<React.ReactNode> {
@@ -104,6 +110,7 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
     likesSwitch,
     published,
     articlesPage,
+    siteName,
   ] = await Promise.all([
     queryVolumesForArticles([article.id]),
     isExperimentEnabled("tableOfContents"),
@@ -115,6 +122,7 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
     // Preview stays on across pages, so it keeps comments wherever readers have them.
     draft ? isArticlePublished(article.id) : true,
     querySitePage("articles"),
+    getSiteName(),
   ])
   // The panels at the end of every article: the Articles page's template once one is published,
   // the usual ones until then.
@@ -132,8 +140,10 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
         <article className="mx-auto max-w-5xl min-w-0 space-y-6 px-4">
           <JsonLd
             data={[
-              buildArticleJsonLd(article, url, volume),
-              buildBreadcrumbJsonLd([{ name: article.meta?.title || article.title, path: url }]),
+              buildArticleJsonLd(article, url, siteName, volume),
+              buildBreadcrumbJsonLd([
+                { name: renamedTitle(article.meta?.title || article.title, siteName), path: url },
+              ]),
             ]}
           />
           {/* Allows redirects for valid pages too */}
@@ -176,7 +186,11 @@ export default async function Article({ params: paramsPromise }: Args): Promise<
                     {commentsEnabled &&
                       (published ? (
                         <BlockBoundary what="The comments">
-                          <Comments articleId={article.id} slug={article.slug ?? undefined} />
+                          <Comments
+                            articleId={article.id}
+                            slug={article.slug ?? undefined}
+                            siteName={siteName}
+                          />
                         </BlockBoundary>
                       ) : (
                         <CommentsUnpublished />

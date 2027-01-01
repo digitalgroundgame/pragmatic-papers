@@ -207,8 +207,8 @@ Coverage reporting is informational only — chore/docs PRs don't need special h
 
 - before pushing, run `pnpm check` (while fixing, rerun only what failed: `pnpm check --only lint,types`)
 - run integration tests as needed, _skip running e2e_.
-- before a branch's first push, have a subagent that hasn't seen your chat run
-  **`code-review`** on the diff, and fix what holds up. Skip docs and tiny changes.
+- before a branch's first push, have a subagent that hasn't seen your chat review the
+  diff by `.claude/skills/code-review/SKILL.md` (other repos' skills share its name), and fix what holds up. Skip docs and tiny changes.
 - before pushing a new test, break the line it covers and watch it fail; a test that relies on data another test made checks that data itself first.
 - touched a block or component? run `pnpm test:storybook`, and add or update its story.
 - does the change, or what you tell someone, depend on how Payload, Coolify, GitHub, Cloudflare or

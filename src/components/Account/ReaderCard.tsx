@@ -64,7 +64,6 @@ const Stats: React.FC<{ reading: MyReading | undefined; color?: string }> = ({
     <dl className={cn("grid max-w-108 grid-cols-3 gap-2 sm:gap-4", UNEVEN_INK)}>
       {stats.map(([count, one, many]) => (
         <div key={many} className="flex flex-col-reverse justify-end gap-1">
-          {/* On one line at any width, since a phone's mark sits over the last total. */}
           <dt className={cn("text-muted-foreground text-sm max-[22.5rem]:text-xs", PRINTED_SMALL)}>
             {count === 1 ? one : many}
           </dt>
@@ -203,14 +202,7 @@ export const ReaderCard: React.FC<ReaderCardProps> = ({
               ) : null
             }
           >
-            <div
-              className={cn(
-                "relative space-y-8 p-6 md:px-(--card-padding,2rem) md:py-8",
-                // With no totals to sit over, a phone's mark goes lower, clear of the name.
-                // On a narrow one, a wide mark would reach the date they joined.
-                reading === null ? "[--phone-mark:2.5rem]" : "max-[25rem]:[--phone-mark:7rem]",
-              )}
-            >
+            <div className="relative space-y-8 p-6 md:px-(--card-padding,2rem) md:py-8">
               <div
                 className={cn(
                   "flex items-center justify-between gap-4",

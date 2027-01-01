@@ -16,6 +16,7 @@ import {
   markOf,
   markWidth,
   type MarkSpot,
+  type PlacedMark,
   paperOf,
   perforationOf,
   perforationWear,
@@ -187,16 +188,16 @@ export const DesignWear: React.FC<{ design: CardDesign; back?: boolean }> = ({ d
 }
 
 const SPOTS: Record<MarkSpot, string> = {
-  // On a phone its middle is at one height, over the last total's corner and under the name.
-  top: "right-6 bottom-[calc(var(--phone-mark,7.5rem)-var(--mark)/4)] sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
+  // On a phone it sits over the line above the achievements, clear of the name.
+  top: "right-6 -bottom-12 sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
   below: "top-54 right-(--mark-right) max-sm:hidden",
   beside: "top-24 right-(--mark-right) max-md:hidden",
-  // Beside the one below, and clear of the line, which has a gap for one piece only.
-  low: "bottom-2 right-(--mark-right) max-md:hidden",
 }
 
 /** For a seal on a card with a perforated line, which wouldn't be stuck or pressed over holes. */
 const CLEAR_OF_LINE: Partial<Record<MarkSpot, string>> = {
+  // Small enough on a phone for the room between the line and the pins.
+  top: "right-6 -bottom-13.5 max-sm:h-12 sm:top-18 sm:right-(--mark-right) sm:bottom-auto",
   below: "bottom-2 right-(--mark-right) max-sm:hidden",
 }
 
@@ -284,16 +285,22 @@ export const DesignMarks: React.FC<{ design: CardDesign }> = ({ design }) => {
 const TILT = 8
 
 /**
- * Where the piece stuck across the line is, from the card's right edge, on any card wider than a
- * phone. Both are 0 when nothing is. `SPOTS` puts it there.
+ * Where the piece stuck across the line is, from the card's right edge: on a phone the first one,
+ * and on a wider card the one below. Both are 0 when nothing is. `SPOTS` puts them there.
  */
-function pieceOverLine({ marks, pieces }: CardDesign): Record<"--from" | "--to", string> {
-  const mark = placeMarks(marks, pieces).find(({ spot }) => spot === "below")
-  if (!mark || markOf(mark.name, pieces).kind !== "stuck") return { "--from": "0px", "--to": "0px" }
-  return {
-    "--from": `${mark.right - TILT}px`,
-    "--to": `${mark.right + markWidth(mark.name, pieces) + TILT}px`,
+function pieceOverLine(design: CardDesign): Record<`--${string}`, string> {
+  const span = (spot: PlacedMark["spot"], scale: number, edge?: number) => {
+    const mark = placeMarks(design.marks, design.pieces).find((placed) => placed.spot === spot)
+    if (!mark || markOf(mark.name, design.pieces).kind !== "stuck") return ["0px", "0px"] as const
+    const from = edge ?? mark.right
+    return [
+      `${from - TILT}px`,
+      `${from + markWidth(mark.name, design.pieces) * scale + TILT}px`,
+    ] as const
   }
+  const [from, to] = span("top", 0.5, 24)
+  const [wideFrom, wideTo] = span("below", 1)
+  return { "--from": from, "--to": to, "--wide-from": wideFrom, "--wide-to": wideTo }
 }
 
 /**
@@ -330,7 +337,7 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
   )
   const box = "pointer-events-none absolute -top-5 right-0 -left-(--card-margin,0px) h-10"
   const over = pieceOverLine(design)
-  if (over["--to"] === "0px")
+  if (over["--to"] === "0px" && over["--wide-to"] === "0px")
     return (
       <span aria-hidden="true" data-divider="punched" className={cn(box, "z-6")}>
         {line}
@@ -346,7 +353,7 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
         data-divider="under"
         className={cn(
           box,
-          "z-0 mask-[linear-gradient(to_left,#0000_var(--from),#000_0,#000_var(--to),#0000_0)] max-sm:hidden",
+          "z-0 mask-[linear-gradient(to_left,#0000_var(--from),#000_0,#000_var(--to),#0000_0)] sm:mask-[linear-gradient(to_left,#0000_var(--wide-from),#000_0,#000_var(--wide-to),#0000_0)]",
         )}
         style={over as React.CSSProperties}
       >
@@ -357,7 +364,7 @@ export const DesignDivider: React.FC<{ design: CardDesign }> = ({ design }) => {
         data-divider="punched"
         className={cn(
           box,
-          "z-6 sm:mask-[linear-gradient(to_left,#000_var(--from),#0000_0,#0000_var(--to),#000_0)]",
+          "z-6 mask-[linear-gradient(to_left,#000_var(--from),#0000_0,#0000_var(--to),#000_0)] sm:mask-[linear-gradient(to_left,#000_var(--wide-from),#0000_0,#0000_var(--wide-to),#000_0)]",
         )}
         style={over as React.CSSProperties}
       >

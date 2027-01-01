@@ -121,7 +121,6 @@ interface CardExampleProps
   firstMark: MarkChoice
   secondMark: MarkChoice
   thirdMark: MarkChoice
-  fourthMark: MarkChoice
   inkColor: CardInkName | "own"
   pieceAge: CardPieceAge
   fold: CardFoldName
@@ -148,16 +147,14 @@ const designOf = (args: CardExampleProps): CardDesign => ({
       { x: args[`${wear}-x`], y: args[`${wear}-y`], scale: args[`${wear}-scale`] },
     ]),
   ),
-  marks: [args.firstMark, args.secondMark, args.thirdMark, args.fourthMark].filter(
-    (mark) => mark !== "none",
-  ),
+  marks: [args.firstMark, args.secondMark, args.thirdMark].filter((mark) => mark !== "none"),
   inks: args.inkColor === "own" ? undefined : inkAll(args.inkColor),
   ages: Object.fromEntries(stuck.map((mark) => [mark, args.pieceAge])),
 })
 
 /** The controls' choices that make a design. */
 const choicesOf = ({
-  marks: [first, second, third, fourth] = [],
+  marks: [first, second, third] = [],
   wear,
   placed,
   inks: inkColors,
@@ -172,7 +169,6 @@ const choicesOf = ({
   firstMark: first ?? "none",
   secondMark: second ?? "none",
   thirdMark: third ?? "none",
-  fourthMark: fourth ?? "none",
   inkColor: Object.values(inkColors ?? {})[0] ?? "own",
   pieceAge: Object.values(pieceAges ?? {})[0] ?? "used",
   ...Object.fromEntries(wears.map((name) => [name, wear?.includes(name) ?? false])),
@@ -276,7 +272,6 @@ const meta = {
     firstMark: "elections",
     secondMark: "waxSeal",
     thirdMark: "none",
-    fourthMark: "none",
     inkColor: "own",
     pieceAge: "used",
     fold: "sixths",
@@ -327,7 +322,6 @@ const meta = {
     firstMark: { name: "first mark", ...markControl },
     secondMark: { name: "second mark", ...markControl },
     thirdMark: { name: "third mark", ...markControl },
-    fourthMark: { name: "fourth mark", ...markControl },
     inkColor: {
       name: "ink color",
       description: "For every ink stamp on the card",
@@ -581,49 +575,30 @@ export const SealsOffTheLine: Story = {
   },
 }
 
-/** A phone's one mark is over the last total's corner, off the line, and its pins fit on a row. */
+/** A phone's one mark is at the end of the line: a seal under it, over the pins and Flip. */
 export const OnAPhone: Story = {
-  args: {
-    paper: "looseLeaf",
-    trim: "none",
-    perforation: "fine",
-    firstMark: "barcode",
-    secondMark: "none",
-    thirdMark: "none",
-    earnedCount: 5,
-  },
-  globals: { viewport: { value: "mobile1", isRotated: false } },
-  play: async ({ canvas, canvasElement }) => {
-    const mark = canvasElement.querySelector("[data-mark=barcode]")!.getBoundingClientRect()
-    const [label] = canvas.getAllByText("days visited")
-    const total = label!.closest("div")!.getBoundingClientRect()
-    await expect(mark.bottom).toBeLessThan(total.top + 8)
-    const pins = canvas.getAllByRole("listitem").map((pin) => pin.getBoundingClientRect())
-    const flip = canvas.getByRole("button", { name: "Flip to the back" }).getBoundingClientRect()
-    await expect(
-      Math.abs((pins[0]!.top + pins[0]!.bottom - flip.top - flip.bottom) / 2),
-    ).toBeLessThan(4)
-  },
-}
-
-/** All a card has room for. None of them covers a total or the line. */
-export const FourMarks: Story = {
   args: {
     paper: "kraft",
     trim: "none",
     perforation: "slits",
-    firstMark: "waxNavy",
-    secondMark: "silverSeal",
-    thirdMark: "courts",
-    fourthMark: "coffee",
+    firstMark: "goldSeal",
+    secondMark: "none",
+    thirdMark: "none",
+    earnedCount: achievements.length,
   },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   play: async ({ canvas, canvasElement }) => {
     const box = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect()
     const line = box("[data-perforation]")
-    const fourth = box("[data-mark=coffee]")
-    await expect(fourth.bottom).toBeLessThan((line.top + line.bottom) / 2)
-    const [total] = canvas.getAllByText("days visited")
-    await expect(fourth.left).toBeGreaterThan(total!.getBoundingClientRect().right)
+    const mark = box("[data-mark=goldSeal]")
+    const middle = (line.top + line.bottom) / 2
+    await expect(mark.top).toBeGreaterThan(middle)
+    const flip = canvas.getByRole("button", { name: "Flip to the back" })
+    await expect(mark.bottom).toBeLessThan(
+      flip.querySelector("svg")!.getBoundingClientRect().top + 2,
+    )
+    const [first] = canvas.getAllByRole("listitem").map((pin) => pin.getBoundingClientRect())
+    await expect(mark.bottom).toBeLessThan(first!.top + 4)
   },
 }
 

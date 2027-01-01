@@ -698,7 +698,7 @@ export function markOf(name: MarkRef, pieces?: CardPieces): CardMarkLayer {
   }
 }
 
-export type MarkSpot = "top" | "beside" | "below" | "low"
+export type MarkSpot = "top" | "beside" | "below"
 
 export interface PlacedMark {
   name: MarkRef
@@ -728,7 +728,7 @@ function besideRight(name: MarkRef, top: MarkRef, pieces?: CardPieces): number {
 }
 
 /** How many marks a card has room for. A phone shows the first only. */
-export const MOST_MARKS = 4
+export const MOST_MARKS = 3
 
 /**
  * Where each mark goes, the flattest first, so that wax lies on a sticker and never under it. A
@@ -737,39 +737,29 @@ export const MOST_MARKS = 4
 export function placeMarks(marks: MarkRef[] = [], pieces?: CardPieces): PlacedMark[] {
   const picked = [...new Set(marks)].slice(0, MOST_MARKS)
   const others: MarkRef[] = picked.filter((name) => name !== "postmark")
-  const stamped = picked.length > others.length && others.length > 0
-  const [top = picked[0], below, ...rest] = others
-  const [beside, low] = stamped ? (["postmark", ...rest] as const) : rest
+  let [top = picked[0], below, beside] = others
   if (!top) return []
-  const spots: Partial<Record<MarkSpot, MarkRef>> = { top, below, beside, low }
-  // The two lower spaces end at the totals, so a wide mark there would cover the last one.
+  const stamped = picked.length > others.length && others.length > 0
+  // The space below ends at the totals, so a wide mark there would cover the last one.
   // With no narrow one to trade places with, it stays there.
   const narrow = (name?: MarkRef) => !name || markWidth(name, pieces) <= BELOW_ROOM
-  for (const spot of ["below", "low"] as const) {
-    if (narrow(spots[spot])) continue
-    // A postmark stays over the stamp it cancels.
-    const to = (["beside", "top"] as const).find(
-      (at) => spots[at] !== "postmark" && narrow(spots[at]),
-    )
-    if (to) [spots[spot], spots[to]] = [spots[to], spots[spot]]
+  if (!narrow(below)) {
+    if (!stamped && narrow(beside)) [below, beside] = [beside, below]
+    else if (narrow(top)) [top, below] = [below!, top]
   }
+  if (stamped) beside = "postmark"
   const height = ({ name }: PlacedMark) =>
     name === "postmark" ? HEIGHTS.stuck + 0.5 : HEIGHTS[markOf(name, pieces).kind]
-  return (Object.keys(spots) as MarkSpot[])
-    .flatMap((spot): PlacedMark[] => {
-      const name = spots[spot]
-      if (!name) return []
-      const next = spot === "beside" ? spots.top : spot === "low" ? spots.below : undefined
-      // A postmark goes where the mark it's struck over goes.
-      const lies = name === "postmark" ? spots.top! : name
-      return [
-        {
-          name,
-          spot,
-          right: next ? besideRight(name, next, pieces) : EDGE,
-          raised: markOf(lies, pieces).kind === "wax",
-        },
-      ]
-    })
-    .sort((a, b) => height(a) - height(b))
+  // A postmark goes where the mark it's struck over goes.
+  const raised = (name: MarkRef) => markOf(name === "postmark" ? top : name, pieces).kind === "wax"
+  const place = (name: MarkRef, spot: MarkSpot, right = EDGE): PlacedMark => ({
+    name,
+    spot,
+    right,
+    raised: raised(name),
+  })
+  const placed = [place(top, "top")]
+  if (below) placed.push(place(below, "below"))
+  if (beside) placed.push(place(beside, "beside", besideRight(beside, top, pieces)))
+  return placed.sort((a, b) => height(a) - height(b))
 }

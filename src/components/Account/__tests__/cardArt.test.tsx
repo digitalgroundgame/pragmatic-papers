@@ -192,33 +192,6 @@ describe("placeMarks", () => {
     })
   })
 
-  it("puts a fourth beside the lower one, off the totals", () => {
-    expect(spots(["waxSeal", "courts", "elections", "coffee"])).toEqual({
-      top: "waxSeal",
-      below: "courts",
-      beside: "elections",
-      low: "coffee",
-    })
-    // The postmark takes the place beside the top one, so the third goes low.
-    expect(spots(["courts", "postmark", "waxSeal", "coffee"])).toEqual({
-      top: "courts",
-      below: "waxSeal",
-      beside: "postmark",
-      low: "coffee",
-    })
-    // A wide one trades with a narrow one, up where the room is.
-    expect(spots(["courts", "waxSeal", "coffee", "barcode"])).toEqual({
-      top: "courts",
-      below: "waxSeal",
-      beside: "barcode",
-      low: "coffee",
-    })
-    const low = placeMarks(["waxSeal", "goldSeal", "elections", "coffee"]).find(
-      ({ spot }) => spot === "low",
-    )!
-    expect(low.right).toBe(32 + markWidth("goldSeal") + 8)
-  })
-
   it(`keeps ${MOST_MARKS} at most, each once`, () => {
     const many: CardMarkName[] = [
       "waxSeal",
@@ -228,7 +201,7 @@ describe("placeMarks", () => {
       "newsletter",
       "coffee",
     ]
-    expect(order(many).sort()).toEqual(["courts", "elections", "newsletter", "waxSeal"])
+    expect(order(many).sort()).toEqual(["courts", "elections", "waxSeal"])
     expect(placeMarks()).toEqual([])
   })
 })
@@ -514,12 +487,15 @@ describe("layers", () => {
       )
       return names.map((name) => container.querySelector(`[data-mark=${name}]`)!.className)
     }
-    const [, foil] = classes(["waxNavy", "silverSeal"], "slits")
+    const [wax, foil] = classes(["waxNavy", "silverSeal"], "slits")
+    expect(wax).toContain("-bottom-13.5")
     expect(foil).toContain("bottom-2")
     expect(foil).not.toContain("top-54")
-    const [, second] = classes(["waxNavy", "silverSeal"])
+    const [first, second] = classes(["waxNavy", "silverSeal"])
+    expect(first).toContain("-bottom-12")
     expect(second).toContain("top-54")
-    const [, sticker] = classes(["courts", "coffee"], "slits")
+    const [stamp, sticker] = classes(["courts", "coffee"], "slits")
+    expect(stamp).toContain("-bottom-12")
     expect(sticker).toContain("top-54")
   })
 
@@ -540,17 +516,20 @@ describe("layers", () => {
       const gap = (name: string) => parseFloat(style.getPropertyValue(name))
       return {
         under: view.querySelector("[data-divider=under]"),
-        wide: gap("--to") - gap("--from"),
+        phone: gap("--to") - gap("--from"),
+        wide: gap("--wide-to") - gap("--wide-from"),
       }
     }
-    // The second piece is over it, except on a phone, where the only one is above the totals.
+    // The first piece is over it on a phone, at half size, and the second on a wider card.
     const both = line(["elections", "courts"])
-    expect(both.under).toHaveClass("z-0", "max-sm:hidden")
+    expect(both.under).toHaveClass("z-0")
     // Its part of the line is only the gap, or the dirt along the rest would show twice.
-    expect(both.under).toHaveStyle({ "--from": "24px" })
+    expect(both.under).toHaveStyle({ "--from": "16px", "--wide-from": "24px" })
     expect(both.under!.className).toContain("to_left,#0000_var(--from),#000_0,#000_var(--to)")
     expect(both.wide).toBe(markWidth("courts") + 16)
-    expect(line(["elections"])).toEqual({ under: null, wide: NaN })
+    expect(both.phone).toBe(markWidth("elections") / 2 + 16)
+    expect(line(["elections"]).wide).toBe(0)
+    expect(line(["hotOffPress", "courts"]).phone).toBe(0)
     // Ink and wax aren't stuck: holes go through ink, and wax is over everything.
     expect(line(["hotOffPress", "waxSeal"]).under).toBeNull()
   })

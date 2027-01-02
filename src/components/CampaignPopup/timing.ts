@@ -1,4 +1,4 @@
-import type { CampaignSection } from "@/collections/Campaigns/options"
+import type { CampaignAudience, CampaignSection } from "@/collections/Campaigns/options"
 import { readAdminBarHint } from "@/components/AdminBar/hint"
 import { isAnswered } from "@/components/NewsletterPopup/memory"
 import type { RunningCampaign } from "@/data/campaigns"
@@ -32,11 +32,15 @@ export function isFromSearch(referrer: string): boolean {
 // Staff who logged in with a password have no cookie the page can read, only the hint.
 const isSignedIn = (): boolean => hasSignedInCookie() || readAdminBarHint()
 
+/** Whether whoever is reading is someone a campaign is for. */
+export const isFor = (audience: CampaignAudience): boolean =>
+  audience === "everyone" || (audience === "signedIn") === isSignedIn()
+
 /** Whether a campaign is for this reader, and they haven't answered it. */
 export function mayAsk({ id, shows, audience, cooldownDays }: RunningCampaign): boolean {
   // The admin's live preview.
   if (window.self !== window.top) return false
-  if (audience !== "everyone" && (audience === "signedIn") !== isSignedIn()) return false
+  if (!isFor(audience)) return false
   // The footer's form and the account page subscribe people too.
   if (shows === "newsletter" && isAnswered(cooldownDays)) return false
   return !isPutAway(id, cooldownDays)

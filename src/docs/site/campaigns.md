@@ -26,6 +26,10 @@ A **campaign** opens a panel over the bottom of the page that asks the reader fo
 
 A popup never opens on the sign-in, account, search or help pages, and a visitor from a search engine doesn't see one until their second page. It also waits while someone is typing or has a menu open.
 
+### On a page instead
+
+An admin can add a **Campaign** block to a page's layout ([Pages](/docs/site/pages)), and it shows the same campaigns there: the first one in the list that's for the reader. It stays after they close the popup, and goes once they've done what it asks. To show a campaign only in blocks, leave **Where it opens** empty.
+
 ### Starting and stopping
 
 A campaign runs while it's published. Unpublish it to stop it. To start or stop it later, open the menu beside the **Publish** button, choose **Schedule Publish**, and pick **Publish** or **Unpublish** and a time. Schedule both to run it between two dates. It changes within about five minutes of the time you pick. Publish or discard any unfinished changes first: a campaign with a required field left blank can't stop on schedule.
@@ -44,4 +48,4 @@ A message whose button links to a page that's unpublished doesn't show.
 
 Campaigns run while **Campaigns** is on in **System → Settings → Experiments** ([Settings](/docs/system/settings)). While it's on, the **Newsletter popup** switch does nothing, so publish a newsletter campaign before turning it on if you want to keep that popup.
 
-Google Analytics counts how often a message is shown, dismissed and clicked as `campaign_popup`, and the newsletter's popup as `newsletter_popup`.
+Google Analytics counts how often a message is shown, dismissed and clicked as `campaign_popup`, clicks and sign-ups from a page's block as `campaign_block`, and the newsletter's popup as `newsletter_popup`.

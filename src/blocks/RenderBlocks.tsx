@@ -3,6 +3,7 @@ import React from "react"
 import type { Page } from "@/payload-types"
 
 import { CallToActionBlock } from "@/blocks/CallToAction/Component"
+import { CampaignBlock } from "@/blocks/Campaign/Component"
 import { CollectionGridBlock } from "@/blocks/CollectionGrid/Component"
 import { ContentBlock } from "@/blocks/Content/Component"
 import { ContributorsBlock } from "@/blocks/Contributors/Component"
@@ -36,6 +37,7 @@ const LAYOUT_RENDERERS: {
     context: LayoutContext,
   ) => React.ReactNode
 } = {
+  campaign: () => <CampaignBlock />,
   collectionGrid: (block, { index }) => (
     <CollectionGridBlock {...block} preload={index === 0 || index === 1} />
   ),

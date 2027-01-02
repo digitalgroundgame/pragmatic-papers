@@ -241,6 +241,29 @@ describe("achievements", () => {
     expect(award?.earnedAt).toBe(docs[0]!.createdAt)
   })
 
+  it("gives nothing for a first comment that wasn't saved after all", async () => {
+    const { cookie, user } = await signUp()
+    const commit = vi
+      .spyOn(payload.db, "commitTransaction")
+      .mockRejectedValueOnce(new Error("connection lost"))
+    const rollback = vi.spyOn(payload.db, "rollbackTransaction")
+    try {
+      const response = await api(`/comments/thread/${article.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookie },
+        body: JSON.stringify({ body: "Never saved" }),
+      })
+      expect(response.status).toBe(500)
+      // The comment's transaction, then the award's.
+      await vi.waitFor(() => expect(rollback).toHaveBeenCalledTimes(2))
+      await Promise.all(rollback.mock.results.map(({ value }) => value as Promise<void>))
+    } finally {
+      commit.mockRestore()
+      rollback.mockRestore()
+    }
+    expect(await achievementsOf(user)).toEqual([early])
+  })
+
   it("keeps a starter's key when editors rename it, and won't let anyone change it", async () => {
     const { cookie } = await signUp()
     await payload.update({

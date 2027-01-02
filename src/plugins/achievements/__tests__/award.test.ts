@@ -266,7 +266,8 @@ describe("awardOnFirstComment", () => {
   const at = "2026-12-01"
 
   it("awards it when the account's first comment is published, once", async () => {
-    const { payload, store } = fakePayload({ achievements })
+    const users = [{ id: 7, commentedAt: at }, { id: 8 }]
+    const { payload, store } = fakePayload({ achievements, users })
     const save = async (doc: object, previousDoc: object, settings = commenting) => {
       const saved: unknown = await awardOnFirstComment(settings)({
         doc,
@@ -284,6 +285,11 @@ describe("awardOnFirstComment", () => {
     expect(store[AWARDS_SLUG]).toEqual([])
     await save({ id: 7, commentedAt: at }, { id: 7 })
     await save({ id: 7, commentedAt: at }, { id: 7 })
+    expect(holders(store[AWARDS_SLUG]!, 6)).toEqual([7])
+
+    // The comment was rolled back, which leaves the account's field empty.
+    await save({ id: 8, commentedAt: at }, { id: 8 })
+    expect(payload.create).toHaveBeenCalledTimes(2)
     expect(holders(store[AWARDS_SLUG]!, 6)).toEqual([7])
 
     payload.find.mockRejectedValueOnce(new Error("database down"))

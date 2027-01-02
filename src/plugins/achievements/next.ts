@@ -190,7 +190,7 @@ export async function nextGoals(
   await awardReading(req.payload, user.id, config, req)
   const commentedAt = config.firstCommentField && user[config.firstCommentField]
   if (commentedAt && typeof commentedAt === "string") {
-    await awardFirstComment(req.payload, user.id, commentedAt)
+    await awardFirstComment(req.payload, user.id, commentedAt, config)
   }
   const open = await openAchievements(req, user)
   if (open.length === 0) return []

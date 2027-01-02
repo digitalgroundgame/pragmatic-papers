@@ -34,13 +34,14 @@ export const awardOnMembership =
  * or deleting the comment later takes nothing away: a moderator can revoke the award.
  */
 export const awardOnFirstComment =
-  ({ firstCommentField }: ResolvedAchievementsConfig): CollectionAfterChangeHook =>
+  (config: ResolvedAchievementsConfig): CollectionAfterChangeHook =>
   ({ doc, previousDoc, req }) => {
+    const { firstCommentField } = config
     if (!firstCommentField || !doc[firstCommentField] || previousDoc?.[firstCommentField]) {
       return doc
     }
     // Not awaited: it needs the account's row, which this save has locked until it's committed.
-    void awardFirstComment(req.payload, doc.id, doc[firstCommentField])
+    void awardFirstComment(req.payload, doc.id, doc[firstCommentField], config)
     return doc
   }
 

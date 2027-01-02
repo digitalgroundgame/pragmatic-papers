@@ -152,6 +152,7 @@ describe("GET /api/achievements/next", () => {
   it("makes up an award for a first comment that was missed, dated by the comment", async () => {
     const fake = site()
     const commentedAt = "2026-12-01T00:00:00.000Z"
+    fake.store.users = [{ id: 1, commentedAt }]
     currentUser.mockResolvedValue({ id: 1, commentedAt })
     const shown = await goals(fake, { firstCommentField: "commentedAt" })
     expect(shown.map(({ rule }) => rule)).not.toContain("firstComment")

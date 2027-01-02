@@ -1,4 +1,12 @@
-import type { CollectionSlug, Payload, PayloadRequest, Where } from "payload"
+import {
+  type CollectionSlug,
+  commitTransaction,
+  initTransaction,
+  killTransaction,
+  type Payload,
+  type PayloadRequest,
+  type Where,
+} from "payload"
 
 import { markSeeded, seedOnce, wasSeeded } from "@/utilities/seedOnce"
 
@@ -131,21 +139,39 @@ export async function awardReading(
 
 /**
  * Awards `firstComment` achievements to someone who has commented, unless they have a row for it.
- * It takes no request, so it's never in a comment's transaction: Payload would roll the comment
- * back with an award that failed.
+ * It has a transaction of its own, never the comment's: Payload would roll the comment back with
+ * an award that failed.
  */
 export async function awardFirstComment(
   payload: Payload,
   userId: number | string,
   earnedAt: string,
+  { usersSlug, firstCommentField }: ResolvedAchievementsConfig,
 ): Promise<void> {
+  const req = { payload } as PayloadRequest
   try {
-    for (const { id } of await achievementsWith(["firstComment"], payload)) {
-      const where: Where = { and: [{ user: { equals: userId } }, { achievement: { equals: id } }] }
-      if ((await countRows(payload, where)) > 0) continue
-      await createAward(payload, id, userId, undefined, earnedAt)
-    }
+    const rows = await awardsOf(payload, { user: { equals: userId } })
+    const had = new Set(rows.map((row) => relationId(row.achievement)))
+    const open = (await achievementsWith(["firstComment"], payload)).filter(
+      ({ id }) => !had.has(String(id)),
+    )
+    if (open.length === 0) return
+    await initTransaction(req)
+    for (const { id } of open) await createAward(payload, id, userId, req, earnedAt)
+    // The insert waited for the comment's save to end. If that was rolled back, there's no comment.
+    const user = await payload.findByID({
+      collection: usersSlug,
+      id: userId,
+      select: { [firstCommentField]: true } as never,
+      depth: 0,
+      overrideAccess: true,
+      disableErrors: true,
+      req,
+    })
+    if ((user as AchievementUser | null)?.[firstCommentField]) await commitTransaction(req)
+    else await killTransaction(req)
   } catch (err) {
+    await killTransaction(req)
     payload.logger.error({ err, userId }, "Awarding a first comment failed")
   }
 }

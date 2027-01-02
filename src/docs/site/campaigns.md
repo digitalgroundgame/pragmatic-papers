@@ -48,4 +48,4 @@ A message whose button links to a page that's unpublished doesn't show.
 
 Campaigns run while **Campaigns** is on in **System → Settings → Experiments** ([Settings](/docs/system/settings)). While it's on, the **Newsletter popup** switch does nothing, so publish a newsletter campaign before turning it on if you want to keep that popup.
 
-Google Analytics counts how often a message is shown, dismissed and clicked as `campaign_popup`, clicks, sign-ups and _I already get it_ answers from a page's block as `campaign_block`, and the newsletter's popup as `newsletter_popup`.
+Google Analytics counts how often a message is shown, dismissed and clicked as `campaign_popup`, clicks and sign-ups from a page's block as `campaign_block`, and the newsletter's popup as `newsletter_popup`.

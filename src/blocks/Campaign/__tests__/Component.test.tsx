@@ -100,7 +100,6 @@ describe("CampaignBlock", () => {
     expect(screen.getByRole("region", { name: "Get The Daily Pragmatist daily" })).toBeVisible()
     expect(screen.getByLabelText("Email address")).toBeInTheDocument()
     expect(screen.queryByText("Take the survey")).not.toBeInTheDocument()
-    expect(document.body).toHaveFocus()
   })
 
   it("holds the signed-out reader's space until the browser knows who's here", async () => {
@@ -130,14 +129,15 @@ describe("CampaignBlock", () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it("asks a reader who closed the newsletter's popup to subscribe, but not a subscriber", async () => {
+  it("asks a reader who closed the newsletter's popup to subscribe, and moves a subscriber on", async () => {
     rememberDismissed()
     const { unmount } = await renderBlock(newsletter)
     expect(screen.getByLabelText("Email address")).toBeInTheDocument()
     unmount()
     rememberSubscribed()
-    const { container } = await renderBlock(newsletter)
-    expect(container).toBeEmptyDOMElement()
+    await renderBlock(newsletter, message)
+    expect(screen.queryByLabelText("Email address")).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Start" })).toBeVisible()
   })
 
   it("says so when the reader subscribes, and counts it", async () => {
@@ -151,33 +151,11 @@ describe("CampaignBlock", () => {
     })
     fireEvent.submit(document.querySelector("form")!)
     expect(await screen.findByRole("status")).toHaveTextContent("Check your inbox")
-    expect(screen.queryByRole("button", { name: "I already get it" })).not.toBeInTheDocument()
     expect(sendGAEvent).toHaveBeenCalledWith(
       "event",
       "campaign_block",
       expect.objectContaining({ outcome: "subscribed" }),
     )
-  })
-
-  it("moves on to the next campaign for a reader who already gets the newsletter", async () => {
-    const { unmount } = await renderBlock(newsletter, message)
-    fireEvent.click(screen.getByRole("button", { name: "I already get it" }))
-    expect(await screen.findByRole("heading", { name: "Take the survey" })).toHaveFocus()
-    expect(screen.queryByLabelText("Email address")).not.toBeInTheDocument()
-    expect(sendGAEvent).toHaveBeenCalledWith(
-      "event",
-      "campaign_block",
-      expect.objectContaining({ outcome: "already_subscribed" }),
-    )
-    unmount()
-    const { container } = await renderBlock(newsletter)
-    expect(container).toBeEmptyDOMElement()
-  })
-
-  it("goes when a reader who already gets the newsletter has nothing else to see", async () => {
-    const { container } = await renderBlock(newsletter)
-    fireEvent.click(screen.getByRole("button", { name: "I already get it" }))
-    await waitFor(() => expect(container).toBeEmptyDOMElement())
   })
 
   it("shows a signed-in reader their own card", async () => {

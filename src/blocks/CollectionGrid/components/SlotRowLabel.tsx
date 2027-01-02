@@ -1,26 +1,54 @@
-"use client"
-import { RowLabelText } from "@/fields/rowLabel/RowLabel"
-import { readRow } from "@/fields/rowLabel/readRow"
-import { useFormFields, useRowLabel } from "@payloadcms/ui"
+import { createDataloaderCacheKey, type PayloadRequest, type ServerComponentProps } from "payload"
 
-type SlotDescriptionsMap = Record<string, string[]>
+import { isRecord } from "@/utilities/isRecord"
 
-interface SlotRowLabelProps {
-  slotDescriptions: SlotDescriptionsMap
-  parentPath: string
+import { type SlotDescriptionsMap, SlotRowLabelText, type SlotStory } from "./SlotRowLabelText"
+
+/** Every slot in the same render shares one query per collection, through the request's loader. */
+async function loadStory(req: PayloadRequest, slot: unknown): Promise<SlotStory | undefined> {
+  const story = isRecord(slot) ? slot.collection : undefined
+  if (!isRecord(story)) return undefined
+  const { relationTo, value: id } = story
+  if ((relationTo !== "articles" && relationTo !== "volumes") || typeof id !== "number") {
+    return undefined
+  }
+  const doc: unknown = await req.payloadDataLoader.load(
+    createDataloaderCacheKey({
+      collectionSlug: relationTo,
+      currentDepth: 0,
+      depth: 0,
+      docID: id,
+      draft: true,
+      fallbackLocale: req.fallbackLocale!,
+      locale: req.locale!,
+      overrideAccess: false,
+      select: { title: true },
+      showHiddenFields: false,
+      transactionID: req.transactionID!,
+    }),
+  )
+  return { relationTo, id, title: isRecord(doc) && typeof doc.title === "string" ? doc.title : "" }
 }
 
-export const SlotRowLabel: React.FC<SlotRowLabelProps> = ({ slotDescriptions, parentPath }) => {
-  const { data, rowNumber = 0 } = useRowLabel()
-  const layout = useFormFields(
-    ([fields]) => fields[`${parentPath}.layout`]?.value as string | undefined,
-  )
+type SlotRowLabelProps = Pick<ServerComponentProps, "req" | "siblingData"> & {
+  slotDescriptions: SlotDescriptionsMap
+  /** The block's path. */
+  parentPath: string
+  /** Counted from one. */
+  rowNumber: number
+}
 
-  const descriptions = layout ? slotDescriptions[layout] : undefined
-
+/** Renders on the server, in the response that loads the form, so a title costs no request. */
+export async function SlotRowLabel({
+  req,
+  siblingData,
+  slotDescriptions,
+  parentPath,
+  rowNumber,
+}: SlotRowLabelProps): Promise<React.ReactNode> {
+  const slots: unknown = siblingData?.slots
+  const story = await loadStory(req, Array.isArray(slots) ? slots[rowNumber - 1] : undefined)
   return (
-    <RowLabelText name={descriptions?.[rowNumber] ?? `Slot ${rowNumber + 1}`}>
-      {readRow(data, [{ path: ["overrideTitle", "kicker"] }])}
-    </RowLabelText>
+    <SlotRowLabelText slotDescriptions={slotDescriptions} parentPath={parentPath} story={story} />
   )
 }

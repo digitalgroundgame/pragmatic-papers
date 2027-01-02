@@ -42,7 +42,7 @@ function readPart(row: unknown, { path, as, options }: RowPart): string {
 
 /**
  * What a row's label shows, in order. A form holds only a relationship's id, and a request per row
- * for its title isn't worth it, so documents are left out.
+ * for its title isn't worth it, so documents are left out. A label drawn on the server can show one (`SlotRowLabel`).
  */
 export const readRow = (row: unknown, parts: RowPart[]): string[] =>
   parts.map((part) => readPart(row, part)).filter(Boolean)

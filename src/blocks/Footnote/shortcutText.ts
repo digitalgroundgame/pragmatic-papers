@@ -1,8 +1,33 @@
 import { $isAutoLinkNode } from "@payloadcms/richtext-lexical/client"
 import { $isTextNode, type LexicalNode, type TextNode } from "@payloadcms/richtext-lexical/lexical"
 
-const SHORTCUT_REGEX = /\[\^([^\]]+)\]/
 const OPENING = "[^"
+
+/** Where the `]` that ends a note is: brackets inside the note are matched in pairs. -1 if open. */
+const findEnd = (text: string): number => {
+  let depth = 1
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "[") depth += 1
+    if (text[i] === "]") depth -= 1
+    if (depth === 0) return i
+  }
+  return -1
+}
+
+/** Every `[^` in the text, with what follows it and where its note ends. */
+const findOpenings = (text: string) =>
+  [...text.matchAll(/\[\^/g)].map(({ index }) => {
+    const rest = text.slice(index + OPENING.length)
+    return { start: index, rest, end: findEnd(rest) }
+  })
+
+/** The note still being typed at the end of the text, if there is one. */
+export const findUnfinishedNote = (text: string): { start: number; note: string } | null => {
+  const open = findOpenings(text)
+    .filter(({ end }) => end < 0)
+    .at(-1)
+  return open ? { start: open.start, note: open.rest } : null
+}
 
 /**
  * Finds a shortcode the editor split while it was typed: a URL becomes a link as soon as
@@ -11,23 +36,26 @@ const OPENING = "[^"
  */
 const $findSplit = (last: TextNode) => {
   const lastText = last.getTextContent()
-  const end = lastText.indexOf("]")
-  if (end < 0 || lastText.slice(0, end).includes(OPENING)) return null
+  if (!lastText.includes("]")) return null
 
-  let note = lastText.slice(0, end)
+  let before = ""
   const between: LexicalNode[] = []
   for (let node = last.getPreviousSibling(); node; node = node.getPreviousSibling()) {
     const text = node.getTextContent()
     if ($isTextNode(node) && node.isSimpleText()) {
       const start = text.lastIndexOf(OPENING)
-      if (text.lastIndexOf("]") > start) return null
       if (start >= 0) {
-        return { first: node, start, between, end, note: text.slice(start + OPENING.length) + note }
+        before = text.slice(start + OPENING.length) + before
+        const length = findEnd(before + lastText)
+        const end = length - before.length
+        // Below zero, the note is unfinished or ended before the last text.
+        if (end < 0) return null
+        return { first: node, start, between, end, note: (before + lastText).slice(0, length) }
       }
     } else if (!$isAutoLinkNode(node)) {
       return null
     }
-    note = text + note
+    before = text + before
     between.push(node)
   }
   return null
@@ -38,13 +66,14 @@ const $findSplit = (last: TextNode) => {
  * now holding the shortcode, for the caller to replace.
  */
 export const $takeShortcut = (textNode: TextNode): { note: string; node: TextNode } | null => {
-  const match = SHORTCUT_REGEX.exec(textNode.getTextContent())
-  if (match) {
-    const note = match[1]!.trim()
-    if (!note) return null
-    const parts = textNode.splitText(match.index, match.index + match[0].length)
-    const node = parts[match.index > 0 ? 1 : 0]
-    return node ? { note, node } : null
+  const whole = findOpenings(textNode.getTextContent()).find(
+    ({ rest, end }) => end >= 0 && rest.slice(0, end).trim(),
+  )
+  if (whole) {
+    const { start, rest, end } = whole
+    const parts = textNode.splitText(start, start + OPENING.length + end + 1)
+    const node = parts[start > 0 ? 1 : 0]
+    return node ? { note: rest.slice(0, end).trim(), node } : null
   }
 
   const split = $findSplit(textNode)

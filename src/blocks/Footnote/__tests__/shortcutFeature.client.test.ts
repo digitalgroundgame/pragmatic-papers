@@ -14,6 +14,8 @@ vi.mock("@payloadcms/richtext-lexical/client", async () => {
   }
 })
 
+vi.mock("@payloadcms/ui", () => ({ useModal: () => ({ modalState: {} }) }))
+
 describe("triggerFn", () => {
   const editor = {} as Parameters<typeof triggerFn>[1]
 
@@ -31,6 +33,18 @@ describe("triggerFn", () => {
       matchingString: "Ibid",
       replaceableString: "[^Ibid",
     })
+  })
+
+  it("stays open after a bracket inside the note closes", () => {
+    expect(triggerFn("a word[^He [sic] sa", editor)).toEqual({
+      leadOffset: 6,
+      matchingString: "He [sic] sa",
+      replaceableString: "[^He [sic] sa",
+    })
+  })
+
+  it("opens for a new note after a stray opening", () => {
+    expect(triggerFn("x [^ b [^ib", editor)).toMatchObject({ leadOffset: 7, matchingString: "ib" })
   })
 
   it("stays closed once the footnote is closed with ]", () => {

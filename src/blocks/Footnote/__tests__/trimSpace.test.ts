@@ -13,25 +13,37 @@ import {
   type TextNode,
 } from "@payloadcms/richtext-lexical/lexical"
 import { $createLinkNode, LinkNode } from "@payloadcms/richtext-lexical/lexical/link"
-import { INSERT_INLINE_BLOCK_COMMAND } from "@payloadcms/richtext-lexical/client"
+import { INSERT_INLINE_BLOCK_COMMAND, InlineBlockNode } from "@payloadcms/richtext-lexical/client"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   $trimSpaceBefore,
   $trimSpaceBeforeSelection,
   registerFootnoteSpaceTrim,
+  type TrimmedSpace,
 } from "@/blocks/Footnote/trimSpace"
 
 vi.mock("@payloadcms/richtext-lexical/client", async () => {
-  const { createCommand } = await import("@payloadcms/richtext-lexical/lexical")
-  return { INSERT_INLINE_BLOCK_COMMAND: createCommand("INSERT_INLINE_BLOCK_COMMAND") }
+  const { createCommand, TextNode } = await import("@payloadcms/richtext-lexical/lexical")
+  class FakeInlineBlockNode extends TextNode {
+    static override getType() {
+      return "inlineBlock"
+    }
+    static override clone(node: FakeInlineBlockNode) {
+      return new FakeInlineBlockNode(node.__text, node.__key)
+    }
+  }
+  return {
+    INSERT_INLINE_BLOCK_COMMAND: createCommand("INSERT_INLINE_BLOCK_COMMAND"),
+    InlineBlockNode: FakeInlineBlockNode,
+  }
 })
 
 let editor: LexicalEditor
 
 beforeEach(() => {
   editor = createEditor({
-    nodes: [LinkNode],
+    nodes: [LinkNode, InlineBlockNode],
     onError: (error) => {
       throw error
     },
@@ -185,23 +197,24 @@ describe("$trimSpaceBeforeSelection", () => {
 })
 
 describe("registerFootnoteSpaceTrim", () => {
-  /** Stands in for Payload's own handler, which inserts the block at the caret. */
-  const insertAtCaret = () =>
+  const FakeBlock = InlineBlockNode as unknown as new (text: string) => TextNode
+
+  /** Inserts a block after `before`, and returns the text and whether the block lost a space. */
+  const insert = (blockType: string, before = "a word ", blockBefore = false) => {
+    const trimmed = new Map<string, TrimmedSpace>()
+    registerFootnoteSpaceTrim(editor, trimmed)
+    // Stands in for Payload's own handler, which inserts the block at the caret.
     editor.registerCommand(
       INSERT_INLINE_BLOCK_COMMAND,
       () => {
-        $insertNodes([$marker()])
+        $insertNodes([new FakeBlock("[1]")])
         return true
       },
       COMMAND_PRIORITY_EDITOR,
     )
-
-  const insert = (blockType: string) => {
-    registerFootnoteSpaceTrim(editor)
-    insertAtCaret()
     build(
-      () => [$createTextNode("a word ")],
-      ([node]) => (node as TextNode).select(7, 7),
+      () => [...(blockBefore ? [new FakeBlock("[0]")] : []), $createTextNode(before)],
+      (nodes) => (nodes.at(-1) as TextNode).selectEnd(),
     )
     editor.update(
       () => {
@@ -209,14 +222,26 @@ describe("registerFootnoteSpaceTrim", () => {
       },
       { discrete: true },
     )
-    return editor.getEditorState().read(() => $getRoot().getTextContent())
+    return editor.getEditorState().read(() => ({
+      text: $getRoot().getTextContent(),
+      lostSpace: trimmed.has($getRoot().getLastDescendant()!.getKey()),
+      others: trimmed.size - Number(trimmed.has($getRoot().getLastDescendant()!.getKey())),
+    }))
   }
 
   it("trims the space before a footnote from the slash menu or toolbar, then lets Payload insert it", () => {
-    expect(insert("footnote")).toBe("a word[1]")
+    expect(insert("footnote")).toEqual({ text: "a word[1]", lostSpace: true, others: 0 })
+  })
+
+  it("remembers the space for the new footnote, not the one before it", () => {
+    expect(insert("footnote", " ", true)).toEqual({ text: "[0][1]", lostSpace: true, others: 0 })
+  })
+
+  it("remembers no space for a footnote that had none before it", () => {
+    expect(insert("footnote", "a word")).toEqual({ text: "a word[1]", lostSpace: false, others: 0 })
   })
 
   it("leaves other inline blocks alone", () => {
-    expect(insert("inlineMathBlock")).toBe("a word [1]")
+    expect(insert("inlineMathBlock")).toEqual({ text: "a word [1]", lostSpace: false, others: 0 })
   })
 })

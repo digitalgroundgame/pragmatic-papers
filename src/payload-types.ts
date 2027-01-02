@@ -845,9 +845,17 @@ export interface Achievement {
    */
   description?: string | null;
   /**
-   * Fixed once it's made. Given by hand: Moderators give it from a user's record. First members: The first readers to make an account, in sign-up order, up to the limit. First article: Readers who have read an article while signed in, by reaching its end, spending two minutes on it or listening to it. Verified email: Readers whose sign-in provider verified their email address.
+   * Fixed once it's made. Given by hand: Moderators give it from a user's record. First members: The first readers to make an account, in sign-up order, up to the limit. First article: Readers who have read an article while signed in, by reaching its end, spending two minutes on it or listening to it. First listen: Readers who have heard nearly all of an article's narration while signed in. First comment: Readers who have had a comment published. First volume: Readers who have read every article in a volume while signed in. Five topics: Readers who have read articles about five different topics while signed in. Verified email: Readers whose sign-in provider verified their email address.
    */
-  rule: 'manual' | 'firstMembers' | 'firstArticle' | 'verified';
+  rule:
+    | 'manual'
+    | 'firstMembers'
+    | 'firstArticle'
+    | 'firstListen'
+    | 'firstComment'
+    | 'firstVolume'
+    | 'fiveTopics'
+    | 'verified';
   /**
    * Raising it awards it to the next members in sign-up order; lowering it takes nothing away.
    */
@@ -3725,7 +3733,7 @@ export interface Plugin {
      */
     comments?: boolean | null;
     /**
-     * Badges beside readers' names on comments, achievements and reading totals on their account page, and recording what signed-in readers read. First-members achievements are still awarded while it's off.
+     * Badges beside readers' names on comments, achievements and reading totals on their account page, and recording what signed-in readers read. First members and First comment are still awarded while it's off.
      */
     achievements?: boolean | null;
     /**

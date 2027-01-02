@@ -77,12 +77,12 @@ async function addToRead(
   { finished, listened }: ReadDetails,
   now: string,
   req?: Partial<PayloadRequest>,
-): Promise<void> {
+): Promise<boolean> {
   const data = {
     ...(finished && !row.finishedAt && { finishedAt: now }),
     ...(listened && !row.listenedAt && { listenedAt: now }),
   }
-  if (Object.keys(data).length === 0) return
+  if (Object.keys(data).length === 0) return false
   // `payload.update` writes the whole row back, so of two reports at once one would be lost.
   await payload.db.updateOne({
     collection: READS_SLUG as CollectionSlug,
@@ -91,12 +91,13 @@ async function addToRead(
     returning: false,
     req,
   })
+  return true
 }
 
 /**
  * Records that `user` read `article`, once: its day and hour are the first read's, and a later
  * one only adds that they've since finished or heard it. Only published articles count, so a
- * draft preview never does. True when it made a new row.
+ * draft preview never does. True when it kept something new.
  */
 export async function recordRead(
   payload: Payload,
@@ -110,8 +111,7 @@ export async function recordRead(
   const now = new Date().toISOString()
   const existing = await findRead(payload, user, article, req)
   if (existing) {
-    await addToRead(payload, existing, details, now, req)
-    return false
+    return addToRead(payload, existing, details, now, req)
   }
   try {
     await payload.create({
@@ -134,7 +134,6 @@ export async function recordRead(
     // Two reports of the same article at once: the unique index keeps one row.
     const made = await findRead(payload, user, article, req)
     if (!made) throw err
-    await addToRead(payload, made, details, now, req)
-    return false
+    return addToRead(payload, made, details, now, req)
   }
 }

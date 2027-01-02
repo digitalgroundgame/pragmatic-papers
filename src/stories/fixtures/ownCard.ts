@@ -19,7 +19,6 @@ export const ownCard: OwnCard = {
     currentStreak: 4,
     longestStreak: 9,
     volumes: [],
-    next: null,
     recent: [],
   },
   achievements: {

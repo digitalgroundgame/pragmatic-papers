@@ -200,9 +200,68 @@ describe("achievements", () => {
 
     expect(await achievementsOf(user)).toEqual([early])
     expect(await badgeOnComment(cookie)).toEqual(EARLY_MEMBER_BADGE)
+    await vi.waitFor(async () => expect(await achievementsOf(user)).toHaveLength(2))
     const { status, body } = await mine(cookie)
     expect(status).toBe(200)
-    expect(body.achievements.map((a) => a.label)).toEqual(["Early member", "Email verified"])
+    expect(body.achievements.map((a) => a.label)).toEqual([
+      "Early member",
+      "Email verified",
+      "First comment",
+    ])
+  })
+
+  it("keeps a reader's first comment when its award can't be saved", async () => {
+    const { cookie, user } = await signUp()
+    const create = payload.db.create.bind(payload.db)
+    const failing = vi
+      .spyOn(payload.db, "create")
+      .mockImplementation((args) =>
+        args.collection === "awards" ? Promise.reject(new Error("no room")) : create(args),
+      )
+    try {
+      await badgeOnComment(cookie)
+      await vi.waitFor(() =>
+        expect(failing.mock.calls.map(([{ collection }]) => collection)).toContain("awards"),
+      )
+    } finally {
+      failing.mockRestore()
+    }
+    const { docs } = await payload.find({
+      collection: "comments",
+      where: { author: { equals: user.id } },
+      overrideAccess: true,
+    })
+    expect(docs).toHaveLength(1)
+
+    // Their account page makes it up, dated by the comment.
+    const firstComment = await idOf("First comment")
+    expect(await achievementsOf(user)).not.toContain(firstComment)
+    await api("/achievements/next", { headers: { Cookie: cookie } })
+    const award = (await rowsOf(user)).find((row) => row.achievement === firstComment)
+    expect(award?.earnedAt).toBe(docs[0]!.createdAt)
+  })
+
+  it("gives nothing for a first comment that wasn't saved after all", async () => {
+    const { cookie, user } = await signUp()
+    const commit = vi
+      .spyOn(payload.db, "commitTransaction")
+      .mockRejectedValueOnce(new Error("connection lost"))
+    const rollback = vi.spyOn(payload.db, "rollbackTransaction")
+    try {
+      const response = await api(`/comments/thread/${article.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookie },
+        body: JSON.stringify({ body: "Never saved" }),
+      })
+      expect(response.status).toBe(500)
+      // The comment's transaction, then the award's.
+      await vi.waitFor(() => expect(rollback).toHaveBeenCalledTimes(2))
+      await Promise.all(rollback.mock.results.map(({ value }) => value as Promise<void>))
+    } finally {
+      commit.mockRestore()
+      rollback.mockRestore()
+    }
+    expect(await achievementsOf(user)).toEqual([early])
   })
 
   it("keeps a starter's key when editors rename it, and won't let anyone change it", async () => {
@@ -262,7 +321,11 @@ describe("achievements", () => {
     )
     // Email verified is still held, but shows no badge.
     expect(await badgeOnComment(cookie)).toBeNull()
-    expect((await mine(cookie)).body.achievements.map((a) => a.label)).toEqual(["Email verified"])
+    await vi.waitFor(async () => expect(await achievementsOf(user)).toHaveLength(2))
+    expect((await mine(cookie)).body.achievements.map((a) => a.label)).toEqual([
+      "Email verified",
+      "First comment",
+    ])
 
     // Email verified has no row: revoking it is a new one.
     await payload.create({
@@ -272,7 +335,7 @@ describe("achievements", () => {
       overrideAccess: false,
     })
     expect(await badgeOnComment(cookie)).toBeNull()
-    expect((await mine(cookie)).body.achievements).toEqual([])
+    expect((await mine(cookie)).body.achievements.map((a) => a.label)).toEqual(["First comment"])
 
     await payload.update({
       collection: "awards",

@@ -2,9 +2,9 @@ import type { PayloadRequest } from "payload"
 import { describe, expect, it } from "vitest"
 
 import { resolveAchievementsConfig } from ".."
-import { awardFirstArticle, awardFirstMember, fillFirstMembers, seedAchievements } from "../award"
+import { awardFirstMember, awardReading, fillFirstMembers, seedAchievements } from "../award"
 import { ACHIEVEMENTS_SLUG, AWARDING, AWARDS_SLUG, DELETING_AWARDS } from "../constants"
-import { awardOnMembership, deleteUsersAwards } from "../hooks/users"
+import { awardOnFirstComment, awardOnMembership, deleteUsersAwards } from "../hooks/users"
 import { READS_SLUG } from "../reading/constants"
 import type { AchievementDoc, AchievementsPluginConfig } from "../types"
 
@@ -113,6 +113,8 @@ describe("fillFirstMembers", () => {
   })
 })
 
+const NEW_STARTERS = ["listener", "first-comment", "cover-to-cover", "explorer"]
+
 describe("seedAchievements", () => {
   it("creates the starter achievements once per site, and never again once deleted", async () => {
     const { payload, store } = fakePayload({ achievements: [] })
@@ -122,6 +124,10 @@ describe("seedAchievements", () => {
       "Early member",
       "First article",
       "Email verified",
+      "First listen",
+      "First comment",
+      "First volume",
+      "Explorer",
     ])
     expect(store[ACHIEVEMENTS_SLUG]).toEqual([
       // Given by hand to someone the editors vouch for, so it's the badge that shows first.
@@ -130,6 +136,10 @@ describe("seedAchievements", () => {
       expect.objectContaining({ key: "first-article", rule: "firstArticle", badge: false }),
       // Nearly everyone has it, so it shows no badge.
       expect.objectContaining({ key: "verified", name: "Email verified", badge: false }),
+      expect.objectContaining({ key: "listener", rule: "firstListen", badge: false }),
+      expect.objectContaining({ key: "first-comment", rule: "firstComment", badge: false }),
+      expect.objectContaining({ key: "cover-to-cover", rule: "firstVolume", badge: false }),
+      expect.objectContaining({ key: "explorer", rule: "fiveTopics", badge: false }),
     ])
 
     store[ACHIEVEMENTS_SLUG] = []
@@ -148,6 +158,7 @@ describe("seedAchievements", () => {
       ],
     })
 
+    for (const key of NEW_STARTERS) kv.set(`seeded:achievements:${key}`, true)
     expect(await seedAchievements(payload, config)).toEqual([])
     expect(store[ACHIEVEMENTS_SLUG]).toHaveLength(4)
     expect(payload.create).not.toHaveBeenCalled()
@@ -158,7 +169,7 @@ describe("seedAchievements", () => {
       "early-member",
       "verified",
     ])
-    expect([...kv.keys()]).toEqual([
+    expect([...kv.keys()].slice(NEW_STARTERS.length)).toEqual([
       "seeded:achievements:vouched",
       "seeded:achievements:early-member",
       "seeded:achievements:first-article",
@@ -173,6 +184,7 @@ describe("seedAchievements", () => {
     kv.set("seeded:achievements:early-member", true)
     kv.set("seeded:achievements:first-article", true)
     kv.set("seeded:achievements:verified", true)
+    for (const key of NEW_STARTERS) kv.set(`seeded:achievements:${key}`, true)
 
     expect(await seedAchievements(payload, config)).toEqual(["Verified"])
     expect(store[ACHIEVEMENTS_SLUG]).toContainEqual(
@@ -216,7 +228,7 @@ describe("seedAchievements", () => {
   })
 })
 
-describe("awardFirstArticle", () => {
+describe("awardReading", () => {
   const achievements = [
     { id: 4, name: "First article", rule: "firstArticle" },
     { id: 5, name: "By hand", rule: "manual" },
@@ -227,7 +239,8 @@ describe("awardFirstArticle", () => {
       achievements,
       rows: [{ id: 1, user: 9, achievement: 4, revoked: true }],
     })
-    for (const user of [7, 7, 9]) await awardFirstArticle(payload, user)
+    store[READS_SLUG] = [7, 9].map((user) => ({ id: user, user, article: 1, readAt: "2026-12-01" }))
+    for (const user of [7, 7, 9]) await awardReading(payload, user, config)
     expect(store[AWARDS_SLUG]!.map(({ user, achievement }) => [user, achievement])).toEqual([
       [9, 4],
       [7, 4],
@@ -235,10 +248,61 @@ describe("awardFirstArticle", () => {
   })
 
   it("logs a failure, since the article was still read", async () => {
-    const { payload } = fakePayload({ achievements })
+    const { payload, store } = fakePayload({ achievements })
+    store[READS_SLUG] = [{ id: 1, user: 7, article: 1, readAt: "2026-12-01" }]
     payload.create.mockRejectedValueOnce(new Error("duplicate key"))
-    await expect(awardFirstArticle(payload, 7)).resolves.toBeUndefined()
+    await expect(awardReading(payload, 7, config)).resolves.toBeUndefined()
     expect(payload.logger.error).toHaveBeenCalled()
+
+    payload.find.mockRejectedValueOnce(new Error("database down"))
+    await expect(awardReading(payload, 7, config)).resolves.toBeUndefined()
+    expect(payload.logger.error).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("awardOnFirstComment", () => {
+  const achievements = [{ id: 6, name: "First comment", rule: "firstComment" }]
+  const commenting = resolveAchievementsConfig({ ...options, firstCommentField: "commentedAt" })
+  const at = "2026-12-01"
+
+  it("awards it when the account's first comment is published, once", async () => {
+    const users = [{ id: 7, commentedAt: at }, { id: 8 }]
+    const { payload, store } = fakePayload({ achievements, users })
+    const save = async (doc: object, previousDoc: object, settings = commenting) => {
+      const saved: unknown = await awardOnFirstComment(settings)({
+        doc,
+        previousDoc,
+        req: { payload },
+      } as never)
+      // The save doesn't wait for the award.
+      await new Promise((resolve) => setTimeout(resolve))
+      return saved
+    }
+
+    await save({ id: 7 }, { id: 7 })
+    await save({ id: 7, commentedAt: at }, { id: 7, commentedAt: at })
+    await save({ id: 7, commentedAt: at }, { id: 7 }, config)
+    expect(store[AWARDS_SLUG]).toEqual([])
+    await save({ id: 7, commentedAt: at }, { id: 7 })
+    await save({ id: 7, commentedAt: at }, { id: 7 })
+    expect(holders(store[AWARDS_SLUG]!, 6)).toEqual([7])
+
+    // The comment was rolled back, which leaves the account's field empty.
+    await save({ id: 8, commentedAt: at }, { id: 8 })
+    expect(payload.create).toHaveBeenCalledTimes(2)
+    expect(holders(store[AWARDS_SLUG]!, 6)).toEqual([7])
+
+    payload.find.mockRejectedValueOnce(new Error("database down"))
+    await expect(save({ id: 8, commentedAt: at }, { id: 8 })).resolves.toMatchObject({ id: 8 })
+    expect(payload.logger.error).toHaveBeenCalledOnce()
+  })
+
+  it("fills a new one from everyone who has commented, dated by their first", async () => {
+    const users = [{ id: 1, commentedAt: at }, { id: 2, commentedAt: null }, { id: 3 }]
+    const { payload, store } = fakePayload({ achievements, users })
+    await seedAchievements(payload, commenting)
+    const given = store[AWARDS_SLUG]!.filter((row) => row.achievement === 6)
+    expect(given).toEqual([expect.objectContaining({ user: 1, earnedAt: at })])
   })
 })
 

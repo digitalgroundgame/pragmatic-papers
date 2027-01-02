@@ -17,16 +17,16 @@ export const PINS = [
 
 export type PinName = (typeof PINS)[number]
 
-/** By the key of a starter achievement, then of ones that only Storybook has so far. */
+/** By the key of a starter achievement. Only Storybook has `night-owl` so far. */
 const PIN_OF: Record<string, PinName> = {
   "early-member": "medal",
   verified: "mail",
   vouched: "check",
   "first-article": "article",
-  "cover-to-cover": "volume",
-  "first-comment": "comment",
-  "night-owl": "moon",
   listener: "listen",
+  "first-comment": "comment",
+  "cover-to-cover": "volume",
+  "night-owl": "moon",
 }
 
 /** One that editors add has no key, and gets the rosette until it has a pin of its own. */

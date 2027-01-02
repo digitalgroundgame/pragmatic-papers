@@ -8,6 +8,10 @@ export const DEFAULT_REWARDS: Readonly<Record<string, string>> = {
   vouched: "gold-seal",
   "early-member": "wax-seal-orange",
   "first-article": "embossed-seal",
+  listener: "ink-telegram",
+  "first-comment": "ink-first-comment",
+  "cover-to-cover": "stamp-first-edition",
+  explorer: "ink-well-read",
 }
 
 /**

@@ -1,7 +1,6 @@
 import React from "react"
 
 import { BetaBadge } from "@/components/BetaBadge"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import type { MyAchievements, MyReading } from "@/plugins/achievements"
 import type { AccountSummary as Account } from "@/plugins/sso/endpoints/account"
@@ -56,26 +55,6 @@ export const AccountSummary: React.FC<{
               </React.Fragment>
             ))}
         </dl>
-      ) : null}
-      {held ? (
-        <section className="space-y-3" aria-labelledby="achievements-heading">
-          <h2 id="achievements-heading" className="text-lg font-semibold">
-            Achievements
-            <BetaBadge feature="achievements" />
-          </h2>
-          {held.length ? (
-            <ul className="space-y-3">
-              {held.map(({ key, label, description }) => (
-                <li key={key} className="space-y-1">
-                  <Badge variant="secondary">{label}</Badge>
-                  <p className="text-sm">{description}</p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground text-sm">You haven&apos;t earned any yet.</p>
-          )}
-        </section>
       ) : null}
     </div>
   )

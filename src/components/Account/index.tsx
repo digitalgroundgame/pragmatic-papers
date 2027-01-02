@@ -9,7 +9,7 @@ import { LinkButton } from "@/components/ui/link-button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { MyCard } from "@/endpoints/readerCard"
-import type { MyAchievements, MyReading } from "@/plugins/achievements"
+import type { MyAchievements, MyReading, NextGoals } from "@/plugins/achievements"
 import type { MyLikes } from "@/plugins/likes"
 import type { AccountSummary, SignedOutAccount } from "@/plugins/sso/endpoints/account"
 import type { SignInProvider } from "@/plugins/sso/types"
@@ -62,7 +62,10 @@ const SignedIn: React.FC<{
   onSignOut: () => void
 }> = ({ account, apiPath, url, pieces, cards, onChange, onSignOut }) => {
   const reading = useOwn<MyReading>(`${apiPath}/reading/mine`)
-  const achievements = useOwn<MyAchievements>(`${apiPath}/achievements/mine`)
+  const next = useOwn<NextGoals>(`${apiPath}/achievements/next`)
+  // After `next`, which awards what an edit to an article or a volume has completed.
+  const held = useOwn<MyAchievements>(next === undefined ? null : `${apiPath}/achievements/mine`)
+  const achievements = next === undefined ? undefined : held
   const likes = useOwn<MyLikes>(`${apiPath}/likes/mine`)
   const cardUrl = `${apiPath}/card/mine`
   const loadedCard = useOwn<MyCard>(cards ? cardUrl : null)
@@ -149,7 +152,14 @@ const SignedIn: React.FC<{
           </Button>
         </div>
         <TabsContent value="reading">
-          <ReadingTab reading={reading} likes={likes} />
+          <ReadingTab
+            reading={reading}
+            goals={next && next.goals}
+            likes={likes}
+            achievements={achievements}
+            cards={cards}
+            pieces={pieces}
+          />
         </TabsContent>
         {card ? (
           <TabsContent value="design">

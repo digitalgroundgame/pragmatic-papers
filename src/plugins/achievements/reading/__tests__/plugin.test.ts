@@ -150,11 +150,17 @@ describe("the endpoints", () => {
     expect(fake.store[READS_SLUG]).toEqual([expect.objectContaining({ user: 1, article: 10 })])
     expect(signedIn!.reading).toMatchObject({ daysVisited: 1, lastVisitOn: "2026-11-08" })
 
-    // What a read earns is only worked out for a new one.
+    // What a read earns is only worked out when there's something new.
     await call("post", "/reading", { day: "2026-11-08", article: "10" })
     await call("post", "/reading", { day: "2026-11-08" })
     expect(onRead).toHaveBeenCalledOnce()
     expect(onRead).toHaveBeenCalledWith(expect.anything(), 1)
+
+    // Hearing one they'd already read can earn something too.
+    const heard = { day: "2026-11-08", article: "10", listened: true }
+    await call("post", "/reading", heard)
+    await call("post", "/reading", heard)
+    expect(onRead).toHaveBeenCalledTimes(2)
   })
 
   it("records how the article was read, and no hour a clock doesn't have", async () => {

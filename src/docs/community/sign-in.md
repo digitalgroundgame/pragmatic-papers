@@ -14,7 +14,7 @@ Nobody needs a password for the site: they sign in with an account they already 
 
 Readers sign in from the comment box under an article, from the [Join page](/join) or from [/account](/account), with **Google**, **Discord** or **Destiny.gg**. The first sign-in makes them an account with the **Member** role, which can comment and manage its own account, and nothing else. Members never see the admin.
 
-At /account, a reader sees what they've read and their achievements. Under that are two tabs. **Reading** has the next article in the volume they're partway through, their progress in each volume, and what they read and liked lately. **Settings** is where they change the name they comment under, turn the newsletter on or off, connect another way to sign in, and delete their account. Destiny.gg doesn't share an email address, so an account made with it has none until its member connects Google or Discord, which adds the address that provider verified.
+At /account, a reader sees how much they've read. Under that are two tabs. **Reading** starts with **Achievements**: the ones they've earned, then **Next up**, the ones they can earn next, each with an article to open for it. Below that are the volumes they're partway through, the **History** of articles they read last, and the articles they liked last. **Settings** is where they change the name they comment under, turn the newsletter on or off, connect another way to sign in, and delete their account. Destiny.gg doesn't share an email address, so an account made with it has none until its member connects Google or Discord, which adds the address that provider verified.
 
 ## Writing
 

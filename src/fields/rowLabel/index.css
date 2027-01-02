@@ -1,0 +1,13 @@
+.fields-row-label {
+  display: flex;
+  gap: calc(var(--base) * 0.5);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.fields-row-label__summary {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--theme-elevation-600);
+  text-overflow: ellipsis;
+}

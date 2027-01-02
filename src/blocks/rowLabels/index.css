@@ -7,18 +7,3 @@
 .collapsible--collapsed > .collapsible__toggle-wrap .block-row-label__name[data-empty="true"] {
   pointer-events: none;
 }
-
-.block-row-label__summary {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--theme-elevation-600);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.block-row-label__column {
-  display: flex;
-  gap: calc(var(--base) * 0.5);
-  min-width: 0;
-  white-space: nowrap;
-}

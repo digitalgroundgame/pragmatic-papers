@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { summarizeBlock, summarizeColumn, summarizeRichText } from "../summaries"
+import { docInBlock, summarizeBlock, summarizeColumn, summarizeRichText } from "../summaries"
 
 const paragraph = (text: string) => ({
   type: "paragraph",
@@ -82,9 +82,24 @@ describe("summarizeBlock", () => {
     [{ blockType: "contributors", title: "Editors", people: [1] }, "Editors, 1 person"],
     [{ blockType: "contributors", people: [1, 2] }, "2 people"],
     [{ blockType: "collectionGrid", slots: [{}, {}] }, "2 slots"],
-    [{ blockType: "timeline" }, ""],
+    [{ blockType: "timeline", title: "The week", events: [{}, {}] }, "The week, 2 events"],
+    [{ blockType: "volumeView", populateBy: "collection", limit: 6 }, "Latest 6 volumes"],
+    [{ blockType: "volumeView", populateBy: "collection" }, "Latest volumes"],
+    [
+      { blockType: "volumeView", populateBy: "selection", selectedDocs: [1] },
+      "1 volume picked by hand",
+    ],
+    [{ blockType: "topicsList" }, ""],
     [undefined, ""],
   ])("summarizes %j", (block, summary) => {
     expect(summarizeBlock(block)).toBe(summary)
   })
+})
+
+it("finds the document a Media or Form block shows", () => {
+  expect(docInBlock({ blockType: "mediaBlock", media: 3 })).toEqual({ relationTo: "media", id: 3 })
+  expect(docInBlock({ blockType: "formBlock", form: 5 })).toEqual({ relationTo: "forms", id: 5 })
+  expect(docInBlock({ blockType: "mediaBlock" })).toBeUndefined()
+  expect(docInBlock({ blockType: "cta" })).toBeUndefined()
+  expect(docInBlock(undefined)).toBeUndefined()
 })

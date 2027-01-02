@@ -18,6 +18,9 @@ vi.mock("@payloadcms/ui", () => ({
   useRowLabel: () => state.row,
 }))
 
+const title = vi.hoisted(() => ({ value: "" as string | undefined }))
+vi.mock("@/fields/rowLabel/useDocTitle", () => ({ useDocTitle: () => title.value }))
+
 import { BlockRowLabel, ColumnRowLabel } from "../index"
 
 beforeEach(() => {
@@ -55,6 +58,19 @@ describe("BlockRowLabel", () => {
     state.row.data = { blockType: "newsletterSignup" }
     render(<BlockRowLabel name="Newsletter Signup" />)
     expect(screen.getByRole("textbox")).toHaveAttribute("placeholder", "Add a name")
+  })
+})
+
+describe("a block that shows a document", () => {
+  it("waits for the document's title rather than asking for a name", () => {
+    state.row.data = { blockType: "mediaBlock", media: 1 }
+    title.value = undefined
+    const { rerender } = render(<BlockRowLabel name="Media" />)
+    expect(screen.getByRole("textbox")).toHaveAttribute("placeholder", " ")
+    title.value = "march.jpg"
+    rerender(<BlockRowLabel name="Media" />)
+    expect(screen.getByRole("textbox")).toHaveAttribute("placeholder", "march.jpg")
+    title.value = ""
   })
 })
 

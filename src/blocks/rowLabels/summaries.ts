@@ -1,3 +1,4 @@
+import { type DocRef, docRef, shorten } from "@/fields/rowLabel/readRow"
 import { isRecord } from "@/utilities/isRecord"
 
 /** What blocks inside rich text are called in a summary. */
@@ -15,9 +16,6 @@ const COLUMN_SIZES: Record<string, string> = {
 }
 
 const TEXT_MAX = 48
-
-const shorten = (text: string): string =>
-  text.length <= TEXT_MAX ? text : `${text.slice(0, TEXT_MAX).replace(/\s+\S*$/, "")}…`
 
 const list = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value) ? value.filter(isRecord) : []
@@ -48,6 +46,7 @@ const firstLine = (value: unknown): string =>
       .filter((node) => node.type !== "block")
       .map((node) => lineOf(node).replace(/\s+/g, " ").trim())
       .find(Boolean) ?? "",
+    TEXT_MAX,
   )
 
 type Summarize = (block: Record<string, unknown>) => string
@@ -68,6 +67,14 @@ const SUMMARIES: Record<string, Summarize> = {
       .filter(Boolean)
       .join(", "),
   collectionGrid: ({ slots }) => count(list(slots).length, "slot"),
+  timeline: ({ title, events }) =>
+    [text(title), count(list(events).length, "event")].filter(Boolean).join(", "),
+  volumeView: ({ populateBy, selectedDocs, limit }) =>
+    populateBy === "selection"
+      ? `${count(Array.isArray(selectedDocs) ? selectedDocs.length : 0, "volume")} picked by hand`
+      : typeof limit === "number"
+        ? `Latest ${count(limit, "volume")}`
+        : "Latest volumes",
 }
 
 /** Rich text in a few words: its first line of text, then the blocks in it. */
@@ -103,4 +110,12 @@ export function summarizeBlock(block: unknown): string {
   if (!isRecord(block)) return ""
   const slug = text(block.blockType)
   return slug === "content" ? summarizeColumns(block.columns) : (SUMMARIES[slug]?.(block) ?? "")
+}
+
+/** The document a block is there to show, for a block whose own fields say nothing in words. */
+export function docInBlock(block: unknown): DocRef | undefined {
+  if (!isRecord(block)) return undefined
+  if (block.blockType === "mediaBlock") return docRef(block.media, "media")
+  if (block.blockType === "formBlock") return docRef(block.form, "forms")
+  return undefined
 }

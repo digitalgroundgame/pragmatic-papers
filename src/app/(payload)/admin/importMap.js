@@ -21,6 +21,7 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { LinkFeatureClient as LinkFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { FieldsRowLabel as FieldsRowLabel_b2c5278c7221c79b06b9127adb4554b7 } from '@/fields/rowLabel/RowLabel'
 import { default as default_80e5fdb60df5ca84bc544282529ce3be } from '../../../blocks/Math/AdminComponent'
 import { URLField as URLField_50bd533e6cc7d027cb7127769a4f2bf9 } from '@/blocks/SocialEmbed/components/URLField'
 import { ReferenceNotice as ReferenceNotice_913f0a870c4353969cac4985fe3c8eef } from '@/blocks/Footnote/ReferenceNotice'
@@ -52,12 +53,10 @@ import { DurationField as DurationField_eac2b3e17fa524aff4add76374d4c8eb } from 
 import { ReferencesView as ReferencesView_c329fcebdf040acacbee1d48915ea93f } from '@/collections/Media/components/ReferencesView'
 import { UnsplashIdField as UnsplashIdField_a670a6c67f969b542abb2f6080e4c37c } from '@/collections/Media/components/Unsplash/UnsplashIdField'
 import { UnsplashControl as UnsplashControl_37484b8563f5c930e248b1c5321bcd0f } from '@/collections/Media/components/Unsplash'
-import { RowLabel as RowLabel_b9b9938cf466765c7ed61773d838e057 } from '@/fields/menu/RowLabel'
 import { LayoutSelectField as LayoutSelectField_14784263a4d9b195e846d9cbfd0ab010 } from '@/blocks/CollectionGrid/components/LayoutSelectField'
 import { SlotsField as SlotsField_35f5a6ee20cc4f48b51d355856e648f8 } from '@/blocks/CollectionGrid/components/SlotsField'
 import { SlotRowLabel as SlotRowLabel_5acbd006b7abec438595e7d3bb0b4bb1 } from '@/blocks/CollectionGrid/components/SlotRowLabel'
 import { BlockRowLabel as BlockRowLabel_95d7652d4e021a437d69a53e9c9dbfe9 } from '@/blocks/rowLabels'
-import { MerchBlockLabel as MerchBlockLabel_6daaa2c7f385f87544e240d2f03ffa20 } from '@/blocks/Merch/BlockLabel'
 import { ColumnRowLabel as ColumnRowLabel_95d7652d4e021a437d69a53e9c9dbfe9 } from '@/blocks/rowLabels'
 import { AdminFeatureTabs as AdminFeatureTabs_cc90c5d22b6ce74e01a0e378ab72a471 } from '@/components/AdminFeatureTabs'
 import { WhipCountDataField as WhipCountDataField_fc6873a2a8b43699e30641124a9496a0 } from '@/collections/InteractiveSnapshots/components/WhipCountDataField'
@@ -121,6 +120,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#LinkFeatureClient": LinkFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "@/fields/rowLabel/RowLabel#FieldsRowLabel": FieldsRowLabel_b2c5278c7221c79b06b9127adb4554b7,
   "/blocks/Math/AdminComponent#default": default_80e5fdb60df5ca84bc544282529ce3be,
   "@/blocks/SocialEmbed/components/URLField#URLField": URLField_50bd533e6cc7d027cb7127769a4f2bf9,
   "@/blocks/Footnote/ReferenceNotice#ReferenceNotice": ReferenceNotice_913f0a870c4353969cac4985fe3c8eef,
@@ -152,12 +152,10 @@ export const importMap = {
   "@/collections/Media/components/ReferencesView#ReferencesView": ReferencesView_c329fcebdf040acacbee1d48915ea93f,
   "@/collections/Media/components/Unsplash/UnsplashIdField#UnsplashIdField": UnsplashIdField_a670a6c67f969b542abb2f6080e4c37c,
   "@/collections/Media/components/Unsplash#UnsplashControl": UnsplashControl_37484b8563f5c930e248b1c5321bcd0f,
-  "@/fields/menu/RowLabel#RowLabel": RowLabel_b9b9938cf466765c7ed61773d838e057,
   "@/blocks/CollectionGrid/components/LayoutSelectField#LayoutSelectField": LayoutSelectField_14784263a4d9b195e846d9cbfd0ab010,
   "@/blocks/CollectionGrid/components/SlotsField#SlotsField": SlotsField_35f5a6ee20cc4f48b51d355856e648f8,
   "@/blocks/CollectionGrid/components/SlotRowLabel#SlotRowLabel": SlotRowLabel_5acbd006b7abec438595e7d3bb0b4bb1,
   "@/blocks/rowLabels#BlockRowLabel": BlockRowLabel_95d7652d4e021a437d69a53e9c9dbfe9,
-  "@/blocks/Merch/BlockLabel#MerchBlockLabel": MerchBlockLabel_6daaa2c7f385f87544e240d2f03ffa20,
   "@/blocks/rowLabels#ColumnRowLabel": ColumnRowLabel_95d7652d4e021a437d69a53e9c9dbfe9,
   "@/components/AdminFeatureTabs#AdminFeatureTabs": AdminFeatureTabs_cc90c5d22b6ce74e01a0e378ab72a471,
   "@/collections/InteractiveSnapshots/components/WhipCountDataField#WhipCountDataField": WhipCountDataField_fc6873a2a8b43699e30641124a9496a0,

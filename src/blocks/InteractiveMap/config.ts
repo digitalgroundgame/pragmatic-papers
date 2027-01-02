@@ -2,6 +2,7 @@ import type { Block } from "payload"
 
 import { blockImages } from "@/blocks/blockImages"
 import { link } from "@/fields/link"
+import { rowLabel } from "@/fields/rowLabel"
 
 export const InteractiveMap: Block = {
   slug: "interactiveMap",
@@ -67,6 +68,11 @@ export const InteractiveMap: Block = {
       type: "array",
       label: "Maps",
       labels: { singular: "Map", plural: "Maps" },
+      admin: {
+        components: {
+          RowLabel: rowLabel("Map", [{ path: ["title", "svgAsset"], relationTo: "map-assets" }]),
+        },
+      },
       required: true,
       minRows: 1,
       fields: [
@@ -100,6 +106,14 @@ export const InteractiveMap: Block = {
           type: "array",
           label: "Overrides",
           labels: { singular: "Override", plural: "Overrides" },
+          admin: {
+            components: {
+              RowLabel: rowLabel("Override", [
+                { path: "regionId" },
+                { path: ["label", "value", "color"] },
+              ]),
+            },
+          },
           fields: [
             {
               name: "regionId",
@@ -154,6 +168,9 @@ export const InteractiveMap: Block = {
       labels: { singular: "Source", plural: "Sources" },
       admin: {
         description: "Shown as a small attribution footer beneath the maps.",
+        components: {
+          RowLabel: rowLabel("Source", [{ path: ["link.label", "link.reference", "link.url"] }]),
+        },
       },
       fields: [
         link({

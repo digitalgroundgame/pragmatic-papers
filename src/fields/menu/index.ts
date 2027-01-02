@@ -1,3 +1,4 @@
+import { rowLabel } from "@/fields/rowLabel"
 import { link, type LinkFieldOverrides } from "@/fields/link"
 import type { ArrayField, Field } from "payload"
 
@@ -32,7 +33,10 @@ export const menu = ({
     admin: {
       initCollapsed: true, // collapse by default for UI clarity
       components: {
-        RowLabel: "@/fields/menu/RowLabel#RowLabel", // sets a custom row label for display
+        RowLabel: rowLabel(
+          typeof props.labels?.singular === "string" ? props.labels.singular : "Link",
+          [{ path: ["link.label", "link.reference", "link.url"] }],
+        ),
         ...props.admin?.components,
       },
       ...props.admin,

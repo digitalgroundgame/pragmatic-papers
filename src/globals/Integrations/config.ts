@@ -1,6 +1,7 @@
 import type { GlobalConfig } from "payload"
 
 import { isAdmin } from "@/access/roles"
+import { rowLabel } from "@/fields/rowLabel"
 import { publicationHost } from "@/integrations/substack"
 
 import { revalidateIntegrations } from "./hooks/revalidateIntegrations"
@@ -55,6 +56,7 @@ export const Integrations: GlobalConfig = {
           admin: {
             description: "Empty uses YOUTUBE_CHANNEL_IDS.",
             initCollapsed: false,
+            components: { RowLabel: rowLabel("Channel", [{ path: "channelId" }]) },
           },
           fields: [
             {
@@ -88,6 +90,7 @@ export const Integrations: GlobalConfig = {
           admin: {
             description: "Empty uses BLUESKY_HANDLES, or thepragmaticpapers.bsky.social.",
             initCollapsed: false,
+            components: { RowLabel: rowLabel("Account", [{ path: "handle" }]) },
           },
           fields: [
             {
@@ -129,6 +132,7 @@ export const Integrations: GlobalConfig = {
           admin: {
             description: "Empty uses SUBSTACK_PUBLICATIONS, or thepragmaticpapers.",
             initCollapsed: false,
+            components: { RowLabel: rowLabel("Publication", [{ path: "publication" }]) },
           },
           fields: [
             {
@@ -163,6 +167,7 @@ export const Integrations: GlobalConfig = {
           admin: {
             description: "Empty uses X_USERNAMES, or PragPapers.",
             initCollapsed: false,
+            components: { RowLabel: rowLabel("Account", [{ path: "username" }]) },
           },
           fields: [
             {

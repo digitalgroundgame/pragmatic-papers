@@ -1,6 +1,7 @@
 import type { Block } from "payload"
 
 import { blockImages } from "@/blocks/blockImages"
+import { rowLabel } from "@/fields/rowLabel"
 
 export const MediaCollageBlock: Block = {
   slug: "mediaCollage",
@@ -22,6 +23,9 @@ export const MediaCollageBlock: Block = {
       name: "images",
       type: "array",
       label: "Images",
+      admin: {
+        components: { RowLabel: rowLabel("Image", [{ path: "media", relationTo: "media" }]) },
+      },
       fields: [
         {
           name: "media",

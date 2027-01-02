@@ -3,7 +3,10 @@
 import { Pill, useField, useForm, useRowLabel } from "@payloadcms/ui"
 import React from "react"
 
-import { summarizeBlock, summarizeColumn } from "./summaries"
+import { RowLabelText } from "@/fields/rowLabel/RowLabel"
+import { useDocTitle } from "@/fields/rowLabel/useDocTitle"
+
+import { docInBlock, summarizeBlock, summarizeColumn } from "./summaries"
 import "./index.css"
 
 /** Payload's own base class for the blocks field, so the row looks native. */
@@ -21,7 +24,8 @@ export function BlockRowLabel({ name }: { name: string }): React.ReactNode {
   const { disabled } = useForm()
   const namePath = `${path}.blockName`
   const { setValue, value } = useField<string>({ path: namePath })
-  const placeholder = summarizeBlock(data) || "Add a name"
+  const title = useDocTitle(docInBlock(data))
+  const placeholder = summarizeBlock(data) || (title ?? " ") || "Add a name"
   return (
     <>
       <span className={`${baseClass}__block-number`}>{number(rowNumber)}</span>
@@ -52,9 +56,6 @@ export function BlockRowLabel({ name }: { name: string }): React.ReactNode {
 export function ColumnRowLabel(): React.ReactNode {
   const { data, rowNumber } = useRowLabel()
   return (
-    <span className="block-row-label__column">
-      Column {(rowNumber ?? 0) + 1}{" "}
-      <span className="block-row-label__summary">{summarizeColumn(data)}</span>
-    </span>
+    <RowLabelText name={`Column ${(rowNumber ?? 0) + 1}`}>{summarizeColumn(data)}</RowLabelText>
   )
 }

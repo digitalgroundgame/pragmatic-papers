@@ -2,6 +2,7 @@ import type { GroupField } from "payload"
 
 import { adminFieldLevel, editorFieldLevel } from "@/access/fields"
 import { postKey } from "@/components/Ticker/items"
+import { rowLabel } from "@/fields/rowLabel"
 
 /** Shown while the ticker is switched on. */
 const whileOn = (_: unknown, siblingData: { enabled?: boolean | null } | undefined): boolean =>
@@ -66,6 +67,7 @@ export const tickerField: GroupField = {
         description:
           "Posts the ticker leaves out: the ones hidden above, or a link pasted from Bluesky, X or Substack. It's gone from the ticker as soon as you save.",
         initCollapsed: false,
+        components: { RowLabel: rowLabel("Post", [{ path: "url" }]) },
       },
       fields: [
         {

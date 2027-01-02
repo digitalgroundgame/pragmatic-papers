@@ -11,6 +11,7 @@ import {
 import { editor } from "@/access/collections"
 import { isPublishedOrStaff } from "@/access/policies"
 import { link } from "@/fields/link"
+import { rowLabel } from "@/fields/rowLabel"
 import { slugField } from "payload"
 import { populatePublishedAt } from "@/hooks/populatePublishedAt"
 import { profileOptions } from "@/interactives/profiles"
@@ -102,6 +103,11 @@ export const Interactives: CollectionConfig<"interactives"> = {
               labels: { singular: "Source", plural: "Sources" },
               admin: {
                 description: "Shown as a small attribution footer beneath the interactive.",
+                components: {
+                  RowLabel: rowLabel("Source", [
+                    { path: ["link.label", "link.reference", "link.url"] },
+                  ]),
+                },
               },
               fields: [
                 link({

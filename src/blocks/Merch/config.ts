@@ -25,11 +25,6 @@ export const Merch: Block = {
   },
   admin: {
     images: blockImages("merch"),
-    components: {
-      // Several placements can share a page, and collapsed they'd all read
-      // "Merch" — the heading is what tells them apart.
-      Label: "@/blocks/Merch/BlockLabel#MerchBlockLabel",
-    },
   },
   fields: [
     {

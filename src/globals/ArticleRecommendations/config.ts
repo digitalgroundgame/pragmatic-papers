@@ -1,5 +1,6 @@
 import type { GlobalConfig } from "payload"
 import { isAdmin } from "@/access/roles"
+import { rowLabel } from "@/fields/rowLabel"
 
 export const ArticleRecommendations: GlobalConfig = {
   slug: "article-recommendations",
@@ -35,6 +36,7 @@ export const ArticleRecommendations: GlobalConfig = {
         readOnly: true,
         description:
           "Ranked articles by engagement score. Updated automatically by the recommendations script.",
+        components: { RowLabel: rowLabel("Rank", [{ path: "article", relationTo: "articles" }]) },
       },
       fields: [
         {

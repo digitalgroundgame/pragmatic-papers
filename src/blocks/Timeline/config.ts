@@ -2,6 +2,7 @@ import type { Block } from "payload"
 
 import { blockImages } from "@/blocks/blockImages"
 import { link } from "@/fields/link"
+import { rowLabel } from "@/fields/rowLabel"
 import { timelineJSX } from "./markdown"
 
 export const Timeline: Block = {
@@ -19,6 +20,14 @@ export const Timeline: Block = {
       interfaceName: "TimelineEvents",
       required: true,
       minRows: 1,
+      admin: {
+        components: {
+          RowLabel: rowLabel("Event", [
+            { path: "date", as: "date" },
+            { path: ["title", "description"] },
+          ]),
+        },
+      },
       fields: [
         { name: "date", type: "date", required: true },
         { name: "title", type: "text" },

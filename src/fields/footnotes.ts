@@ -116,7 +116,6 @@ export const footnotesArrayField = (): ArrayField => ({
     update: () => false,
   },
   admin: {
-    condition: (data) => Boolean(data?.footnotes?.length),
     components: {
       Field: "@/blocks/Footnote/FootnotesPreview#FootnotesPreview",
     },

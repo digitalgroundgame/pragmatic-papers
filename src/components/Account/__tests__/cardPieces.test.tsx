@@ -10,10 +10,14 @@ import { getPayloadClient } from "@/data/payload"
 
 import { pinPicture } from "../achievementPins"
 import {
+  CARD_MARKS,
   type CardDesign,
+  type CardMarkName,
   cornersPicture,
   drawable,
   markOf,
+  type MarkRef,
+  type MarkSpot,
   markWidth,
   paperOf,
   perforationOf,
@@ -63,6 +67,36 @@ describe("placeMarks", () => {
       below: "stamp-courts",
     })
   })
+
+  it.each([
+    ["the site's own postmark", undefined],
+    ["a narrow one", toCardPieces([doc("postmark", "mark", { finish: "ink", size: 64 })])],
+  ])(
+    "keeps the totals clear and the postmark on its stamp for every set of three, with %s",
+    (_, published) => {
+      const marks = Object.keys(CARD_MARKS) as CardMarkName[]
+      // The room between the card's edge and the totals.
+      const narrow = (name: MarkRef) => markWidth(name, published) <= 140
+      const wrong: string[] = []
+      for (const first of marks) {
+        for (const second of marks) {
+          for (const third of marks) {
+            const picked = [first, second, third]
+            if (new Set(picked).size < picked.length) continue
+            const placed = placeMarks(picked, published)
+            const at = (spot: MarkSpot) => placed.find((mark) => mark.spot === spot)?.name
+            const below = at("below")
+            const strayed = picked.includes("postmark") && at("beside") !== "postmark"
+            const covers =
+              !below ||
+              (!narrow(below) && picked.some((name) => name !== "postmark" && narrow(name)))
+            if (strayed || covers) wrong.push(picked.join(", "))
+          }
+        }
+      }
+      expect(wrong).toEqual([])
+    },
+  )
 })
 
 describe("toCardPieces", () => {

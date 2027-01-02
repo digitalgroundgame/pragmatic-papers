@@ -18,7 +18,9 @@ vi.mock("@payloadcms/ui", () => ({
     getField: (path: string) => (path === "layout.0.slots" ? { rows: state.rows } : undefined),
   }),
   useFormFields: (select: (context: [unknown]) => unknown) =>
-    select([{ "layout.0.layout": { value: state.layout } }]),
+    select([
+      { "layout.0.layout": { value: state.layout }, "layout.0.slots": { rows: state.rows } },
+    ]),
   useRowLabel: () => ({ data: state.data, path: "layout.0.slots.1", rowNumber: 1 }),
 }))
 
@@ -66,6 +68,21 @@ describe("SlotRowLabelText", () => {
         { id: "b", lastRenderedPath: undefined },
       ],
     })
+  })
+
+  it("asks again when an answer to an earlier edit marks the row drawn", () => {
+    state.data = holding("articles", 9)
+    const label = (): React.ReactElement => (
+      <SlotRowLabelText slotDescriptions={slotDescriptions} parentPath="layout.0" story={docket} />
+    )
+    const { rerender } = render(label())
+    const drawn = state.rows
+    state.rows = [{ id: "a" }, { id: "b" }]
+    rerender(label())
+    state.dispatchFields.mockClear()
+    state.rows = drawn
+    rerender(label())
+    expect(state.dispatchFields).toHaveBeenCalledOnce()
   })
 
   it("leaves a row alone that the server is already due to draw", () => {

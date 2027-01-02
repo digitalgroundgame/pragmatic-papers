@@ -36,17 +36,20 @@ const titleOf = (
 
 /**
  * Payload draws a row's label on the server once, then asks for the form's state again after every
- * edit. Forgetting that the row was drawn makes that next answer bring a new label.
+ * edit. Forgetting that the row was drawn makes that next answer bring a new label. An answer to an
+ * earlier edit can arrive in between and mark the row drawn again, so this watches the mark.
  */
 function useRedrawLabel(stale: boolean): void {
   const { dispatchFields, getField } = useForm()
   const { path } = useRowLabel()
+  const split = path.lastIndexOf(".")
+  const arrayPath = path.slice(0, split)
+  const index = Number(path.slice(split + 1))
+  const drawn = useFormFields(([fields]) =>
+    Boolean(fields[arrayPath]?.rows?.[index]?.lastRenderedPath),
+  )
   const redraw = useEffectEvent(() => {
-    const split = path.lastIndexOf(".")
-    const arrayPath = path.slice(0, split)
-    const index = Number(path.slice(split + 1))
-    const rows = getField(arrayPath)?.rows
-    if (!rows?.[index]?.lastRenderedPath) return
+    const rows = getField(arrayPath)?.rows ?? []
     dispatchFields({
       type: "UPDATE",
       path: arrayPath,
@@ -54,8 +57,8 @@ function useRedrawLabel(stale: boolean): void {
     })
   })
   useEffect(() => {
-    if (stale) redraw()
-  }, [stale])
+    if (stale && drawn) redraw()
+  }, [stale, drawn])
 }
 
 export const SlotRowLabelText: React.FC<SlotRowLabelTextProps> = ({

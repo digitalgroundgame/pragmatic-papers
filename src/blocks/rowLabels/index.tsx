@@ -5,9 +5,8 @@ import { useField, useForm, useRowLabel } from "@payloadcms/ui"
 import React from "react"
 
 import { RowLabelText } from "@/fields/rowLabel/RowLabel"
-import { useDocTitle } from "@/fields/rowLabel/useDocTitle"
 
-import { docInBlock, summarizeBlock, summarizeColumn } from "./summaries"
+import { summarizeBlock, summarizeColumn } from "./summaries"
 import "./index.css"
 
 /** Payload's own base class for the blocks field, so the row looks native. */
@@ -25,8 +24,7 @@ export function BlockRowLabel({ name }: { name: string }): React.ReactNode {
   const { disabled } = useForm()
   const namePath = `${path}.blockName`
   const { setValue, value } = useField<string>({ path: namePath })
-  const title = useDocTitle(docInBlock(data))
-  const placeholder = summarizeBlock(data) || (title ?? " ") || "Add a name"
+  const placeholder = summarizeBlock(data) || "Add a name"
   return (
     <>
       <span className={`${baseClass}__block-number`}>{number(rowNumber)}</span>

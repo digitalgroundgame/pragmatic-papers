@@ -1,5 +1,5 @@
 "use client"
-import { DocTitle, RowLabelText } from "@/fields/rowLabel/RowLabel"
+import { RowLabelText } from "@/fields/rowLabel/RowLabel"
 import { readRow } from "@/fields/rowLabel/readRow"
 import { useFormFields, useRowLabel } from "@payloadcms/ui"
 
@@ -17,11 +17,10 @@ export const SlotRowLabel: React.FC<SlotRowLabelProps> = ({ slotDescriptions, pa
   )
 
   const descriptions = layout ? slotDescriptions[layout] : undefined
-  const [story] = readRow(data, [{ path: ["overrideTitle", "collection"] }])
 
   return (
     <RowLabelText name={descriptions?.[rowNumber] ?? `Slot ${rowNumber + 1}`}>
-      {typeof story === "object" ? <DocTitle doc={story} /> : story}
+      {readRow(data, [{ path: ["overrideTitle", "kicker"] }])}
     </RowLabelText>
   )
 }

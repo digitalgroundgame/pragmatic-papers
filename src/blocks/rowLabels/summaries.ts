@@ -1,4 +1,4 @@
-import { type DocRef, docRef, shorten } from "@/fields/rowLabel/readRow"
+import { shorten } from "@/fields/rowLabel/readRow"
 import { isRecord } from "@/utilities/isRecord"
 
 /** What blocks inside rich text are called in a summary. */
@@ -110,12 +110,4 @@ export function summarizeBlock(block: unknown): string {
   if (!isRecord(block)) return ""
   const slug = text(block.blockType)
   return slug === "content" ? summarizeColumns(block.columns) : (SUMMARIES[slug]?.(block) ?? "")
-}
-
-/** The document a block is there to show, for a block whose own fields say nothing in words. */
-export function docInBlock(block: unknown): DocRef | undefined {
-  if (!isRecord(block)) return undefined
-  if (block.blockType === "mediaBlock") return docRef(block.media, "media")
-  if (block.blockType === "formBlock") return docRef(block.form, "forms")
-  return undefined
 }

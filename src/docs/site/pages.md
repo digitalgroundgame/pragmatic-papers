@@ -32,7 +32,7 @@ The **Collection Grid** block is how pages like the home page feature articles a
 
 1. Insert **Collection Grid**.
 2. Choose a **Layout Preset**. The preset decides how many slots there are and how they're arranged, from a single featured story (_Bernoulli Left_ or _Bernoulli Right_) up to _Gauss 10_, which takes eight to ten.
-3. Fill each slot under **Slots** with an **Article or Volume**. Each row is labelled with its place in the layout, such as _Left Column_, and the story in it. Drag rows to swap stories between places.
+3. Fill each slot under **Slots** with an **Article or Volume**. Each row is labelled with its place in the layout, such as _Left Column_, and its override title or kicker if it has one. Drag rows to swap stories between places.
 
 Only published articles and volumes are offered, newest first. Each slot can have a **Kicker** (a short label above the title, such as _Breaking_), **Show Byline** for the authors' names, and an **Override Title** for this spot only.
 

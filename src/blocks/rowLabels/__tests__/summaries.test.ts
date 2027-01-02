@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { docInBlock, summarizeBlock, summarizeColumn, summarizeRichText } from "../summaries"
+import { summarizeBlock, summarizeColumn, summarizeRichText } from "../summaries"
 
 const paragraph = (text: string) => ({
   type: "paragraph",
@@ -94,12 +94,4 @@ describe("summarizeBlock", () => {
   ])("summarizes %j", (block, summary) => {
     expect(summarizeBlock(block)).toBe(summary)
   })
-})
-
-it("finds the document a Media or Form block shows", () => {
-  expect(docInBlock({ blockType: "mediaBlock", media: 3 })).toEqual({ relationTo: "media", id: 3 })
-  expect(docInBlock({ blockType: "formBlock", form: 5 })).toEqual({ relationTo: "forms", id: 5 })
-  expect(docInBlock({ blockType: "mediaBlock" })).toBeUndefined()
-  expect(docInBlock({ blockType: "cta" })).toBeUndefined()
-  expect(docInBlock(undefined)).toBeUndefined()
 })

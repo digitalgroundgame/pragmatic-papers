@@ -70,7 +70,7 @@ export const InteractiveMap: Block = {
       labels: { singular: "Map", plural: "Maps" },
       admin: {
         components: {
-          RowLabel: rowLabel("Map", [{ path: ["title", "svgAsset"], relationTo: "map-assets" }]),
+          RowLabel: rowLabel("Map", [{ path: "title" }]),
         },
       },
       required: true,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { docRef, readRow, shorten } from "../readRow"
+import { readRow, shorten } from "../readRow"
 
 describe("readRow", () => {
   it("reads nested text, dates and select names in order, leaving out what's empty", () => {
@@ -23,20 +23,16 @@ describe("readRow", () => {
   })
 
   it("takes the first path that's filled in", () => {
-    const parts = [{ path: ["title", "svgAsset"], relationTo: "map-assets" }]
-    expect(readRow({ title: "2026", svgAsset: 4 }, parts)).toEqual(["2026"])
-    expect(readRow({ title: "", svgAsset: 4 }, parts)).toEqual([
-      { relationTo: "map-assets", id: 4 },
-    ])
+    const parts = [{ path: ["title", "description"] }]
+    expect(readRow({ title: "2026", description: "A map" }, parts)).toEqual(["2026"])
+    expect(readRow({ title: "", description: "A map" }, parts)).toEqual(["A map"])
   })
 
-  it("shows a link's label, else where its type says it goes", () => {
+  it("shows a link's label, else its URL while it's a custom one", () => {
     const parts = [{ path: "link", as: "link" as const }]
     const link = { url: "https://x.com", reference: { relationTo: "pages", value: 3 } }
     expect(readRow({ link: { ...link, type: "custom" } }, parts)).toEqual(["https://x.com"])
-    expect(readRow({ link: { ...link, type: "reference" } }, parts)).toEqual([
-      { relationTo: "pages", id: 3 },
-    ])
+    expect(readRow({ link: { ...link, type: "reference" } }, parts)).toEqual([])
     expect(readRow({ link: { ...link, type: "custom", label: "X" } }, parts)).toEqual(["X"])
     expect(readRow({}, parts)).toEqual([])
   })
@@ -47,14 +43,6 @@ describe("readRow", () => {
 
   it("has nothing to say about a new row", () => {
     expect(readRow(undefined, [{ path: "a.b" }, { path: "at", as: "date" }])).toEqual([])
-  })
-})
-
-describe("docRef", () => {
-  it("takes the collection from a relationship that names one", () => {
-    expect(docRef({ relationTo: "volumes", value: 2 })).toEqual({ relationTo: "volumes", id: 2 })
-    expect(docRef({ relationTo: "volumes", value: null })).toBeUndefined()
-    expect(docRef(2)).toBeUndefined()
   })
 })
 

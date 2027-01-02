@@ -24285,7 +24285,16 @@
     "public.enum_achievements_rule": {
       "name": "enum_achievements_rule",
       "schema": "public",
-      "values": ["manual", "firstMembers", "firstArticle", "verified"]
+      "values": [
+        "manual",
+        "firstMembers",
+        "firstArticle",
+        "firstListen",
+        "firstComment",
+        "firstVolume",
+        "fiveTopics",
+        "verified"
+      ]
     },
     "public.enum_invites_role": {
       "name": "enum_invites_role",
@@ -24395,6 +24404,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "a706e269-49be-4e0b-982b-88ac44e37496",
+  "id": "072bf1d3-77de-4b31-853a-049e97ae9632",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

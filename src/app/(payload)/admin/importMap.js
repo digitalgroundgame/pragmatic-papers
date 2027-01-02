@@ -56,6 +56,7 @@ import { RowLabel as RowLabel_b9b9938cf466765c7ed61773d838e057 } from '@/fields/
 import { LayoutSelectField as LayoutSelectField_14784263a4d9b195e846d9cbfd0ab010 } from '@/blocks/CollectionGrid/components/LayoutSelectField'
 import { SlotsField as SlotsField_35f5a6ee20cc4f48b51d355856e648f8 } from '@/blocks/CollectionGrid/components/SlotsField'
 import { SlotRowLabel as SlotRowLabel_5acbd006b7abec438595e7d3bb0b4bb1 } from '@/blocks/CollectionGrid/components/SlotRowLabel'
+import { CampaignNotice as CampaignNotice_18d4846891c8fe07cd4ddc819b148b57 } from '@/blocks/Campaign/Notice'
 import { MerchBlockLabel as MerchBlockLabel_6daaa2c7f385f87544e240d2f03ffa20 } from '@/blocks/Merch/BlockLabel'
 import { AdminFeatureTabs as AdminFeatureTabs_cc90c5d22b6ce74e01a0e378ab72a471 } from '@/components/AdminFeatureTabs'
 import { WhipCountDataField as WhipCountDataField_fc6873a2a8b43699e30641124a9496a0 } from '@/collections/InteractiveSnapshots/components/WhipCountDataField'
@@ -154,6 +155,7 @@ export const importMap = {
   "@/blocks/CollectionGrid/components/LayoutSelectField#LayoutSelectField": LayoutSelectField_14784263a4d9b195e846d9cbfd0ab010,
   "@/blocks/CollectionGrid/components/SlotsField#SlotsField": SlotsField_35f5a6ee20cc4f48b51d355856e648f8,
   "@/blocks/CollectionGrid/components/SlotRowLabel#SlotRowLabel": SlotRowLabel_5acbd006b7abec438595e7d3bb0b4bb1,
+  "@/blocks/Campaign/Notice#CampaignNotice": CampaignNotice_18d4846891c8fe07cd4ddc819b148b57,
   "@/blocks/Merch/BlockLabel#MerchBlockLabel": MerchBlockLabel_6daaa2c7f385f87544e240d2f03ffa20,
   "@/components/AdminFeatureTabs#AdminFeatureTabs": AdminFeatureTabs_cc90c5d22b6ce74e01a0e378ab72a471,
   "@/collections/InteractiveSnapshots/components/WhipCountDataField#WhipCountDataField": WhipCountDataField_fc6873a2a8b43699e30641124a9496a0,

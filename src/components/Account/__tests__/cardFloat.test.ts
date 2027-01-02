@@ -86,6 +86,18 @@ describe("floatCard", () => {
     stop()
   })
 
+  it("holds still without drifting, and still leans", () => {
+    const animate = vi.fn(() => ({ cancel }) as unknown as Animation)
+    Element.prototype.animate = animate
+    const stop = floatCard(card, shadow, 0, false)
+    // Only the shadow fading in.
+    expect(animate).toHaveBeenCalledOnce()
+    point(window.innerWidth / 2, 0)
+    vi.advanceTimersByTime(2000)
+    expect(leaning().y).toBeCloseTo(14, 1)
+    stop()
+  })
+
   it("stops everything it started", () => {
     floatCard(card, shadow, 0)()
     hold(50, 0)

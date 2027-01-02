@@ -21,6 +21,7 @@ export interface RunningCampaign {
   id: number
   shows: CampaignShows
   audience: CampaignAudience
+  /** Where its popup opens. None for one that only Campaign blocks show. */
   sections: CampaignSection[]
   delaySeconds: number
   cooldownDays: number
@@ -47,7 +48,7 @@ export function toRunningCampaign(campaign: Campaign): RunningCampaign | null {
     id: campaign.id,
     shows: campaign.shows,
     audience: campaign.shows === "card" ? "signedIn" : (campaign.audience ?? "everyone"),
-    sections: campaign.popup.sections,
+    sections: campaign.popup?.sections ?? [],
     delaySeconds: campaign.popup.delay,
     cooldownDays: campaign.popup.cooldown,
     ...(message && { message }),

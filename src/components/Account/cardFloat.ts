@@ -48,8 +48,16 @@ export function heldAt(
  *
  * iPhones only tell a page how they're held after a system prompt, which a popup nobody asked for
  * shouldn't open, so a card there only drifts.
+ *
+ * Without `drifts` it holds still until it's leaned: something that's always moving beside text
+ * needs a way to stop it (WCAG 2.2.2), as closing a popup does.
  */
-export function floatCard(card: HTMLElement, shadow: HTMLElement, landed: number): () => void {
+export function floatCard(
+  card: HTMLElement,
+  shadow: HTMLElement,
+  landed: number,
+  drifts = true,
+): () => void {
   // Two lengths that rarely line up, so it never looks like a loop.
   const drift = { iterations: Infinity, direction: "alternate", easing: "ease-in-out" } as const
   const moves = [
@@ -57,22 +65,25 @@ export function floatCard(card: HTMLElement, shadow: HTMLElement, landed: number
       duration: landed,
       fill: "both",
     }),
-    card.animate([{ translate: "0 0" }, { translate: "0 -12px" }], {
-      ...drift,
-      delay: landed,
-      duration: 2600,
-    }),
-    shadow.animate([{ scale: "1" }, { scale: "0.95" }], {
-      ...drift,
-      delay: landed,
-      duration: 2600,
-    }),
-    card.animate([{ rotate: "0deg" }, { rotate: "-1deg" }], {
-      ...drift,
-      delay: landed,
-      duration: 3700,
-    }),
   ]
+  if (drifts)
+    moves.push(
+      card.animate([{ translate: "0 0" }, { translate: "0 -12px" }], {
+        ...drift,
+        delay: landed,
+        duration: 2600,
+      }),
+      shadow.animate([{ scale: "1" }, { scale: "0.95" }], {
+        ...drift,
+        delay: landed,
+        duration: 2600,
+      }),
+      card.animate([{ rotate: "0deg" }, { rotate: "-1deg" }], {
+        ...drift,
+        delay: landed,
+        duration: 3700,
+      }),
+    )
 
   const going: Lean = { x: 0, y: 0 }
   const at: Lean = { x: 0, y: 0 }

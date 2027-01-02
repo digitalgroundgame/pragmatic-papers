@@ -144,6 +144,12 @@ describe("CampaignPopup", () => {
     expect((await props())?.campaigns).toEqual([messageCampaign])
   })
 
+  it("leaves one that opens nowhere to Campaign blocks", async () => {
+    switches.campaigns = true
+    getCampaigns.mockResolvedValue([{ ...newsletterCampaign, sections: [] }, messageCampaign])
+    expect((await props())?.campaigns).toEqual([messageCampaign])
+  })
+
   it("names the site as Settings does", async () => {
     expect((await props())?.newsletter.siteName).toBe("The Daily Pragmatist")
   })

@@ -11,6 +11,12 @@ vi.mock("@payloadcms/ui", () => ({
   useDocumentInfo: () => documentInfo.value,
 }))
 
+// Its own test runs it against an editor. Null is an editor that doesn't hold the footnote.
+const editorNumber = vi.hoisted(() => ({ value: null as number | null }))
+vi.mock("../useEditorFootnoteNumber", () => ({
+  useEditorFootnoteNumber: () => editorNumber.value,
+}))
+
 import {
   FootnoteLabelClient,
   resolveIndexByNote,
@@ -27,6 +33,7 @@ const footnote = (
 
 beforeEach(() => {
   documentInfo.value = { data: { footnotes: [] } }
+  editorNumber.value = null
 })
 
 afterEach(cleanup)
@@ -98,6 +105,23 @@ describe("resolveIndexByNote", () => {
 })
 
 describe("FootnoteLabelClient", () => {
+  it("shows a footnote's number before it's saved", () => {
+    editorNumber.value = 1
+
+    render(<FootnoteLabelClient siblingData={{ id: "new", note: "Just typed" } as never} />)
+
+    expect(screen.getByText("[1]")).toBeInTheDocument()
+  })
+
+  it("prefers the editor's number to the last save's", () => {
+    editorNumber.value = 2
+    documentInfo.value = { data: { footnotes: [footnote({ id: "a", note: "Ibid.", index: 1 })] } }
+
+    render(<FootnoteLabelClient siblingData={{ id: "a", note: "Ibid.", index: 1 } as never} />)
+
+    expect(screen.getByText("[2]")).toBeInTheDocument()
+  })
+
   it("shows a placeholder when there's no note yet", () => {
     render(<FootnoteLabelClient siblingData={{ note: "" } as never} />)
 

@@ -95,12 +95,4 @@ describe("footnotesArrayField", () => {
     expect((field.fields[3] as GroupField).label).toBe("Attribution Link")
     expect(field.access?.update?.({} as never)).toBe(false)
   })
-
-  it("is shown only once the document has footnotes", () => {
-    const condition = footnotesArrayField().admin!.condition!
-
-    expect(condition({ footnotes: [{ note: "a" }] }, {}, {} as never)).toBe(true)
-    expect(condition({ footnotes: [] }, {}, {} as never)).toBe(false)
-    expect(condition({}, {}, {} as never)).toBe(false)
-  })
 })

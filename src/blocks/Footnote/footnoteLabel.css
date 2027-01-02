@@ -1,0 +1,9 @@
+/* While a new footnote loads, Payload shows a 40px box with no text in it. Without text there's no
+   baseline, so the line it sits in drops, and it's wider than the "[1]" that replaces it. */
+.LexicalEditorTheme__inlineBlock-footnote:has(> .shimmer-effect)::before {
+  content: "\200b";
+}
+
+.LexicalEditorTheme__inlineBlock-footnote > .shimmer-effect {
+  width: 15px !important;
+}

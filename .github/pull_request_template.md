@@ -10,6 +10,10 @@ CI fills in the top of this description, under the Closes line:
 3. Links to the Storybook pages of the components this PR changes.
 Leave the hidden markers around those links where they are: CI rewrites what's
 between them. Delete the Closes line if the PR closes no issue.
+
+A `feat` updates its help doc in src/docs/. If nobody would notice the change yet, add
+this line outside the comment instead, or the PR title check fails:
+Docs: none, <reason>
 -->
 
 ## Context

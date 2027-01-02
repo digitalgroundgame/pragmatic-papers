@@ -68,6 +68,10 @@ zero, one, or many:
   `SOURCES` (`collectMediaReferences.ts`), a feed converter for every block
   in a feed's editor, heavy client code behind a `*.lazy.tsx`, no issue or
   PR numbers in comments. Cite the rule when a change breaks one.
+- **Plugin and experiment switches** — when a change hangs on one, walk
+  through it switched off: name anything that still runs or is still stored
+  but is now undeclared, and anything another feature relies on that is now
+  hidden.
 - **Help docs** (`src/docs/`, rules in `src/plugins/docs/AGENTS.md`) — a
   `feat` PR, or any change readers or staff will notice (a new page, field,
   button, setting, role rule or admin label), updates its feature's doc in
@@ -77,6 +81,9 @@ zero, one, or many:
   unless nobody would notice the change (behind an experiment no doc covers
   yet, or internal only); say which. Also flag a doc the diff makes wrong
   (a renamed label, a removed option) even when the PR isn't a `feat`.
+  Where a doc or an admin description says who can see or do something, or
+  sends someone to a screen, check that role against the `access` functions
+  and `admin.hidden`; `isAdmin` includes chief editors.
 - **Comments the diff adds or rewrites** — flag one that tells the code's
   history (what it used to do, what a fix replaced, an issue number) or
   restates what the code or the test's name already says, as `worth-noting`

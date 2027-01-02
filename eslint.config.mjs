@@ -30,6 +30,15 @@ const appModules = [
   "@/jobs/*",
 ]
 
+// With S3, an upload's address holds the folder in its `_objectKey`. Only production uses S3, so
+// a query that leaves the field out works everywhere else.
+const uploadWithoutFolder = {
+  selector:
+    "ObjectExpression:has(> Property[key.name=/^(url|filename)$/][value.value=true]):not(:has(> Property[key.name='_objectKey']))",
+  message:
+    "Select _objectKey with an upload's url or filename: without it (and prefix, where the collection has one), the address is wrong in production.",
+}
+
 const eslintConfig = [
   ...eslintConfigNext,
   ...eslintConfigNextTypescript,
@@ -61,6 +70,7 @@ const eslintConfig = [
       "@typescript-eslint/no-require-imports": "error",
       "@typescript-eslint/prefer-ts-expect-error": "error",
       "no-restricted-imports": ["error", { patterns: [payloadUiFields] }],
+      "no-restricted-syntax": ["error", uploadWithoutFolder],
       "prefer-const": ["error"],
       "react/jsx-boolean-value": ["error", "never"],
       "react/jsx-curly-brace-presence": ["error", { props: "never", children: "ignore" }],

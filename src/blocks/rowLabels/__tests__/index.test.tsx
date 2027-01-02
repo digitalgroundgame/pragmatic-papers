@@ -8,8 +8,10 @@ const state = vi.hoisted(() => ({
   setValue: vi.fn(),
 }))
 
-vi.mock("@payloadcms/ui", () => ({
+vi.mock("@payloadcms/ui/elements/Pill", () => ({
   Pill: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
+}))
+vi.mock("@payloadcms/ui", () => ({
   useField: ({ path }: { path: string }) => ({
     value: path === "layout.2.blockName" ? state.blockName : undefined,
     setValue: state.setValue,

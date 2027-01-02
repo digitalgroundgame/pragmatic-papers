@@ -1,5 +1,6 @@
 .block-row-label__name .section-title__input::placeholder {
-  color: var(--theme-elevation-600);
+  /* Payload 4's name for the color first, then version 3's. */
+  color: var(--color-text-secondary, var(--theme-elevation-600));
   font-weight: 400;
 }
 

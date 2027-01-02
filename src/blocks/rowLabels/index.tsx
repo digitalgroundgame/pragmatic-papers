@@ -1,6 +1,7 @@
 "use client"
 
-import { Pill, useField, useForm, useRowLabel } from "@payloadcms/ui"
+import { Pill } from "@payloadcms/ui/elements/Pill"
+import { useField, useForm, useRowLabel } from "@payloadcms/ui"
 import React from "react"
 
 import { RowLabelText } from "@/fields/rowLabel/RowLabel"

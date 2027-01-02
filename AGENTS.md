@@ -223,8 +223,8 @@ Every block and component has a colocated `*.stories.tsx`. Each story also runs 
 function, and fails on any axe violation.
 
 - **Fixtures** live in `src/stories/fixtures/` (docs, media, rich text, navigation). Reuse them
-  rather than inlining Payload shapes. Media points at `.storybook/assets`, so no story touches
-  the network.
+  rather than inlining Payload shapes. Media points at `.storybook/assets`, so no story test
+  needs the network.
 - **Payload**: `.storybook/main.ts` swaps `@/data/payload` for
   `src/stories/mocks/payload.ts`. Seed a story in `beforeEach` with
   `mocked(getPayloadClient).mockResolvedValue(createFakePayload({ collections, globals }))`.

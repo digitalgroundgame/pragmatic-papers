@@ -7,16 +7,15 @@ import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 vi.mock("@/data/payload", () => ({ getPayloadClient: vi.fn() }))
 
 import { getPayloadClient } from "@/data/payload"
+import { STAND_INS } from "@/stories/fixtures/cardPieces"
 
 import { pinPicture } from "../achievementPins"
+import { BASIC_PIECES } from "../basicPieces"
 import {
-  CARD_MARKS,
   type CardDesign,
-  type CardMarkName,
   cornersPicture,
   drawable,
   markOf,
-  type MarkRef,
   type MarkSpot,
   markWidth,
   paperOf,
@@ -28,6 +27,7 @@ import { DesignDivider } from "../CardLayers"
 import { toCardPieces } from "../cardPieces"
 import { getCardPieces } from "../getCardPieces"
 import { wearPlace } from "../PieceWear"
+import { keysOfKind } from "../randomCard"
 import { ReaderCard } from "../ReaderCard"
 
 type Doc = Parameters<typeof toCardPieces>[0][number]
@@ -69,14 +69,20 @@ describe("placeMarks", () => {
   })
 
   it.each([
-    ["the site's own postmark", undefined],
-    ["a narrow one", toCardPieces([doc("postmark", "mark", { finish: "ink", size: 64 })])],
+    ["the site's own postmark", STAND_INS],
+    [
+      "a narrow one",
+      {
+        ...STAND_INS,
+        ...toCardPieces([doc("postmark", "mark", { finish: "ink", size: 64 })]),
+      },
+    ],
   ])(
     "keeps the totals clear and the postmark on its stamp for every set of three, with %s",
     (_, published) => {
-      const marks = Object.keys(CARD_MARKS) as CardMarkName[]
+      const marks = keysOfKind({ ...BASIC_PIECES, ...published }, "mark")
       // The room between the card's edge and the totals.
-      const narrow = (name: MarkRef) => markWidth(name, published) <= 140
+      const narrow = (name: string) => markWidth(name, published) <= 140
       const wrong: string[] = []
       for (const first of marks) {
         for (const second of marks) {

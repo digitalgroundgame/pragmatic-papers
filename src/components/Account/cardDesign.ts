@@ -19,7 +19,7 @@ export interface CardPaperLayer {
   porous: boolean
 }
 
-/** The one paper that's drawn in code, so it's always there and is never published. */
+/** The one paper that's drawn in code. Readers can't pick it: the designer offers published papers. */
 export const PLASTIC = "plastic"
 
 const plastic: CardPaperLayer = {

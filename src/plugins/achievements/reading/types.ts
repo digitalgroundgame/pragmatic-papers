@@ -27,12 +27,26 @@ export interface ReadingGroups {
   numberField?: string
 }
 
+/** The topics an article is about, which a reader can read across. */
+export interface ReadingTopics {
+  /** The collection, e.g. `topics`. */
+  slug: CollectionSlug
+  /** The articles' `hasMany` relationship to it. */
+  field: string
+  /** Its name field. */
+  nameField: string
+}
+
 /** What readers read and how often they visit: the achievements plugin's `reading` option. */
 export interface ReadingOptions {
   /** The collection that's read. Default `articles`. Only its published documents count. */
   articlesSlug?: CollectionSlug
   /** Groups of articles a reader can finish, for the account page's totals. */
   groups?: ReadingGroups
+  /** For achievements earned by reading across topics. */
+  topics?: ReadingTopics
+  /** The articles' field that's filled when one has narration. */
+  narrationField?: string
 }
 
 /** The achievements plugin's options as reading uses them, with defaults filled in. */
@@ -48,7 +62,7 @@ export interface ResolvedReadingConfig {
   disabled: boolean
   /** Whether it records right now: the achievements switch. */
   enabled: (payload: Payload) => Promise<boolean>
-  /** Awards what reading an article earns, after each new one. */
+  /** Awards what reading earns, after each new read and the first time one is finished or heard. */
   onRead: (req: PayloadRequest, user: ReadingUser["id"]) => Promise<void>
 }
 
@@ -60,6 +74,8 @@ export interface GroupProgress {
   number: number | null
   articles: number
   read: number
+  /** Its first unread article that's published. */
+  next: DocSummary | null
 }
 
 /** What `GET /api/reading/mine` answers. */
@@ -72,12 +88,10 @@ export interface MyReading {
   currentStreak: number
   longestStreak: number
   /**
-   * The volumes they've started, the last one read from first. For someone who hasn't started
-   * any, the newest, with nothing read. Null when the site has no groups of articles.
+   * The volumes they've started and not finished, the last one read from first. Null when the
+   * site has no groups of articles.
    */
   volumes: GroupProgress[] | null
-  /** The first unread article of the volume they last read from and haven't finished. */
-  next: (DocSummary & { volume: Pick<GroupProgress, "title" | "number"> }) | null
   /** The articles they read last, newest first. */
   recent: (DocSummary & { readAt: string })[]
 }

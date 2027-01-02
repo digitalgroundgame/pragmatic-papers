@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { BetaFeaturesProvider } from "@/components/BetaBadge"
 import { CARD_BACKGROUNDS } from "@/collections/Users/cardBackground"
-import type { HeldAchievement, MyReading } from "@/plugins/achievements"
+import type { HeldAchievement, MyReading, NextGoal } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
 import { Account } from ".."
@@ -36,16 +36,23 @@ const reading: MyReading = {
   currentStreak: 0,
   longestStreak: 1,
   volumes: [
-    { title: "Volume 2: Memes", href: "/volumes/2", number: 2, articles: 6, read: 5 },
-    { title: "Floor Time", href: "/volumes/3", number: 3, articles: 8, read: 8 },
-    { title: "The Special", href: "/volumes/special", number: null, articles: 4, read: 1 },
+    {
+      title: "Volume 2: Memes",
+      href: "/volumes/2",
+      number: 2,
+      articles: 6,
+      read: 5,
+      next: { title: "The Online Persona", href: "/articles/persona", image: null },
+    },
+    {
+      title: "The Special",
+      href: "/volumes/special",
+      number: null,
+      articles: 4,
+      read: 1,
+      next: null,
+    },
   ],
-  next: {
-    title: "The Online Persona",
-    href: "/articles/persona",
-    image: null,
-    volume: { title: "Volume 2: Memes", number: 2 },
-  },
   recent: [],
 }
 const verified: HeldAchievement = {
@@ -74,13 +81,14 @@ afterEach(() => {
 const OPTIONAL = [
   "newsletter/subscription",
   "achievements/mine",
+  "achievements/next",
   "reading/mine",
   "likes/mine",
   "card/mine",
 ].map((path) => `GET /api/${path}`)
 
 /** Answers each request by its URL and method. */
-function route(handlers: Record<string, () => Response>) {
+function route(handlers: Record<string, () => Response | Promise<Response>>) {
   fetchMock.mockImplementation(async (input, init) => {
     const key = `${init?.method ?? "GET"} ${String(input)}`
     const handler = handlers[key]
@@ -496,51 +504,118 @@ describe("Account", () => {
     expect(screen.getByRole("button", { name: "Flip to the back" })).toHaveFocus()
   })
 
-  it("adds up a member's reading, and names what's next", async () => {
+  it("adds up a member's reading, and lists the volumes under way", async () => {
     route({
       "GET /api/account": () => Response.json(member),
       "GET /api/reading/mine": () => Response.json(reading),
     })
 
     render(<Account cards />)
-    expect(await screen.findByText("Next in Volume 2")).toBeInTheDocument()
+    const heading = await screen.findByRole("heading", { name: "Keep reading" })
     expect(screen.getByText("articles read").nextElementSibling).toHaveTextContent("12")
     expect(screen.getByText("volume read").nextElementSibling).toHaveTextContent("1")
     expect(screen.getByText("days visited").nextElementSibling).toHaveTextContent("30")
 
-    expect(screen.getByRole("link", { name: "Finish the volume" })).toHaveAttribute(
+    const [memes, special] = within(heading.parentElement!).getAllByRole("listitem")
+    // The number is said once, not again in the title.
+    expect(memes).toHaveTextContent("Volume 2Memes5 of 6 readNext: The Online Persona")
+    expect(within(memes!).getByRole("link", { name: "The Online Persona" })).toHaveAttribute(
       "href",
       "/articles/persona",
     )
-    const [memes, floorTime, special] = within(
-      screen.getByRole("heading", { name: "Your volumes" }).parentElement!,
-    ).getAllByRole("listitem")
-    // The number is said once, not again in the title.
-    expect(memes).toHaveTextContent("Volume 2Memes5 of 6 read")
-    expect(within(memes!).getByRole("img", { name: "5 of 6 articles read" })).toBeInTheDocument()
-    expect(floorTime).toHaveTextContent("Finished")
-    expect(special).toHaveTextContent("The Special1 of 4 read")
+    expect(special).toHaveTextContent(/^The Special1 of 4 read$/)
+    expect(screen.queryByRole("heading", { name: "Next up" })).not.toBeInTheDocument()
   })
 
-  it("starts a new reader off, and leaves volumes out where there are none", async () => {
-    let mine: MyReading = {
-      ...reading,
-      next: null,
-      volumes: reading.volumes!.map((volume) => ({ ...volume, read: 0 })),
-    }
+  const goal = (rule: string, more: Partial<NextGoal> = {}): NextGoal => ({
+    key: rule,
+    rule,
+    label: `Goal ${rule}`,
+    how: `How to ${rule}`,
+    starter: null,
+    article: { title: `Article for ${rule}`, href: `/articles/${rule}`, image: null },
+    volume: null,
+    topic: null,
+    progress: null,
+    gives: null,
+    ...more,
+  })
+  const showGoals = async (...goals: NextGoal[]) => {
     route({
       "GET /api/account": () => Response.json(member),
-      "GET /api/reading/mine": () => Response.json(mine),
+      "GET /api/reading/mine": () => Response.json(reading),
+      "GET /api/achievements/next": () => Response.json({ goals }),
     })
-    const { unmount } = render(<Account cards />)
-    expect(await screen.findByRole("heading", { name: "Start with a volume" })).toBeInTheDocument()
-    unmount()
-
-    mine = { ...mine, volumesRead: null, volumes: null }
     render(<Account cards />)
-    expect(await screen.findByText(/we keep the articles you finish/)).toBeInTheDocument()
-    expect(screen.queryByText("volumes read")).not.toBeInTheDocument()
-    expect(screen.queryByRole("heading", { name: "Start with a volume" })).not.toBeInTheDocument()
+    return within((await screen.findByRole("heading", { name: "Next up" })).parentElement!)
+  }
+
+  it("leads with the closest achievement, and doesn't list its volume twice", async () => {
+    const nextUp = await showGoals(
+      goal("firstVolume", {
+        volume: { title: "Volume 2: Memes", href: "/volumes/2", number: 2 },
+        progress: { done: 5, total: 6 },
+        gives: { name: "First edition stamp", image: "/cards/stamp-first-edition.webp" },
+      }),
+      goal("fiveTopics", { topic: "Economy", progress: { done: 2, total: 5 } }),
+      goal("firstComment"),
+    )
+    expect(nextUp.getByRole("link", { name: "Read the last one" })).toHaveAttribute(
+      "href",
+      "/articles/firstVolume",
+    )
+    expect(nextUp.getByText("5 of 6 articles read in Volume 2")).toBeInTheDocument()
+    expect(nextUp.getByText("Earns the First edition stamp")).toBeInTheDocument()
+    const [topics, comment] = nextUp.getAllByRole("listitem")
+    expect(topics).toHaveTextContent("2 of 5 topicsTry Economy: Article for fiveTopics")
+    expect(within(comment!).getByRole("link")).toHaveAttribute(
+      "href",
+      "/articles/firstComment#comments",
+    )
+
+    const keepReading = screen.getByRole("heading", { name: "Keep reading" }).parentElement!
+    expect(within(keepReading).getAllByRole("listitem")).toHaveLength(1)
+  })
+
+  it("asks what they've earned after what's next, which can award more", async () => {
+    let answer: (response: Response) => void = () => undefined
+    route({
+      "GET /api/account": () => Response.json(member),
+      "GET /api/reading/mine": () => Response.json(reading),
+      "GET /api/achievements/next": () => new Promise<Response>((resolve) => (answer = resolve)),
+      "GET /api/achievements/mine": () => Response.json({ achievements: [verified] }),
+    })
+    const asked = () => fetchMock.mock.calls.map(([url]) => String(url))
+
+    render(<Account />)
+    await vi.waitFor(() => expect(asked()).toContain("/api/achievements/next"))
+    expect(asked()).not.toContain("/api/achievements/mine")
+    answer(Response.json({ goals: [] }))
+    expect(await screen.findByText(verified.description)).toBeInTheDocument()
+  })
+
+  it.each([
+    [0, "Start Volume 2: Article for firstVolume"],
+    [1, "Next in Volume 2: Article for firstVolume"],
+  ])("says where a volume with %i read picks up", async (done, words) => {
+    const volume = { title: "Volume 2: Memes", href: "/volumes/2", number: 2 }
+    const nextUp = await showGoals(
+      goal("firstArticle"),
+      goal("firstVolume", { volume, progress: { done, total: 4 } }),
+    )
+    expect(nextUp.getByRole("listitem")).toHaveTextContent(words)
+  })
+
+  it.each([
+    ["Read it", goal("firstArticle")],
+    ["Listen to it", goal("firstListen")],
+    ["Join in", goal("firstComment")],
+    ["Start it", goal("firstVolume", { progress: { done: 0, total: 4 } })],
+    ["Read the next one", goal("firstVolume", { progress: { done: 1, total: 4 } })],
+    ["Read it", goal("fiveTopics")],
+  ])("says %s on the top goal", async (name, top) => {
+    const nextUp = await showGoals(top)
+    expect(nextUp.getByRole("link", { name })).toBeInTheDocument()
   })
 
   it("lists the latest reads and likes, with their days", async () => {
@@ -567,8 +642,9 @@ describe("Account", () => {
     })
 
     render(<Account cards />)
-    expect(await screen.findByText("Read today")).toBeInTheDocument()
-    expect(screen.getByText("Read yesterday")).toBeInTheDocument()
+    const history = (await screen.findByRole("heading", { name: "History" })).parentElement!
+    expect(within(history).getByText("Read today")).toBeInTheDocument()
+    expect(within(history).getByText("Read yesterday")).toBeInTheDocument()
     expect(await screen.findByText("Liked June 15, 2020")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "three" })).toHaveAttribute("href", "/articles/three")
   })
@@ -583,6 +659,8 @@ describe("Account", () => {
       "GET /api/auth-links": () => Response.json({ providers: [] }),
       "GET /api/reading/mine": () => Response.json(reading),
       "GET /api/achievements/mine": () => Response.json({ achievements: [verified] }),
+      "GET /api/achievements/next": () =>
+        Response.json({ goals: [goal("firstListen", { starter: "listener" })] }),
     })
 
     render(<Account />)
@@ -591,7 +669,13 @@ describe("Account", () => {
     )
     expect(screen.getByRole("heading", { name: "Your account" })).not.toHaveClass("sr-only")
     expect((await screen.findByText("Articles read")).nextElementSibling).toHaveTextContent("12")
-    expect(await screen.findByText(verified.description)).toBeInTheDocument()
+    // One section has both what they've earned and what's next, with the icons comments show.
+    const section = (await screen.findByRole("heading", { name: "Achievements" })).parentElement!
+    expect(within(section).getByText(verified.description)).toBeInTheDocument()
+    expect(section.querySelector(".lucide-mail-check")).toBeInTheDocument()
+    expect(within(section).getByRole("heading", { name: "Next up" })).toBeInTheDocument()
+    expect(section.querySelector(".lucide-headphones")).toBeInTheDocument()
+    expect(section.querySelector("img")).not.toBeInTheDocument()
 
     await openSettings()
     expect(await screen.findByRole("textbox", { name: "Display name" })).toBeInTheDocument()

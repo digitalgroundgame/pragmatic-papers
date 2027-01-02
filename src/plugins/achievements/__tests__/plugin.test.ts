@@ -62,7 +62,7 @@ describe("achievementsPlugin", () => {
       update: moderators,
       delete: admins,
     })
-    expect(achievements.endpoints).toHaveLength(1)
+    expect(achievements.endpoints).toHaveLength(2)
     expect(achievements.hooks?.afterChange).toHaveLength(1)
   })
 
@@ -74,6 +74,10 @@ describe("achievementsPlugin", () => {
       "manual",
       "firstMembers",
       "firstArticle",
+      "firstListen",
+      "firstComment",
+      "firstVolume",
+      "fiveTopics",
       "verified",
     ])
 
@@ -135,7 +139,7 @@ describe("achievementsPlugin", () => {
       false,
     )
 
-    expect(usersConfig.hooks?.afterChange).toHaveLength(2)
+    expect(usersConfig.hooks?.afterChange).toHaveLength(3)
     expect(usersConfig.hooks?.afterChange?.[0]).toBe(existingHook)
     // Its awards, then its reads.
     expect(usersConfig.hooks?.beforeDelete).toHaveLength(2)

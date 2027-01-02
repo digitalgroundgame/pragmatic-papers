@@ -113,6 +113,7 @@ import * as migration_20270101_061600_remove_special_cards from "./20270101_0616
 import * as migration_20270101_061700_achievements_give_pieces from "./20270101_061700_achievements_give_pieces"
 import * as migration_20270101_070323_campaigns from "./20270101_070323_campaigns"
 import * as migration_20270101_074148_campaign_block from "./20270101_074148_campaign_block"
+import * as migration_20270101_074443_reading_achievements from "./20270101_074443_reading_achievements"
 
 export const migrations = [
   {
@@ -689,5 +690,10 @@ export const migrations = [
     up: migration_20270101_074148_campaign_block.up,
     down: migration_20270101_074148_campaign_block.down,
     name: "20270101_074148_campaign_block",
+  },
+  {
+    up: migration_20270101_074443_reading_achievements.up,
+    down: migration_20270101_074443_reading_achievements.down,
+    name: "20270101_074443_reading_achievements",
   },
 ]

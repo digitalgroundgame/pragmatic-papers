@@ -60,7 +60,6 @@ const reading: MyReading = {
   currentStreak: 4,
   longestStreak: 9,
   volumes: [],
-  next: null,
   recent: [],
 }
 

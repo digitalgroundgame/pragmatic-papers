@@ -5,6 +5,9 @@ name: PR title
 # version and sort the release notes. This fails a PR into dev whose title it
 # can't read; scripts/pr-title.ts has the rules. `edited` covers a new title
 # and a change of base branch.
+#
+# It also fails a feat that changes no help doc (scripts/pr-docs.ts), unless the
+# description says why; `edited` covers that too.
 on:
   pull_request:
     types: [opened, reopened, edited, synchronize]
@@ -14,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 # No concurrency group: Dependabot's rebase edits the title and pushes at the same
 # moment, and if the run GitHub counts is the one cancelled, this required check
@@ -47,3 +51,12 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: node scripts/pr-title.ts
+
+      - name: Check a feature's help doc
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/pr-docs.ts

@@ -3,9 +3,12 @@ import type { Payload } from "payload"
 import { admin, editor } from "@/access/collections"
 import { hasRole, STAFF_ROLES } from "@/access/roles"
 import { followAward, givesField } from "@/collections/OwnedPieces/fromAchievements"
+import { rewardsOf } from "@/collections/OwnedPieces/rewardsOf"
 import type { User } from "@/payload-types"
 
 import { type AchievementsPluginConfig, achievementsReader } from "./achievements"
+import { FIRST_COMMENTED_FIELD } from "./comments/constants"
+import { discussedArticle } from "./discussedArticle"
 import { ssoOptions } from "./signIn"
 import { getSignedInUser } from "./sso"
 
@@ -33,7 +36,12 @@ export const achievementsOptions: AchievementsPluginConfig = {
   reading: {
     articlesSlug: "articles",
     groups: { slug: "volumes", field: "articles", numberField: "volumeNumber" },
+    topics: { slug: "topics", field: "topics", nameField: "name" },
+    narrationField: "narration",
   },
+  firstCommentField: FIRST_COMMENTED_FIELD,
+  discussedArticle,
+  rewardsOf,
   achievementFields: [givesField],
   onAward: followAward,
 }

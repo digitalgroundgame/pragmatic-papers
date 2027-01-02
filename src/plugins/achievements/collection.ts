@@ -12,7 +12,7 @@ import {
 
 import { fillAchievement, isFilled, markFilled } from "./award"
 import { ACHIEVEMENTS_SLUG, AWARDING, AWARDS_SLUG, DELETING_AWARDS } from "./constants"
-import { mineEndpoint } from "./endpoints/mine"
+import { mineEndpoint, nextEndpoint } from "./endpoints/mine"
 import { relationId } from "./evaluate"
 import { findRule, RULES } from "./rules"
 import type { AchievementDoc, AchievementRow, ResolvedAchievementsConfig } from "./types"
@@ -22,8 +22,8 @@ const invalid = (collection: string, path: string, message: string) =>
 
 /**
  * A `firstMembers` achievement goes to the members the site already has when it's created, and
- * to more of them when its limit is raised. Lowering the limit takes nothing away. A
- * `firstArticle` one goes to everyone who has read one.
+ * to more of them when its limit is raised. Lowering the limit takes nothing away. One earned by
+ * reading or commenting goes to everyone who already has.
  */
 export const fillOnSave =
   (config: ResolvedAchievementsConfig): CollectionAfterChangeHook =>
@@ -75,7 +75,7 @@ export function achievementsCollection(config: ResolvedAchievementsConfig): Coll
       afterChange: config.disabled ? [] : [fillOnSave(config)],
       beforeDelete: [deleteAchievementsAwards],
     },
-    endpoints: config.disabled ? [] : [mineEndpoint(config)],
+    endpoints: config.disabled ? [] : [mineEndpoint(config), nextEndpoint(config)],
     fields: [
       { name: "name", type: "text", required: true, maxLength: 40 },
       {

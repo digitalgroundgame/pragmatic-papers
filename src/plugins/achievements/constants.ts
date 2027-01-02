@@ -7,6 +7,9 @@ export const AWARDS_SLUG = "awards"
 /** `GET /api/achievements/mine`: the signed-in reader's achievements, for their account page. */
 export const MINE_PATH = "/mine"
 
+/** `GET /api/achievements/next`: what the signed-in reader can earn next. */
+export const NEXT_PATH = "/next"
+
 /**
  * Marks a write as the plugin's own award (`context`), which may make a row for an achievement
  * that's earned rather than given by hand.

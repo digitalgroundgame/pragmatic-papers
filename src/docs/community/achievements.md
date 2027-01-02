@@ -14,7 +14,9 @@ Readers earn **achievements** for things like being an early member.
 
 ## Reading
 
-An achievement with a badge shows beside the reader's name on their comments, one badge per comment. A reader's account page, at /account, lists every achievement they hold, with what each one is for.
+An achievement with a badge shows beside the reader's name on their comments, one badge per comment. A reader's account page, at /account, lists every achievement they hold under **Achievements**, each with its icon and what it's for.
+
+Below those is **Next up**: up to three achievements the reader doesn't have yet, each with an article to open for it. The one they're closest to comes first. Once they have them all, it's gone. Achievements given by hand, Early member and Email verified are never in it.
 
 ## Editing
 
@@ -25,6 +27,10 @@ Open **Content → Achievements**. Every site starts with a few, which you can r
 - **Verified**: a moderator gives it to someone the editors know is who they say they are.
 - **Early member**: one of the first 1,000 accounts, readers and staff, in the order they were made.
 - **First article**: the reader has read an article while signed in.
+- **First listen**: the reader has heard an article's narration to the end.
+- **First comment**: the reader has had a comment published.
+- **First volume**: the reader has read every article in a volume.
+- **Explorer**: the reader has read articles about five different topics.
 - **Email verified**: Google or Discord verified the reader's email address. It follows the address: a reader who connects Google or Discord gets it, and it goes if the address stops being verified.
 
 Click **Create new** to add one. Give it a name and a description (the account page shows both), then choose how it's earned in **Earned by**:
@@ -32,6 +38,7 @@ Click **Create new** to add one. Give it a name and a description (the account p
 - **Given by hand**: a moderator gives it to a reader from their record (see below).
 - **First members**: the first accounts made, readers and staff, up to **How many members**. Saving it awards it at once to the accounts that already qualify, in sign-up order. Raising the number later awards it to the next ones; lowering it takes nothing away. It's kept from then on, and deleting an account never moves anyone else up.
 - **First article**: readers who have read an article while signed in, which means reaching its end, spending two minutes on it or listening to nearly all of its narration. Saving it awards it at once to those who already have, dated by their first.
+- **First listen**, **First comment**, **First volume** and **Five topics**: readers who have done the same as the achievements above. Saving one awards it at once to those who already have, dated by when they did. Reading and listening count only while signed in. Hiding or deleting a comment later doesn't take **First comment** away, so revoke it if you need to.
 - **Verified email**: worked out from the reader's account each time.
 
 **Earned by** can't be changed once the achievement is saved: make a new one instead.
@@ -54,4 +61,4 @@ Achievements are only about the account. Violations and locks on commenting don'
 
 ## Admin
 
-Achievements are a beta feature. Admins switch them on in **System → Plugins** under **Achievements**. While they're off, no badge shows except Staff, and the account page leaves them out. First-members achievements are still awarded to new accounts while it's off, so the order holds when it's switched on.
+Achievements are a beta feature. Admins switch them on in **System → Plugins** under **Achievements**. While they're off, no badge shows except Staff, and the account page leaves them out. First members and First comment achievements are still awarded while it's off, so none is missed when it's switched on.

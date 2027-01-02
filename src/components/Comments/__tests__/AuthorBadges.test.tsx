@@ -102,6 +102,18 @@ describe("AuthorBadges", () => {
     expect(badge.querySelector("svg")).toHaveClass("lucide-award")
   })
 
+  it("gives a starter achievement its own icon, with only its name in the tooltip", async () => {
+    render(
+      <TooltipProvider delay={0}>
+        <AuthorBadges author={{ badge: { key: "listener", label: "First listen" } }} />
+      </TooltipProvider>,
+    )
+    const badge = screen.getByRole("img", { name: "First listen" })
+    expect(badge.querySelector("svg")).toHaveClass("lucide-headphones")
+    fireEvent.focus(badge)
+    expect(await screen.findByText("First listen")).toBeInTheDocument()
+  })
+
   it("keeps a badge's look by its key when editors rename it", () => {
     renderBadges({ badge: { key: "early-member", label: "Founding reader" } })
     const badge = screen.getByRole("img", { name: "Founding reader" })

@@ -1,19 +1,16 @@
 "use client"
 
 import {
-  AwardIcon,
-  BadgeCheckIcon,
   CakeIcon,
   FeatherIcon,
   type LucideIcon,
-  MailCheckIcon,
-  MedalIcon,
   PartyPopperIcon,
   SparklesIcon,
   SproutIcon,
 } from "lucide-react"
 import React, { useContext } from "react"
 
+import { ACHIEVEMENT_ICONS, achievementIcon } from "@/components/achievementIcons"
 import { ROLE_ICONS } from "@/components/roleIcons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { AuthorDisplay, BadgeInfo } from "@/plugins/comments"
@@ -64,9 +61,9 @@ const NEW_MEMBER: BadgeLook = {
 
 /**
  * The looks of the badges a commenter can carry as their own, by the key the server sends with
- * each: a staff role's slug, or a starter achievement's key (`starterAchievements`). The name
- * comes from the server, so an achievement keeps its look when editors rename it. One editors
- * add later has no key, and gets the award icon until it has a look of its own.
+ * each: a staff role's slug, or a starter achievement's key (`starterAchievements`) with something
+ * to say in its tooltip. The name comes from the server, so an achievement keeps its look when
+ * editors rename it. The rest get their icon from `achievementIcon`.
  */
 const BADGES: Record<string, Omit<BadgeLook, "name">> = {
   // Staff roles share the brand color, so staff read as staff at a glance.
@@ -92,31 +89,23 @@ const BADGES: Record<string, Omit<BadgeLook, "name">> = {
     description: (siteName) => `Narrates articles for ${siteName}`,
   },
   vouched: {
-    icon: BadgeCheckIcon,
-    className: "text-blue-500 dark:text-blue-400",
+    ...ACHIEVEMENT_ICONS.vouched,
     description: "The editors confirmed who this is",
   },
   verified: {
-    icon: MailCheckIcon,
-    className: "text-emerald-600 dark:text-emerald-400",
+    ...ACHIEVEMENT_ICONS.verified,
     description: "Verified email address",
   },
   "early-member": {
-    icon: MedalIcon,
-    className: "text-rose-600 dark:text-rose-400",
+    ...ACHIEVEMENT_ICONS["early-member"],
     description: "One of the site's first members",
   },
-}
-
-const FALLBACK: Omit<BadgeLook, "name"> = {
-  icon: AwardIcon,
-  className: "text-violet-600 dark:text-violet-400",
 }
 
 /** The look of a commenter's own badge, named as the server names it. */
 export const badgeLook = ({ key, label }: BadgeInfo): BadgeLook => {
   const look = key && Object.hasOwn(BADGES, key) ? BADGES[key] : undefined
-  return { ...(look ?? FALLBACK), name: label }
+  return { ...(look ?? achievementIcon(key)), name: label }
 }
 
 /** One badge: a colored icon, named for screen readers, with its name in a tooltip. */

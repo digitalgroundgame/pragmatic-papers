@@ -43,8 +43,17 @@ function makeFake({ users = [] as Row[], rows = [] as Row[], achievements = star
   }
   const kv = new Map<string, unknown>()
   let nextId = 1000
+  let before: typeof store = {}
   const payload = {
     logger: { info: vi.fn(), error: vi.fn() },
+    db: {
+      beginTransaction: async () => {
+        before = { ...store }
+        return "transaction"
+      },
+      commitTransaction: async () => undefined,
+      rollbackTransaction: async () => void Object.assign(store, before),
+    },
     kv: {
       has: async (key: string) => kv.has(key),
       set: async (key: string, value: unknown) => void kv.set(key, value),

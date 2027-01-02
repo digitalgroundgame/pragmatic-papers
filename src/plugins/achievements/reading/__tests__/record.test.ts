@@ -119,7 +119,7 @@ describe("recordRead", () => {
     fake.store[READS_SLUG]!.push({ id: 1, user: 1, article: 10 })
     fake.payload.find.mockResolvedValueOnce({ docs: [] })
     expect(await recordRead(fake.payload, reader(), 10, details({ listened: true }), config)).toBe(
-      false,
+      true,
     )
     expect(fake.store[READS_SLUG]).toEqual([
       expect.objectContaining({ id: 1, listenedAt: expect.any(String) }),
@@ -159,7 +159,6 @@ describe("readingTotals", () => {
       articlesRead: 0,
       volumesRead: null,
       volumes: null,
-      next: null,
       currentStreak: 0,
     })
   })
@@ -201,38 +200,29 @@ describe("readingTotals", () => {
       return readingTotals(payload, { id: 1 }, numbered, now)
     }
 
-    it("puts the volume read from last first, with how far they are through it", async () => {
+    it("leaves finished volumes out of the ones under way", async () => {
       const { volumes } = await listed([
         [30, "2026-11-01"],
         [31, "2026-11-02"],
         [20, "2026-11-03"],
       ])
       expect(volumes).toEqual([
-        { title: "Volume title 2", href: "/volumes/2", number: 2, articles: 4, read: 1 },
-        { title: "Volume title 3", href: "/volumes/3", number: 3, articles: 2, read: 2 },
+        {
+          title: "Volume title 2",
+          href: "/volumes/2",
+          number: 2,
+          articles: 4,
+          read: 1,
+          // Past the draft that's between them.
+          next: { title: "Article 21", href: "/articles/article-21", image: null },
+        },
       ])
     })
 
-    it("offers someone who hasn't read any the newest volumes", async () => {
-      const { volumes, next, recent } = await listed([])
-      expect(volumes).toHaveLength(3)
-      expect(volumes![0]).toMatchObject({ title: "Volume title 9", number: null, read: 0 })
-      expect(next).toBeNull()
+    it("has no volumes for someone who hasn't started any", async () => {
+      const { volumes, recent } = await listed([])
+      expect(volumes).toEqual([])
       expect(recent).toEqual([])
-    })
-
-    it("names the next article of the volume they're in, past drafts and finished volumes", async () => {
-      const { next } = await listed([
-        [20, "2026-11-01"],
-        [40, "2026-11-05"],
-      ])
-      expect(next).toEqual({
-        title: "Article 21",
-        href: "/articles/article-21",
-        image: null,
-        volume: { title: "Volume title 2", number: 2 },
-      })
-      expect((await listed([[40, "2026-11-05"]])).next).toBeNull()
     })
 
     it("lists the last few reads, newest first, leaving out an article since unpublished", async () => {

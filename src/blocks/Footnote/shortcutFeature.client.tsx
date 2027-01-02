@@ -23,8 +23,9 @@ import { createPortal } from "react-dom"
 
 import type { FootnoteBlock } from "@/payload-types"
 
-import { $takeShortcut } from "@/blocks/Footnote/shortcutText"
-import { $trimSpaceBefore, registerFootnoteSpaceTrim } from "@/blocks/Footnote/trimSpace"
+import { useRemoveEmptyFootnotes } from "@/blocks/Footnote/emptyFootnotes"
+import { $takeShortcut, findUnfinishedNote } from "@/blocks/Footnote/shortcutText"
+import { $trimSpaceBefore } from "@/blocks/Footnote/trimSpace"
 import { registerUndoDefaults } from "@/blocks/Footnote/undoDefaults"
 import { truncate } from "@/utilities/truncate"
 
@@ -32,8 +33,6 @@ type CreateInlineBlockFields = Parameters<typeof $createInlineBlockNode>[0]
 const createFootnoteNode = (fields: Partial<FootnoteBlock> & { blockType: "footnote" }) =>
   $createInlineBlockNode(fields as unknown as CreateInlineBlockFields)
 
-// `[^` opens the menu anywhere, even straight after a word, so no space is needed before it.
-const TRIGGER_REGEX = /\[\^([^\]]*)$/
 const PREVIEW_LIMIT = 60
 const MAX_SUGGESTIONS = 8
 
@@ -73,13 +72,14 @@ const collectFootnoteSources = (): FootnoteSource[] => {
   return out
 }
 
+// `[^` opens the menu anywhere, even straight after a word, so no space is needed before it.
 export const triggerFn: TriggerFn = (text) => {
-  const match = TRIGGER_REGEX.exec(text)
-  if (!match) return null
+  const open = findUnfinishedNote(text)
+  if (!open) return null
   return {
-    leadOffset: match.index,
-    matchingString: match[1] ?? "",
-    replaceableString: match[0],
+    leadOffset: open.start,
+    matchingString: open.note,
+    replaceableString: text.slice(open.start),
   }
 }
 
@@ -140,7 +140,7 @@ const FootnoteShortcutPlugin: React.FC = () => {
 
   useEffect(() => registerUndoDefaults(editor), [editor])
 
-  useEffect(() => registerFootnoteSpaceTrim(editor), [editor])
+  useRemoveEmptyFootnotes(editor)
 
   const onSelectOption = (
     option: FootnoteMenuOption,

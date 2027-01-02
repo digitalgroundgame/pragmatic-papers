@@ -63,6 +63,8 @@ vi.mock("@payloadcms/richtext-lexical/client", async () => {
   }
 })
 
+vi.mock("@payloadcms/ui", () => ({ useModal: () => ({ modalState: {} }) }))
+
 type MenuProps = ComponentProps<typeof LexicalTypeaheadMenuPlugin>
 const menu = vi.hoisted(() => ({ props: undefined as unknown }))
 

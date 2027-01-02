@@ -67,7 +67,26 @@ describe("$takeShortcut", () => {
     ).toEqual({ note: "https://a.com, https://b.com x", left: "*" })
   })
 
+  it("keeps brackets inside a note", () => {
+    expect(take(text("word [^He [sic] said [x[y]]] after"))).toEqual({
+      note: "He [sic] said [x[y]]",
+      left: "word * after",
+    })
+  })
+
+  it("keeps brackets on both sides of a link", () => {
+    expect(
+      take(text("word [^See [a] "), url("https://a.com/[b]"), text(", [c] p. 4] after")),
+    ).toEqual({ note: "See [a] https://a.com/[b], [c] p. 4", left: "word * after" })
+  })
+
+  it("takes a finished note after a stray opening", () => {
+    expect(take(text("a [^ b [^note] c"))).toEqual({ note: "note", left: "a [^ b * c" })
+  })
+
   it.each([
+    ["a note whose inner bracket just closed", [text("word [^He [sic]")]],
+    ["a split note still missing a bracket", [text("[^a [b "), url("https://a.com"), text(" c]")]],
     ["no brackets", [text("word")]],
     ["an empty note", [text("word [^ ]")]],
     ["an unfinished note", [text("word [^note")]],

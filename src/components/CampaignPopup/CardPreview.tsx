@@ -31,11 +31,14 @@ interface CardPreviewProps {
   seen?: boolean
 }
 
-/** What a card could look like, for a reader who hasn't designed theirs. */
+/**
+ * What a card could look like, for a reader who hasn't designed theirs. A mark that they
+ * can't use is left off.
+ */
 export const SAMPLE_DESIGN: CardDesign = {
-  paper: "cream",
-  perforation: "pinholes",
-  marks: ["embossedSeal", "nightOwl", "wellRead"],
+  paper: "cream-paper",
+  perforation: "perforation-pinholes",
+  marks: ["embossed-seal", "stamp-night-owl", "ink-well-read"],
 }
 
 /**

@@ -6,6 +6,8 @@ import { expect, fn, within } from "storybook/test"
 import { Button } from "@/components/ui/button"
 import type { HeldAchievement, MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
+import { STAND_INS } from "@/stories/fixtures/cardPieces"
+import { getStagingPieces } from "@/stories/stagingPieces"
 import { cn } from "@/utilities/utils"
 
 import {
@@ -16,42 +18,40 @@ import {
   DesignWear,
   WornEdge,
 } from "./CardLayers"
+import { BASIC_PIECES } from "./basicPieces"
 import {
-  CARD_CORNERS,
   CARD_FOLDS,
   CARD_INKS,
-  CARD_MARKS,
-  CARD_PAPERS,
-  CARD_PERFORATIONS,
   CARD_PIECE_AGES,
-  CARD_TRIMS,
   CARD_WEAR,
-  type CardCornersName,
   type CardDesign,
   type CardFoldName,
   type CardInkName,
-  type CardMarkName,
-  type CardPaperName,
-  type CardPerforationName,
   type CardPieceAge,
-  type CardTrimName,
   type CardWearName,
   markOf,
   paperOf,
+  PLASTIC,
 } from "./cardDesign"
-import { describeCard, randomCard } from "./randomCard"
+import type { CardPieces } from "./cardPieces"
+import { describeCard, keysOfKind, randomCard } from "./randomCard"
 import { ReaderCard } from "./ReaderCard"
 
-const papers = Object.keys(CARD_PAPERS) as CardPaperName[]
-const trims = Object.keys(CARD_TRIMS) as CardTrimName[]
-const corners = Object.keys(CARD_CORNERS) as CardCornersName[]
+// Read before the controls are made, so that they list whatever staging has.
+const staging = process.env.STORIES_IN_TESTS ? null : await getStagingPieces()
+const pieces: CardPieces = { ...BASIC_PIECES, ...(staging ?? STAND_INS) }
+const labelOf = (key: string) => pieces[key]?.name ?? key
+
+const papers = [PLASTIC, ...keysOfKind(pieces, "paper")]
+const trims = keysOfKind(pieces, "trim")
+const corners = keysOfKind(pieces, "corners")
 const folds = Object.keys(CARD_FOLDS) as CardFoldName[]
 const inks = Object.keys(CARD_INKS) as CardInkName[]
 const ages = Object.keys(CARD_PIECE_AGES) as CardPieceAge[]
-const perforations = Object.keys(CARD_PERFORATIONS) as CardPerforationName[]
+const perforations = keysOfKind(pieces, "perforation")
 const wears = Object.keys(CARD_WEAR) as CardWearName[]
-const marks = Object.keys(CARD_MARKS) as CardMarkName[]
-const stuck = marks.filter((mark) => markOf(mark).kind === "stuck")
+const marks = keysOfKind(pieces, "mark")
+const stuck = marks.filter((mark) => markOf(mark, pieces).kind === "stuck")
 
 const reading: MyReading = {
   articlesRead: 14,
@@ -107,19 +107,17 @@ const sliders = wears.flatMap((wear) => {
   })
 })
 
-type MarkChoice = CardMarkName | "none"
-
 interface CardExampleProps
   extends
     Partial<Record<CardWearName, boolean>>,
     Partial<Record<`${CardWearName}-${(typeof axes)[number]}`, number>> {
-  paper: CardPaperName
-  trim: CardTrimName | "none"
-  corners: CardCornersName | "none"
-  perforation: CardPerforationName | "none"
-  firstMark: MarkChoice
-  secondMark: MarkChoice
-  thirdMark: MarkChoice
+  paper: string
+  trim: string
+  corners: string
+  perforation: string
+  firstMark: string
+  secondMark: string
+  thirdMark: string
   inkColor: CardInkName | "own"
   pieceAge: CardPieceAge
   fold: CardFoldName
@@ -131,9 +129,10 @@ interface CardExampleProps
 }
 
 const inkAll = (color: CardInkName) =>
-  Object.fromEntries(marks.filter((mark) => markOf(mark).ink).map((mark) => [mark, color]))
+  Object.fromEntries(marks.filter((mark) => markOf(mark, pieces).ink).map((mark) => [mark, color]))
 
 const designOf = (args: CardExampleProps): CardDesign => ({
+  pieces,
   paper: args.paper,
   trim: args.trim === "none" ? undefined : args.trim,
   corners: args.corners === "none" ? undefined : args.corners,
@@ -198,6 +197,7 @@ const CardExample: React.FC<CardExampleProps> = (args) => {
       achievements={{ achievements: achievements.slice(0, earnedCount) }}
       onVerifyEmail={fn()}
       design={designOf(args)}
+      pieces={pieces}
       startsTurned={side === "back"}
       signature={signed ? SIGNATURE : null}
     />
@@ -217,7 +217,7 @@ const Randomize: React.FC<{ design: CardDesign; onDeal: (design: CardDesign) => 
         <Button
           onClick={() => {
             setPast([...past, design])
-            onDeal(randomCard())
+            onDeal(randomCard(pieces))
           }}
         >
           Randomize
@@ -234,6 +234,11 @@ const Randomize: React.FC<{ design: CardDesign; onDeal: (design: CardDesign) => 
         </Button>
       </div>
       <p className="text-muted-foreground min-h-15 text-sm">{describeCard(design)}</p>
+      {staging ? null : (
+        <p className="text-sm">
+          Staging&apos;s pieces didn&apos;t load, so the plain shapes here stand in for them.
+        </p>
+      )}
     </div>
   )
 }
@@ -244,7 +249,7 @@ const markControl = {
     type: "select",
     labels: {
       none: "None",
-      ...Object.fromEntries(marks.map((mark) => [mark, CARD_MARKS[mark].label])),
+      ...Object.fromEntries(marks.map((mark) => [mark, labelOf(mark)])),
     },
   },
 } as const
@@ -255,6 +260,9 @@ const unworn = Object.fromEntries([
 ])
 
 /**
+ * The pieces are the ones published to staging, but for any set to "Not out yet" there. The site's
+ * repo only has the basic ones.
+ *
  * A reader's card is made of layers: one paper, a trim if they have one, up to four marks
  * (seals, postage stamps, ink stamps), and what it's been through. Press Randomize, or change the
  * controls under the first card, to try a mix. The line under the button names what's on it. This page is the easiest place to do it on a phone, where a single story hides them.
@@ -263,13 +271,13 @@ const meta = {
   title: "Components/Account/Card designs",
   component: CardExample,
   args: {
-    paper: "blueprint",
-    trim: "gold",
+    paper: "blueprint-paper",
+    trim: "gold-trim",
     corners: "none",
-    perforation: "pinholes",
+    perforation: "perforation-pinholes",
     ...unworn,
-    firstMark: "elections",
-    secondMark: "waxSeal",
+    firstMark: "stamp-elections",
+    secondMark: "wax-seal",
     thirdMark: "none",
     inkColor: "own",
     pieceAge: "used",
@@ -285,7 +293,9 @@ const meta = {
       options: papers,
       control: {
         type: "select",
-        labels: Object.fromEntries(papers.map((paper) => [paper, CARD_PAPERS[paper].label])),
+        labels: Object.fromEntries(
+          papers.map((paper) => [paper, paperOf({ paper, pieces }).label]),
+        ),
       },
     },
     trim: {
@@ -294,7 +304,7 @@ const meta = {
         type: "select",
         labels: {
           none: "None",
-          ...Object.fromEntries(trims.map((trim) => [trim, CARD_TRIMS[trim].label])),
+          ...Object.fromEntries(trims.map((trim) => [trim, labelOf(trim)])),
         },
       },
     },
@@ -304,7 +314,7 @@ const meta = {
         type: "select",
         labels: {
           none: "None",
-          ...Object.fromEntries(corners.map((name) => [name, CARD_CORNERS[name].label])),
+          ...Object.fromEntries(corners.map((name) => [name, labelOf(name)])),
         },
       },
     },
@@ -314,7 +324,7 @@ const meta = {
         type: "select",
         labels: {
           none: "None",
-          ...Object.fromEntries(perforations.map((p) => [p, CARD_PERFORATIONS[p].label])),
+          ...Object.fromEntries(perforations.map((p) => [p, labelOf(p)])),
         },
       },
     },
@@ -423,27 +433,27 @@ export const TryYourOwn: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole("button", { name: "Randomize" })).toBeEnabled()
     await expect(canvas.getByText(/^Blueprint · Gold foil · Pinholes/)).toBeInTheDocument()
-    await expect(canvasElement.querySelector("[data-paper=blueprint]")).toBeInTheDocument()
-    await expect(canvasElement.querySelector("[data-trim=gold]")).toBeInTheDocument()
+    await expect(canvasElement.querySelector("[data-paper=blueprint-paper]")).toBeInTheDocument()
+    await expect(canvasElement.querySelector("[data-trim=gold-trim]")).toBeInTheDocument()
     await expect(canvasElement.querySelector("[data-wear='corner folds']")).toBeInTheDocument()
-    await expect(sources(canvasElement)).toEqual(["elections", "waxSeal"])
+    await expect(sources(canvasElement)).toEqual(["stamp-elections", "wax-seal"])
   },
 }
 
 const none = { secondMark: "none", thirdMark: "none" } as const
 
 export const GreenClothAndGold: Story = {
-  args: { paper: "cloth", trim: "gold", firstMark: "goldSeal", ...none },
+  args: { paper: "cloth-paper", trim: "gold-trim", firstMark: "gold-seal", ...none },
 }
 
 export const Telegram: Story = {
   args: {
-    paper: "telegram",
+    paper: "telegram-paper",
     trim: "none",
-    perforation: "slits",
+    perforation: "perforation-slits",
     folds: true,
     dirt: true,
-    firstMark: "telegram",
+    firstMark: "ink-telegram",
     ...none,
   },
 }
@@ -473,9 +483,9 @@ const isWide = () => window.matchMedia("(min-width: 48rem)").matches
 export const LongName: Story = {
   args: {
     name: "Christopher Montgomery",
-    paper: "kraft",
+    paper: "kraft-paper",
     trim: "none",
-    firstMark: "waxPlum",
+    firstMark: "wax-seal-plum",
     secondMark: "postmark",
     thirdMark: "none",
     inkColor: "black",
@@ -504,16 +514,22 @@ export const NameTooLong: Story = {
 }
 
 export const MarbledWithABookplate: Story = {
-  args: { paper: "marbled", trim: "copper", perforation: "none", firstMark: "bookplate", ...none },
+  args: {
+    paper: "marbled-paper",
+    trim: "copper-trim",
+    perforation: "none",
+    firstMark: "label-bookplate",
+    ...none,
+  },
 }
 
 export const LooseLeaf: Story = {
   args: {
-    paper: "looseLeaf",
+    paper: "loose-leaf-paper",
     trim: "none",
     coffee: true,
     creases: true,
-    firstMark: "coffee",
+    firstMark: "sticker-coffee",
     ...none,
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -540,14 +556,14 @@ export const LooseLeaf: Story = {
 /** A stuck piece covers the perforated line: the first one on a phone, and the second on a wider card. */
 export const StampOverTheLine: Story = {
   args: {
-    paper: "looseLeaf",
+    paper: "loose-leaf-paper",
     trim: "none",
-    corners: "leather",
-    perforation: "fine",
+    corners: "leather-corners",
+    perforation: "perforation-fine",
     creases: true,
     dirt: true,
-    firstMark: "firstEdition",
-    secondMark: "courts",
+    firstMark: "stamp-first-edition",
+    secondMark: "stamp-courts",
     thirdMark: "none",
   },
 }
@@ -555,20 +571,20 @@ export const StampOverTheLine: Story = {
 /** Neither seal is on the line, or on the totals beside the lower one. */
 export const SealsOffTheLine: Story = {
   args: {
-    paper: "kraft",
+    paper: "kraft-paper",
     trim: "none",
-    perforation: "slits",
-    firstMark: "waxNavy",
-    secondMark: "silverSeal",
+    perforation: "perforation-slits",
+    firstMark: "wax-seal-navy",
+    secondMark: "silver-seal",
     thirdMark: "none",
   },
   play: async ({ canvas, canvasElement }) => {
     const box = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect()
     const line = box("[data-perforation]")
     const middle = (line.top + line.bottom) / 2
-    const lower = box("[data-mark=silverSeal]")
+    const lower = box("[data-mark=silver-seal]")
     await expect(lower.bottom).toBeLessThan(middle)
-    await expect(box("[data-mark=waxNavy]").bottom).toBeLessThan(middle)
+    await expect(box("[data-mark=wax-seal-navy]").bottom).toBeLessThan(middle)
     const [total] = canvas.getAllByText("days visited")
     await expect(total!.getBoundingClientRect().right).toBeLessThan(lower.left - 100)
   },
@@ -577,12 +593,12 @@ export const SealsOffTheLine: Story = {
 /** A phone's marks have a row of their own, off the totals, the line and the pins. */
 export const OnAPhone: Story = {
   args: {
-    paper: "kraft",
+    paper: "kraft-paper",
     trim: "none",
-    perforation: "slits",
-    firstMark: "goldSeal",
-    secondMark: "courts",
-    thirdMark: "barcode",
+    perforation: "perforation-slits",
+    firstMark: "gold-seal",
+    secondMark: "stamp-courts",
+    thirdMark: "label-barcode",
     earnedCount: 5,
   },
   globals: { viewport: { value: "mobile1", isRotated: false } },
@@ -591,7 +607,9 @@ export const OnAPhone: Story = {
     const line = box("[data-divider=punched] [data-perforation]")
     const card = canvas.getByRole("region", { name: "Your card" }).getBoundingClientRect()
     const [total] = canvas.getAllByText("days visited")
-    const row = ["goldSeal", "courts", "barcode"].map((name) => box(`[data-mark=${name}]`))
+    const row = ["gold-seal", "stamp-courts", "label-barcode"].map((name) =>
+      box(`[data-mark=${name}]`),
+    )
     for (const [index, mark] of row.entries()) {
       await expect(mark.top).toBeGreaterThan(total!.getBoundingClientRect().bottom)
       await expect(mark.bottom).toBeLessThan((line.top + line.bottom) / 2)
@@ -606,56 +624,62 @@ export const OnAPhone: Story = {
 }
 
 export const TobaccoLeaf: Story = {
-  args: { paper: "tobacco", trim: "copper", scuffs: true, firstMark: "waxHoney", ...none },
+  args: {
+    paper: "tobacco-paper",
+    trim: "copper-trim",
+    scuffs: true,
+    firstMark: "wax-seal-honey",
+    ...none,
+  },
 }
 
 export const KraftInThePost: Story = {
   args: {
-    paper: "kraft",
+    paper: "kraft-paper",
     trim: "none",
-    perforation: "wide",
+    perforation: "perforation-wide",
     mail: true,
     creases: true,
     corner: true,
     scuffs: true,
-    firstMark: "newsletter",
-    secondMark: "waxSeal",
+    firstMark: "stamp-newsletter",
+    secondMark: "wax-seal",
     thirdMark: "postmark",
   },
 }
 
 export const CreamEmbossed: Story = {
   args: {
-    paper: "cream",
+    paper: "cream-paper",
     trim: "none",
     water: true,
     tears: true,
-    firstMark: "embossedSeal",
-    secondMark: "waxSeal",
+    firstMark: "embossed-seal",
+    secondMark: "wax-seal",
     thirdMark: "none",
   },
 }
 
 export const CreamAndGold: Story = {
-  args: { paper: "cream", trim: "gold", firstMark: "goldSeal", ...none },
+  args: { paper: "cream-paper", trim: "gold-trim", firstMark: "gold-seal", ...none },
 }
 
 export const LibraryCard: Story = {
   args: {
-    paper: "library",
+    paper: "library-paper",
     trim: "none",
-    perforation: "zigzag",
+    perforation: "perforation-zigzag",
     coffee: true,
     dirt: true,
     scuffs: true,
-    firstMark: "lateEdition",
-    secondMark: "firstEdition",
+    firstMark: "ink-late-edition",
+    secondMark: "stamp-first-edition",
     thirdMark: "none",
   },
 }
 
 export const PlasticLibraryCard: Story = {
-  args: { paper: "plastic", trim: "none", firstMark: "barcode", ...none },
+  args: { paper: "plastic", trim: "none", firstMark: "label-barcode", ...none },
 }
 
 export const SignedBack: Story = {
@@ -679,9 +703,9 @@ export const UnsignedBack: Story = {
 export const NightReader: Story = {
   args: {
     paper: "plastic",
-    trim: "silver",
+    trim: "silver-trim",
 
-    firstMark: "nightOwl",
+    firstMark: "stamp-night-owl",
     secondMark: "none",
     thirdMark: "none",
   },
@@ -689,35 +713,35 @@ export const NightReader: Story = {
 
 export const Scrapbook: Story = {
   args: {
-    paper: "kraft",
+    paper: "kraft-paper",
     trim: "none",
-    corners: "leather",
+    corners: "leather-corners",
     creases: true,
-    firstMark: "wholeThing",
-    secondMark: "waxNavy",
-    thirdMark: "wellRead",
+    firstMark: "sticker-whole-thing",
+    secondMark: "wax-seal-navy",
+    thirdMark: "ink-well-read",
   },
 }
 
 export const GiltInLeather: Story = {
   args: {
-    paper: "cloth",
-    trim: "gold",
-    corners: "leather",
+    paper: "cloth-paper",
+    trim: "gold-trim",
+    corners: "leather-corners",
     folds: true,
     dirt: true,
-    firstMark: "goldSeal",
-    secondMark: "waxOrange",
+    firstMark: "gold-seal",
+    secondMark: "wax-seal-orange",
     thirdMark: "none",
   },
   play: async ({ canvasElement }) => {
     // One leather for both sides, outside what turns over.
     for (const part of ["backing", "corners"]) {
-      const leather = canvasElement.querySelectorAll(`[data-${part}=leather]`)
+      const leather = canvasElement.querySelectorAll(`[data-${part}=leather-corners]`)
       await expect(leather).toHaveLength(1)
       await expect(leather[0]!.closest(".transform-3d")).toBeNull()
     }
-    await expect(canvasElement.querySelector("[data-trim=gold]")).toBeInTheDocument()
+    await expect(canvasElement.querySelector("[data-trim=gold-trim]")).toBeInTheDocument()
   },
 }
 
@@ -728,9 +752,9 @@ export const EveryPaper: Story = {
       {papers.map((paper) => (
         <li key={paper} className="space-y-2 text-sm">
           <div className="relative aspect-3/2 overflow-hidden rounded-sm shadow-md">
-            <DesignPaper design={{ paper }} />
+            <DesignPaper design={{ pieces, paper }} />
           </div>
-          {CARD_PAPERS[paper].label}
+          {paperOf({ paper, pieces }).label}
         </li>
       ))}
     </ul>
@@ -742,12 +766,12 @@ export const EveryTrim: Story = {
   render: () => (
     <ul className="grid gap-6 sm:grid-cols-2">
       {trims.flatMap((trim) =>
-        (["cream", "cloth"] as const).map((paper) => (
+        (["cream-paper", "cloth-paper"] as const).map((paper) => (
           <li key={`${trim} ${paper}`} className="space-y-2 text-sm">
             <div className="relative aspect-2/1 overflow-hidden rounded-sm shadow-md">
-              <DesignPaper design={{ paper, trim }} />
+              <DesignPaper design={{ pieces, paper, trim }} />
             </div>
-            {CARD_TRIMS[trim].label}
+            {labelOf(trim)}
           </li>
         )),
       )}
@@ -763,14 +787,14 @@ export const EveryCorner: Story = {
         [undefined, ...trims].map((trim) => (
           <li key={`${name} ${trim}`} className="space-y-2 text-sm">
             <div className="p-2">
-              <CardHolder design={{ paper: "cloth", corners: name }}>
+              <CardHolder design={{ pieces, paper: "cloth-paper", corners: name }}>
                 <div className="relative aspect-2/1 overflow-hidden rounded-sm">
-                  <DesignPaper design={{ paper: "cloth", trim }} />
+                  <DesignPaper design={{ pieces, paper: "cloth-paper", trim }} />
                 </div>
               </CardHolder>
             </div>
-            {CARD_CORNERS[name].label}
-            {trim ? ` over ${CARD_TRIMS[trim].label.toLowerCase()}` : null}
+            {labelOf(name)}
+            {trim ? ` over ${labelOf(trim).toLowerCase()}` : null}
           </li>
         )),
       )}
@@ -796,7 +820,7 @@ export const EveryPerforation: Story = {
     <ul className="grid gap-6">
       {perforations.flatMap((perforation) =>
         [undefined, wears].map((wear) => {
-          const design: CardDesign = { paper: "kraft", perforation, wear }
+          const design: CardDesign = { pieces, paper: "kraft-paper", perforation, wear }
           return (
             <li key={`${perforation} ${wear ? "worn" : "new"}`} className="space-y-2 text-sm">
               <div className="relative isolate h-16 overflow-hidden rounded-sm shadow-md">
@@ -805,7 +829,7 @@ export const EveryPerforation: Story = {
                   <DesignDivider design={design} />
                 </div>
               </div>
-              {CARD_PERFORATIONS[perforation].label}
+              {labelOf(perforation)}
               {wear ? ", worn" : null}
             </li>
           )
@@ -822,20 +846,36 @@ export const EveryWear: Story = {
       {wears.map((wear) => (
         <WornSwatch
           key={wear}
-          design={{ paper: "kraft", wear: [wear] }}
+          design={{ pieces, paper: "kraft-paper", wear: [wear] }}
           label={CARD_WEAR[wear].label}
         />
       ))}
-      <WornSwatch design={{ paper: "kraft", wear: wears }} label="All of them" />
+      <WornSwatch design={{ pieces, paper: "kraft-paper", wear: wears }} label="All of them" />
     </ul>
   ),
 }
 
 const fullDesigns: CardDesign[] = [
-  { paper: "cream" },
-  { paper: "cloth", trim: "silver", marks: ["hotOffPress", "goldSeal", "firstComment"] },
-  { paper: "kraft", trim: "silver", marks: ["courts", "waxSeal", "barcode"] },
-  { paper: "looseLeaf", corners: "leather", perforation: "wide", marks: ["elections"] },
+  { pieces, paper: "cream-paper" },
+  {
+    pieces,
+    paper: "cloth-paper",
+    trim: "silver-trim",
+    marks: ["ink-hot-off-press", "gold-seal", "ink-first-comment"],
+  },
+  {
+    pieces,
+    paper: "kraft-paper",
+    trim: "silver-trim",
+    marks: ["stamp-courts", "wax-seal", "label-barcode"],
+  },
+  {
+    pieces,
+    paper: "loose-leaf-paper",
+    corners: "leather-corners",
+    perforation: "perforation-wide",
+    marks: ["stamp-elections"],
+  },
 ]
 
 const DesignSwitcher: React.FC = () => {
@@ -855,6 +895,7 @@ const DesignSwitcher: React.FC = () => {
         achievements={{ achievements }}
         onVerifyEmail={fn()}
         design={design}
+        pieces={pieces}
       />
     </div>
   )
@@ -881,8 +922,6 @@ export const OneHeight: Story = {
   },
 }
 
-const picture = (src: string, width: number, height: number) => ({ image: { src, width, height } })
-
 /** Every piece is one the site's code doesn't name, so all it knows of them is what was published. */
 export const PublishedPiecesOnly: Story = {
   parameters: { controls: { disable: true } },
@@ -906,18 +945,18 @@ export const PublishedPiecesOnly: Story = {
           tileSize: 560,
           textColor: "#1f1c18",
           mutedColor: "#57524a",
-          ...picture("/cards/cream-paper.webp", 1120, 1120),
+          image: BASIC_PIECES["cream-paper"].image,
         },
         "rose-trim": {
           name: "Rose foil",
           kind: "trim",
           paleBrightness: 0.8,
-          ...picture("/cards/copper-trim.webp", 240, 240),
+          image: STAND_INS["copper-trim"]!.image,
         },
         "perforation-stars": {
           name: "Stars",
           kind: "perforation",
-          ...picture("/cards/perforation-wide.webp", 288, 28),
+          image: STAND_INS["perforation-wide"]!.image,
         },
         "stamp-parks": {
           name: "Parks",
@@ -925,14 +964,14 @@ export const PublishedPiecesOnly: Story = {
           finish: "postage",
           size: 132,
           tilt: 4,
-          ...picture("/cards/stamp-world.webp", 232, 289),
+          image: STAND_INS["stamp-world"]!.image,
         },
         "wax-seal-teal": {
           name: "Teal wax seal",
           kind: "mark",
           finish: "wax",
           size: 112,
-          ...picture("/cards/wax-seal.webp", 240, 240),
+          image: STAND_INS["wax-seal"]!.image,
         },
       }}
     />
@@ -949,12 +988,18 @@ export const SlidWear: Story = {
   render: () => (
     <ul className="grid grid-cols-2 gap-8">
       <WornSwatch
-        design={{ paper: "kraft", wear: ["folds", "tears"], placed: { folds: { x: 10, y: -20 } } }}
+        design={{
+          pieces,
+          paper: "kraft-paper",
+          wear: ["folds", "tears"],
+          placed: { folds: { x: 10, y: -20 } },
+        }}
         label="Folds, with their tears"
       />
       <WornSwatch
         design={{
-          paper: "cream",
+          pieces,
+          paper: "cream-paper",
           wear: ["coffee", "water"],
           placed: { coffee: { x: -30, y: -60 }, water: { x: 90, y: -50 } },
         }}
@@ -974,7 +1019,7 @@ export const SmallAndLarge: Story = {
           [min, max].map((scale) => (
             <WornSwatch
               key={`${wear} ${scale}`}
-              design={{ paper: "kraft", wear: [wear], placed: { [wear]: { scale } } }}
+              design={{ pieces, paper: "kraft-paper", wear: [wear], placed: { [wear]: { scale } } }}
               label={`${CARD_WEAR[wear].label} at ${scale}%`}
             />
           )),
@@ -990,7 +1035,7 @@ export const EveryFold: Story = {
       {folds.map((fold) => (
         <WornSwatch
           key={fold}
-          design={{ paper: "kraft", wear: ["folds", "tears"], fold }}
+          design={{ pieces, paper: "kraft-paper", wear: ["folds", "tears"], fold }}
           label={`Folded ${CARD_FOLDS[fold].label}, with its tears`}
         />
       ))}
@@ -998,23 +1043,26 @@ export const EveryFold: Story = {
   ),
 }
 
+/** Any stamp will do, and the site always has one. */
+const stamp = marks.find((mark) => markOf(mark, pieces).ink)!
+
 export const EveryInk: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
     <div className="space-y-6">
-      {(["library", "cloth"] as const).map((paper) => (
+      {(["library-paper", "cloth-paper"] as const).map((paper) => (
         <div
           key={paper}
           className={cn(
-            CARD_PAPERS[paper].theme,
+            paperOf({ paper, pieces }).theme,
             "text-foreground relative isolate overflow-hidden rounded-sm p-6",
           )}
         >
-          <DesignPaper design={{ paper }} />
+          <DesignPaper design={{ pieces, paper }} />
           <ul className="relative grid grid-cols-2 gap-6 sm:grid-cols-6">
             {inks.map((ink) => (
               <li key={ink} className="flex flex-col items-center justify-end gap-3 text-sm">
-                <DesignMark name="lateEdition" ink={ink} />
+                <DesignMark pieces={pieces} name={stamp} ink={ink} />
                 {CARD_INKS[ink].label}
               </li>
             ))}
@@ -1032,12 +1080,12 @@ export const EveryAge: Story = {
     <div className="space-y-6">
       {ages.map((age) => (
         <div key={age} className="light text-foreground relative isolate rounded-sm p-6">
-          <DesignPaper design={{ paper: "kraft" }} />
+          <DesignPaper design={{ pieces, paper: "kraft-paper" }} />
           <p className="relative mb-4 text-sm font-semibold">{CARD_PIECE_AGES[age].label}</p>
           <ul className="relative flex flex-wrap items-center gap-6">
             {stuck.map((mark) => (
               <li key={mark}>
-                <DesignMark name={mark} age={age} />
+                <DesignMark pieces={pieces} name={mark} age={age} />
               </li>
             ))}
           </ul>
@@ -1051,20 +1099,20 @@ export const EveryMark: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
     <div className="space-y-6">
-      {(["cream", "cloth"] as const).map((paper) => (
+      {(["cream-paper", "cloth-paper"] as const).map((paper) => (
         <div
           key={paper}
-          className={`${CARD_PAPERS[paper].theme} text-foreground relative isolate overflow-hidden rounded-sm p-6`}
+          className={`${paperOf({ paper, pieces }).theme} text-foreground relative isolate overflow-hidden rounded-sm p-6`}
         >
-          <DesignPaper design={{ paper }} />
+          <DesignPaper design={{ pieces, paper }} />
           <ul className="relative grid grid-cols-2 gap-8 sm:grid-cols-3">
             {marks.map((mark) => (
               <li
                 key={mark}
                 className="flex flex-col items-center justify-end gap-3 text-center text-sm"
               >
-                <DesignMark name={mark} onDark={paper === "cloth"} />
-                {CARD_MARKS[mark].label}
+                <DesignMark pieces={pieces} name={mark} onDark={paper === "cloth-paper"} />
+                {labelOf(mark)}
               </li>
             ))}
           </ul>

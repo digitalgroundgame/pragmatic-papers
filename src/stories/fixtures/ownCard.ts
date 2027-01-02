@@ -1,5 +1,7 @@
 import type { OwnCard } from "@/components/CampaignPopup/ownCard"
 
+import { STAND_INS } from "./cardPieces"
+
 /** What the site knows about one reader, as their card shows it. */
 export const ownCard: OwnCard = {
   account: {
@@ -33,4 +35,5 @@ export const ownCard: OwnCard = {
       },
     ],
   },
+  pieces: STAND_INS,
 }

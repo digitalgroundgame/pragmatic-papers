@@ -23,10 +23,7 @@ export type PublishedPiece = Pick<CardPiece, (typeof PIECE_SETTINGS)[number]> & 
   image: { src: string; width: number; height: number }
 }
 
-/**
- * Pieces from the Cards collection, by key. One that's in it takes the place of the site's own copy
- * in `public/cards`, whose key is its file's name.
- */
+/** Pieces from the Cards collection, by key. */
 export type CardPieces = Partial<Record<string, PublishedPiece>>
 
 export const pieceFor = (
@@ -37,9 +34,6 @@ export const pieceFor = (
   const piece = pieces?.[key]
   return piece?.kind === kind ? piece : undefined
 }
-
-/** `/cards/gold-seal.webp` is the site's copy of `gold-seal`. */
-export const keyOfPicture = (src: string): string => src.replace(/^.*\/|\.webp$/g, "")
 
 /** An upload's name can hold what would end a `url()` early. */
 const safeInCSS = (url: string) =>

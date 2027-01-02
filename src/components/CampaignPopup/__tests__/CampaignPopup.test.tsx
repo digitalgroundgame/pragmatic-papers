@@ -301,6 +301,7 @@ describe("a card campaign", () => {
       "fetch",
       vi.fn(async (url: string) => {
         if (url === "/api/account") return Response.json({ ...ownCard.account, image: null })
+        if (url === "/api/card/pieces") return Response.json(ownCard.pieces)
         return url === "/api/card/mine" ? card : new Response(null, { status: 404 })
       }),
     )
@@ -314,6 +315,8 @@ describe("a card campaign", () => {
     expect(screen.getByRole("link", { name: "Design your card" })).toBeInTheDocument()
     const name = screen.getAllByText("Morgan Reader")[0]!
     expect(name.closest("[inert]")).toHaveAttribute("aria-hidden", "true")
+    // Drawn from the published pieces, since the site's own are only the basics.
+    expect(document.querySelectorAll("[data-mark]")).toHaveLength(3)
   })
 
   it("never asks a reader who has designed theirs, and lets another campaign open", async () => {

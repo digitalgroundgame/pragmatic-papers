@@ -57,6 +57,8 @@ function compilerRuntimeFromNextReact(): Plugin {
  */
 const storyEnv = {
   MERCH_SITE_URL: "https://shop.example.com/collections/pragmatic-papers",
+  /** Set while the stories run as tests, which don't use the network. */
+  STORIES_IN_TESTS: process.env.VITEST ?? "",
 }
 
 const config: StorybookConfig = {

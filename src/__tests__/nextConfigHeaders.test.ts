@@ -101,18 +101,27 @@ describe("next.config.ts Cache-Control", () => {
   })
 })
 
-describe("next.config.ts client hints", () => {
-  // Every header a path gets from next.config.ts, with later rules overriding earlier ones.
-  const headersFor = async (path: string): Promise<Record<string, string>> => {
-    const headers: Record<string, string> = {}
-    for (const rule of (await nextConfig.headers?.()) ?? []) {
-      const { regex } = buildCustomRoute("header", rule)
-      if (!new RegExp(regex).test(path)) continue
-      for (const { key, value } of rule.headers) headers[key] = value
-    }
-    return headers
+// Every header a path gets from next.config.ts, with later rules overriding earlier ones.
+const headersFor = async (path: string): Promise<Record<string, string>> => {
+  const headers: Record<string, string> = {}
+  for (const rule of (await nextConfig.headers?.()) ?? []) {
+    const { regex } = buildCustomRoute("header", rule)
+    if (!new RegExp(regex).test(path)) continue
+    for (const { key, value } of rule.headers) headers[key] = value
   }
+  return headers
+}
 
+describe("next.config.ts cross-origin reads", () => {
+  it("lets other sites read the published card pieces and their pictures, and nothing else", async () => {
+    for (const path of ["/api/card-pieces", "/api/card-pieces/file/gold-seal.webp"])
+      expect(await headersFor(path)).toMatchObject({ "Access-Control-Allow-Origin": "*" })
+    for (const path of ["/", "/api/card/mine", "/api/users/me", "/api/owned-pieces"])
+      expect(await headersFor(path)).not.toHaveProperty("Access-Control-Allow-Origin")
+  })
+})
+
+describe("next.config.ts client hints", () => {
   // Critical-CH makes Chrome restart a first visit's navigation to send the hint, which costs
   // public pages a round trip for a theme only Payload's admin panel reads.
   it("doesn't ask readers' browsers for the color-scheme hint", async () => {

@@ -1,3 +1,4 @@
+import { readdir } from "node:fs/promises"
 import path from "node:path"
 
 import { cleanup, render, screen } from "@testing-library/react"
@@ -8,92 +9,72 @@ import type { CardBackground } from "@/collections/Users/cardBackground"
 import type { MyReading } from "@/plugins/achievements"
 import type { AccountSummary } from "@/plugins/sso/endpoints/account"
 
+import { STAND_INS } from "@/stories/fixtures/cardPieces"
+
 import { PINS, pinOf } from "../achievementPins"
 import { AchievementRow } from "../AchievementItem"
+import { BASIC_PIECES } from "../basicPieces"
 import { CardBack } from "../CardBack"
 import { CardHolder, DesignDivider, DesignMark, DesignMarks, DesignPaper } from "../CardLayers"
 import {
-  CARD_CORNERS,
   CARD_FOLDS,
   CARD_INKS,
-  CARD_MARKS,
-  CARD_PAPERS,
-  CARD_PERFORATIONS,
-  CARD_TRIMS,
   CARD_WEAR,
-  type CardCornersName,
   type CardDesign,
   type CardFoldName,
-  type CardMarkName,
   type CardPieceAge,
-  type CardPaperName,
-  type CardPerforationName,
-  type CardTrimName,
   type CardWearName,
+  CORNERS_BACKING,
   markOf,
   markWidth,
   MOST_MARKS,
   paperOf,
   placeMarks,
 } from "../cardDesign"
+import type { CardPieces } from "../cardPieces"
 import { CardPhoto } from "../CardPhoto"
 import { CardShell } from "../CardShell"
+import { keysOfKind } from "../randomCard"
 import { ReaderCard } from "../ReaderCard"
 import { linePictures, outlinePictures, placeOf, wearPictures } from "../wearPictures"
 
-const papers = Object.keys(CARD_PAPERS) as CardPaperName[]
-const trims = Object.keys(CARD_TRIMS) as CardTrimName[]
-const corners = Object.keys(CARD_CORNERS) as CardCornersName[]
-const perforations = Object.keys(CARD_PERFORATIONS) as CardPerforationName[]
+// As if the site had every piece, so that a design needn't bring its own.
+vi.mock("../basicPieces", async (original) => {
+  const { BASIC_PIECES: basic } = await original<{ BASIC_PIECES: CardPieces }>()
+  const { STAND_INS: rest } = await import("@/stories/fixtures/cardPieces")
+  return { BASIC_PIECES: { ...basic, ...rest } }
+})
+
+/** Those whose pictures are in this repo. */
+const basics = Object.entries(BASIC_PIECES).filter(([key]) => !(key in STAND_INS))
+const papers = basics.filter(([, { kind }]) => kind === "paper").map(([key]) => key)
+const marks = [...keysOfKind(BASIC_PIECES, "mark")]
 const wears = Object.keys(CARD_WEAR) as CardWearName[]
-const marks = Object.keys(CARD_MARKS) as CardMarkName[]
 const sizeOf = async (url: string) => {
   const { width, height } = await sharp(path.join(process.cwd(), "public", url)).metadata()
   return { width, height }
 }
-const alphaOf = (url: string) =>
-  sharp(path.join(process.cwd(), "public", url))
-    .extractChannel("alpha")
-    .raw()
-    .toBuffer({ resolveWithObject: true })
 /** An ink stamp's picture is a mask. */
 const pictures = (container: HTMLElement) =>
   [...container.querySelectorAll<HTMLElement>("img, [data-ink]")].map(
     (mark) => mark.getAttribute("src") ?? mark.style.maskImage.replace(/^url\("?|"?\)$/g, ""),
   )
 
-describe("card art", () => {
-  it.each(marks)("%s's picture exists, at the size the card gives it", async (mark) => {
-    const { src, width, height } = markOf(mark).image
-    expect(await sizeOf(src)).toEqual({ width, height })
+describe("the basic pieces", () => {
+  it.each(basics)("%s has its picture, at the size the card gives it", async (_, { image }) => {
+    expect(await sizeOf(image.src)).toEqual({ width: image.width, height: image.height })
   })
 
-  it.each(papers.filter((paper) => paper !== "plastic"))("%s's texture exists", async (paper) => {
-    const url = /url\((.+?)\)/.exec(String(paperOf({ paper }).surface.backgroundImage))?.[1]
-    expect(url).toBeDefined()
-    expect((await sizeOf(url!)).width).toBeGreaterThan(500)
+  it("are all the pieces whose pictures come with the site", async () => {
+    const shared =
+      /^(ink-grain|ink-grain-small|loose-leaf-hole|leather-backing|(perforation|strip)-worn-.+|piece-.+|pin-.+|wear-.+)$/
+    const files = (await readdir(path.join(process.cwd(), "public/cards"))).map((file) =>
+      file.replace(/\.webp$/, ""),
+    )
+    expect(files.filter((file) => !shared.test(file)).sort()).toEqual(
+      basics.map(([key]) => key).sort(),
+    )
   })
-})
-
-describe("postage stamps", () => {
-  it.each(marks.filter((mark) => markOf(mark).image.src.includes("/stamp-")))(
-    "%s has one row of holes along its bottom, cut through the edge",
-    async (mark) => {
-      const { data, info } = await alphaOf(markOf(mark).image.src)
-      const { width, height } = info
-      // Up from the bottom, a column is open, then paper: open again would be a hole inside it.
-      for (let x = Math.round(width * 0.12); x < width * 0.88; x++) {
-        let switches = 0
-        let solid = false
-        for (let y = height - 1; y > height * 0.8; y--) {
-          const now = data[y * width + x]! > 128
-          if (now !== solid) switches++
-          solid = now
-        }
-        expect(switches).toBe(1)
-      }
-    },
-  )
 })
 
 describe("small print", () => {
@@ -106,7 +87,7 @@ describe("small print", () => {
   }
 
   // axe can't measure text over a picture.
-  it.each(papers.filter((paper) => paper !== "plastic"))("can be read on %s", async (paper) => {
+  it.each(papers)("can be read on %s", async (paper) => {
     const { surface, colors, theme } = paperOf({ paper })
     const url = /url\((.+?)\)/.exec(String(surface.backgroundImage))![1]!
     const hex = colors!["--muted-foreground"]!
@@ -137,89 +118,95 @@ describe("small print", () => {
 })
 
 describe("placeMarks", () => {
-  const spots = (picked: CardMarkName[]) =>
+  const spots = (picked: string[]) =>
     Object.fromEntries(placeMarks(picked).map(({ name, spot }) => [spot, name]))
-  const order = (picked: CardMarkName[]) => placeMarks(picked).map(({ name }) => name)
+  const order = (picked: string[]) => placeMarks(picked).map(({ name }) => name)
 
   it("fills the top, then below, then beside", () => {
-    expect(spots(["waxSeal", "courts", "elections"])).toEqual({
-      top: "waxSeal",
-      below: "courts",
-      beside: "elections",
+    expect(spots(["wax-seal", "stamp-courts", "stamp-elections"])).toEqual({
+      top: "wax-seal",
+      below: "stamp-courts",
+      beside: "stamp-elections",
     })
   })
 
   it("runs a postmark over the stamp beside it, whatever the order", () => {
-    expect(spots(["postmark", "courts", "waxSeal"])).toEqual({
-      top: "courts",
-      below: "waxSeal",
+    expect(spots(["postmark", "stamp-courts", "wax-seal"])).toEqual({
+      top: "stamp-courts",
+      below: "wax-seal",
       beside: "postmark",
     })
     expect(spots(["postmark"])).toEqual({ top: "postmark" })
-    expect(order(["postmark", "courts", "waxSeal"])).toEqual(["courts", "postmark", "waxSeal"])
+    expect(order(["postmark", "stamp-courts", "wax-seal"])).toEqual([
+      "stamp-courts",
+      "postmark",
+      "wax-seal",
+    ])
   })
 
   it("lays thicker pieces over flatter ones, whatever the order", () => {
-    expect(order(["waxSeal", "barcode", "goldSeal"])).toEqual(["goldSeal", "barcode", "waxSeal"])
-    expect(order(["bookplate", "wellRead"])).toEqual(["wellRead", "bookplate"])
+    expect(order(["wax-seal", "label-barcode", "gold-seal"])).toEqual([
+      "gold-seal",
+      "label-barcode",
+      "wax-seal",
+    ])
+    expect(order(["label-bookplate", "ink-well-read"])).toEqual([
+      "ink-well-read",
+      "label-bookplate",
+    ])
   })
 
   it("keeps ink and pressed seals clear of the piece beside them", () => {
-    const beside = (picked: CardMarkName[]) =>
+    const beside = (picked: string[]) =>
       placeMarks(picked).find(({ spot }) => spot === "beside")!.right
-    expect(beside(["barcode", "waxSeal", "goldSeal"])).toBeGreaterThan(32 + markWidth("barcode"))
-    expect(beside(["goldSeal", "waxSeal", "coffee"])).toBeGreaterThan(32 + markWidth("goldSeal"))
-    expect(beside(["elections", "waxSeal", "coffee"])).toBeLessThan(32 + markWidth("elections"))
+    expect(beside(["label-barcode", "wax-seal", "gold-seal"])).toBeGreaterThan(
+      32 + markWidth("label-barcode"),
+    )
+    expect(beside(["gold-seal", "wax-seal", "sticker-coffee"])).toBeGreaterThan(
+      32 + markWidth("gold-seal"),
+    )
+    expect(beside(["stamp-elections", "wax-seal", "sticker-coffee"])).toBeLessThan(
+      32 + markWidth("stamp-elections"),
+    )
   })
 
   it("keeps a wide piece off the totals", () => {
-    expect(spots(["bookplate", "barcode"])).toEqual({ top: "bookplate", beside: "barcode" })
-    expect(spots(["bookplate", "barcode", "waxSeal"])).toEqual({
-      top: "bookplate",
-      below: "waxSeal",
-      beside: "barcode",
+    expect(spots(["label-bookplate", "label-barcode"])).toEqual({
+      top: "label-bookplate",
+      beside: "label-barcode",
     })
-    expect(spots(["courts", "wellRead", "postmark"])).toEqual({
-      top: "wellRead",
-      below: "courts",
+    expect(spots(["label-bookplate", "label-barcode", "wax-seal"])).toEqual({
+      top: "label-bookplate",
+      below: "wax-seal",
+      beside: "label-barcode",
+    })
+    expect(spots(["stamp-courts", "ink-well-read", "postmark"])).toEqual({
+      top: "ink-well-read",
+      below: "stamp-courts",
       beside: "postmark",
     })
-    expect(spots(["goldSeal", "barcode", "hotOffPress"])).toEqual({
-      top: "barcode",
-      below: "goldSeal",
-      beside: "hotOffPress",
+    expect(spots(["gold-seal", "label-barcode", "ink-hot-off-press"])).toEqual({
+      top: "label-barcode",
+      below: "gold-seal",
+      beside: "ink-hot-off-press",
     })
   })
 
   it(`keeps ${MOST_MARKS} at most, each once`, () => {
-    const many: CardMarkName[] = [
-      "waxSeal",
-      "waxSeal",
-      "courts",
-      "elections",
-      "newsletter",
-      "coffee",
+    const many: string[] = [
+      "wax-seal",
+      "wax-seal",
+      "stamp-courts",
+      "stamp-elections",
+      "stamp-newsletter",
+      "sticker-coffee",
     ]
-    expect(order(many).sort()).toEqual(["courts", "elections", "waxSeal"])
+    expect(order(many).sort()).toEqual(["stamp-courts", "stamp-elections", "wax-seal"])
     expect(placeMarks()).toEqual([])
   })
 })
 
 describe("layers", () => {
-  it.each(trims)("%s's picture exists, square and big enough to cut its corners", async (trim) => {
-    const { width, height } = await sizeOf(CARD_TRIMS[trim].image)
-    expect(width).toBe(height)
-    expect(width).toBeGreaterThan(160)
-  })
-
-  it.each(["gold", "silver", "copper"] as const)(
-    "%s foil runs the length of a card before its chips repeat",
-    async (trim) => {
-      // The card is 768px wide, less a 40px corner at each end, at two image pixels to one.
-      expect((await sizeOf(CARD_TRIMS[trim].image)).width - 160).toBeGreaterThanOrEqual(1376)
-    },
-  )
-
   it("punches loose leaf's holes on the left, and on the right of its back", () => {
     const sides = (design: CardDesign) => {
       const { container } = render(
@@ -234,17 +221,17 @@ describe("layers", () => {
         edge.getAttribute("data-punched"),
       )
     }
-    expect(sides({ paper: "looseLeaf" })).toEqual(["left", "right"])
+    expect(sides({ paper: "loose-leaf-paper" })).toEqual(["left", "right"])
     // Its print starts after the margin line, but the row of holes across it doesn't.
     expect(screen.getByRole("region", { name: "Front" })).toHaveClass("pl-(--card-margin)")
     expect(screen.getByRole("region", { name: "Back of your card" })).toHaveClass(
       "pr-(--card-margin)",
     )
-    expect(sides({ paper: "cream" })).toEqual([])
+    expect(sides({ paper: "cream-paper" })).toEqual([])
   })
 
   it("keeps loose leaf's holes open through its wear", () => {
-    const { container } = render(<DesignPaper design={{ paper: "looseLeaf" }} />)
+    const { container } = render(<DesignPaper design={{ paper: "loose-leaf-paper" }} />)
     expect(container.querySelector("[data-holes]")).toHaveClass("z-6")
   })
 
@@ -252,21 +239,25 @@ describe("layers", () => {
     expect(await sizeOf("/cards/loose-leaf-hole.webp")).toEqual({ width: 72, height: 72 })
   })
 
-  it.each(corners)("%s corners have their picture", async (name) => {
-    expect(await sizeOf(CARD_CORNERS[name].image)).toEqual({ width: 512, height: 512 })
-    expect(await sizeOf(CARD_CORNERS[name].backing)).toEqual({ width: 256, height: 256 })
+  it("has the picture of what's behind a card in corners", async () => {
+    expect(await sizeOf(CORNERS_BACKING)).toEqual({ width: 256, height: 256 })
   })
 
   it.each<Partial<CardDesign>>([
     {},
     { wear: ["corner"] },
-    { corners: "leather" },
-    { paper: "looseLeaf" },
-    { paper: "looseLeaf", corners: "leather" },
+    { corners: "leather-corners" },
+    { paper: "loose-leaf-paper" },
+    { paper: "loose-leaf-paper", corners: "leather-corners" },
   ])("has its turn button in the same place on both sides, whatever is on it: %o", (design) => {
     const spot = (back: boolean) =>
       render(
-        <CardShell label="Card" design={{ paper: "kraft", ...design }} back={back} turn="Turn">
+        <CardShell
+          label="Card"
+          design={{ paper: "kraft-paper", ...design }}
+          back={back}
+          turn="Turn"
+        >
           Name
         </CardShell>,
       ).container.querySelector("[data-turn]")!.className
@@ -276,27 +267,27 @@ describe("layers", () => {
 
   it("holds a card in one leather that stays put as it turns over", () => {
     const { container } = render(
-      <CardHolder design={{ paper: "kraft", trim: "gold", corners: "leather" }}>
+      <CardHolder design={{ paper: "kraft-paper", trim: "gold-trim", corners: "leather-corners" }}>
         <p>Card</p>
       </CardHolder>,
     )
     const [backing, card, held, ...rest] = container.firstElementChild!.children
     expect(rest).toHaveLength(0)
     // Behind the card and past it, then the card, then the corners over all of it.
-    expect(backing).toHaveAttribute("data-backing", "leather")
+    expect(backing).toHaveAttribute("data-backing", "leather-corners")
     expect(backing).toHaveClass("absolute", "-inset-2")
     expect(card).toHaveTextContent("Card")
-    expect(held).toHaveAttribute("data-corners", "leather")
+    expect(held).toHaveAttribute("data-corners", "leather-corners")
     expect(held).toHaveClass("absolute", "-inset-2", "z-1", "pointer-events-none")
 
-    const loose = render(<CardHolder design={{ paper: "kraft" }}>Card</CardHolder>).container
+    const loose = render(<CardHolder design={{ paper: "kraft-paper" }}>Card</CardHolder>).container
     expect(loose.querySelector("[data-backing], [data-corners]")).not.toBeInTheDocument()
   })
 
   it.each(wears)("%s wear has its pictures, wide and tall", async (wear) => {
     const urls = (drawings: { wide: string; tall: string }[]) =>
       drawings.flatMap(({ wide, tall }) => [wide, tall].map((url) => url.slice(4, -1)))
-    const design: CardDesign = { paper: "kraft", wear: [wear] }
+    const design: CardDesign = { paper: "kraft-paper", wear: [wear] }
     const drawn = await Promise.all(urls(wearPictures(design, [wear])).map(sizeOf))
     expect(drawn.length).toBeGreaterThan(0)
     if ("outline" in CARD_WEAR[wear]) {
@@ -318,7 +309,7 @@ describe("layers", () => {
   }
 
   it("stacks any wear, stains under damage, and cuts the card to every outline", () => {
-    const { wear, edge } = worn({ paper: "kraft" }, ["coffee", "creases", "scuffs", "corner"])
+    const { wear, edge } = worn({ paper: "kraft-paper" }, ["coffee", "creases", "scuffs", "corner"])
     expect(wear).toHaveAttribute("data-wear", "corner scuffs creases coffee")
     expect(wear!.style.getPropertyValue("--wear-wide")).toBe(
       ["corner", "scuffs", "creases", "coffee"]
@@ -333,13 +324,17 @@ describe("layers", () => {
   })
 
   it("leaves the outline whole for creases and stains", () => {
-    const { wear, edge } = worn({ paper: "cream" }, ["creases", "water"])
+    const { wear, edge } = worn({ paper: "cream-paper" }, ["creases", "water"])
     expect(wear).toBeInTheDocument()
     expect(edge).not.toBeInTheDocument()
   })
 
   it("wears paper inside its corners without tearing it, and never plastic", () => {
-    const backed = worn({ paper: "kraft", corners: "leather" }, ["corner", "tears", "folds"])
+    const backed = worn({ paper: "kraft-paper", corners: "leather-corners" }, [
+      "corner",
+      "tears",
+      "folds",
+    ])
     expect(backed.wear).toHaveAttribute("data-wear", "folds")
     expect(backed.edge).not.toBeInTheDocument()
 
@@ -349,8 +344,8 @@ describe("layers", () => {
   })
 
   it("tears the back on the other side, where the same corner is", () => {
-    const front = worn({ paper: "kraft" }, ["corner"])
-    const back = worn({ paper: "kraft" }, ["corner"], true)
+    const front = worn({ paper: "kraft-paper" }, ["corner"])
+    const back = worn({ paper: "kraft-paper" }, ["corner"], true)
     for (const part of ["wear", "edge"] as const) {
       expect(front[part]).not.toHaveClass("-scale-x-100")
       expect(back[part]).toHaveClass("-scale-x-100")
@@ -360,31 +355,31 @@ describe("layers", () => {
   })
 
   it("lights the paper but nothing on it, and less where the print is pale", () => {
-    const light = (paper: CardPaperName) =>
+    const light = (paper: string) =>
       render(<DesignPaper design={{ paper }} />).container.querySelector("[data-light]")!
-    expect(light("cream")).toHaveClass("[--glow:#fff9]")
-    expect(light("cloth")).toHaveClass("[--glow:#fff4]")
-    expect(light("cream").nextElementSibling).toHaveAttribute("data-stripe")
+    expect(light("cream-paper")).toHaveClass("[--glow:#fff9]")
+    expect(light("cloth-paper")).toHaveClass("[--glow:#fff4]")
+    expect(light("cream-paper").nextElementSibling).toHaveAttribute("data-stripe")
   })
 
   it("darkens foil on light paper only", () => {
-    const trim = (paper: CardPaperName) =>
-      render(<DesignPaper design={{ paper, trim: "gold" }} />).container.querySelector<HTMLElement>(
-        "[data-trim=gold]",
-      )!.style.filter
-    expect(trim("cream")).toBe("brightness(0.68) saturate(1.7)")
-    expect(trim("cloth")).toBeFalsy()
+    const trim = (paper: string) =>
+      render(
+        <DesignPaper design={{ paper, trim: "gold-trim" }} />,
+      ).container.querySelector<HTMLElement>("[data-trim=gold-trim]")!.style.filter
+    expect(trim("cream-paper")).toBe("brightness(0.68) saturate(1.7)")
+    expect(trim("cloth-paper")).toBeFalsy()
   })
 
   it("soaks ink into paper and punches it, but not plastic", () => {
-    const card = (paper: CardPaperName) =>
+    const card = (paper: string) =>
       render(
         <CardShell label={paper} design={{ paper }}>
-          <DesignDivider design={{ paper, perforation: "pinholes" }} />
+          <DesignDivider design={{ paper, perforation: "perforation-pinholes" }} />
         </CardShell>,
       ).container.querySelector("section")!
-    expect(card("kraft").style.getPropertyValue("--ink-grain")).toContain("ink-grain.webp")
-    expect(card("kraft").querySelector("[data-divider=punched]")).toBeInTheDocument()
+    expect(card("kraft-paper").style.getPropertyValue("--ink-grain")).toContain("ink-grain.webp")
+    expect(card("kraft-paper").querySelector("[data-divider=punched]")).toBeInTheDocument()
     expect(card("plastic").style.getPropertyValue("--ink-grain")).toBe("")
     expect(card("plastic").querySelector("[data-divider=pressed]")).toBeInTheDocument()
   })
@@ -393,24 +388,18 @@ describe("layers", () => {
     expect((await sizeOf(url)).width).toBeGreaterThan(200)
   })
 
-  it.each(perforations)("%s repeats at the size the card gives it", async (perforation) => {
-    expect(await sizeOf(`/cards/perforation-${perforation}.webp`)).toEqual({
-      width: 288,
-      height: 28,
-    })
-  })
-
   const divider = (design: CardDesign) =>
     render(<DesignDivider design={design} />).container.querySelector("[data-divider]")!
 
   it("punches the perforation a design picks, or none", () => {
-    expect(divider({ paper: "kraft", wear: ["folds"] })).not.toBeInTheDocument()
+    expect(divider({ paper: "kraft-paper", wear: ["folds"] })).not.toBeInTheDocument()
     expect(divider({ paper: "plastic" })).not.toBeInTheDocument()
-    const slits = divider({ paper: "kraft", perforation: "slits" }).querySelector<HTMLElement>(
-      "[data-perforation]",
-    )!
-    expect(slits.style.backgroundImage).toContain("/cards/perforation-slits.webp")
-    expect(divider({ paper: "plastic", perforation: "slits" })).toHaveAttribute(
+    const slits = divider({
+      paper: "kraft-paper",
+      perforation: "perforation-slits",
+    }).querySelector<HTMLElement>("[data-perforation]")!
+    expect(slits.style.backgroundImage).toContain(STAND_INS["perforation-slits"]!.image.src)
+    expect(divider({ paper: "plastic", perforation: "perforation-slits" })).toHaveAttribute(
       "data-divider",
       "pressed",
     )
@@ -418,8 +407,8 @@ describe("layers", () => {
 
   it("wears along the holes, which stay open over all of it", async () => {
     const line = divider({
-      paper: "kraft",
-      perforation: "wide",
+      paper: "kraft-paper",
+      perforation: "perforation-wide",
       wear: ["coffee", "dirt", "tears", "folds"],
     })
     const strip = line.querySelector<HTMLElement>("[data-worn]")!
@@ -428,13 +417,14 @@ describe("layers", () => {
     // Above the wear on the rest of the card, and under the seals.
     expect(line).toHaveClass("z-6")
     expect(
-      divider({ paper: "kraft", perforation: "wide", wear: ["coffee"] }).firstElementChild,
+      divider({ paper: "kraft-paper", perforation: "perforation-wide", wear: ["coffee"] })
+        .firstElementChild,
     ).toHaveAttribute("data-perforation")
     // Corners hold the paper's edge, so it can't split from there.
     const backed = divider({
-      paper: "kraft",
-      perforation: "wide",
-      corners: "leather",
+      paper: "kraft-paper",
+      perforation: "perforation-wide",
+      corners: "leather-corners",
       wear: ["tears", "folds"],
     })
     expect(backed.querySelector("[data-worn]")).toHaveAttribute("data-worn", "folds")
@@ -452,24 +442,32 @@ describe("layers", () => {
   )
 
   it("leaves the trim off a design without it", () => {
-    const { container } = render(<DesignPaper design={{ paper: "cream" }} />)
+    const { container } = render(<DesignPaper design={{ paper: "cream-paper" }} />)
     expect(container.querySelector("[data-trim]")).not.toBeInTheDocument()
   })
 
-  it.each<[string, CardMarkName[], CardMarkName[]]>([
+  it.each<[string, string[], string[]]>([
     [
       "stickers and labels worn, and wax clean",
-      ["coffee", "waxSeal", "bookplate"],
-      ["coffee", "bookplate"],
+      ["sticker-coffee", "wax-seal", "label-bookplate"],
+      ["sticker-coffee", "label-bookplate"],
     ],
-    ["foil and ink worn", ["goldSeal", "lateEdition"], ["goldSeal", "lateEdition"]],
-    ["postage worn, and its postmark", ["elections", "postmark"], ["elections", "postmark"]],
-    ["a postmark worn with its sticker", ["coffee", "postmark"], ["coffee", "postmark"]],
-    ["a postmark clean on wax", ["waxSeal", "postmark"], []],
+    ["foil and ink worn", ["gold-seal", "ink-late-edition"], ["gold-seal", "ink-late-edition"]],
+    [
+      "postage worn, and its postmark",
+      ["stamp-elections", "postmark"],
+      ["stamp-elections", "postmark"],
+    ],
+    [
+      "a postmark worn with its sticker",
+      ["sticker-coffee", "postmark"],
+      ["sticker-coffee", "postmark"],
+    ],
+    ["a postmark clean on wax", ["wax-seal", "postmark"], []],
   ])("keeps %s", (_, picked, under) => {
     const { container } = render(
-      <CardShell label="Card" design={{ paper: "kraft", marks: picked, wear: ["folds"] }}>
-        <DesignMarks design={{ paper: "kraft", marks: picked }} />
+      <CardShell label="Card" design={{ paper: "kraft-paper", marks: picked, wear: ["folds"] }}>
+        <DesignMarks design={{ paper: "kraft-paper", marks: picked }} />
       </CardShell>,
     )
     expect(container.querySelector("[data-wear]")).toHaveClass("z-5", "pointer-events-none")
@@ -480,33 +478,37 @@ describe("layers", () => {
   })
 
   it("keeps seals clear of a perforated line, and lets it run under the rest", () => {
-    const classes = (names: CardMarkName[], perforation?: CardPerforationName) => {
+    const classes = (names: string[], perforation?: string) => {
       const { container } = render(
-        <DesignMarks design={{ paper: "kraft", marks: names, perforation }} />,
+        <DesignMarks design={{ paper: "kraft-paper", marks: names, perforation }} />,
       )
       return names.map((name) => container.querySelector(`[data-mark=${name}]`)!.className)
     }
-    const [, foil] = classes(["waxNavy", "silverSeal"], "slits")
+    const [, foil] = classes(["wax-seal-navy", "silver-seal"], "perforation-slits")
     expect(foil).toContain("bottom-2")
     expect(foil).not.toContain("top-54")
-    const [, second] = classes(["waxNavy", "silverSeal"])
+    const [, second] = classes(["wax-seal-navy", "silver-seal"])
     expect(second).toContain("top-54")
-    const [, sticker] = classes(["courts", "coffee"], "slits")
+    const [, sticker] = classes(["stamp-courts", "sticker-coffee"], "perforation-slits")
     expect(sticker).toContain("top-54")
   })
 
   it("puts the perforated line under a piece stuck over it, and the card's wear over both", () => {
     const { container } = render(
-      <DesignMarks design={{ paper: "kraft", marks: ["elections", "waxSeal", "courts"] }} />,
+      <DesignMarks
+        design={{ paper: "kraft-paper", marks: ["stamp-elections", "wax-seal", "stamp-courts"] }}
+      />,
     )
-    const depth = (name: CardMarkName) => container.querySelector(`[data-mark=${name}]`)
-    expect(depth("elections")).toHaveClass("z-1")
-    expect(depth("courts")).toHaveClass("z-1")
-    expect(depth("waxSeal")).toHaveClass("z-10")
+    const depth = (name: string) => container.querySelector(`[data-mark=${name}]`)
+    expect(depth("stamp-elections")).toHaveClass("z-1")
+    expect(depth("stamp-courts")).toHaveClass("z-1")
+    expect(depth("wax-seal")).toHaveClass("z-10")
 
-    const line = (stuck: CardMarkName[]) => {
+    const line = (stuck: string[]) => {
       const view = render(
-        <DesignDivider design={{ paper: "kraft", perforation: "pinholes", marks: stuck }} />,
+        <DesignDivider
+          design={{ paper: "kraft-paper", perforation: "perforation-pinholes", marks: stuck }}
+        />,
       ).container
       const { style } = view.querySelector<HTMLElement>("[data-divider=punched]")!
       const gap = (name: string) => parseFloat(style.getPropertyValue(name))
@@ -516,51 +518,57 @@ describe("layers", () => {
       }
     }
     // The second piece is over it, except on a phone, where the marks have a row above it.
-    const both = line(["elections", "courts"])
+    const both = line(["stamp-elections", "stamp-courts"])
     expect(both.under).toHaveClass("z-0", "max-sm:hidden")
     // Its part of the line is only the gap, or the dirt along the rest would show twice.
     expect(both.under).toHaveStyle({ "--from": "24px" })
     expect(both.under!.className).toContain("to_left,#0000_var(--from),#000_0,#000_var(--to)")
-    expect(both.wide).toBe(markWidth("courts") + 16)
-    expect(line(["elections"]).under).toBeNull()
+    expect(both.wide).toBe(markWidth("stamp-courts") + 16)
+    expect(line(["stamp-elections"]).under).toBeNull()
     // Ink and wax aren't stuck: holes go through ink, and wax is over everything.
-    expect(line(["hotOffPress", "waxSeal"]).under).toBeNull()
+    expect(line(["ink-hot-off-press", "wax-seal"]).under).toBeNull()
   })
 
   it("prints a stamp in its own ink, or the one picked, the same on any paper", () => {
-    const stamp = (paper: CardPaperName, inks?: CardDesign["inks"]) =>
+    const stamp = (paper: string, inks?: CardDesign["inks"]) =>
       render(
-        <DesignMarks design={{ paper, marks: ["firstComment"], inks }} />,
-      ).container.querySelector<HTMLElement>("[data-mark=firstComment]")!
-    expect(stamp("cream")).toHaveStyle({ backgroundColor: CARD_INKS.red.color })
-    expect(stamp("cloth")).toHaveStyle({ backgroundColor: CARD_INKS.red.color })
-    expect(stamp("cream", { firstComment: "purple" })).toHaveStyle({
+        <DesignMarks design={{ paper, marks: ["ink-first-comment"], inks }} />,
+      ).container.querySelector<HTMLElement>("[data-mark=ink-first-comment]")!
+    expect(stamp("cream-paper")).toHaveStyle({ backgroundColor: CARD_INKS.red.color })
+    expect(stamp("cloth-paper")).toHaveStyle({ backgroundColor: CARD_INKS.red.color })
+    expect(stamp("cream-paper", { "ink-first-comment": "purple" })).toHaveStyle({
       backgroundColor: CARD_INKS.purple.color,
     })
-    expect(stamp("cream").style.maskImage).toContain("/cards/ink-first-comment.webp")
+    expect(stamp("cream-paper").style.maskImage).toContain(
+      STAND_INS["ink-first-comment"]!.image.src,
+    )
   })
 
   it("ages a sticker by its own age, not the card's", () => {
-    const wear = (design: CardDesign, mark: CardMarkName) =>
+    const wear = (design: CardDesign, mark: string) =>
       [
         ...render(<DesignMarks design={design} />)
           .container.querySelector(`[data-mark=${mark}]`)!
           .querySelectorAll<HTMLElement>("[data-piece-wear]"),
       ].map((layer) => layer.dataset.pieceWear)
-    const creased: CardDesign = { paper: "kraft", marks: ["coffee", "courts"], wear: ["folds"] }
-    expect(wear({ ...creased, ages: { coffee: "new" } }, "coffee")).toEqual([])
-    expect(wear({ ...creased, ages: { coffee: "new" } }, "courts")).toEqual([
+    const creased: CardDesign = {
+      paper: "kraft-paper",
+      marks: ["sticker-coffee", "stamp-courts"],
+      wear: ["folds"],
+    }
+    expect(wear({ ...creased, ages: { "sticker-coffee": "new" } }, "sticker-coffee")).toEqual([])
+    expect(wear({ ...creased, ages: { "sticker-coffee": "new" } }, "stamp-courts")).toEqual([
       "flaked",
       "rubbed",
       "bend",
     ])
-    const old = wear({ ...creased, ages: { coffee: "old" } }, "coffee")
+    const old = wear({ ...creased, ages: { "sticker-coffee": "old" } }, "sticker-coffee")
     expect(old).toEqual(expect.arrayContaining(["flaked", "stains", "grime"]))
     expect(old.filter((layer) => layer === "bend")).toHaveLength(1)
   })
 
   it("rips part of a sticker off, and shows its paper where the print came away", () => {
-    const { container } = render(<DesignMark name="barcode" age="ripped" />)
+    const { container } = render(<DesignMark name="label-barcode" age="ripped" />)
     const paper = container.querySelector<HTMLElement>("[data-piece-wear=ripped]")!
     const left = paper.closest<HTMLElement>("[style*=ripped-edge]")!
     // The paper's edge has to lie on the tear's.
@@ -612,15 +620,17 @@ describe("layers", () => {
 
   it("inks stamps only, never a seal or a sticker", () => {
     const { container } = render(
-      <DesignMarks design={{ paper: "cream", marks: ["waxSeal"], inks: { waxSeal: "red" } }} />,
+      <DesignMarks
+        design={{ paper: "cream-paper", marks: ["wax-seal"], inks: { "wax-seal": "red" } }}
+      />,
     )
     expect(container.querySelector("[data-ink]")).not.toBeInTheDocument()
-    expect(pictures(container)).toEqual(["/cards/wax-seal.webp"])
+    expect(pictures(container)).toEqual([STAND_INS["wax-seal"]!.image.src])
   })
 
   it("shows a phone every mark in a row, with a postmark after the stamp it cancels", () => {
-    const columns = (names: CardMarkName[]) => {
-      const { container } = render(<DesignMarks design={{ paper: "kraft", marks: names }} />)
+    const columns = (names: string[]) => {
+      const { container } = render(<DesignMarks design={{ paper: "kraft-paper", marks: names }} />)
       return names.map((name) => {
         const mark = container.querySelector(`[data-mark=${name}]`)!
         expect(mark.className).not.toMatch(/(^| )max-(sm|md):hidden/)
@@ -628,8 +638,8 @@ describe("layers", () => {
         return /max-sm:col-start-(\d)/.exec(mark.className)![1]
       })
     }
-    expect(columns(["courts", "waxSeal", "coffee"])).toEqual(["1", "2", "3"])
-    expect(columns(["courts", "waxSeal", "postmark"])).toEqual(["1", "3", "2"])
+    expect(columns(["stamp-courts", "wax-seal", "sticker-coffee"])).toEqual(["1", "2", "3"])
+    expect(columns(["stamp-courts", "wax-seal", "postmark"])).toEqual(["1", "3", "2"])
     const postmark = () => document.querySelector("[data-mark=postmark]")
     expect(postmark()).toHaveClass("max-sm:-ml-10")
     cleanup()
@@ -691,7 +701,7 @@ describe("ReaderCard", () => {
           })),
         }}
         onVerifyEmail={vi.fn()}
-        design={{ paper: "kraft" }}
+        design={{ paper: "kraft-paper" }}
         signature={null}
       />,
     )
@@ -714,7 +724,7 @@ describe("ReaderCard", () => {
 
   it("puts the same orange stripe on a design as on a plain card", () => {
     expect(card("plain").querySelector("section")).toHaveClass("border-t-8", "border-t-brand")
-    expect(card(null, { paper: "cloth" }).querySelector("[data-stripe]")).toHaveClass(
+    expect(card(null, { paper: "cloth-paper" }).querySelector("[data-stripe]")).toHaveClass(
       "h-2",
       "bg-brand",
       "top-0",
@@ -722,7 +732,7 @@ describe("ReaderCard", () => {
   })
 
   it("shows a design over the background they picked", () => {
-    const container = card("graph", { paper: "plastic", marks: ["barcode"] })
+    const container = card("graph", { paper: "plastic", marks: ["label-barcode"] })
     expect(container.querySelector("[data-paper=plastic]")).toBeInTheDocument()
     expect(container.querySelector("[data-background]")).not.toBeInTheDocument()
     expect(pictures(container)).toEqual(["/cards/label-barcode.webp"])
@@ -743,9 +753,9 @@ describe("ReaderCard", () => {
       unmount()
       return color
     }
-    expect(total({ paper: "cloth", trim: "silver" })).toBe("rgb(223, 229, 234)")
-    expect(total({ paper: "cream", trim: "silver" })).toBe("")
-    expect(total({ paper: "cloth" })).toBe("")
+    expect(total({ paper: "cloth-paper", trim: "silver-trim" })).toBe("rgb(223, 229, 234)")
+    expect(total({ paper: "cream-paper", trim: "silver-trim" })).toBe("")
+    expect(total({ paper: "cloth-paper" })).toBe("")
   })
 })
 
@@ -764,7 +774,7 @@ describe("CardBack", () => {
     render(
       <CardBack
         name="Ada"
-        design={{ paper: "kraft", wear: ["folds"] }}
+        design={{ paper: "kraft-paper", wear: ["folds"] }}
         achievements={[]}
         signature="M0 0L9 9"
       />,
@@ -776,7 +786,7 @@ describe("CardBack", () => {
 
   it("keeps stains under the plastic that's signed, and the rest of the wear over it", () => {
     const wear: CardWearName[] = ["water", "coffee", "dirt", "folds"]
-    const design: CardDesign = { paper: "kraft", wear }
+    const design: CardDesign = { paper: "kraft-paper", wear }
     const { container } = render(
       <CardBack name="Ada" design={design} achievements={[]} signature={null} />,
     )
@@ -797,7 +807,7 @@ describe("CardBack", () => {
     const { container } = render(
       <CardBack
         name="Ada"
-        design={{ paper: "kraft", wear: ["folds"] }}
+        design={{ paper: "kraft-paper", wear: ["folds"] }}
         achievements={[
           {
             key: "a",
@@ -820,9 +830,13 @@ describe("CardBack", () => {
 
   it("leaves the trim to the front, where nothing covers it", () => {
     const { container } = render(
-      <CardBack name="Ada" design={{ paper: "cloth", trim: "gold" }} achievements={[]} />,
+      <CardBack
+        name="Ada"
+        design={{ paper: "cloth-paper", trim: "gold-trim" }}
+        achievements={[]}
+      />,
     )
-    expect(container.querySelector("[data-paper=cloth]")).toBeInTheDocument()
+    expect(container.querySelector("[data-paper=cloth-paper]")).toBeInTheDocument()
     expect(container.querySelector("[data-trim]")).not.toBeInTheDocument()
   })
 })
@@ -834,7 +848,10 @@ describe("the magnetic strip", () => {
     ).container.querySelector<HTMLElement>("[data-strip]")!
 
   it("lies over the paper's wear, with dents and scratches of its own", () => {
-    const worn = strip({ paper: "kraft", wear: ["coffee", "dirt", "folds", "scuffs", "tears"] })
+    const worn = strip({
+      paper: "kraft-paper",
+      wear: ["coffee", "dirt", "folds", "scuffs", "tears"],
+    })
     expect(worn).toHaveClass("z-6")
     expect(worn).toHaveAttribute("data-strip", "scuffs folds")
     // Turned round, so a dent meets the fold it's from.
@@ -843,8 +860,8 @@ describe("the magnetic strip", () => {
 
   it("is smooth on a new card, a stained one and plastic", () => {
     for (const design of [
-      { paper: "kraft" },
-      { paper: "kraft", wear: ["coffee"] },
+      { paper: "kraft-paper" },
+      { paper: "kraft-paper", wear: ["coffee"] },
       { paper: "plastic", wear: ["folds"] },
     ] satisfies CardDesign[])
       expect(strip(design)).toBeEmptyDOMElement()
@@ -918,9 +935,9 @@ describe("pins and photo", () => {
       render(
         <CardPhoto name="Morgan Reader" image={null} design={design} />,
       ).container.querySelector("[data-photo]")
-    expect(photo({ paper: "kraft" })).toHaveAttribute("data-photo", "glued")
+    expect(photo({ paper: "kraft-paper" })).toHaveAttribute("data-photo", "glued")
     // Over the wear, so no stain changes its colors.
-    expect(photo({ paper: "kraft" })).toHaveClass("z-6", "-rotate-2")
+    expect(photo({ paper: "kraft-paper" })).toHaveClass("z-6", "-rotate-2")
     expect(photo({ paper: "plastic" })).toHaveAttribute("data-photo", "printed")
     expect(photo({ paper: "plastic" })).not.toHaveClass("-rotate-2")
     expect(photo()).not.toBeInTheDocument()
@@ -930,21 +947,21 @@ describe("pins and photo", () => {
   it("keeps the back's logo in place when its corner is torn off", () => {
     const logo = (wear: CardDesign["wear"]) =>
       render(
-        <CardBack name="Ada" achievements={[]} design={{ paper: "kraft", wear }} />,
+        <CardBack name="Ada" achievements={[]} design={{ paper: "kraft-paper", wear }} />,
       ).container.querySelector("section svg:last-of-type")!.outerHTML
     expect(logo(["corner"])).toBe(logo([]))
   })
 })
 
 describe("a card's one height", () => {
-  const named = (name: string, picked: CardMarkName[], more?: Partial<CardDesign>) => {
+  const named = (name: string, picked: string[], more?: Partial<CardDesign>) => {
     render(
       <ReaderCard
         account={{ ...account(null), name }}
         reading={undefined}
         achievements={undefined}
         onVerifyEmail={vi.fn()}
-        design={{ paper: "kraft", marks: picked, ...more }}
+        design={{ paper: "kraft-paper", marks: picked, ...more }}
       />,
     )
     const text = screen.getAllByText(name)[0]!.parentElement!
@@ -957,14 +974,16 @@ describe("a card's one height", () => {
     Number(/100cqw \/ ([\d.]+)\)/.exec(text.style.getPropertyValue("--name-size"))![1])
 
   it("prints a name over any ink and embossing, across the whole card", () => {
-    expect(room(named("Morgan Reader", ["hotOffPress", "goldSeal", "firstComment"]).row)).toBe(
+    expect(
+      room(named("Morgan Reader", ["ink-hot-off-press", "gold-seal", "ink-first-comment"]).row),
+    ).toBe("0px")
+    expect(room(named("Morgan Reader", ["ink-well-read"], { paper: "cloth-paper" }).row)).toBe(
       "0px",
     )
-    expect(room(named("Morgan Reader", ["wellRead"], { paper: "cloth" }).row)).toBe("0px")
   })
 
   it("keeps a name clear of stickers and wax", () => {
-    const covered = named("Morgan Reader", ["courts", "waxSeal", "barcode"])
+    const covered = named("Morgan Reader", ["stamp-courts", "wax-seal", "label-barcode"])
     expect(parseInt(room(covered.row))).toBeGreaterThan(250)
   })
 
@@ -983,7 +1002,7 @@ describe("a card's one height", () => {
 
 describe("wear that slides", () => {
   const kraft = (wear: CardWearName[], placed?: CardDesign["placed"]): CardDesign => ({
-    paper: "kraft",
+    paper: "kraft-paper",
     wear,
     placed,
   })
@@ -1015,7 +1034,7 @@ describe("wear that slides", () => {
   it.each(["half", "thirds", "quarters", "sixths", "sixteenths"] as const)(
     "has its pictures for a card folded in %s",
     async (fold) => {
-      const design: CardDesign = { paper: "kraft", wear: ["folds"], fold }
+      const design: CardDesign = { paper: "kraft-paper", wear: ["folds"], fold }
       const drawn = [
         ...wearPictures(design, ["folds"]),
         ...linePictures(design, ["folds"], "perforation"),
@@ -1029,7 +1048,7 @@ describe("wear that slides", () => {
 
   it("starts the tear at the middle of a card that was folded in half first", () => {
     const torn = (fold: CardFoldName) =>
-      wearPictures({ paper: "kraft", wear: ["folds", "tears"], fold }, ["tears"])[0]!.at
+      wearPictures({ paper: "kraft-paper", wear: ["folds", "tears"], fold }, ["tears"])[0]!.at
     // It's drawn at 33.4%, and half of a picture that's drawn twice is 100%.
     expect(torn("half")).toBe("83.4% 50%")
     expect(torn("quarters")).toBe("83.4% 50%")

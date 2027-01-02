@@ -20,6 +20,20 @@ interface SlotRowLabelTextProps {
   story?: SlotStory
 }
 
+function pickedStory(slot: unknown): Record<string, unknown> | undefined {
+  const picked = isRecord(slot) ? slot.collection : undefined
+  return isRecord(picked) && picked.value ? picked : undefined
+}
+
+/** The story's title, unless the slot holds another one by now. */
+const titleOf = (
+  picked: Record<string, unknown> | undefined,
+  story: SlotStory | undefined,
+): string | undefined =>
+  picked && picked.value === story?.id && picked.relationTo === story?.relationTo
+    ? story?.title
+    : undefined
+
 /**
  * Payload draws a row's label on the server once, then asks for the form's state again after every
  * edit. Forgetting that the row was drawn makes that next answer bring a new label.
@@ -53,15 +67,15 @@ export const SlotRowLabelText: React.FC<SlotRowLabelTextProps> = ({
   const layout = useFormFields(
     ([fields]) => fields[`${parentPath}.layout`]?.value as string | undefined,
   )
-  const picked = isRecord(data) && isRecord(data.collection) ? data.collection : undefined
-  const isCurrent = picked?.value === story?.id && picked?.relationTo === story?.relationTo
-  useRedrawLabel(Boolean(picked?.value) && !isCurrent)
+  const picked = pickedStory(data)
+  const title = titleOf(picked, story)
+  useRedrawLabel(picked !== undefined && title === undefined)
 
   const descriptions = layout ? slotDescriptions[layout] : undefined
   const [override] = readRow(data, [{ path: "overrideTitle" }])
   return (
     <RowLabelText name={descriptions?.[rowNumber] ?? `Slot ${rowNumber + 1}`}>
-      {override ?? (isCurrent ? story?.title : undefined)}
+      {override ?? title}
     </RowLabelText>
   )
 }

@@ -3,7 +3,7 @@ title: Build a page from blocks
 navTitle: Pages
 summary: "Pages are stacked from blocks: text columns, calls to action, media, volume lists, article grids and more. Here's what each is for."
 publishedAt: 2025-06-26
-revisedAt: 2026-12-27
+revisedAt: 2027-01-01
 heroImage: pages-hero.webp
 heroAlt: A Call to Action block inviting readers to get every volume in their inbox
 heroFocus: 15 50
@@ -11,6 +11,8 @@ audience: [admin]
 ---
 
 A page under **Pages** has a **Hero** tab for the top of the page and a **Content** tab where you stack blocks in **Layout**. Click **Add Layout** to add one, and drag blocks to reorder them.
+
+A collapsed block says what's in it, such as how many columns it has and how each one starts, so you can find the one you want without opening them all. To call a block something else, open it and type a name over that text. Clear the name to get the text back. Only people in the admin see it.
 
 ## The blocks
 
@@ -30,7 +32,7 @@ The **Collection Grid** block is how pages like the home page feature articles a
 
 1. Insert **Collection Grid**.
 2. Choose a **Layout Preset**. The preset decides how many slots there are and how they're arranged, from a single featured story (_Bernoulli Left_ or _Bernoulli Right_) up to _Gauss 10_, which takes eight to ten.
-3. Fill each slot under **Slots** with an **Article or Volume**. Each row is labelled with its place in the layout, such as _Left Column_. Drag rows to swap stories between places.
+3. Fill each slot under **Slots** with an **Article or Volume**. Each row is labelled with its place in the layout, such as _Left Column_, and the story in it. Drag rows to swap stories between places.
 
 Only published articles and volumes are offered, newest first. Each slot can have a **Kicker** (a short label above the title, such as _Breaking_), **Show Byline** for the authors' names, and an **Override Title** for this spot only.
 

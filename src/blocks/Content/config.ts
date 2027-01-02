@@ -85,6 +85,7 @@ export const Content: Block = {
       type: "array",
       admin: {
         initCollapsed: true,
+        components: { RowLabel: "@/blocks/rowLabels#ColumnRowLabel" },
       },
       fields: columnFields,
     },

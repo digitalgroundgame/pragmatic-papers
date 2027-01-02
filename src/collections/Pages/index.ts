@@ -9,6 +9,7 @@ import { FormBlock } from "@/blocks/Form/config"
 import { MediaBlock } from "@/blocks/MediaBlock/config"
 import { Merch } from "@/blocks/Merch/config"
 import { NewsletterSignup } from "@/blocks/NewsletterSignup/config"
+import { withRowLabel } from "@/blocks/rowLabels/withRowLabel"
 import { Timeline } from "@/blocks/Timeline/config"
 import { TopicsList } from "@/blocks/TopicsList/config"
 import { VolumeView } from "@/blocks/VolumeViewBlock/config"
@@ -108,16 +109,16 @@ export const Pages: CollectionConfig<"pages"> = {
               name: "layout",
               type: "blocks",
               blocks: [
-                CollectionGrid,
-                CallToAction,
-                Content,
-                Contributors,
-                MediaBlock,
-                NewsletterSignup,
-                Merch,
-                Timeline,
-                VolumeView,
-                FormBlock,
+                withRowLabel(CollectionGrid),
+                withRowLabel(CallToAction),
+                withRowLabel(Content),
+                withRowLabel(Contributors),
+                withRowLabel(MediaBlock),
+                withRowLabel(NewsletterSignup),
+                withRowLabel(Merch),
+                withRowLabel(Timeline),
+                withRowLabel(VolumeView),
+                withRowLabel(FormBlock),
                 TopicsList,
               ],
               // A list only a site page's route can page through goes on that page alone.

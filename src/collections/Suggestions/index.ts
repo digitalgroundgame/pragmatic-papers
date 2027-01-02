@@ -1,10 +1,18 @@
 import type { CollectionConfig, FieldAccess } from "payload"
 
+import { rowLabel } from "@/fields/rowLabel"
+
 import { canManageSuggestions, canRaiseSuggestion, canReadSuggestions } from "./access"
 import { messagesEndpoint } from "./endpoints/messages"
 import { clearSuggestionNotices, notifyOfSuggestion } from "./hooks/notifyOfSuggestion"
 import { trackSuggestionStatus } from "./hooks/trackSuggestionStatus"
 import { SUGGESTIONS_SLUG, SUGGESTION_REASONS, SUGGESTION_TEXT_MAX } from "./reasons"
+
+const MESSAGE_KINDS = [
+  { value: "ready", label: "Ready for another look" },
+  { value: "not-yet", label: "Not yet" },
+  { value: "reply", label: "Reply" },
+]
 
 const setByHooks: FieldAccess = () => false
 
@@ -59,17 +67,22 @@ export const Suggestions: CollectionConfig = {
         readOnly: true,
         condition: (data) => Boolean(data?.messages?.length),
         description: "What its writers and the editors have said since, oldest first.",
+        components: {
+          RowLabel: rowLabel("Message", [
+            {
+              path: "kind",
+              options: Object.fromEntries(MESSAGE_KINDS.map(({ value, label }) => [value, label])),
+            },
+            { path: "body" },
+          ]),
+        },
       },
       fields: [
         {
           name: "kind",
           type: "select",
           required: true,
-          options: [
-            { value: "ready", label: "Ready for another look" },
-            { value: "not-yet", label: "Not yet" },
-            { value: "reply", label: "Reply" },
-          ],
+          options: MESSAGE_KINDS,
         },
         { name: "body", type: "textarea", maxLength: SUGGESTION_TEXT_MAX },
         { name: "by", type: "relationship", relationTo: "users" },

@@ -2,6 +2,7 @@ import type { GlobalConfig } from "payload"
 
 import { adminFieldLevel } from "@/access/fields"
 import { Content } from "@/blocks/Content/config"
+import { withRowLabel } from "@/blocks/rowLabels/withRowLabel"
 import { link } from "@/fields/link"
 import { menu } from "@/fields/menu"
 import { revalidateFooter } from "./hooks/revalidateFooter"
@@ -19,7 +20,7 @@ export const Footer: GlobalConfig = {
     {
       name: "layout",
       type: "blocks",
-      blocks: [Content],
+      blocks: [withRowLabel(Content)],
       admin: {
         initCollapsed: true,
       },

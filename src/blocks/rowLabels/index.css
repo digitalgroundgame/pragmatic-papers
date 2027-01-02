@@ -1,11 +1,11 @@
-.block-row-label__name {
-  display: flex;
-  flex-shrink: 0;
-  max-width: 50%;
+.block-row-label__name .section-title__input::placeholder {
+  color: var(--theme-elevation-600);
+  font-weight: 400;
 }
 
+/* A click on what a collapsed block holds opens the block, as one beside it does. */
 .collapsible--collapsed > .collapsible__toggle-wrap .block-row-label__name[data-empty="true"] {
-  display: none;
+  pointer-events: none;
 }
 
 .block-row-label__summary {

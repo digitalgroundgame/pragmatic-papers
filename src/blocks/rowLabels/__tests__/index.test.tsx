@@ -1,16 +1,19 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const state = vi.hoisted(() => ({
   row: { data: {} as unknown, path: "layout.2", rowNumber: 2 },
   disabled: false,
+  blockName: undefined as string | undefined,
+  setValue: vi.fn(),
 }))
 
 vi.mock("@payloadcms/ui", () => ({
   Pill: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
-  SectionTitle: ({ path, readOnly }: { path: string; readOnly: boolean }) => (
-    <input aria-label={path} readOnly={readOnly} />
-  ),
+  useField: ({ path }: { path: string }) => ({
+    value: path === "layout.2.blockName" ? state.blockName : undefined,
+    setValue: state.setValue,
+  }),
   useForm: () => ({ disabled: state.disabled }),
   useRowLabel: () => state.row,
 }))
@@ -19,27 +22,39 @@ import { BlockRowLabel, ColumnRowLabel } from "../index"
 
 beforeEach(() => {
   state.disabled = false
+  state.blockName = undefined
+  state.setValue.mockClear()
+  state.row.data = { blockType: "newsletterSignup", heading: "Every volume" }
 })
 
 describe("BlockRowLabel", () => {
-  it("shows the number, the block's name, its name box and what it holds", () => {
-    state.row.data = { blockType: "newsletterSignup", heading: "Every volume" }
+  it("shows the number and the block, and what it holds where a name would go", () => {
     render(<BlockRowLabel name="Newsletter Signup" />)
     expect(screen.getByText("03")).toBeInTheDocument()
     expect(screen.getByText("Newsletter Signup")).toBeInTheDocument()
-    expect(screen.getByText("Every volume")).toBeInTheDocument()
-    const box = screen.getByLabelText("layout.2.blockName")
-    expect(box).not.toHaveAttribute("readonly")
-    expect(box.parentElement).toHaveAttribute("data-empty", "true")
+    const box = screen.getByRole("textbox", { name: "Block name" })
+    expect(box).toHaveValue("")
+    expect(box).toHaveAttribute("placeholder", "Every volume")
   })
 
-  it("keeps a typed name, and locks it on a read-only document", () => {
-    state.disabled = true
-    state.row.data = { blockType: "newsletterSignup", blockName: "Front door" }
+  it("saves a typed name", () => {
     render(<BlockRowLabel name="Newsletter Signup" />)
-    const box = screen.getByLabelText("layout.2.blockName")
-    expect(box).toHaveAttribute("readonly")
-    expect(box.parentElement).toHaveAttribute("data-empty", "false")
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Front door" } })
+    expect(state.setValue).toHaveBeenCalledWith("Front door")
+  })
+
+  it("shows a name in place of the summary, locked on a read-only document", () => {
+    state.disabled = true
+    state.blockName = "Front door"
+    render(<BlockRowLabel name="Newsletter Signup" />)
+    expect(screen.getByRole("textbox")).toHaveValue("Front door")
+    expect(screen.getByRole("textbox")).toHaveAttribute("readonly")
+  })
+
+  it("invites a name when the block has nothing to say", () => {
+    state.row.data = { blockType: "newsletterSignup" }
+    render(<BlockRowLabel name="Newsletter Signup" />)
+    expect(screen.getByRole("textbox")).toHaveAttribute("placeholder", "Add a name")
   })
 })
 

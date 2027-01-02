@@ -48,7 +48,7 @@ Only staff and people with a public profile are offered, because each card links
 
 ## Campaign
 
-The **Campaign** block puts the campaigns editors run from **Site → Campaigns** in a page's layout, so the same ask can be a popup, a block or both. It has nothing to fill in. Each reader gets the first running campaign that's for them, until they do what it asks, and readers with nothing left to be asked see no block at all. You count as signed in, so open the page in a private window to see one meant for readers who aren't ([Campaigns](/docs/site/campaigns)).
+The **Campaign** block puts the campaigns editors run from **Site → Campaigns** in a page's layout, so the same ask can be a popup, a block or both. It has nothing to fill in. Each reader gets the first running campaign that's for them, until they do what it asks or answer _I already get it_ to the newsletter, then the next one. Readers with nothing left to be asked see no block at all. You count as signed in, so open the page in a private window to see one meant for readers who aren't ([Campaigns](/docs/site/campaigns)).
 
 ![A Campaign block between two rows of articles, with the newsletter campaign's heading and email field](pages-campaign-block.webp)
 

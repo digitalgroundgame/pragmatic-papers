@@ -4,7 +4,7 @@ import { campaignsForReaders } from "@/components/CampaignPopup/running"
 import { getSiteName } from "@/data/siteName"
 import { getTurnstileSiteKey } from "@/integrations/cloudflare/turnstile"
 
-import { CampaignSlot } from "./Component.client"
+import { CampaignSlot } from "./Component.lazy"
 
 /** The campaigns running now. Pages are one cached copy, so the browser picks the reader's. */
 export async function CampaignBlock(): Promise<React.ReactNode> {

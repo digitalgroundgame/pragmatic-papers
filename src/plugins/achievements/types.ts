@@ -83,7 +83,6 @@ export interface HeldAchievement {
 /** Something the host gives with an achievement, as a goal shows it. */
 export interface AchievementReward {
   name: string
-  /** Its picture's address. */
   image: string
   /** Drawn in dark ink, which a dark page would hide. */
   ink?: boolean

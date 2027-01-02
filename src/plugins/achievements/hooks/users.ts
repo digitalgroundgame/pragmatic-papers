@@ -35,15 +35,12 @@ export const awardOnMembership =
  */
 export const awardOnFirstComment =
   ({ firstCommentField }: ResolvedAchievementsConfig): CollectionAfterChangeHook =>
-  async ({ doc, previousDoc, req }) => {
+  ({ doc, previousDoc, req }) => {
     if (!firstCommentField || !doc[firstCommentField] || previousDoc?.[firstCommentField]) {
       return doc
     }
-    try {
-      await awardFirstComment(req.payload, doc.id, req)
-    } catch (err) {
-      req.payload.logger.error({ err, userId: doc.id }, "Awarding a first comment failed")
-    }
+    // Not awaited: it needs the account's row, which this save has locked until it's committed.
+    void awardFirstComment(req.payload, doc.id, doc[firstCommentField])
     return doc
   }
 

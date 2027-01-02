@@ -9,7 +9,6 @@ import type { ReadingOptions } from "./types"
 /** How many topics a `fiveTopics` achievement takes. */
 export const TOPICS_TO_READ = 5
 
-/** An article someone read. */
 export interface ArticleRead {
   article: string
   readAt: string
@@ -91,7 +90,6 @@ export async function loadReads(
   return byUser
 }
 
-/** The IDs in an article's topics field. */
 export const topicIds = (value: unknown): string[] =>
   (Array.isArray(value) ? value : []).flatMap((topic) => {
     const id = relationshipId(topic as never)

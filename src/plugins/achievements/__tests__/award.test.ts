@@ -267,8 +267,16 @@ describe("awardOnFirstComment", () => {
 
   it("awards it when the account's first comment is published, once", async () => {
     const { payload, store } = fakePayload({ achievements })
-    const save = (doc: object, previousDoc: object, settings = commenting) =>
-      awardOnFirstComment(settings)({ doc, previousDoc, req: { payload } } as never)
+    const save = async (doc: object, previousDoc: object, settings = commenting) => {
+      const saved: unknown = await awardOnFirstComment(settings)({
+        doc,
+        previousDoc,
+        req: { payload },
+      } as never)
+      // The save doesn't wait for the award.
+      await new Promise((resolve) => setTimeout(resolve))
+      return saved
+    }
 
     await save({ id: 7 }, { id: 7 })
     await save({ id: 7, commentedAt: at }, { id: 7, commentedAt: at })

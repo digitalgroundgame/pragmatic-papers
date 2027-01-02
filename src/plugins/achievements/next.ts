@@ -4,7 +4,7 @@ import { type DocSummary, publishedDocs } from "@/utilities/publishedDocs"
 
 import { type Group, publishedGroups } from "./reading/groups"
 import { type ArticleRead, loadFacts, loadReads, topicIds, TOPICS_TO_READ } from "./reading/earned"
-import { awardReading } from "./award"
+import { awardFirstComment, awardReading } from "./award"
 import { achievementsAndRows } from "./read"
 import { findRule } from "./rules"
 import type {
@@ -14,7 +14,6 @@ import type {
   ResolvedAchievementsConfig,
 } from "./types"
 
-/** How many goals a reader is shown at once. */
 const GOALS_SHOWN = 3
 /** How far back the newest articles go when looking for one to open. */
 const NEWEST = 100
@@ -186,8 +185,13 @@ export async function nextGoals(
   user: AchievementUser,
   config: ResolvedAchievementsConfig,
 ): Promise<NextGoal[]> {
-  // An edit to a volume or an article's topics can complete one without a new read.
+  // An edit to a volume or an article's topics can complete one without a new read, and the award
+  // for a first comment can have failed: it isn't saved with the comment.
   await awardReading(req.payload, user.id, config, req)
+  const commentedAt = config.firstCommentField && user[config.firstCommentField]
+  if (commentedAt && typeof commentedAt === "string") {
+    await awardFirstComment(req.payload, user.id, commentedAt)
+  }
   const open = await openAchievements(req, user)
   if (open.length === 0) return []
   const [byUser, newest] = await Promise.all([

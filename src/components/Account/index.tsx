@@ -62,8 +62,10 @@ const SignedIn: React.FC<{
   onSignOut: () => void
 }> = ({ account, apiPath, url, pieces, cards, onChange, onSignOut }) => {
   const reading = useOwn<MyReading>(`${apiPath}/reading/mine`)
-  const achievements = useOwn<MyAchievements>(`${apiPath}/achievements/mine`)
   const next = useOwn<NextGoals>(`${apiPath}/achievements/next`)
+  // After `next`, which awards what an edit to an article or a volume has completed.
+  const held = useOwn<MyAchievements>(next === undefined ? null : `${apiPath}/achievements/mine`)
+  const achievements = next === undefined ? undefined : held
   const likes = useOwn<MyLikes>(`${apiPath}/likes/mine`)
   const cardUrl = `${apiPath}/card/mine`
   const loadedCard = useOwn<MyCard>(cards ? cardUrl : null)

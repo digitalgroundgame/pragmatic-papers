@@ -88,7 +88,7 @@ const OPTIONAL = [
 ].map((path) => `GET /api/${path}`)
 
 /** Answers each request by its URL and method. */
-function route(handlers: Record<string, () => Response>) {
+function route(handlers: Record<string, () => Response | Promise<Response>>) {
   fetchMock.mockImplementation(async (input, init) => {
     const key = `${init?.method ?? "GET"} ${String(input)}`
     const handler = handlers[key]
@@ -575,6 +575,23 @@ describe("Account", () => {
 
     const keepReading = screen.getByRole("heading", { name: "Keep reading" }).parentElement!
     expect(within(keepReading).getAllByRole("listitem")).toHaveLength(1)
+  })
+
+  it("asks what they've earned after what's next, which can award more", async () => {
+    let answer: (response: Response) => void = () => undefined
+    route({
+      "GET /api/account": () => Response.json(member),
+      "GET /api/reading/mine": () => Response.json(reading),
+      "GET /api/achievements/next": () => new Promise<Response>((resolve) => (answer = resolve)),
+      "GET /api/achievements/mine": () => Response.json({ achievements: [verified] }),
+    })
+    const asked = () => fetchMock.mock.calls.map(([url]) => String(url))
+
+    render(<Account />)
+    await vi.waitFor(() => expect(asked()).toContain("/api/achievements/next"))
+    expect(asked()).not.toContain("/api/achievements/mine")
+    answer(Response.json({ goals: [] }))
+    expect(await screen.findByText(verified.description)).toBeInTheDocument()
   })
 
   it.each([

@@ -382,7 +382,7 @@ describe("reading, for achievements", () => {
       body: JSON.stringify({ body: "A first comment" }),
     })
     expect(posted.status).toBe(201)
-    expect(await held()).toContain("first-comment")
+    await vi.waitFor(async () => expect(await held()).toContain("first-comment"))
     expect(await next()).toEqual([])
 
     await payload.delete({

@@ -28,10 +28,11 @@ join field, on each user's record. Only admins delete either.
   award is deleted earns it again with their next new read.
 - **First comment** follows the user field the host names (`firstCommentField`), which the
   comments plugin fills when an account's first comment is published. Hiding the comment doesn't
-  take it away. It's awarded even while the switch is off.
+  take it away. It's awarded even while the switch is off. The award isn't in the comment's
+  transaction, so a failed one doesn't lose the comment: `nextGoals` makes it up.
 - **Next up** (`next.ts`, `GET /api/achievements/next`) is up to three achievements the reader has
-  no row for, each with an article to open. A rule is offered only if it has a step in `STEPS` and
-  a `how`. The host says which article people are discussing (`discussedArticle`) and what an
+  no row for, each with an article to open. A rule is offered if it has a step in `STEPS`, and
+  needs a `how` to say what to do. The host says which article people are discussing (`discussedArticle`) and what an
   achievement gives (`rewardsOf`: nothing while readers' cards are off).
 - **What the host adds**: `achievementFields` are its own fields on each achievement, and `onAward`
   hears when an award starts or stops counting. The site uses them to give card pieces

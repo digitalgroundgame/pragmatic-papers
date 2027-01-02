@@ -129,15 +129,24 @@ export async function awardReading(
   }
 }
 
-/** Awards a `firstComment` achievement to someone whose first comment was just published. */
+/**
+ * Awards `firstComment` achievements to someone who has commented, unless they have a row for it.
+ * It takes no request, so it's never in a comment's transaction: Payload would roll the comment
+ * back with an award that failed.
+ */
 export async function awardFirstComment(
   payload: Payload,
   userId: number | string,
-  req?: PayloadRequest,
+  earnedAt: string,
 ): Promise<void> {
-  for (const { id } of await achievementsWith(["firstComment"], payload, req)) {
-    const where: Where = { and: [{ user: { equals: userId } }, { achievement: { equals: id } }] }
-    if ((await countRows(payload, where, req)) === 0) await createAward(payload, id, userId, req)
+  try {
+    for (const { id } of await achievementsWith(["firstComment"], payload)) {
+      const where: Where = { and: [{ user: { equals: userId } }, { achievement: { equals: id } }] }
+      if ((await countRows(payload, where)) > 0) continue
+      await createAward(payload, id, userId, undefined, earnedAt)
+    }
+  } catch (err) {
+    payload.logger.error({ err, userId }, "Awarding a first comment failed")
   }
 }
 

@@ -149,6 +149,17 @@ describe("GET /api/achievements/next", () => {
     expect(fake.store.awards!.map(({ achievement }) => achievement)).toEqual([5, 1, 2])
   })
 
+  it("makes up an award for a first comment that was missed, dated by the comment", async () => {
+    const fake = site()
+    const commentedAt = "2026-12-01T00:00:00.000Z"
+    currentUser.mockResolvedValue({ id: 1, commentedAt })
+    const shown = await goals(fake, { firstCommentField: "commentedAt" })
+    expect(shown.map(({ rule }) => rule)).not.toContain("firstComment")
+    expect(fake.store.awards).toEqual([
+      expect.objectContaining({ achievement: 3, earnedAt: commentedAt }),
+    ])
+  })
+
   it("doesn't offer a volume that has an article nobody can read", async () => {
     const fake = site({ reads: [14], rows: [{ id: 1, achievement: 5 }] })
     fake.store.articles = [...fake.store.articles!, { ...article(9, []), _status: "draft" }]

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { parse } from "yaml"
 
 import { main, saysWhyNoDocs } from "../../scripts/pr-docs"
@@ -45,6 +45,59 @@ describe("main", () => {
       expect(files).not.toHaveBeenCalled()
     },
   )
+})
+
+describe("run as a script", () => {
+  afterEach(() => {
+    process.exitCode = undefined
+    vi.doUnmock("node:child_process")
+    vi.doUnmock("../../scripts/is-main")
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+    vi.resetModules()
+  })
+
+  async function run(listed: string, env: Record<string, string>) {
+    const execFileSync = vi.fn((_command: string, _args: string[]) => listed)
+    vi.resetModules()
+    vi.doMock("node:child_process", () => ({ execFileSync }))
+    vi.doMock("../../scripts/is-main", () => ({
+      isMain: (url: string) => url.endsWith("/pr-docs.ts"),
+    }))
+    for (const name of ["PR_TITLE", "PR_BODY", "PR_NUMBER"]) vi.stubEnv(name, env[name])
+    vi.stubEnv("GITHUB_REPOSITORY", "owner/repo")
+    const write = vi.spyOn(process.stdout, "write").mockReturnValue(true)
+    await import("../../scripts/pr-docs")
+    return { code: process.exitCode, output: write.mock.calls.join(""), execFileSync }
+  }
+
+  it("reads the pull request's files, less the ones it deletes", async () => {
+    const { code, execFileSync } = await run("src/app/page.tsx\nsrc/docs/site/likes.md\n", {
+      PR_TITLE: "feat: add likes",
+      PR_NUMBER: "12",
+    })
+    expect(code).toBe(0)
+    const [command, args] = execFileSync.mock.calls[0]!
+    expect(command).toBe("gh")
+    expect(args).toContain("repos/owner/repo/pulls/12/files?per_page=100")
+    expect(args).toContain("--paginate")
+    expect(args.at(-1)).toContain('select(.status != "removed")')
+  })
+
+  it("fails when none of them is a help doc", async () => {
+    const { code, output } = await run("src/app/page.tsx\n", {
+      PR_TITLE: "feat: add likes",
+      PR_NUMBER: "12",
+    })
+    expect(code).toBe(1)
+    expect(output).toContain("::error title=Help docs::")
+  })
+
+  it("needs no title or description", async () => {
+    const { code, execFileSync } = await run("", {})
+    expect(code).toBe(0)
+    expect(execFileSync).not.toHaveBeenCalled()
+  })
 })
 
 describe("saysWhyNoDocs", () => {

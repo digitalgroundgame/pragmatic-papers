@@ -5,7 +5,8 @@ import { isRecord } from "@/utilities/isRecord"
 export interface RowPart {
   /** The field's path in the row (`link.label`), or several: the first one filled in is shown. */
   path: string | string[]
-  as?: "date"
+  /** A date in words, or a `link` field: its label, else where it goes. */
+  as?: "date" | "link"
   /** What a select's values are called. */
   options?: Record<string, string>
   /** The collection an upload or a relationship to one collection points at. */
@@ -24,6 +25,11 @@ const TEXT_MAX = 80
 export const shorten = (text: string, max = TEXT_MAX): string =>
   text.length <= max ? text : `${text.slice(0, max).replace(/\s+\S*$/, "")}…`
 
+/** A link keeps its page when it's switched to a custom URL, so its type decides which is shown. */
+const linkParts = (link: unknown): RowPart => ({
+  path: ["label", isRecord(link) && link.type === "custom" ? "url" : "reference"],
+})
+
 const at = (row: unknown, path: string): unknown =>
   path.split(".").reduce<unknown>((value, key) => (isRecord(value) ? value[key] : undefined), row)
 
@@ -37,6 +43,7 @@ export function docRef(value: unknown, relationTo?: string): DocRef | undefined 
 
 function readPart(row: unknown, { path, as, options, relationTo }: RowPart): string | DocRef {
   for (const value of [path].flat().map((p) => at(row, p))) {
+    if (as === "link") return readPart(value, linkParts(value))
     const doc = docRef(value, relationTo)
     if (doc) return doc
     if (as === "date") {

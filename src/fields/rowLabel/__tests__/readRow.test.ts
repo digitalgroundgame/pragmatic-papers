@@ -30,6 +30,17 @@ describe("readRow", () => {
     ])
   })
 
+  it("shows a link's label, else where its type says it goes", () => {
+    const parts = [{ path: "link", as: "link" as const }]
+    const link = { url: "https://x.com", reference: { relationTo: "pages", value: 3 } }
+    expect(readRow({ link: { ...link, type: "custom" } }, parts)).toEqual(["https://x.com"])
+    expect(readRow({ link: { ...link, type: "reference" } }, parts)).toEqual([
+      { relationTo: "pages", id: 3 },
+    ])
+    expect(readRow({ link: { ...link, type: "custom", label: "X" } }, parts)).toEqual(["X"])
+    expect(readRow({}, parts)).toEqual([])
+  })
+
   it("shows a number, zero included", () => {
     expect(readRow({ value: 0 }, [{ path: ["label", "value"] }])).toEqual(["0"])
   })

@@ -35,7 +35,7 @@ export const menu = ({
       components: {
         RowLabel: rowLabel(
           typeof props.labels?.singular === "string" ? props.labels.singular : "Link",
-          [{ path: ["link.label", "link.reference", "link.url"] }],
+          [{ path: "link", as: "link" }],
         ),
         ...props.admin?.components,
       },

@@ -169,7 +169,7 @@ export const InteractiveMap: Block = {
       admin: {
         description: "Shown as a small attribution footer beneath the maps.",
         components: {
-          RowLabel: rowLabel("Source", [{ path: ["link.label", "link.reference", "link.url"] }]),
+          RowLabel: rowLabel("Source", [{ path: "link", as: "link" }]),
         },
       },
       fields: [

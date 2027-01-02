@@ -15,6 +15,10 @@ const { queries, find } = vi.hoisted(() => ({
   },
 }))
 
+// The first test in this file pays for the page's whole import graph, which
+// outlasts the default 5 s when the full suite is running beside it.
+vi.setConfig({ testTimeout: 20_000 })
+
 vi.mock("server-only", () => ({}))
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }) }))
 vi.mock("@payload-config", () => ({ default: {} }))

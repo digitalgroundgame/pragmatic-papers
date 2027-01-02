@@ -3,7 +3,7 @@ title: Add footnotes as you type
 navTitle: Footnotes
 summary: Type [^ your note ] to add a footnote where you are, or reuse one you've already written. They're numbered for you, and readers find them under Sources.
 publishedAt: 2026-04-27
-revisedAt: 2026-12-27
+revisedAt: 2027-01-01
 heroImage: footnotes-hero.webp
 heroAlt: A Sources list of numbered footnotes with links
 heroFocus: 10 50
@@ -23,5 +23,5 @@ The quickest way to add a footnote is to type it where it belongs: `[^` then the
 - A footnote sits right against the word before it. If you type a space first, it's removed when the footnote goes in.
 - Typing `[^`, even straight after a word, also opens a list of notes you've already written in this article. Pick one to cite the same source again.
 - To add a source link, open the footnote and tick **Enable Attribution**, then paste the **Attribution Link**.
-- Footnotes are numbered for you when you save, in the order they appear.
+- Footnotes are numbered for you as you write, in the order they appear.
 - A reused footnote is read-only. To change it, delete it and add it again.

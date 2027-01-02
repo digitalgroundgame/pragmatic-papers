@@ -6,7 +6,10 @@ import React from "react"
 
 import { truncate } from "@/utilities/truncate"
 
+import { useEditorFootnoteNumber } from "./useEditorFootnoteNumber"
 import { getFootnotes } from "./utils"
+
+import "./footnoteLabel.css"
 
 const PREVIEW_LIMIT = 20
 
@@ -44,10 +47,11 @@ const resolveIndex = (
   (typeof index === "number" ? index : null)
 
 export const FootnoteLabelClient: React.FC<FootnoteLabelClientProps> = ({ siblingData }) => {
-  const { note, sourceId, index } = siblingData ?? {}
+  const { id, note, sourceId, index } = siblingData ?? {}
+  const editorNumber = useEditorFootnoteNumber(id)
   const { data } = useDocumentInfo()
   const footnotes = getFootnotes(data)
-  const currentIndex = resolveIndex(footnotes, { sourceId, note, index })
+  const currentIndex = editorNumber ?? resolveIndex(footnotes, { sourceId, note, index })
 
   if (!note) return <span>Footnote</span>
   if (typeof currentIndex !== "number") return <span>{truncate(note, PREVIEW_LIMIT)}</span>

@@ -1,14 +1,24 @@
 "use client"
 
-import { useDocumentInfo } from "@payloadcms/ui"
+import { useDocumentInfo, useFormFields } from "@payloadcms/ui"
+import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical"
 import React from "react"
 
+import { findFootnotes } from "@/collections/Articles/hooks/generateFootnotes"
+
+import { numberFootnotes } from "./numbering"
 import { getFootnotes } from "./utils"
 
+/** The list as it will be saved, read from the editor so it doesn't wait for a save. */
 export const FootnotesPreview: React.FC = () => {
   const { data } = useDocumentInfo()
 
-  const footnotes = getFootnotes(data)
+  const content = useFormFields(
+    ([fields]) => fields.content?.value as SerializedEditorState | null | undefined,
+  )
+  const footnotes = content
+    ? numberFootnotes(findFootnotes(content).map((fields) => ({ ...fields })))
+    : getFootnotes(data)
 
   if (!footnotes.length) return null
 
